@@ -217,8 +217,20 @@ enum PlayerState {
     PLAYER_STATE_TAKE_BALL   = 0x22, /* B with the ball within 40 (playerCanTakeBall): moved onto it, then BALL */
     PLAYER_STATE_SLIDE       = 0x23, /* landed on a slope steeper than its surface allows (playerCheckSlide) */
     PLAYER_STATE_RIDE        = 0x24, /* on the back of gPlayerActor.unk2C (playerRideUpdate); Z lets go */
+    PLAYER_STATE_SCRIPTED    = 0x29, /* stored by the code that moves Glover itself: the exit walk and
+                                      * caveUpdate (game.c), the space sight (levelcode.c), the
+                                      * carnival bonus turret and the SPBTWEEN cannon (levplat.c),
+                                      * playerInit for LEVEL_SPACE_BOSS_2's robot; only IDLE and WALK
+                                      * may follow it (sPlayerStateTable), and its body returns to
+                                      * IDLE once clip 0xD or 0x17 is 60% played */
     PLAYER_STATE_LOCATE      = 0x2A  /* B held with no ball to take: the thought bubble points to the ball (or the nearest garib) */
 };
+
+/* playerDamage's and playerDie's kind. Only 3 is named: 0 (knocked back
+ * along his heading), 1 (pushed away from gPlayer.unk4C0) and 2 (no
+ * knock-back) are partly shown and stay numbers (notes/MAGIC.md B8). */
+#define PLAYER_HIT_CRUSH 3 /* ACTOR_FLAG_CRUSHES: an actor falling onto Glover (collide.c);
+                            * playerDie plays the flattened clip 0x14 */
 
 /* Indices of gPlayerStats (s32[25]) that the code shows. */
 #define PSTAT_SCORE       0  /* scoreAdd adds to it; the HUD prints it "%6d"; hiScoreInsert takes it */

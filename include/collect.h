@@ -92,9 +92,9 @@ struct GaribList {
 /* A pickup's kind (Collect.kind) and the power-up it gives: powerUpStart
  * and powerUpEnd, the timers gPlayerStats[5 + kind]. Each is named after the
  * model the pickup shows (gPowerUpModels[kind], landload.c); 11 and 12 have
- * none and stay numbers. 0..2 are carried and cast (PSTAT_POTION), 3..6
- * change Glover, 7..12 the ball's kind (kind - 6), 13 and 14 put a model on
- * the ball. */
+ * none and are named after the ball kind powerUpStart makes of them (owner's
+ * ruling). 0..2 are carried and cast (PSTAT_POTION), 3..6 change Glover,
+ * 7..12 the ball's kind (kind - 6), 13 and 14 put a model on the ball. */
 enum PowerUpKind {
     POWERUP_RBLADES  = 0,
     POWERUP_DEATH    = 1,
@@ -107,6 +107,8 @@ enum PowerUpKind {
     POWERUP_POWER    = 8,
     POWERUP_BEARING  = 9,
     POWERUP_BEACH    = 10,
+    POWERUP_SNOW     = 11, /* BALL_KIND_SNOW, the ball grown (BallState.growth) */
+    POWERUP_CBALL    = 12, /* BALL_KIND_CBALL; clears CHEAT_ENEMY_BALL */
     POWERUP_BOOMER   = 13,
     POWERUP_VANISH   = 14,
     POWERUP_NONE     = 15  /* PSTAT_POTION with nothing carried */

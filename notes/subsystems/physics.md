@@ -137,7 +137,7 @@ holder/holdSphere/holdOffset, released by ballRelease.
 ## Left unnamed, and why
 
 Refactor step 2 (2026-12-10, notes/names/physics.tsv batch 5) named
-playerHoldsBall, ballPushSpeed, ballPushSpot, playerSnapToPushSpot,
+playerHoldsBall, ballPushSpeed (since renamed ballBounceMoveSpeed: see below), ballPushSpot, playerSnapToPushSpot,
 playerEaseToPushSpot, ballTurnWithPlayer, ballCameraWanted,
 ballTextureMixKind, gProbeHeight, gHitMarkScaleTarget, gBallKindPotion, the
 ball's tuning statics and Actor.carryPos (was unk4C). What is left:
@@ -146,8 +146,10 @@ ball's tuning statics and Actor.carryPos (was unk4C). What is left:
   starts BallState.unk104 and swaps the ball's textures to gTexRestart's:
   what the effect is, the ROM does not say), func_801B13CC (shadows back,
   gPlayer.unk23 = 7, the camera to Glover: the meaning of unk23 is the
-  player's), func_801B150C (the ball's moveSpeed in Glover's state 5, which
-  is unnamed).
+  player's). func_801B150C, the ball's moveSpeed set every frame of
+  PLAYER_STATE_BALL's body, is now ballPushSpeed, and the function that name
+  was first given (stored once on entering state 14) is ballBounceMoveSpeed
+  (notes/MAGIC.md, owner's ruling).
 - Actor.unk22, unk23; ActBeh.unk2C; ActStats.unk08..unk0B, unk30;
   SurfType.unk18; BallState.unk18..unk1D, unk020, unk104/108, unk10C, unk160.
 - D_801EEB64 (static, always 1), D_801F1AA4 (static, write-only), the

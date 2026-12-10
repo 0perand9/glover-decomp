@@ -635,3 +635,12 @@ on, unk14 -> target) and flow.tsv's `Unk801F21BC` rows are comments now: the
 tree has physics.tsv's PlatTele names (live, plat) and cheat.h's Cheat
 (name, code). `rename.py apply --merge notes/names/*.tsv` reports nothing and
 changes nothing on the merged tree.
+
+Magic numbers, group B (feat/magic-b, 2026-12-10): include/ball.h's
+`ballPushSpeed` (0x801B1498) is now `ballBounceMoveSpeed`, and
+`func_801B150C` is `ballPushSpeed`: the name was on the wrong function
+(owner's ruling, notes/MAGIC.md). notes/names/physics.tsv's row for
+func_801B1498 was edited in place, so a branch that still spells
+`ballPushSpeed` for 0x801B1498 must be renamed by hand before
+`rename.py apply --merge` (which would otherwise read it as the new
+ballPushSpeed).

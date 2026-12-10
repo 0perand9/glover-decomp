@@ -42,6 +42,7 @@
 #include "sound.h"
 #include "texbank.h"
 #include "text.h"
+#include "water.h"
 #include "wind.h"
 #include "worldobj.h"
 
@@ -212,19 +213,19 @@ void nmeExecInstruction(Nme *o) {
     if (o->ai.bobPeriod != 0) {
         o->actor.vel.y += sineWave(o->ai.bobPeriod, 0.0f, gModeFrames) * o->ai.bobAmp;
     }
-    if (o->ai.instr.flags & 0x100000) {
+    if (o->ai.instr.flags & INSTR_FLAG_FACE_GLOVER) {
         d.x = gPlayerActor.pos.x - o->actor.pos.x;
         d.y = gPlayerActor.pos.y - o->actor.pos.y;
         d.z = gPlayerActor.pos.z - o->actor.pos.z;
         o->actor.targetRot.y = angleWrap(atan2Table(d.x, d.z));
     }
-    if (o->ai.instr.flags & 0x200000) {
+    if (o->ai.instr.flags & INSTR_FLAG_FACE_BALL) {
         d.x = gBall.pos.x - o->actor.pos.x;
         d.y = gBall.pos.y - o->actor.pos.y;
         d.z = gBall.pos.z - o->actor.pos.z;
         o->actor.targetRot.y = angleWrap(atan2Table(d.x, d.z));
     }
-    if (o->ai.instr.flags & 0x400000) {
+    if (o->ai.instr.flags & INSTR_FLAG_FACE_NEARER) {
         if (vec3DistSq(&gPlayerActor.pos, &o->actor.pos) <
             vec3DistSq(&gBall.pos, &o->actor.pos)) {
             d.x = gPlayerActor.pos.x - o->actor.pos.x;
@@ -355,7 +356,7 @@ void nmeExecInstruction(Nme *o) {
         break;
     case NME_OP_THROW:
         if (ai->stepTime == 0) {
-            if (in->flags & 0x80) {
+            if (in->flags & INSTR_FLAG_AT_BALL) {
                 if (gBall.owner == &o->actor) {
                     ballRelease(5);
                 }
@@ -364,7 +365,7 @@ void nmeExecInstruction(Nme *o) {
                 d.z *= 0.5;
                 gBall.vel = d;
             }
-            if (in->flags & 0x40) {
+            if (in->flags & INSTR_FLAG_AT_GLOVER) {
                 if (gPlayerActor.owner == &o->actor) {
                     playerRelease(5);
                 }
@@ -391,7 +392,7 @@ void nmeExecInstruction(Nme *o) {
             if (o->actor.anim->seg == 8 && o->actor.anim->ended != 0) {
                 next = ai->step + 1;
                 done = 1;
-            } else if (o->actor.stats->waterState != 0 || o->actor.col->onGround != 0) {
+            } else if (o->actor.stats->waterState != WATER_OUT || o->actor.col->onGround != 0) {
                 if (!(in->unk1C.i & 0x4000)) {
                     animPlay(&o->actor, 8, 0, 0, 0.0f);
                 } else {
@@ -455,7 +456,7 @@ void nmeExecInstruction(Nme *o) {
     if (ai->stepLeft > 0 && !done) {
         ai->stepLeft--;
         if (ai->stepLeft == 0) {
-            if (!(in->flags & 0x8000) || nmeConditionsMet(o, in) == 0) {
+            if (!(in->flags & INSTR_FLAG_REPEAT) || nmeConditionsMet(o, in) == 0) {
                 done = 1;
                 next = step + 1;
                 if (in->op == NME_OP_END_ATTACK) {
@@ -509,13 +510,13 @@ static s32 nmeConditionsMet(Nme *o, Instr *in) {
     f32 t;
 
     if (o->actor.kind == NME_ROBES && in->op == NME_OP_START_ATTACK &&
-        (gBallState.kind == 6 || gBallState.unk104 != 0)) {
+        (gBallState.kind == BALL_KIND_CBALL || gBallState.unk104 != 0)) {
         return 0;
     }
-    if (in->op == NME_OP_GRAB && gBallState.holder == o && (in->flags & 0x80)) {
+    if (in->op == NME_OP_GRAB && gBallState.holder == o && (in->flags & INSTR_FLAG_AT_BALL)) {
         return 0;
     }
-    if (in->op == NME_OP_GRAB && gPlayer.ridden == &o->actor && (in->flags & 0x40)) {
+    if (in->op == NME_OP_GRAB && gPlayer.ridden == &o->actor && (in->flags & INSTR_FLAG_AT_GLOVER)) {
         return 0;
     }
     if (in->op == NME_OP_START_ATTACK && o->ai.cooldown > 0) {
@@ -529,13 +530,13 @@ static s32 nmeConditionsMet(Nme *o, Instr *in) {
     hPlayer = vecXZDist(&gPlayerActor.pos, &a->pos);
     hNear = MIN(hBall, hPlayer);
     if (in->op == NME_OP_FOLLOW_PLAYER && o->ai.bounds.size.x > 0.0f) {
-        if ((in->flags & 0x40) && !boxContains(&o->ai.bounds, &gPlayerActor.pos)) {
+        if ((in->flags & INSTR_FLAG_AT_GLOVER) && !boxContains(&o->ai.bounds, &gPlayerActor.pos)) {
             return 0;
         }
-        if ((in->flags & 0x80) && !boxContains(&o->ai.bounds, &gBall.pos)) {
+        if ((in->flags & INSTR_FLAG_AT_BALL) && !boxContains(&o->ai.bounds, &gBall.pos)) {
             return 0;
         }
-        if ((in->flags & 0x100) && !boxContains(&o->ai.bounds, &near->pos)) {
+        if ((in->flags & INSTR_FLAG_AT_NEARER) && !boxContains(&o->ai.bounds, &near->pos)) {
             return 0;
         }
     }
@@ -546,27 +547,27 @@ static s32 nmeConditionsMet(Nme *o, Instr *in) {
         }
     }
     switch (in->cond) {
-    case 2:
+    case NME_COND_GLOVER_NEAR:
         if (gPlayer.ridden == NULL && gPlayer.deathTimer == 0 && in->condMin <= dPlayer && dPlayer < in->condMax) {
             return 1;
         }
         break;
-    case 3:
+    case NME_COND_GLOVER_NEAR_XZ:
         if (gPlayer.ridden == NULL && gPlayer.deathTimer == 0 && in->condMin <= hPlayer && hPlayer < in->condMax) {
             return 1;
         }
         break;
-    case 0:
+    case NME_COND_BALL_NEAR:
         if (gBallState.holder == NULL && gBallState.lostTimer == 0 && in->condMin <= dBall && dBall < in->condMax) {
             return 1;
         }
         break;
-    case 1:
+    case NME_COND_BALL_NEAR_XZ:
         if (gBallState.holder == NULL && gBallState.lostTimer == 0 && in->condMin <= hBall && hBall < in->condMax) {
             return 1;
         }
         break;
-    case 4:
+    case NME_COND_NEARER_NEAR:
         if ((near == &gPlayerActor && gPlayer.ridden != &o->actor && gPlayer.deathTimer == 0) ||
             (near == &gBall && gBallState.holder != o && gBallState.lostTimer == 0)) {
             if (in->condMin <= dNear && dNear < in->condMax) {
@@ -574,7 +575,7 @@ static s32 nmeConditionsMet(Nme *o, Instr *in) {
             }
         }
         break;
-    case 5:
+    case NME_COND_NEARER_NEAR_XZ:
         if ((near == &gPlayerActor && gPlayer.ridden != &o->actor && gPlayer.deathTimer == 0) ||
             (near == &gBall && gBallState.holder != o && gBallState.lostTimer == 0)) {
             if (in->condMin <= hNear && hNear < in->condMax) {
@@ -582,63 +583,63 @@ static s32 nmeConditionsMet(Nme *o, Instr *in) {
             }
         }
         break;
-    case 6:
+    case NME_COND_FACES_BALL:
         if (actorFacesActor(a, &gBall, in->condMin) == 1) {
             return 1;
         }
         break;
-    case 7:
+    case NME_COND_FACES_GLOVER:
         if (actorFacesActor(a, &gPlayerActor, in->condMin) == 1) {
             return 1;
         }
         break;
-    case 20:
+    case NME_COND_ALWAYS:
         return 1;
-    case 8:
+    case NME_COND_NOT_FACING_EVERY:
         if (actorFacesActor(a, near, in->condMin) == 1) {
             return 0;
         }
-    case 9:
+    case NME_COND_EVERY:
         t = gModeFrames % (s32)in->condMin;
         if (t < 0.01) {
             return 1;
         }
         break;
-    case 10:
+    case NME_COND_PITCH_EVERY:
         if (a->rot.x > in->condMin && a->rot.x < in->condMax) {
             if (gModeFrames % in->unk04.i == 0) {
                 return 1;
             }
         }
         break;
-    case 11:
+    case NME_COND_PLAYER_HAS_BALL:
         return playerHoldsBall();
-    case 12:
+    case NME_COND_PLAYER_NO_BALL:
         return playerHoldsBall() == 0;
-    case 13:
+    case NME_COND_HOLDS_BALL:
         return &o->actor == gBall.owner;
-    case 14:
+    case NME_COND_NOT_HOLDS_BALL:
         return &o->actor != gBall.owner;
-    case 15:
+    case NME_COND_HOLDS_GLOVER:
         return &o->actor == gPlayerActor.owner;
-    case 16:
+    case NME_COND_NOT_HOLDS_GLOVER:
         return &o->actor != gPlayerActor.owner;
-    case 17:
+    case NME_COND_BALL_AT_ZERO:
         if (dBall == 0.0f) {
             return 1;
         }
         break;
-    case 18:
+    case NME_COND_GLOVER_AT_ZERO:
         if (dPlayer == 0.0f) {
             return 1;
         }
         break;
-    case 19:
+    case NME_COND_OUT_OF_BOUNDS:
         if (!boxContains(&o->ai.bounds, &o->actor.pos)) {
             return 1;
         }
         break;
-    case 22:
+    case NME_COND_CHANCE:
         t = randInt(1000);
         if (t <= in->condMin) {
             return 1;
@@ -646,7 +647,7 @@ static s32 nmeConditionsMet(Nme *o, Instr *in) {
         break;
     default:
         debugCrash((s32)"NMECONDITIONSMET");
-    case 21:
+    case NME_COND_NEVER:
         break;
     }
     return 0;
@@ -665,7 +666,7 @@ static s32 nmeCheckConditionals(Nme *o) {
         if (ai->program[ai->step] != ai->conditional[i]) {
             r = nmeConditionsMet(o, ai->conditional[i]);
             if (r == 1) {
-                if (ai->conditional[i]->flags & 0x800) {
+                if (ai->conditional[i]->flags & INSTR_FLAG_IN_PLACE) {
                     switch (ai->conditional[i]->op) {
                     case NME_OP_ACTION:
                         nmeTypeAction(o);
@@ -914,10 +915,10 @@ static void nmeUpdateChester(Actor *a) {
 
     a->flags &= 0x1FFFF;
     if (a->col->onGround == 0) {
-        a->flags |= 0x60000;
+        a->flags |= ACTOR_FLAG_HURTS_PLAYER | ACTOR_FLAG_HITS_BALL;
     }
     if (a->anim->seg == 0xC) {
-        a->flags |= 0x60000;
+        a->flags |= ACTOR_FLAG_HURTS_PLAYER | ACTOR_FLAG_HITS_BALL;
     } else if (a->anim->seg == 6 && o->ai.stepTime == 2) {
         sfxPlayAt(0x4D, &o->actor.pos, 0x64, 0x3C);
     } else if (a->anim->seg == 0xF) {
@@ -1036,9 +1037,9 @@ static void nmeUpdateDennis(Nme *o) {
         actorSquash(&o->actor, &dir, (speed > 0.0) ? speed : -speed, o->actor.beh->squashMax);
     }
     if (gPlayerActor.owner == &o->actor) {
-        o->actor.flags |= 0x01000000;
+        o->actor.flags |= ACTOR_FLAG_NO_SPEED_CAP;
     } else {
-        o->actor.flags &= ~0x01000000;
+        o->actor.flags &= ~ACTOR_FLAG_NO_SPEED_CAP;
     }
 }
 
@@ -1056,7 +1057,7 @@ static void nmeUpdateBugle(Nme *o) {
     if ((gModeFrames & 0x3F) == 0x3F && randInt(0x14) < 5) {
         sfxPlayAt(0x19, &o->actor.pos, 0x64, 0x80);
     }
-    if (gBall.owner == &o->actor && gBallState.kind == 1) {
+    if (gBall.owner == &o->actor && gBallState.kind == BALL_KIND_BOWLING) {
         o->actor.vel.y -= gGravity / 3.0f;
     }
     if (o->ai.attackTime != 0) {
@@ -1149,14 +1150,14 @@ static void nmeUpdateGeneralw(Nme *o) {
     Vec3f pos;
     Vec3f vel;
 
-    o->actor.col->spheres[1].flags |= 8;
+    o->actor.col->spheres[1].flags |= HIT_SOFT;
     if (o->actor.anim->seg == 0xF && gModeFrames % 3 == 0) {
         sfxPlayAt(randInt(2) == 0 ? 9 : 8, &o->actor.pos, 0x46, 0x80);
     }
     if (ai->instr.op == NME_OP_PLAY_ANIM && ai->instr.unk04.i == 0) {
         if (o->actor.anim->frame > 10.0f && o->actor.anim->frame < 30.0f) {
             D_802978E8.unk0C.x = D_802978E8.unk0C.y = D_802978E8.unk0C.z = 30.0f;
-            o->actor.col->spheres[1].flags &= ~8;
+            o->actor.col->spheres[1].flags &= ~HIT_SOFT;
         }
         if (nmeAnimPassed(46.0f, &o->actor)) {
             sfxPlayAt(0x7B, &o->actor.pos, 0x64, 0x80);

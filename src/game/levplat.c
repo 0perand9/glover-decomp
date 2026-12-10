@@ -168,7 +168,7 @@ void carnivalBonusUpdate(void) {
         gCamera.unk178 = 5;
     }
     gPlayerActor.flags = 0;
-    gPlayerActor.stats->state = 0x29;
+    gPlayerActor.stats->state = PLAYER_STATE_SCRIPTED;
     gun->act.flags = gun->act.flags | ACTOR_FLAG_SPIN;
     gun->spin->prevAngle.y = gun->spin->angle.y;
     gun->spin->prevAngle.x = gun->spin->angle.x;
@@ -266,7 +266,7 @@ void carnivalBonusUpdate(void) {
     gun->act.pos.y = gun->act.pos.y * sCarnivalRecoilReturn;
     gun->act.pos.z = gun->act.pos.z * sCarnivalRecoilReturn;
     if (gBullets.count < 8 && sCarnivalFireTimer == 0 &&
-        gPads[gPadPort].pressed[0] != 0) {
+        gPads[gPadPort].pressed[PAD_A] != 0) {
         sCarnivalVec.x = sCarnivalVec.y = 0.0f;
         sCarnivalVec.z = sCarnivalRecoil;
         vec3RotateQuat(&sCarnivalVec, &sCarnivalVec, &gPlayerActor.orient);
@@ -275,7 +275,7 @@ void carnivalBonusUpdate(void) {
         gCarnivalShots = gCarnivalShots + 1;
         sCarnivalFireTimer = sCarnivalFireDelay;
         gun->act.pos.z = gun->act.pos.z + sCarnivalVec.z;
-        bullet = bulletFire(&gPlayerActor, 0x16, 0);
+        bullet = bulletFire(&gPlayerActor, BULLET_GBALL, 0);
         if (bullet != NULL) {
             switch (randInt(0xF)) {
             case 0:
@@ -315,7 +315,7 @@ void carnivalBonusUpdate(void) {
                 sCarnivalVec.x = sCarnivalVec.z = 0.0f;
                 sCarnivalVec.y = 8.0f;
                 vec3RotateAxis(&sCarnivalVec, &sCarnivalVec,
-                              speed + (f64)(i * 2) * 3.141592654 / 5.0, 2);
+                              speed + (f64)(i * 2) * 3.141592654 / 5.0, AXIS_Z);
                 vec3RotateQuat(&sCarnivalVec, &sCarnivalVec, &gPlayerActor.orient);
                 sCarnivalEye.x = sCarnivalVec.x + bullet->act.pos.x;
                 sCarnivalEye.y = sCarnivalVec.y + bullet->act.pos.y;
@@ -503,7 +503,7 @@ void atBonus(void) {
                         n->maxSpeed = 1000.0f;
                     } else if (kind == 2) {
                         p = jalloc(0x180, 1, "Plat");
-                        p->act.kind = 0x3B;
+                        p->act.kind = ACTOR_KIND_PLAT;
                         p->flags = p->flags | PLAT_FLAG_NO_MODEL;
                         actorAllocParts(&p->act, 0);
                         p->act.damping = 1.0f;
@@ -580,13 +580,13 @@ void spBtweenUpdate(void) {
         }
     }
     gCamEye.flags = gCamEye.flags & ~ACTOR_FLAG_HIT_WORLD;
-    if (gPlayerActor.stats->state == 0x29) {
+    if (gPlayerActor.stats->state == PLAYER_STATE_SCRIPTED) {
         sSpBtweenFrames = sSpBtweenFrames + 1;
         if (cannon->act.pos.z > -100.0f) {
             cannon->act.pos.z = cannon->act.pos.z - (cannon->act.pos.z + 100.0f) / 4.0f;
         }
         if (sSpBtweenFrames == 0x1E || sSpBtweenFrames == 0x3C) {
-            bullet = bulletFire(&gPlayerActor, 0x19, 0);
+            bullet = bulletFire(&gPlayerActor, BULLET_GBALL2, 0);
             cannon->act.pos.z = cannon->act.pos.z + sSpBtweenKick;
             if (sSpBtweenFrames == 0x1E) {
                 D_80299A40[0] = D_80299A40[0] + 15.0f;
@@ -620,7 +620,7 @@ void spBtweenUpdate(void) {
     } else if (vec3DistSq(&gPlayerActor.pos, &cannon->act.pos) < sSpBtweenRangeSq) {
         sSpBtweenFrames = 0;
         gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
-        gPlayerActor.stats->state = 0x29;
+        gPlayerActor.stats->state = PLAYER_STATE_SCRIPTED;
         animPlay(&gPlayerActor, 0x3E, 0, 0, 0.0f);
         gPlayerActor.flags = gPlayerActor.flags & ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_WORLD);
     }

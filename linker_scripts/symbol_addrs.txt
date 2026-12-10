@@ -894,7 +894,7 @@ D_8010B8F4 = 0x8010B8F4; // type:f32 size:0x4
 D_8010B660 = 0x8010B660; // type:f32 size:0x4
 D_8010B664 = 0x8010B664; // type:f32 size:0x4
 
-// NO ENTRY IS NEEDED FOR jtbl_8010B880 any more -- ballPushSpeed is C and cc1
+// NO ENTRY IS NEEDED FOR jtbl_8010B880 any more -- ballBounceMoveSpeed is C and cc1
 // emits its own table -- but the trap it hit is worth recording here, because
 // the next migrated jump table will hit it too. When splat packages a jump
 // table as the FIRST element of a function's ".late_rodata" it writes a
