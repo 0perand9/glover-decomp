@@ -44,6 +44,12 @@
  *                     .comm and lives in no input section, and a single
  *                     `*(COMMON)` at the end puts every object's commons in
  *                     one run at the wrong address (notes/IO_REST_NOTES.md).
+ *   bss_unowned       the .bss ranges whose variables the C does not define
+ *                     yet (still `extern` there), reserved by name in
+ *                     src/bss_unowned.s, one section per range, placed
+ *                     behind the object each follows and checked like the
+ *                     debris. .bss is not in the ROM; these keep every
+ *                     variable at its address.
  *
  * The symbols <segment>_ROM_START/_ROM_END/_VRAM/_VRAM_END and
  * <segment>_<SECTION>_START/_END/_SIZE are the ones splat's script used to
@@ -887,34 +893,34 @@ SECTIONS
         FILL(0x00000000);
         main_BSS_START = .;
         build/src/code_8010C920.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801F5680);
         build/src/code_8010E0D0.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r2.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801F652C);
         build/src/code_80110520.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r3.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801F6866);
         build/src/code_80112830.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r4.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801F6C8C);
         build/src/code_80114740.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r5.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801F6DB4);
         build/src/code_80117020.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r6.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801F7D2C);
         build/src/code_80118B70.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r7.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801F7D38);
         build/src/code_8011AB30.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r8.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801F7D8C);
         build/src/code_8011C7F0.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r9.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801F95BC);
         build/src/code_8012ACC0.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r10.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801F968C);
         build/src/code_8012C2B0.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r11.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801FA692);
         build/src/code_8012C5E0.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r12.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801FA93C);
         build/src/code_801326F0.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r13.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801FA988);
         build/src/code_80132940.c.o(.bss COMMON .scommon);
         build/src/code_80133900.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r14.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801FA9D8);
         build/src/code_80133E60.c.o(.bss COMMON .scommon);
         build/src/code_80139C40.c.o(.bss COMMON .scommon);
         build/src/code_80139D70.c.o(.bss COMMON .scommon);
@@ -923,59 +929,59 @@ SECTIONS
         build/src/code_80145680.c.o(.bss COMMON .scommon);
         build/src/code_80147000.c.o(.bss COMMON .scommon);
         build/src/code_8014A5C0.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r18.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.801FB298);
         build/src/code_8014F400.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r24z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.8028F818);
         build/src/code_80150110.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r25z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.8028F878);
         build/src/code_80155B90.c.o(.bss COMMON .scommon);
         build/src/code_8015C350.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r26z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.8028F8D4);
         build/src/code_80162BE0.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r28z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.8028FB9C);
         build/src/code_80165340.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r29z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.802903BC);
         build/src/code_801779C0.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r30z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.8029042C);
         build/src/code_80179810.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r31z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.80290654);
         build/src/code_8017F25C.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r33z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.80296C30);
         build/src/code_801802E0.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r34z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.802978E0);
         build/src/code_80180A80.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r34a.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.80297BF4);
         build/src/code_80182090.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r35z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.80297C24);
         build/src/code_80188F90.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r36z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.80299208);
         build/src/code_8018A9D0.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r37z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.80299250);
         build/src/code_8018B310.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r38z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.8029947C);
         build/src/code_8018E380.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r39z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.80299498);
         build/src/code_8018E660.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r40z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.80299698);
         build/src/code_80191120.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r41z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.8029F0E8);
         build/src/code_80197360.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r42z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.8029F104);
         build/src/code_8019A990.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r43a.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.8029F164);
         build/src/code_801A6820.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r43z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.8029F204);
         build/src/code_801A8E30.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r44z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.8029F398);
         build/src/code_801AE510.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r46z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.8029FA64);
         build/src/code_801B4010.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r47z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.8029FA74);
         build/src/code_801B6370.c.o(.bss COMMON .scommon);
         build/src/code_801B7B40.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r49z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.802AAFEC);
         build/src/code_801BB710.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_r50z.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.802AB009);
         build/src/code_801BF800.c.o(.bss COMMON .scommon);
         build/src/code_801C2C10.c.o(.bss COMMON .scommon);
         build/src/code_801C3710.c.o(.bss COMMON .scommon);
@@ -1013,7 +1019,7 @@ SECTIONS
         build/src/libultra/os/maptlbrdb.s.o(.bss COMMON .scommon);
         build/src/libultra/os/recvmesg.c.o(.bss COMMON .scommon);
         build/src/libultra/os/sendmesg.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_sdk1.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.802AD3A4);
         build/src/libultra/os/kdebugserver.c.o(.bss COMMON .scommon);
         build/src/libultra/os/seteventmesg.c.o(.bss COMMON .scommon);
         build/src/libultra/os/setthreadpri.c.o(.bss COMMON .scommon);
@@ -1021,7 +1027,7 @@ SECTIONS
         build/src/libultra/os/startthread.c.o(.bss COMMON .scommon);
         build/src/libultra/os/stopthread.c.o(.bss COMMON .scommon);
         build/src/libultra/os/thread.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_sdk2.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.802AD5D8);
         build/src/libultra/os/timerintr.c.o(.bss COMMON .scommon);
         build/src/libultra/os/setcompare.s.o(.bss COMMON .scommon);
         build/src/libultra/os/virtualtophysical.c.o(.bss COMMON .scommon);
@@ -1085,11 +1091,11 @@ SECTIONS
         build/src/libultra/io/contreaddata.c.o(.bss COMMON .scommon);
         build/src/libultra/io/sirawdma.c.o(.bss COMMON .scommon);
         build/src/libultra/io/siacs.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_hi.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.802AE8B8);
         build/src/libultra/io/controller.c.o(.bss COMMON .scommon);
         build/src/libultra/io/conteepprobe.c.o(.bss COMMON .scommon);
         build/src/libultra/io/conteepwrite.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_hi_ctl.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.802AE941);
         build/src/libultra/io/conteepread.c.o(.bss COMMON .scommon);
         build/src/libultra/io/conteeplongwrite.c.o(.bss COMMON .scommon);
         build/src/libultra/io/conteeplongread.c.o(.bss COMMON .scommon);
@@ -1101,9 +1107,9 @@ SECTIONS
         build/src/libultra/os/jammesg.c.o(.bss COMMON .scommon);
         build/src/libultra/io/pigetcmdq.c.o(.bss COMMON .scommon);
         build/src/libultra/io/cartrominit.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_hi2.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.802AFBD4);
         build/src/libultra/io/leodiskinit.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_hi2b.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.802AFC58);
         build/src/libultra/io/leointerrupt.c.o(.bss COMMON .scommon);
         build/src/libultra/io/driverominit.c.o(.bss COMMON .scommon);
         build/src/libultra/io/devmgr.c.o(.bss COMMON .scommon);
@@ -1112,7 +1118,7 @@ SECTIONS
         build/src/libultra/os/yieldthread.c.o(.bss COMMON .scommon);
         build/src/libultra/io/epirawread.c.o(.bss COMMON .scommon);
         build/src/libultra/io/epirawwrite.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_hi3.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.802B0CD4);
         build/src/libultra/io/piacs.c.o(.bss COMMON .scommon);
         build/src/libultra/io/pidma.c.o(.bss COMMON .scommon);
         build/src/libultra/libc/bcopy.s.o(.bss COMMON .scommon);
@@ -1127,7 +1133,7 @@ SECTIONS
         build/src/libgcc/udivdi3.c.o(.bss COMMON .scommon);
         build/src/libgcc/udivmoddi4.c.o(.bss COMMON .scommon);
         build/src/libgcc/umoddi3.c.o(.bss COMMON .scommon);
-        build/asm/data/main_bss_hi4.bss.s.o(.bss COMMON .scommon);
+        build/src/bss_unowned.s.o(.bss.802B0D08);
         main_BSS_END = .;
         main_BSS_SIZE = ABSOLUTE(main_BSS_END - main_BSS_START);
     }

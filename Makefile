@@ -21,6 +21,9 @@ MAP       := build/$(BASENAME).map
 # each file it names, and O_FILES below is read from it.
 LDSCRIPT  := linker_scripts/rom.ld
 LINKER_DEBRIS   := src/sn/linker_debris.s
+# The .bss ranges the C does not define yet, one section per range, placed by
+# the layout like the debris and checked the same way.
+UNOWNED_BSS     := src/bss_unowned.s
 BASEROM_SHA1 := 270be17b3c8da9b88a7b99c2a545b0bce16837f4
 
 # Toolchain. Override CROSS= if you have your own mips binutils on PATH.
@@ -1268,12 +1271,14 @@ build/%.bin.o: %.bin
 
 # --- link + extract ----------------------------------------------------------
 # The layout writes the gap rule out and places each piece of
-# $(LINKER_DEBRIS) behind the object it follows; --check then fails the link
-# if a piece is missing or landed anywhere but the address in its name.
+# $(LINKER_DEBRIS) and of $(UNOWNED_BSS) behind the object it follows;
+# --check then fails the link if a piece is missing or landed anywhere but the
+# address in its name.
 $(ELF): $(O_FILES) $(LDSCRIPT) $(AUTO_SYMS) tools/link_fill.py
 	@mkdir -p $(dir $@)
 	$(LD) $(LDFLAGS) -o $@
-	$(PYTHON) tools/link_fill.py --check $(MAP) --fill $(LINKER_DEBRIS) || { rm -f $@; exit 1; }
+	$(PYTHON) tools/link_fill.py --check $(MAP) --fill $(LINKER_DEBRIS) --fill $(UNOWNED_BSS) \
+	  || { rm -f $@; exit 1; }
 
 # The asset region begins inside the megabyte (ROM 0x1000-0x101000) the
 # CIC-6102 boot code checksums, so the header's two CRC words are recomputed
