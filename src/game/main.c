@@ -105,7 +105,7 @@ extern void func_801C61F4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u8 D_802B0D40[];
 extern s32 gIdleThread;
 extern s32 osPiRawReadIo(u32 devAddr, u32 *data);
-extern u8 D_80000430[];
+extern u8 gDepthBuffer[];
 
 /* A graphics task: the SDK's OSScTask (next, state, flags, framebuffer, then
  * the OSTask flattened, msgQ, msg). Ten per frame, two frames, built by
@@ -253,8 +253,8 @@ extern u8    gGfxYieldBuf;
 extern GfxFrame gGfxFrames[];
 extern u32 gFramebuffers[];
 extern void *D_8025D0BC;
-extern u8    D_80092030;
-extern u8    D_800B7830;
+extern u8    gFramebuffer0;
+extern u8    gFramebuffer1;
 extern u8  rspbootTextStart;
 extern u8  rspbootTextEnd;
 extern u8  gspF3DEX_fifoDataStart;
@@ -839,7 +839,7 @@ void gfxRdpInit(void) {
     { Gfx *g = gDisplayListHead++; g->w0 = 0xB9000002; g->w1 = 0; }
     { Gfx *g = gDisplayListHead++; g->w0 = 0xF9000000; g->w1 = 0xFFFFFF00; }
     { Gfx *g = gDisplayListHead++; g->w0 = 0xBA000602; g->w1 = 0; }
-    { Gfx *g = gDisplayListHead++; g->w0 = 0xFE000000; g->w1 = (u32)D_80000430; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xFE000000; g->w1 = (u32)gDepthBuffer; }
     { Gfx *g = gDisplayListHead++; g->w0 = 0xFA000000; g->w1 = 0xFF; }
     { Gfx *g = gDisplayListHead++; g->w0 = 0xB9000201; g->w1 = 0; }
     { Gfx *g = gDisplayListHead++; g->w0 = 0xE7000000; g->w1 = 0; }
@@ -1408,8 +1408,8 @@ void mainproc(void *arg0) {
 
     gGfxFrame = (u8 *)&gGfxFrames[gFrameIndex];
     gGfxTasks = &gGfxTaskPtrs[gFrameIndex * 10];
-    gFramebuffers[0] = (u32)&D_80092030;
-    gFramebuffers[1] = (u32)&D_800B7830;
+    gFramebuffers[0] = (u32)&gFramebuffer0;
+    gFramebuffers[1] = (u32)&gFramebuffer1;
     createMesgQueues();
     measureRetrace();
     crcInit();

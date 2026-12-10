@@ -65,7 +65,7 @@ typedef struct Slot {
     /* 0x04 */ u8 pad04[0x4C];
 } Slot;
 
-extern u16 D_80092030[];
+extern u16 gFramebuffer0[];
 
 /* --- debugControls (debug/free camera) --- */
 
@@ -399,7 +399,7 @@ void texBlur(u8 *buf, u32 count, u32 stride) {
 static void takeScreenShot(void) {
     char name[16];
     u8 line[320 * 4];
-    u16 *fb = D_80092030;
+    u16 *fb = gFramebuffer0;
     u8 hdr[0x36] = {
         'B', 'M',               /* bfType */
         0x36, 0x84, 0x03, 0x00, /* bfSize: 0x38436 = 0x36 + 320 * 240 * 3 */

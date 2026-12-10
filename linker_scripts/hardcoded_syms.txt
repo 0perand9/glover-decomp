@@ -334,16 +334,16 @@ osRomBase = 0x80000308;    /* the cartridge's PI base address */
 
 /* The RAM below the code, 0x80000400-0x80100000. No object is linked there:
  * the game lays its big buffers out in it by address. */
-D_80000430 = 0x80000430;   /* main.c: the RDP depth (Z) image */
+gDepthBuffer = 0x80000430;   /* main.c: the RDP depth (Z) image */
 D_430 = 0x430;             /* the same buffer as a physical address
                             * (main.c's colour-image setup for it).
-                            * A number, not "D_80000430 & 0x1FFFFFFF": objcheck
+                            * A number, not "gDepthBuffer & 0x1FFFFFFF": objcheck
                             * reads only numbers and names here. */
 gGfxFifo = 0x80025C60;   /* main.c: Gfx buffers, one per frame */
 gAudioHeap = 0x8002DC90;   /* audioinit.c: the audio heap */
 gAudioBankData = 0x80077070;   /* audioinit.c: an audio bank buffer */
-D_80092030 = 0x80092030;   /* the two framebuffers, 320x240 16-bit, */
-D_800B7830 = 0x800B7830;   /*   0x25800 bytes each, back to back */
+gFramebuffer0 = 0x80092030;   /* the two framebuffers, 320x240 16-bit, */
+gFramebuffer1 = 0x800B7830;   /*   0x25800 bytes each, back to back */
 gFontTexBank = 0x800DD030; /* texbank.c: the font texture bank, right
                             * behind the second framebuffer */
 

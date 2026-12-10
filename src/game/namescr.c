@@ -64,8 +64,8 @@
 
 extern Level     gLevels[];
 extern LevelBest gBestTimes[];
-extern u8  D_80092030[];
-extern u8  D_800B7830[];
+extern u8  gFramebuffer0[];
+extern u8  gFramebuffer1[];
 extern ScreenSpr gMenuCursor;
 /* Four per-item floats, an array: slotSelUpdate and titleUpdate store
  * gBannerSpin[arg1->cur - 1] (%lo(D_801E6610) off cur * 4). */
@@ -538,8 +538,8 @@ s32 contGameStart(void) {
     gGameState[0].fade = 300;
     gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
-    memFill(D_80092030, 0, 0x25800);
-    memFill(D_800B7830, 0, 0x25800);
+    memFill(gFramebuffer0, 0, 0x25800);
+    memFill(gFramebuffer1, 0, 0x25800);
     actContGame();
     return 1;
 }
@@ -554,8 +554,8 @@ s32 levelSelectStart(void) {
     gGameState[0].fade = 300;
     gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
-    memFill(D_80092030, 0, 0x25800);
-    memFill(D_800B7830, 0, 0x25800);
+    memFill(gFramebuffer0, 0, 0x25800);
+    memFill(gFramebuffer1, 0, 0x25800);
     cheatStart(2);
     return 1;
 }
@@ -577,8 +577,8 @@ s32 difficultyExit(MenuInput *arg0, State *arg1) {
         gGameState[0].fade = 300;
         gGameState[0].fadeTarget = 300;
         screenFadeUpdate();
-        memFill(D_80092030, 0, 0x25800);
-        memFill(D_800B7830, 0, 0x25800);
+        memFill(gFramebuffer0, 0, 0x25800);
+        memFill(gFramebuffer1, 0, 0x25800);
         actStNg();
     }
     return 1;

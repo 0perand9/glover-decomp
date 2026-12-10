@@ -404,3 +404,6 @@ var	D_801F5680	gSnDelayCount	-	snDelay's counter (volatile)
 
 # ===== Refactor step 2 (clean-core) =====
 member	unk08	vStart	ModeInfo	schedCreate builds it as (0x3C << 16) + 0x258 into a copy of an OSViMode's first OSViFieldRegs (D_801F47B8 = D_801F4790 + 0x28), the VI vStart register; notes/matching/sched.md
+var	D_80092030	gFramebuffer0	-	the first of the two 320x240 16-bit framebuffers (0x25800 bytes): mainproc stores its address in gFramebuffers[0]; takeScreenShot reads it as the picture
+var	D_800B7830	gFramebuffer1	-	the second framebuffer, directly behind the first (0x80092030 + 0x25800): mainproc stores its address in gFramebuffers[1]
+var	D_80000430	gDepthBuffer	-	the RDP depth image: gfxRdpInit points the RDP at it with G_SETZIMG (0xFE000000); hardcoded_syms.txt places it below the code

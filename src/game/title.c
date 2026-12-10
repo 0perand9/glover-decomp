@@ -69,8 +69,8 @@ s32 D_801F6C88;
 
 /* The save slot as src/game/game.c recovered it. */
 
-extern u8       D_80092030[];
-extern u8       D_800B7830[];
+extern u8       gFramebuffer0[];
+extern u8       gFramebuffer1[];
 extern s32      gTitleBannerXOff;
 extern u8       gDemoIndex;
 extern u8       D_801F1CD4[0x10];
@@ -187,8 +187,8 @@ s32 titleExit(MenuInput *arg0, State *arg1) {
         if (gMenuNextState != 4) {
             if (gMenuNextState != 2) {
                 stopDrawing("donttitleweair");
-                memFill(D_80092030, 0, 0x25800);
-                memFill(D_800B7830, 0, 0x25800);
+                memFill(gFramebuffer0, 0, 0x25800);
+                memFill(gFramebuffer1, 0, 0x25800);
             }
         }
     }
@@ -479,8 +479,8 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
  * src/game/menu.c's practiceStart. */
 s32 titleDemoStart(void) {
     stopDrawing("dkr");
-    memFill(D_80092030, 0, 0x25800);
-    memFill(D_800B7830, 0, 0x25800);
+    memFill(gFramebuffer0, 0, 0x25800);
+    memFill(gFramebuffer1, 0, 0x25800);
     killTitle();
     gTextScale = 1.0f;
     stopDrawing("dkr");

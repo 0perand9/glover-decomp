@@ -211,8 +211,8 @@ extern s16    gMenuStickDelay;
 /* The cursor's target scale and x offset, and the integer position it is
  * easing towards (also written by titleUpdate in the next object). */
 extern f32    gMenuCursorScale;
-extern u8     D_80092030[];
-extern u8     D_800B7830[];
+extern u8     gFramebuffer0[];
+extern u8     gFramebuffer1[];
 
 int  abs(int x);
 void func_8011FF08(ScreenSpr *node);
@@ -260,8 +260,8 @@ s32 timeTrialStart(MenuInput *arg0, State *arg1) {
     gGameState[0].fade = 300;
     gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
-    memFill(D_80092030, 0, 0x25800);
-    memFill(D_800B7830, 0, 0x25800);
+    memFill(gFramebuffer0, 0, 0x25800);
+    memFill(gFramebuffer1, 0, 0x25800);
     cheatStart(0xF);
     return 1;
 }
@@ -280,8 +280,8 @@ s32 practiceStart(MenuInput *arg0, State *arg1) {
     gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
     stopDrawing("practice");
-    memFill(D_80092030, 0, 0x25800);
-    memFill(D_800B7830, 0, 0x25800);
+    memFill(gFramebuffer0, 0, 0x25800);
+    memFill(gFramebuffer1, 0, 0x25800);
     killTitle();
     gSaveSlotIndex = 6;
     memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
@@ -890,8 +890,8 @@ void doMenu(void) {
         gFog.r = 0;
         gFog.g = 0;
         gFog.b = 0;
-        memFill(D_80092030, 0, 0x25800);
-        memFill(D_800B7830, 0, 0x25800);
+        memFill(gFramebuffer0, 0, 0x25800);
+        memFill(gFramebuffer1, 0, 0x25800);
         screenFadeIn();
         lightSet(&gMenuLight, 0xFF, 0xC8, 0xFF, 0xFF, 0xC8, 0xFF, 4.0f, 1.0f, 0.0f);
         gMenuLight.next = NULL;
