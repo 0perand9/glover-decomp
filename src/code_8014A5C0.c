@@ -1926,11 +1926,11 @@ void func_8014D66C(void) {
         return;
     }
 
-    if (D_80299398 != 0) {
+    if (gGaribTotal != 0) {
         D_80289320.unk23 = D_80284DC0[0].unk08;
         D_80289320.unk18 = D_80289320.unk1C = D_80284DC0[0].unk00;
         func_8014B110(&D_80289320);
-        if (D_80290188[1] >= D_80299398 && D_80299398 > 0) {
+        if (D_80290188[1] >= gGaribTotal && gGaribTotal > 0) {
             /* All collected: pulse the label. The 2147483648.0f in the pool is
              * gcc's float-to-unsigned bias for the u8 store, not a constant the
              * author wrote. */
@@ -1944,7 +1944,7 @@ void func_8014D66C(void) {
             D_80284DC0[0].unk14->b = 0;
             D_80284DC0[0].unk14->r = D_80284DC0[0].unk14->g = 0xFF;
         }
-        sprintf(D_80284DC0[0].unk14->text, "%d/%d", D_80290188[1], D_80299398);
+        sprintf(D_80284DC0[0].unk14->text, "%d/%d", D_80290188[1], gGaribTotal);
     }
 
     gDPPipeSync(gDisplayListHead++);
@@ -2245,9 +2245,9 @@ void func_8014ED9C(SprSlot *p) {
             if ((f32)p->unk86 > D_801ED668 || p->unk86 < 100) {
                 p->unk84 = p->unk86 = D_801ED668;
             }
-            n = D_802AAFD8.unk0E >> 1;
+            n = gWeather.unk0E >> 1;
             p->unk80 = p->unk82 = (f32)n + (f32)((255 - n) * p->unk84) / D_801ED668;
-            p->unk78 = D_802AAFD8.unk11 * 0.25 + (f32)(D_802AAFD8.unk11 * p->unk84) / D_801ED668;
+            p->unk78 = gWeather.unk11 * 0.25 + (f32)(gWeather.unk11 * p->unk84) / D_801ED668;
         }
     }
 

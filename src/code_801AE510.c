@@ -67,9 +67,9 @@
  * init and the insert of one doubly-linked registry: func_801B4010 zeroes the
  * count at D_8029928C and points both D_80299250 and D_80299254 at the
  * sentinel, func_801B4030 increments that count and links a node in.  The
- * same init/insert pair opens object 1 of this very carve -- func_8018A9D0
+ * same init/insert pair opens object 1 of this very carve -- windListInit
  * (init of D_8029924C, setting D_80299244 and D_80299248) followed
- * immediately by func_8018A9F8 (insert) -- at the head of the object, and
+ * immediately by windAdd (insert) -- at the head of the object, and
  * that object's head is record-proved by "@streamb".  Below the window,
  * func_801B3EF4 is called only from 0x801AECB4, 0x801AED4C, 0x801AFB30 and
  * 0x801AFB68, every one of them inside code_801AE510, so the cut cannot go
@@ -272,9 +272,9 @@ f32 D_801F1AF4 = 6.0f;
 s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
-void func_8018C700(s16 arg0, s32 arg1);
+void powerUpStart(s16 arg0, s32 arg1);
 void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
-void func_8018D39C(s32 arg0);
+void powerUpEnd(s32 arg0);
 void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801B3408(void);
 void func_801B0DDC(void);
@@ -475,9 +475,9 @@ void func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max);
  *  - the change of look runs for D_801F1AD0 frames (func_801B39DC), unk11C
  *    counting them;
  *  - with D_801EFCFC set the ball is taken out of play and, without
- *    D_801EFCF8, parked at D_801EFCCC, which ends the frame;
+ *    D_801EFCF8, parked at gBallStart, which ends the frame;
  *  - on a surface of material 10 or 11, moving faster than 3 across it, the
- *    ball starts to grow (func_8018C700) or, once growing, its target radius
+ *    ball starts to grow (powerUpStart) or, once growing, its target radius
  *    rises by D_801F1AC8 a frame to 18 (40 in level 0x1C); while it is grown
  *    the look and the behaviour follow the radius, and it pops
  *    (func_801B3EF4) on flag 8 or a hard knock, and in level 0x1C outside
@@ -669,7 +669,7 @@ void func_801AEE04(void) {
     if (D_801EFCFC != 0) {
         D_8029F978.unk28 &= ~0x19;
         if (D_801EFCF8 == 0) {
-            D_8029F978.unk34 = D_801EFCCC;
+            D_8029F978.unk34 = gBallStart;
             D_8029F978.unkD4->unk18.i = D_8029F978.unkD4->unk1C = 0;
             return;
         }
@@ -679,7 +679,7 @@ void func_801AEE04(void) {
         (D_8029F978.unkD8->unk000[0]->unk74 == 10 || D_8029F978.unkD8->unk000[0]->unk74 == 11) &&
         sqrtf(D_8029F978.unk58.x * D_8029F978.unk58.x + D_8029F978.unk58.z * D_8029F978.unk58.z) > 3.0f) {
         if (D_8029F468.unk15C == 0.0f) {
-            func_8018C700(0xB, 1);
+            powerUpStart(0xB, 1);
         } else {
             D_8029F978.unkD8->unk058[0].unk1C =
                 MIN(D_8029F978.unkD8->unk058[0].unk1C + D_801F1AC8, (gGameState[0].level == 0x1C) ? 40.0f : 18.0f);
@@ -708,7 +708,7 @@ void func_801AEE04(void) {
                     D_8029F978.unkD8->unk000[0]->n.y < 0.5) {
                     func_80178134(0xC6, &D_8029F978.unk34, 100, 0x80);
                     func_801B362C(&D_8029F978, D_8029F460, 8, 5.0f);
-                    func_8018D39C(0xB);
+                    powerUpEnd(0xB);
                     D_8029F978.unk34 = D_802902D8.unk34;
                     D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
                     D_8029F978.unk34 = D_802902D8.unk34;
@@ -851,7 +851,7 @@ void func_801AEE04(void) {
             if (D_802902D8.unkD4->unk04 != 0x2A) {
                 func_80167604(0x2A);
             } else {
-                func_8014B7F0(D_8028FBD8.unk568[1], &D_801EFD64[1], 0);
+                func_8014B7F0(D_8028FBD8.unk568[1], &gGaribSprites[1], 0);
                 D_8028FBD8.unk564 = 0;
             }
         }
@@ -902,7 +902,7 @@ void func_801B0DDC(void) {
             if (D_8029F978.unkD8->unk058[0].unk18 > D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
                 func_801B362C(&D_8029F978, D_8029F460, 8, 1.0f);
             }
-            func_8018D39C(0xB);
+            powerUpEnd(0xB);
         }
         if (D_8029F468.unk1F == 6 || D_8029F468.unk1F == 1 || D_8029F468.unk1F == 3) {
             func_801B3408();
@@ -1727,7 +1727,7 @@ void func_801B3408(void) {
  * 2pi/n from pi with a little jitter, and is scaled by `speed`.  The mode-6
  * test is inverted against intuition but is the ROM's: the non-player case
  * and mode 6 both get 100. */
-void func_8018D39C(s32 arg0);
+void powerUpEnd(s32 arg0);
 void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801B3408(void);
 void func_801B0DDC(void);
@@ -1884,7 +1884,7 @@ void func_801B3BB8(s32 arg0) {
 void func_801B3CA8(void) {
     func_80178134(0xB0, &D_8029F978.unk34, 100, 128);
     D_8029F468.unk15C = 0.0f;
-    func_8018C700(D_801F1A98[D_8029F468.unk1F], -1);
+    powerUpStart(D_801F1A98[D_8029F468.unk1F], -1);
     /* The ROM copies three floats here as one aggregate (three lw/sw) and
      * stores the fourth separately: an axis and an angle (axisAngleToQuat
      * takes them as such). This is one of the sites that gave Quat its
@@ -1944,6 +1944,6 @@ void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2) {
     D_8029F978.unkD8->unk058[0].unk1C -= arg1;
     D_8029F978.unkD8->unk058[0].unk18 -= arg2;
     if (D_8029F978.unkD8->unk058[0].unk1C <= D_801ED938[D_8029F468.unk1F].unk00) {
-        func_8018D39C(0xB);
+        powerUpEnd(0xB);
     }
 }

@@ -189,8 +189,8 @@ s32  func_801BC5E4(s32 arg0);
 s32  crcString(u8 *name);
 void func_8015C580(void *arg0);
 void func_8015CA7C(void *arg0, s32 arg1);
-void func_8018C700(s16 arg0, s32 arg1);
-void func_8018D39C(s32 arg0);
+void powerUpStart(s16 arg0, s32 arg1);
+void powerUpEnd(s32 arg0);
 void func_801ADFC8(s16 arg0);
 int  sprintf(char *dst, const char *fmt, ...);
 TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
@@ -301,9 +301,9 @@ void func_801BB9AC(u8 id, u8 show) {
     switch (id) {
     case 4:
         if (on) {
-            func_8018C700(8, -1);
+            powerUpStart(8, -1);
         } else {
-            func_8018D39C(8);
+            powerUpEnd(8);
         }
         break;
     case 5:
@@ -338,8 +338,8 @@ void func_801BB9AC(u8 id, u8 show) {
                 D_801F21A0 = 8;
                 break;
             }
-            func_8018D39C(0xC);
-            func_8018D39C(0xB);
+            powerUpEnd(0xC);
+            powerUpEnd(0xB);
             func_80151FD0(&D_8029F978.unkC8, crcString(D_801F00A8[D_801F21A0]), D_801F00A8[D_801F21A0], 1);
             func_8015C580(D_8029F978.unkC8->unk0C);
             D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
@@ -388,13 +388,13 @@ void func_801BB9AC(u8 id, u8 show) {
         vec3RotateAxis(&D_801EC7B0, &D_801EC7B0, 0.7853982f, 2);
         break;
     case 13:
-        for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
+        for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
                 if (n->unk0E == 0) {
                     if (on) {
-                        func_8014B7F0(&n->unk18, &D_801EFD64[3], 0);
+                        func_8014B7F0(&n->unk18, &gGaribSprites[3], 0);
                     } else {
-                        func_8014B7F0(&n->unk18, &D_801EFD64[0], 0);
+                        func_8014B7F0(&n->unk18, &gGaribSprites[0], 0);
                     }
                 }
             }
@@ -403,28 +403,28 @@ void func_801BB9AC(u8 id, u8 show) {
     case 14:
         if (D_80290188[6] != 0) {
             on = 0;
-            func_8018D39C(1);
+            powerUpEnd(1);
         } else {
             on = 1;
-            func_8018C700(1, 1000);
+            powerUpStart(1, 1000);
         }
         break;
     case 15:
         if (D_80290188[7] != 0) {
             on = 0;
-            func_8018D39C(2);
+            powerUpEnd(2);
         } else {
             on = 1;
-            func_8018C700(2, 1000);
+            powerUpStart(2, 1000);
         }
         break;
     case 16:
         if (D_80290188[9] != 0) {
             on = 0;
-            func_8018D39C(4);
+            powerUpEnd(4);
         } else {
             on = 1;
-            func_8018C700(4, 1000);
+            powerUpStart(4, 1000);
         }
         break;
     case 17:
@@ -433,25 +433,25 @@ void func_801BB9AC(u8 id, u8 show) {
             D_80290188[10] = 1;
         } else {
             on = 1;
-            func_8018C700(5, 1000);
+            powerUpStart(5, 1000);
         }
         break;
     case 18:
         if (D_80290188[18] != 0) {
             on = 0;
-            func_8018D39C(0xD);
+            powerUpEnd(0xD);
         } else {
             on = 1;
-            func_8018C700(0xD, 1000);
+            powerUpStart(0xD, 1000);
         }
         break;
     case 19:
         if (D_80290188[19] != 0) {
             on = 0;
-            func_8018D39C(0xE);
+            powerUpEnd(0xE);
         } else {
             on = 1;
-            func_8018C700(0xE, 1000);
+            powerUpStart(0xE, 1000);
         }
         break;
     case 20:

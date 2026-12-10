@@ -206,7 +206,7 @@ f32 D_801EC798 = 1.0f;
 f32 D_801EC79C = 5.0f;
 extern u8 D_801EC7D3;
 extern f32 D_801EEB84;
-extern u8 D_801F20F0;         /* as src/code_801B7B40.c */
+extern u8 gTipOpen;         /* as src/code_801B7B40.c */
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x801FA9E0, 0x801FB298),
  * 0x8B8 bytes, DEFINED here in the ROM's order (glover.yaml carves the range
  * out of main_bss; notes/code_80133E60_GLOBALS.md has the extent's evidence,
@@ -337,7 +337,7 @@ s32 func_80133E60(void) {
  * long. The length two frames back is kept in unk188 / unk18C first.
  *
  * While D_8028FBD8.unk1C is set for the port in play (and the game is not in
- * mode 5, nothing in D_801F20F0 or D_801EC7D3, and either unk12 of the game
+ * mode 5, nothing in gTipOpen or D_801EC7D3, and either unk12 of the game
  * state is set or the level is not 0x2C, 0x2D, 0x13 or 0x28) the port reads
  * as idle: stick zeroed, every button up, and only button 3 still followed.
  * Otherwise:
@@ -393,7 +393,7 @@ void func_8013407C(s32 pad) {
 
     D_801FAA90[pad].unk18C = D_801FAA90[pad].unk188;
     D_801FAA90[pad].unk188 = D_801FAA90[pad].unk004;
-    if (gGameState[0].mode != 5 && D_801F20F0 == 0 && D_801EC7D3 == 0 && D_8028FBD8.unk1C != 0 && pad == D_80202218 &&
+    if (gGameState[0].mode != 5 && gTipOpen == 0 && D_801EC7D3 == 0 && D_8028FBD8.unk1C != 0 && pad == D_80202218 &&
         (gGameState[0].unk12 != 0 || (gGameState[0].level != 0x2C && gGameState[0].level != 0x2D &&
                                       gGameState[0].level != 0x13 && gGameState[0].level != 0x28))) {
         D_801FAA90[pad].stickX = 0;

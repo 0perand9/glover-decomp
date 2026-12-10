@@ -80,7 +80,7 @@ f32 cosf(f32 x);
 f32 sqrtf(f32 x);
 f32 func_8015B524(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
 
-void func_8018C700(s16 arg0, s32 arg1);
+void powerUpStart(s16 arg0, s32 arg1);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 void func_8014A50C(struct ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
@@ -231,7 +231,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
 
     switch (step->unk00) {
     case 6:
-        D_802AAFD8.unk0F = step->unk0C.s.unk00 + randInt(step->unk0C.s.unk02);
+        gWeather.unk0F = step->unk0C.s.unk00 + randInt(step->unk0C.s.unk02);
         func_801793DC(0xF8, 200, 0x80, 0x80);
         break;
     case 0:
@@ -489,14 +489,14 @@ void func_8012BD44(void) {
             func_801B7764(&D_802902D8.unk34, 6, 0x13);
             func_801B7764(&D_8029F978.unk34, 8, 0x15);
         } else if (D_802902D8.unkD4->unk04 == 0x14 && D_8028FBD8.unk12 == 10) {
-            func_8018C700(-1, -1);
+            powerUpStart(-1, -1);
             D_8029F978.unkD8->unk058[0].unk1C = 15.0f;
         }
     }
     if (D_802004E0 == 199) {
         vecXZCopy(&D_802902D8.unk34, &D_8028F8E0.unk34);
     } else if (D_802004E0 == 100) {
-        func_8018C700(7, -1);
+        powerUpStart(7, -1);
         D_8029F978.unkD8->unk058[0].unk1C = 15.0f;
     }
 }

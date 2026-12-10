@@ -8,7 +8,7 @@
  * RODATA.  This object owns rcsid run 37, ROM 0xA590..0xA600
  * (vram 0x80109590..0x80109600).  notes/TU_MAP.md's stamp oracle says a
  * file's literals begin at its "$Revision:" pair + 0x24, and
- * 0x801095B4 is referenced by func_8018AA60 -- the first
+ * 0x801095B4 is referenced by platFanUpdate -- the first
  * rodata-referencing function of this text range.  Reference closure over the
  * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
  * not one function references two runs, and the runs' function ranges are
@@ -48,31 +48,31 @@
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the wind list at
  * [0x80299210, 0x80299250) (notes/DATA_HIGH_EXTENTS.md; include/variables.h
  * declares it). */
-WindList D_80299210;
+WindList gWindList;
 
 
 /* Plat+0x48, "Plat_Fan": a direction that turns with the platform's spin,
  * an on flag, a strength (its sign picks which actors it moves, by flag
- * 0x800 or 0x400) and three factors func_8018AA60 reads. */
+ * 0x800 or 0x400) and three factors platFanUpdate reads. */
 
 f32 sqrtf(f32 x);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
 
-void func_8018A9D0(void) {
-    D_80299210.count = 0;
-    D_80299210.sentinel.next = &D_80299210.sentinel;
-    D_80299210.sentinel.prev = &D_80299210.sentinel;
+void windListInit(void) {
+    gWindList.count = 0;
+    gWindList.sentinel.next = &gWindList.sentinel;
+    gWindList.sentinel.prev = &gWindList.sentinel;
 }
 
-void func_8018A9F8(Wind *n) {
+void windAdd(Wind *n) {
     if (n->prev == NULL) {
-        D_80299210.count++;
-        n->next = &D_80299210.sentinel;
-        n->prev = D_80299210.sentinel.prev;
-        D_80299210.sentinel.prev->next = n;
-        D_80299210.sentinel.prev = n;
+        gWindList.count++;
+        n->next = &gWindList.sentinel;
+        n->prev = gWindList.sentinel.prev;
+        gWindList.sentinel.prev->next = n;
+        gWindList.sentinel.prev = n;
         vec3Normalize(&n->dir);
     }
 }
@@ -96,7 +96,7 @@ void func_8018A9F8(Wind *n) {
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-void func_8018AA60(Plat *o) {
+void platFanUpdate(Plat *o) {
     PlatFan *fan;
     PlatSpin *spin;
     Actor *a;
@@ -177,7 +177,7 @@ void func_8018AA60(Plat *o) {
  * at the top of the body or before the test, and the push as an inline
  * helper were each built and do not match; the helper also cannot share
  * the box loop's counter with the emitter's, which the ROM does ($s3). */
-void func_8018AE5C(void) {
+void windUpdate(void) {
     Wind *n;
     Actor *a;
     Actor *act;
@@ -192,7 +192,7 @@ void func_8018AE5C(void) {
     f32 f;
     f32 mass;
 
-    for (n = D_80299210.sentinel.prev; n != &D_80299210.sentinel; n = n->prev) {
+    for (n = gWindList.sentinel.prev; n != &gWindList.sentinel; n = n->prev) {
         if (n->unk24 != 1) {
             continue;
         }
@@ -278,10 +278,10 @@ void func_8018AE5C(void) {
  * reorg has to annul it. (Contrast func_8014308C, where the ROM's beql is NOT
  * reachable from C because the slot register is reset by a jal's own delay
  * slot and cc1 can prove annulling unnecessary.) */
-Wind *func_8018B2D4(Wind *n, s32 id) {
+Wind *windFindNext(Wind *n, s32 id) {
     Wind *p;
 
-    for (p = n->prev; p != &D_80299210.sentinel; p = p->prev) {
+    for (p = n->prev; p != &gWindList.sentinel; p = p->prev) {
         if (p->id == id) {
             return p;
         }

@@ -8,8 +8,8 @@
  * order; COMM_IN_ORDER keeps it): the rope table (Chain, include/structs.h)
  * and the platform list behind it, every gap the global ladder's
  * (notes/DATA_HIGH_EXTENTS.md). */
-Chain D_80290430[10];
-PlatList D_802904D0;
+Chain gPlatChains[10];
+PlatList gPlatList;
 
 /* Object 0x80179810-0x8017F200, rodata run 31 (pair 0x80108780), 23
  * functions.  -O2, measured: no `addu $fp,$sp,$zero` in the object.
@@ -32,12 +32,12 @@ PlatList D_802904D0;
 /* One stop on an object's path. */
 
 
-/* What hangs off Plat+0x58, handed to func_801BA700 with two points; one
+/* What hangs off Plat+0x58, handed to blurAddSeg with two points; one
  * float of it is read here.  (src/code_801B7B40.c's NodeQ / `Blur` is 0x578
  * bytes of node with a count or a float behind it.) */
 
 /* What hangs off Plat+0x54: a scale the object eases towards, an armed flag,
- * a flag the rest of the game reads at +0x02 (func_8017A514 here,
+ * a flag the rest of the game reads at +0x02 (platCrumbUpdate here,
  * src/code_80165340.c through D_8028FBD8.unk508) and a saved position. */
 
 /* One collision triangle of an object's mesh in world space (Plat+0x160
@@ -58,14 +58,14 @@ typedef struct ObjPlane {
  * ahead of the float.
  *
  * The order the three Euler axes are applied in (src/code_8015C350.c's
- * func_8015C350: `arg1[D_801EFC80[i]]` for i < 3); src/code_8019A990.c reads
+ * func_8015C350: `arg1[gEulerOrder[i]]` for i < 3); src/code_8019A990.c reads
  * it too, and include/variables.h declares it. This object does not read it:
  * it is placed here because it lies in this object's block, in front of
- * D_801EFC84 with no fill between, and a block starts on a 16-byte boundary
+ * gPlatGroundMargin with no fill between, and a block starts on a 16-byte boundary
  * (notes/DATA_HIGH_EXTENTS.md). */
-s8 D_801EFC80[3] = { 1, 2, 0 };
-/* The height margin func_8017BDD0 adds (`lim = o->unk08.y + D_801EFC84`). */
-f32 D_801EFC84 = 1.0f;
+s8 gEulerOrder[3] = { 1, 2, 0 };
+/* The height margin platMove adds (`lim = o->unk08.y + gPlatGroundMargin`). */
+f32 gPlatGroundMargin = 1.0f;
 
 
 
@@ -76,28 +76,28 @@ void quatToMtx(Quat *q, f32 *m);
 void func_8015739C(s32 n, Poly *polys, s32 i);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
-void func_8017D558(Plat *o, f32 arg1);
+void platBuildPlanes(Plat *o, f32 arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
 f32 atan2Table(f32 y, f32 x);
-void func_8018AA60(Plat *o);
-void func_8017A6B8(Plat *o, Vec3f *arg1);
-void func_8017B178(Plat *o);
-void func_8017B780(Plat *o);
-void func_8017BDD0(Plat *o);
-void func_8017C17C(Plat *o);
-void func_8017D0FC(Plat *a0);
-void func_8017E324(Plat *o);
+void platFanUpdate(Plat *o);
+void platPathUpdate(Plat *o, Vec3f *arg1);
+void platSpinUpdate(Plat *o);
+void platOrbitUpdate(Plat *o);
+void platMove(Plat *o);
+void platTurn(Plat *o);
+void platWaterUpdate(Plat *a0);
+void platRestUpdate(Plat *o);
 f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, void *arg3);
 void quatToAxisAngle(Quat *dst, Quat *src);
-void func_801BA700(Blur *t, Vec3f *a, Vec3f *b);
+void blurAddSeg(Blur *t, Vec3f *a, Vec3f *b);
 void func_8015D020(Actor *a);
 void func_80160EFC(void);
 void func_80162FF8(void);
-void func_8018D39C(s32 arg0);
+void powerUpEnd(s32 arg0);
 void func_801AE510(void);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
-void func_8017DC10(void);
+void platChainsUpdate(void);
 void func_801A6AEC(Ptcl *n);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
@@ -122,9 +122,9 @@ void func_801A6AEC(Ptcl *n);
  * half extents and moving a fifth of that offset, with a second kind of
  * piece and a puff (func_801B70F8) unless flag 0x80000; object 0x74 on level
  * 0x23 also flashes the screen and scatters twenty chunks.  Then
- * func_8017CF00 for every object left, a shake about its rest position for
+ * platUpdate for every object left, a shake about its rest position for
  * one whose PlatCrumb has started and is not yet falling, and the orientation
- * rebuilt from its Spin's angles.  func_8017DC10 last.
+ * rebuilt from its Spin's angles.  platChainsUpdate last.
  *
  * WHY THIS SPELLING:
  * - randInt's argument at the three jitter calls (0x80179A48,
@@ -137,7 +137,7 @@ void func_801A6AEC(Ptcl *n);
  *   instructions for 423.  The other eighteen calls pass constants.
  * - The first walk is counted against the list's count and starts again
  *   from the head after each destruction, like the children walk in
- *   func_80179F5C.  Its successor goes through `next`: the ROM computes it
+ *   platDestroy.  Its successor goes through `next`: the ROM computes it
  *   into $a0 in both arms and moves it to $s1 in the loop branch's slot
  *   (419/423 assigning `o` directly).
  * - The second walk's pointer is a variable of its own: it is in $s0 where
@@ -147,7 +147,7 @@ void func_801A6AEC(Ptcl *n);
  *   Its y is then overwritten.
  * - The shake converts the integer to float before dividing by the double
  *   10.0 (cvt.s.w, cvt.d.s). */
-void func_80179810(void) {
+void platsUpdate(void) {
     Vec3f sp18;
     Vec3f sp28;
     Plat *o;
@@ -159,7 +159,7 @@ void func_80179810(void) {
     s32 n;
 
     n = 0;
-    for (o = D_802904D0.sentinel.unk00; n < D_802904D0.count; o = next) {
+    for (o = gPlatList.sentinel.unk00; n < gPlatList.count; o = next) {
         n++;
         if (o->unk14 & 2) {
             if (o->unk24 != NULL) {
@@ -216,15 +216,15 @@ void func_80179810(void) {
             if (!(o->unk14 & 0x80000)) {
                 func_801B70F8(&o->act.unk34, 5, 8.0f, 2.0f);
             }
-            func_80179F5C(o, 1);
-            next = D_802904D0.sentinel.unk00;
+            platDestroy(o, 1);
+            next = gPlatList.sentinel.unk00;
             n = 0;
         } else {
             next = o->unk00;
         }
     }
-    for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
-        func_8017CF00(p);
+    for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+        platUpdate(p);
         if (p->unk3C != NULL && p->unk3C->unk00 != 0 && (p->unk3C->unk08 == 0.0f || p->unk3C->unk00 <= p->unk3C->unk04)) {
             p->act.unk34.x = p->unk3C->unk0C.x + (f32)(randInt(0x19) - 0xD) / 10.0;
             p->act.unk34.z = p->unk3C->unk0C.z + (f32)(randInt(0x19) - 0xD) / 10.0;
@@ -233,42 +233,42 @@ void func_80179810(void) {
             func_8015C350(&p->act.unk9C, &p->unk2C->unk38.x);
         }
     }
-    func_8017DC10();
+    platChainsUpdate();
 }
 
 /* `prev = next = &sentinel` and not the other way round: the chain evaluates
  * `next` first, which is the ROM's store order (+0x08 before +0x04). */
-void func_80179EAC(void) {
-    D_802904D0.count = 0;
-    D_802904D0.sentinel.unk00 = D_802904D0.sentinel.unk04 = &D_802904D0.sentinel;
+void platListInit(void) {
+    gPlatList.count = 0;
+    gPlatList.sentinel.unk00 = gPlatList.sentinel.unk04 = &gPlatList.sentinel;
 }
 
 /* Insert at the head.  `&sentinel` is reached as `&count + 4` -- the single
  * `addiu $v1,$v1,4` after the count store -- which is the related-value
  * evidence that the count and the sentinel are one object. */
-void func_80179ECC(Plat *n) {
+void platAdd(Plat *n) {
     if (n->unk00 == NULL) {
-        D_802904D0.count++;
-        n->unk00 = &D_802904D0.sentinel;
-        n->unk04 = D_802904D0.sentinel.unk04;
-        D_802904D0.sentinel.unk04->unk00 = n;
-        D_802904D0.sentinel.unk04 = n;
+        gPlatList.count++;
+        n->unk00 = &gPlatList.sentinel;
+        n->unk04 = gPlatList.sentinel.unk04;
+        gPlatList.sentinel.unk04->unk00 = n;
+        gPlatList.sentinel.unk04 = n;
     }
 }
 
 /* The test reuses the loaded `n->prev` as the value stored one instruction
  * later, which is why the guard is on prev rather than on next.
  *
- * __inline, not static: func_80179F5C carries an open-coded copy, with the
+ * __inline, not static: platDestroy carries an open-coded copy, with the
  * count there as two symbolic macros where this body has `la` and two
  * `0($v1)` -- the difference notes/code_801779C0/README.md section 2
  * describes for func_801779C0. */
-__inline void func_80179F1C(Plat *n) {
+__inline void platUnlink(Plat *n) {
     if (n->unk00 != NULL) {
         n->unk04->unk00 = n->unk00;
         n->unk00->unk04 = n->unk04;
         n->unk00 = NULL;
-        D_802904D0.count--;
+        gPlatList.count--;
     }
 }
 
@@ -289,7 +289,7 @@ __inline void func_80179F1C(Plat *n) {
  *   guards as symbol-plus-index and the tests as 0xD8 off a walking pointer.
  *   Indexing throughout makes the walking pointer &unkD8 itself (252/268).
  * - +0x44 is freed twice.  That is the ROM (0x8017A320 and 0x8017A32C). */
-void func_80179F5C(Plat *o, s32 arg1) {
+void platDestroy(Plat *o, s32 arg1) {
     Ptcl *p;
     Ptcl *next;
     Actor *a;
@@ -360,19 +360,19 @@ void func_80179F5C(Plat *o, s32 arg1) {
     }
     func_801627AC(&o->act);
     if (arg1 != 0) {
-        q = D_802904D0.sentinel.unk00;
-        while (n < D_802904D0.count) {
+        q = gPlatList.sentinel.unk00;
+        while (n < gPlatList.count) {
             n++;
             if (q->unk20 == o) {
-                func_80179F5C(q, 1);
-                q = D_802904D0.sentinel.unk00;
+                platDestroy(q, 1);
+                q = gPlatList.sentinel.unk00;
                 n = 0;
             } else {
                 q = q->unk00;
             }
         }
     }
-    func_80179F1C(o);
+    platUnlink(o);
     if (o->unk38 != NULL) {
         for (i = 0; i < 20; i++) {
             jfree(&o->unk38->stops[i]);
@@ -415,7 +415,7 @@ void func_80179F5C(Plat *o, s32 arg1) {
  *   driver pointer is reloaded once per EBB (once for the step, once for the
  *   snap) exactly as the ROM does.
  * Scored 98/98 FULL MATCH. */
-void func_8017A38C(Plat *arg) {
+void platStrUpdate(Plat *arg) {
     s32 i;
     s32 nsnap;
     f32 vb;
@@ -468,7 +468,7 @@ void func_8017A38C(Plat *arg) {
  * compared BEFORE it is incremented (`slt` against the value loaded for the
  * guards, the sum stored from a copy), which is the post-increment inside
  * the test. */
-void func_8017A514(Plat *o) {
+void platCrumbUpdate(Plat *o) {
     PlatCrumb *t = o->unk3C;
 
     if (t == NULL) {
@@ -532,8 +532,8 @@ void func_8017A514(Plat *o) {
  *   its member after.  This cc1 treats sinf/cosf as built-ins, so
  *   preexpand_calls leaves them where they stand and the left operand is
  *   still an unloaded MEM when the call is emitted.
- * - The speed clamp is func_8017D0FC's, statement for statement. */
-void func_8017A6B8(Plat *o, Vec3f *arg1) {
+ * - The speed clamp is platWaterUpdate's, statement for statement. */
+void platPathUpdate(Plat *o, Vec3f *arg1) {
     Vec3f sp10;
     Vec3f sp20;
     Plat *q;
@@ -646,7 +646,7 @@ void func_8017A6B8(Plat *o, Vec3f *arg1) {
         o->act.unk74 = sqrtf(o->act.unk58.x * o->act.unk58.x + o->act.unk58.y * o->act.unk58.y + o->act.unk58.z * o->act.unk58.z);
     }
     if (o->unk34 != NULL && o->unk34->unk20 != 0.0f) {
-        for (q = func_8017DBD8(&D_802904D0.sentinel, o->unk34->unk24); q != NULL; q = func_8017DBD8(q, o->unk34->unk24)) {
+        for (q = platFindNext(&gPlatList.sentinel, o->unk34->unk24); q != NULL; q = platFindNext(q, o->unk34->unk24)) {
             q->unk2C->unk00 = (o->act.unk58.x * o->unk34->unk28.x + o->act.unk58.y * o->unk34->unk28.y + o->act.unk58.z * o->unk34->unk28.z) * o->unk34->unk20;
         }
     }
@@ -657,13 +657,13 @@ void func_8017A6B8(Plat *o, Vec3f *arg1) {
  * the position and the angles for next frame, and, if the parent turned,
  * turn the velocity, the offset from the parent and (with flag 0x40) the
  * object's own angles by the same amount.  *arg1 gets the path stop being
- * made for, turned likewise; func_8017A6B8 steers by it.
+ * made for, turned likewise; platPathUpdate steers by it.
  *
  * `par = o->unk20` after the walk is a statement of its own.  The ROM's
  * entry test branches past that reload (it would be redundant there), which
  * is reorg threading the branch over an insn it can prove does nothing on
  * that path, not a second copy of the loop in the source. */
-void func_8017AE0C(Plat *o, Vec3f *arg1) {
+void platFollowParent(Plat *o, Vec3f *arg1) {
     Vec3f sp10;
     Plat *par;
     s32 i;
@@ -738,13 +738,13 @@ void func_8017AE0C(Plat *o, Vec3f *arg1) {
  * - `unk0C == 1 && unk0E == 0` is the ROM's one word load masked with
  *   0xFF00FFFF: fold merges the tests of the adjacent byte and halfword.
  * - `x < ABS(speed)` is the distributed form the ROM has (the compare in
- *   both arms of the sign test), the same macro as func_8017D21C.
+ *   both arms of the sign test), the same macro as platSetupPlanes.
  * - The two stop angles are written out in full in both arms of the sign
  *   test; the ROM shares only the `+ unk30` tail, which is cross-jumping.
  * - The turn is stored in two places (after the `++`, and for a zero
  *   countdown): the zero arm stores through the Spin pointer the test
  *   loaded, the other reloads it past the `sh`. */
-void func_8017B178(Plat *o) {
+void platSpinUpdate(Plat *o) {
     Quat sp10;
     Quat sp20;
     Quat sp30;
@@ -847,7 +847,7 @@ void func_8017B178(Plat *o) {
  * stop sound while it is not.  Then the two coordinates that are not the
  * circle's axis, relative to the centre (and to the parent), give the
  * radius -- and on the game's first frame the starting angle.  The stop
- * logic is func_8017B178's, on the angle swept from unk14: equal stops or an
+ * logic is platSpinUpdate's, on the angle swept from unk14: equal stops or an
  * arc, the countdown reloaded and the velocity zeroed at each, flags 2 and
  * 1 in Plat+0x7C making it final.  Last the angle advances by the speed
  * (backwards about the y axis) and the velocity is set to what takes the
@@ -863,7 +863,7 @@ void func_8017B178(Plat *o) {
  *   cross-jumping leaves of four.
  * - With no parent the velocity is stored and then added to (two `swc1`
  *   to the same word in the ROM); with one it is a single expression. */
-void func_8017B780(Plat *o) {
+void platOrbitUpdate(Plat *o) {
     f32 sp18[2];
     Plat *par = o->unk20;
     s32 i;
@@ -993,7 +993,7 @@ void func_8017B780(Plat *o) {
 /* Move the object by its velocity.  An object with flag 1 in act.unk28
  * first probes the ground (func_8015B524) under the four corners of its
  * footprint, each pulled in by 0.1: if every probe is further down than its
- * half height plus D_801EFC84 (or finds nothing, -1) it is in the air and
+ * half height plus gPlatGroundMargin (or finds nothing, -1) it is in the air and
  * falls at 1.5 times gravity; otherwise it bounces, the vertical speed
  * reversed and scaled by 0.7.  After the move the position, taken relative
  * to the parent if there is one, is kept inside the box at Plat+0x44 on each
@@ -1013,7 +1013,7 @@ void func_8017B780(Plat *o) {
  *   it in one register across the `par` test.  The second parent access is
  *   indexed (`addu $v0,$a1,$s2`) where the first walks a pointer; that is
  *   loop.c's own choice between two givs, with the source the same. */
-void func_8017BDD0(Plat *o) {
+void platMove(Plat *o) {
     Vec3f sp10;
     Poly *sp20;
     Plat *sp24;
@@ -1024,7 +1024,7 @@ void func_8017BDD0(Plat *o) {
     f32 h;
 
     if (o->act.unk28 & 1) {
-        lim = o->unk08.y + D_801EFC84;
+        lim = o->unk08.y + gPlatGroundMargin;
         sp10.y = o->act.unk34.y;
         sp10.x = o->act.unk34.x + o->unk08.x - 0.1;
         sp10.z = o->act.unk34.z + o->unk08.z - 0.1;
@@ -1113,7 +1113,7 @@ void func_8017BDD0(Plat *o) {
  * - The two limit blocks are written out twice; the ROM has both copies.
  * - The 2.0f handed to vec3AccScaled twice sits in $f20 across the first
  *   call; that is cse keeping one constant, d being dead there. */
-void func_8017C17C(Plat *o) {
+void platTurn(Plat *o) {
     Vec3f sp18;
     Vec3f sp28;
     Vec3f sp38;
@@ -1213,7 +1213,7 @@ void func_8017C17C(Plat *o) {
                 vec3Normalize(&sp38);
                 vec3AccScaled(&sp18, &sp38, 2.0f);
                 vec3AccScaled(&sp28, &sp38, 2.0f);
-                func_801BA700(o->unk58, &sp18, &sp28);
+                blurAddSeg(o->unk58, &sp18, &sp28);
             }
             (&o->unk2C->unk50.x)[i] -= angleDiff((&o->unk2C->unk38.x)[i], 0.0f) / o->unk2C->unk18;
         }
@@ -1265,7 +1265,7 @@ void func_8017C17C(Plat *o) {
         }
         if (o->unk34 != NULL) {
             if (o->unk34->unk10 != 0.0f) {
-                for (q = func_8017DBD8(&D_802904D0.sentinel, o->unk34->unk14); q != NULL; q = func_8017DBD8(q, o->unk34->unk14)) {
+                for (q = platFindNext(&gPlatList.sentinel, o->unk34->unk14); q != NULL; q = platFindNext(q, o->unk34->unk14)) {
                     q->act.unk58 = o->unk34->unk00;
                     q->act.unk58.x += q->unk34->unk34.x;
                     q->act.unk58.y += q->unk34->unk34.y;
@@ -1276,7 +1276,7 @@ void func_8017C17C(Plat *o) {
                 }
             }
             if (o->unk34->unk18 != 0.0f) {
-                for (q = func_8017DBD8(&D_802904D0.sentinel, o->unk34->unk1C); q != NULL; q = func_8017DBD8(q, o->unk34->unk1C)) {
+                for (q = platFindNext(&gPlatList.sentinel, o->unk34->unk1C); q != NULL; q = platFindNext(q, o->unk34->unk1C)) {
                     q->unk2C->unk00 = (&o->unk2C->unk50.x)[i] * o->unk34->unk18;
                 }
             }
@@ -1330,8 +1330,8 @@ void func_8017C17C(Plat *o) {
  * sp28 is written and never read: the ROM stores the three differences at
  * $sp+0x28 before squaring them.  The two vectors are BLK locals and take
  * their slots in declaration order, which puts the stop position (sp18,
- * handed to func_8017AE0C and func_8017A6B8) first. */
-void func_8017CF00(Plat *o) {
+ * handed to platFollowParent and platPathUpdate) first. */
+void platUpdate(Plat *o) {
     Vec3f sp18;
     Vec3f sp28;
     f32 dsq;
@@ -1360,24 +1360,24 @@ void func_8017CF00(Plat *o) {
         }
     }
     if (o->act.unk23 != 0 && o->unk6E < D_802004E0) {
-        func_8017D7B8(o);
+        platUpdatePlanes(o);
     }
     if (o->unk18 != 0) {
         func_801246AC(o);
     }
     if (o->act.unk28 & 0x200000) {
-        func_8017D0FC(o);
+        platWaterUpdate(o);
     }
-    func_8018AA60(o);
-    func_8017A514(o);
-    func_8017A38C(o);
-    func_8017AE0C(o, &sp18);
-    func_8017A6B8(o, &sp18);
-    func_8017B178(o);
-    func_8017B780(o);
-    func_8017BDD0(o);
-    func_8017C17C(o);
-    func_8017E324(o);
+    platFanUpdate(o);
+    platCrumbUpdate(o);
+    platStrUpdate(o);
+    platFollowParent(o, &sp18);
+    platPathUpdate(o, &sp18);
+    platSpinUpdate(o);
+    platOrbitUpdate(o);
+    platMove(o);
+    platTurn(o);
+    platRestUpdate(o);
 }
 
 /* Walk the collision registry (D_80299250); for every node whose box contains
@@ -1394,7 +1394,7 @@ void func_8017CF00(Plat *o) {
  *   twice reloaded): cc1-sn0001 at -O2 does not CSE the float divide, so the
  *   three `unk1C / unkF4` expressions each emit their own `div.s`, matching the
  *   ROM. */
-void func_8017D0FC(Plat *a0) {
+void platWaterUpdate(Plat *a0) {
     NodeJ *p;
     f32 len;
 
@@ -1414,7 +1414,7 @@ void func_8017D0FC(Plat *a0) {
     }
 }
 
-/* Set the object's triangles up (func_8017D558), record its scale in the
+/* Set the object's triangles up (platBuildPlanes), record its scale in the
  * driver's first corner, and grow its bounding radius (+0xB0) and half
  * extents (+0x08) to cover every scaled mesh vertex; then func_8015739C once
  * per triangle.
@@ -1424,11 +1424,11 @@ void func_8017D0FC(Plat *a0) {
  *   that, and the 0x78 bytes are what the frame has room for.
  * - Each ABS is evaluated twice, once for the test and once for the store
  *   (the ROM reloads the component and repeats the compare in between).
- * - arg1 is only handed on.  The call needs func_8017D558's prototype in
+ * - arg1 is only handed on.  The call needs platBuildPlanes's prototype in
  *   scope for more than the argument's width: with the float in $a1 that
  *   register is set twice in the function, which is what stops sched1
  *   promoting the last loop's `lw $a1` over the `sll` beside it. */
-void func_8017D21C(Plat *o, f32 arg1) {
+void platSetupPlanes(Plat *o, f32 arg1) {
     Poly tri;
     MdlMesh *mesh;
     s32 i;
@@ -1438,7 +1438,7 @@ void func_8017D21C(Plat *o, f32 arg1) {
     if (o->unk14 & 0x84) {
         return;
     }
-    func_8017D558(o, arg1);
+    platBuildPlanes(o, arg1);
     mesh = o->act.unkC8->unk0C->unk14;
     if (o->unk30 != NULL) {
         o->unk30->a = o->act.unkBC;
@@ -1481,7 +1481,7 @@ void func_8017D21C(Plat *o, f32 arg1) {
  * The vertex is indexed afresh for each component -- cse merges the three --
  * rather than through a pointer: `verts[k].x` adds base to the scaled index
  * (`addu $v0,$v0,$a0`), a pointer temp the other way round. */
-void func_8017D558(Plat *o, f32 arg1) {
+void platBuildPlanes(Plat *o, f32 arg1) {
     Vec3f sp10;
     Vec3f sp20;
     f32 m[16];
@@ -1527,17 +1527,17 @@ void func_8017D558(Plat *o, f32 arg1) {
 }
 
 /* Bring the object's collision triangles up to date for this frame
- * (func_8017CF00 calls it when +0x6E is stale; not for flags 0x20000, 0x80
+ * (platUpdate calls it when +0x6E is stale; not for flags 0x20000, 0x80
  * or 4).  An object that has no Spin and whose orientation is the identity
  * (w == 1) only needs its vertices scaled and moved and each plane's
  * distance recomputed from the normal it already has; anything else is
- * func_8017D558's rebuild through the rotation matrix, without the lift and
+ * platBuildPlanes's rebuild through the rotation matrix, without the lift and
  * with func_8015BE58 finishing the triangle instead of func_8015BA6C.
  *
  * The first arm writes each corner three times (copy, scale, move) through
- * memory, as func_8017D21C does with its scratch triangle; the second
+ * memory, as platSetupPlanes does with its scratch triangle; the second
  * computes in registers.  Both are what the ROM does. */
-void func_8017D7B8(Plat *o) {
+void platUpdatePlanes(Plat *o) {
     Vec3f sp10;
     Vec3f sp20;
     f32 m[16];
@@ -1600,7 +1600,7 @@ void func_8017D7B8(Plat *o) {
     }
 }
 
-/* Find the object with this id.  __inline, not static: func_8017DC10 below
+/* Find the object with this id.  __inline, not static: platChainsUpdate below
  * carries five open-coded copies, and other files call it.
  *
  * The key is s32 while the field is s16.  That is required, not cosmetic: an
@@ -1608,10 +1608,10 @@ void func_8017D7B8(Plat *o) {
  * loop-guard branch's delay slot, which stops reorg annulling the guard into
  * the ROM's `beql`.  The same mechanism is recorded in
  * notes/MAIN1F_CARVE.md. */
-__inline Plat *func_8017DBA0(s32 id) {
+__inline Plat *platFind(s32 id) {
     Plat *p;
 
-    for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
+    for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
         if (p->id == id) {
             return p;
         }
@@ -1621,10 +1621,10 @@ __inline Plat *func_8017DBA0(s32 id) {
 
 /* The same search, resumed from a caller-supplied node instead of from the
  * sentinel; it still terminates on the sentinel, so both walk one list. */
-Plat *func_8017DBD8(Plat *n, s32 id) {
+Plat *platFindNext(Plat *n, s32 id) {
     Plat *p;
 
-    for (p = n->unk00; p != &D_802904D0.sentinel; p = p->unk00) {
+    for (p = n->unk00; p != &gPlatList.sentinel; p = p->unk00) {
         if (p->id == id) {
             return p;
         }
@@ -1641,7 +1641,7 @@ Plat *func_8017DBD8(Plat *n, s32 id) {
  * more.  The table ends at the first chain with no stiffness.
  *
  * WHY THIS SPELLING:
- * - Every search by id is func_8017DBA0, open-coded: that function is
+ * - Every search by id is platFind, open-coded: that function is
  *   __inline (it also exists out of line, for other files).
  * - A pull's component is `(&sp10[n])->x`, not `sp10[n].x`.  The ROM adds
  *   the scaled index and the array's address as index-then-base
@@ -1656,7 +1656,7 @@ Plat *func_8017DBD8(Plat *n, s32 id) {
  *   subtraction).  Written `id - (first + 1)` it is 441/453.
  * - The outer counter lives on the stack (0x4D4($sp)) for want of a
  *   register; nothing in the source asks for that. */
-void func_8017DC10(void) {
+void platChainsUpdate(void) {
     Vec3f sp10[100];
     Vec3f sp4C0;
     Plat *a;
@@ -1666,53 +1666,53 @@ void func_8017DC10(void) {
     s32 k;
 
     for (i = 0; i < 10; i++) {
-        if (D_80290430[i].unk08 == 0.0f) {
+        if (gPlatChains[i].unk08 == 0.0f) {
             break;
         }
-        for (id = D_80290430[i].first; id <= D_80290430[i].last; id++) {
-            sp10[id - D_80290430[i].first] = D_801ED3C4;
+        for (id = gPlatChains[i].first; id <= gPlatChains[i].last; id++) {
+            sp10[id - gPlatChains[i].first] = D_801ED3C4;
         }
-        for (id = D_80290430[i].first; id <= D_80290430[i].last; id++) {
-            a = func_8017DBA0(id);
-            if (id > D_80290430[i].first) {
-                b = func_8017DBA0(id - 1);
+        for (id = gPlatChains[i].first; id <= gPlatChains[i].last; id++) {
+            a = platFind(id);
+            if (id > gPlatChains[i].first) {
+                b = platFind(id - 1);
                 for (k = 0; k < 3; k++) {
                     (&sp4C0.x)[k] = angleDiff((&a->unk2C->unk38.x)[k], (&b->unk2C->unk38.x)[k]);
                 }
-                vec3AddScaled(&sp10[id - 1 - D_80290430[i].first], &sp10[id - 1 - D_80290430[i].first], &sp4C0, D_80290430[i].unk08);
+                vec3AddScaled(&sp10[id - 1 - gPlatChains[i].first], &sp10[id - 1 - gPlatChains[i].first], &sp4C0, gPlatChains[i].unk08);
             }
-            if (id < D_80290430[i].last) {
-                b = func_8017DBA0(id + 1);
+            if (id < gPlatChains[i].last) {
+                b = platFind(id + 1);
                 for (k = 0; k < 3; k++) {
                     (&sp4C0.x)[k] = angleDiff((&a->unk2C->unk38.x)[k], (&b->unk2C->unk38.x)[k]);
                 }
-                vec3AddScaled(&sp10[id + 1 - D_80290430[i].first], &sp10[id + 1 - D_80290430[i].first], &sp4C0, D_80290430[i].unk08);
+                vec3AddScaled(&sp10[id + 1 - gPlatChains[i].first], &sp10[id + 1 - gPlatChains[i].first], &sp4C0, gPlatChains[i].unk08);
             }
         }
-        if (D_80290430[i].unk0C == 1) {
+        if (gPlatChains[i].unk0C == 1) {
             sp10[0].x *= 0.075;
             sp10[0].y *= 0.075;
             sp10[0].z *= 0.075;
         }
-        a = func_8017DBA0(D_80290430[i].first);
+        a = platFind(gPlatChains[i].first);
         a->unk2C->unk50.x += sp10[0].x;
         a->unk2C->unk50.y += sp10[0].y;
         a->unk2C->unk50.z += sp10[0].z;
-        if (D_80290430[i].unk0C == 1) {
-            (&sp10[D_80290430[i].last - D_80290430[i].first])->x *= 0.075;
-            (&sp10[D_80290430[i].last - D_80290430[i].first])->y *= 0.075;
-            (&sp10[D_80290430[i].last - D_80290430[i].first])->z *= 0.075;
+        if (gPlatChains[i].unk0C == 1) {
+            (&sp10[gPlatChains[i].last - gPlatChains[i].first])->x *= 0.075;
+            (&sp10[gPlatChains[i].last - gPlatChains[i].first])->y *= 0.075;
+            (&sp10[gPlatChains[i].last - gPlatChains[i].first])->z *= 0.075;
         }
-        a = func_8017DBA0(D_80290430[i].last);
-        a->unk2C->unk50.x += (&sp10[D_80290430[i].last - D_80290430[i].first])->x;
-        a->unk2C->unk50.y += (&sp10[D_80290430[i].last - D_80290430[i].first])->y;
-        a->unk2C->unk50.z += (&sp10[D_80290430[i].last - D_80290430[i].first])->z;
-        for (id = D_80290430[i].first + 1; id <= D_80290430[i].last - 1; id++) {
-            a = func_8017DBA0(id);
+        a = platFind(gPlatChains[i].last);
+        a->unk2C->unk50.x += (&sp10[gPlatChains[i].last - gPlatChains[i].first])->x;
+        a->unk2C->unk50.y += (&sp10[gPlatChains[i].last - gPlatChains[i].first])->y;
+        a->unk2C->unk50.z += (&sp10[gPlatChains[i].last - gPlatChains[i].first])->z;
+        for (id = gPlatChains[i].first + 1; id <= gPlatChains[i].last - 1; id++) {
+            a = platFind(id);
             if (a->unk2C->unk20 >= 2) {
-                a->unk2C->unk50.x += (&sp10[id - D_80290430[i].first])->x;
-                a->unk2C->unk50.y += (&sp10[id - D_80290430[i].first])->y;
-                a->unk2C->unk50.z += (&sp10[id - D_80290430[i].first])->z;
+                a->unk2C->unk50.x += (&sp10[id - gPlatChains[i].first])->x;
+                a->unk2C->unk50.y += (&sp10[id - gPlatChains[i].first])->y;
+                a->unk2C->unk50.z += (&sp10[id - gPlatChains[i].first])->z;
             }
         }
     }
@@ -1722,14 +1722,14 @@ void func_8017DC10(void) {
  * the port's target each frame, and while it is armed watch for the second
  * actor (D_8029F978) coming within the object's radius at or below its
  * height.  When it does: six puffs flung outwards a radian apart
- * (func_801BB5C4), the port is disarmed and its target scale zeroed, the
+ * (colourPuffSpawn), the port is disarmed and its target scale zeroed, the
  * object becomes D_8028FBD8.unk508, the camera actor's position is saved and
  * sound 0x118 plays.
  *
  * The counter is a u8: the ROM masks it with 0xFF for the `sltiu 6`.  The
  * 8.0f of the divide and of sp10.x is one pool entry, loaded once into
  * $f20. */
-void func_8017E324(Plat *o) {
+void platRestUpdate(Plat *o) {
     Vec3f sp10;
     ObjRest *t = o->unk54;
     u8 i;
@@ -1748,7 +1748,7 @@ void func_8017E324(Plat *o) {
         vec3RotateY(&sp10, &sp10, o->unk2C->unk38.y);
         for (i = 0; i < 6; i++) {
             vec3RotateY(&sp10, &sp10, 1.0f);
-            func_801BB5C4(&o->act.unk34, &sp10, 2.0f);
+            colourPuffSpawn(&o->act.unk34, &sp10, 2.0f);
         }
         t->unk14 = 0;
         t->unk18 = 0.0f;
@@ -1758,7 +1758,7 @@ void func_8017E324(Plat *o) {
     }
 }
 
-/* The ObjRest sequence: what happens once func_8017E324 has made an object
+/* The ObjRest sequence: what happens once platRestUpdate has made an object
  * D_8028FBD8.unk508.  The port's countdown (ObjRest+0x02) is started elsewhere
  * at 0x41.  On that first frame the level is put into the state the
  * sequence runs in -- sounds stopped, timers and flags cleared, the camera
@@ -1802,7 +1802,7 @@ void func_8017E324(Plat *o) {
  * - sp20 = (d, d, d) is copied into the player's scale as an aggregate and
  *   scaled there, where the last block assigns 0.05f to the three members
  *   directly: the ROM has the stack copy in one and not in the other. */
-void func_8017E49C(void) {
+void platRestSequence(void) {
     Vec3f sp20;
     ObjRest *t;
     s32 i;
@@ -1932,7 +1932,7 @@ void func_8017E49C(void) {
     if (k >= 1.0f || (D_802004E0 & 1)) {
         for (i = 0; i < 6; i++) {
             vec3RotateY(&sp20, &sp20, 1.0f);
-            func_801BB5C4(&D_8028FBD8.unk508->act.unk34, &sp20, k);
+            colourPuffSpawn(&D_8028FBD8.unk508->act.unk34, &sp20, k);
         }
     }
     if (t->unk02 == 0x23) {
@@ -1948,7 +1948,7 @@ void func_8017E49C(void) {
     }
     if (t->unk02 < 0x24) {
         for (i = 0; i < 0xF; i++) {
-            func_8018D39C(i);
+            powerUpEnd(i);
         }
         d = 0.05;
         sp20.x = sp20.y = sp20.z = d;

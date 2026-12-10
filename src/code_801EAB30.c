@@ -72,7 +72,7 @@ char *D_801EAB48[3] = { "PAUSE", "PAUSE", "PAUSE" };
 /* "GAME" and "OVER", two tables -- code_8011C7F0 (func_80125294). */
 char *D_801EAB54[3] = { "GAME", "GAME", "SPIEL" };
 char *D_801EAB60[3] = { "OVER", "OVER", "ENDE" };
-/* "MR TIP SAYS:" -- code_801B7B40 (func_801B80A4). */
+/* "MR TIP SAYS:" -- code_801B7B40 (tipPanelUpdate). */
 char *D_801EAB6C[3] = { "MR TIP SAYS:", "ASTUCE:", "DR. TIP SAGT:" };
 /* The end-of-level messages -- code_8011C7F0 (func_801230A8): [0], and
  * [1], [2] as the two lines of the missed-bonus-levels note. One table: the
@@ -429,8 +429,8 @@ Unk801EAF00 D_801EAF00[199] = {
     { 0, 0 },
 };
 
-/* Mr Tip's hints, one table per language -- code_801B7B40 (func_801B7B40
- * picks one into D_802AA9D8). English: */
+/* Mr Tip's hints, one table per language -- code_801B7B40 (tipListInit
+ * picks one into gTipLines). English: */
 TipLine D_801EB538[191] = {
     { "HI, MY NAME IS", 0 },
     { "MR TIP.  IF YOU WANT", 0 },

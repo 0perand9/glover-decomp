@@ -742,7 +742,7 @@ void func_801431AC(void) {
         func_801A7B8C();
         func_801A6C24();
         func_80189C9C();
-        func_801BB0A4();
+        blursDraw();
         D_801EC7EC = 0;
     }
     func_8013A6B0();
@@ -1068,12 +1068,12 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
             quatSlerp(&m->rot[i1], &m->rot[i0], frac, &q);
             quatToMtx(&q, m0);
             if (m->unk3C != NULL && m->unk3C->unk21 != 0) {
-                quatMul(&func_8017DBA0(m->unk3C->unk21)->act.unk9C, &D_80269F38->unk9C, &q);
+                quatMul(&platFind(m->unk3C->unk21)->act.unk9C, &D_80269F38->unk9C, &q);
             }
         } else {
             quatToMtx((Quat *)m->rot, m0);
             if (m->unk3C != NULL && m->unk3C->unk21 != 0) {
-                quatMul(&func_8017DBA0(m->unk3C->unk21)->act.unk9C, &D_80269F38->unk9C, (Quat *)m->rot);
+                quatMul(&platFind(m->unk3C->unk21)->act.unk9C, &D_80269F38->unk9C, (Quat *)m->rot);
             }
         }
 
@@ -1212,7 +1212,7 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
         m->unk3C->unk0C = m->unk3C->unk00;
         m->unk3C->unk00 = pos;
         if (m->unk3C->unk20 != 0) {
-            plat = func_8017DBA0(m->unk3C->unk20);
+            plat = platFind(m->unk3C->unk20);
             plat->act.unk34 = pos;
         }
     }

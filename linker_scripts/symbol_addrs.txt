@@ -15,15 +15,15 @@ D_801F5650 = 0x801F5650; // type:asciz size:0x14
 // after the owning function's whole rodata chunk instead of in the middle of
 // it, reordering the block. Naming the owner puts each one back where the ROM
 // has it. Each owner is the function whose own rodata brackets the symbol.
-D_80108C90 = 0x80108C90; // function_owner:func_80182090
-D_80108C9C = 0x80108C9C; // function_owner:func_80182090
-D_80108CAC = 0x80108CAC; // function_owner:func_80182090
-D_80108CB8 = 0x80108CB8; // function_owner:func_80182090
-D_80108CC4 = 0x80108CC4; // function_owner:func_80182090
-D_801090D0 = 0x801090D0; // function_owner:func_801857D4
-D_801090E8 = 0x801090E8; // function_owner:func_801857D4
-D_801090F4 = 0x801090F4; // function_owner:func_801857D4
-D_80109100 = 0x80109100; // function_owner:func_801857D4
+D_80108C90 = 0x80108C90; // function_owner:landLoad
+D_80108C9C = 0x80108C9C; // function_owner:landLoad
+D_80108CAC = 0x80108CAC; // function_owner:landLoad
+D_80108CB8 = 0x80108CB8; // function_owner:landLoad
+D_80108CC4 = 0x80108CC4; // function_owner:landLoad
+D_801090D0 = 0x801090D0; // function_owner:landOpPlatRow
+D_801090E8 = 0x801090E8; // function_owner:landOpPlatRow
+D_801090F4 = 0x801090F4; // function_owner:landOpPlatRow
+D_80109100 = 0x80109100; // function_owner:landOpPlatRow
 
 // The same block's rodata for functions that are already decompiled. Their
 // literals are referenced from C as externs, so the bytes have to come from a
@@ -108,26 +108,26 @@ D_801065E0 = 0x801065E0; // type:f32 size:0x4 function_owner:func_8014ED9C
 D_801065E4 = 0x801065E4; // type:f32 size:0x4 function_owner:func_8014ED9C
 D_801065E8 = 0x801065E8; // type:f32 size:0x4 function_owner:func_8014ED9C
 
-// code_8018B310's pool: func_8018BFA4's 14.0f at 0x801096A0 is followed by
-// func_8018C584's two 4-aligned copies of 3.141592654 (assembler-pooled C
+// code_8018B310's pool: collectsUpdate's 14.0f at 0x801096A0 is followed by
+// powerUpLoadModel's two 4-aligned copies of 3.141592654 (assembler-pooled C
 // literals), and spimdisasm had read the float and the first double's high
 // word as one .double.
 D_801096A0 = 0x801096A0; // type:f32 size:0x4
-D_801096A4 = 0x801096A4; // type:f64 size:0x8 function_owner:func_8018C584
+D_801096A4 = 0x801096A4; // type:f64 size:0x8 function_owner:powerUpLoadModel
 
 // code_8018E380's pool: the word at 0x801097F0 is the tail of the run's
-// "$Revision:" pair, and func_8018E380's 1.0, 1.6 and 4.0 doubles follow it
+// "$Revision:" pair, and spikesUpdate's 1.0, 1.6 and 4.0 doubles follow it
 // at 4 mod 8 (assembler-pooled C literals).  spimdisasm had read the pair's
 // tail and the first double's high word as one .double.
 D_801097F0 = 0x801097F0; // type:f32 size:0x4
 D_801097F4 = 0x801097F4; // type:f32 size:0x4
 // The run's trailing zero word, after the 4.0's low word: no C emits it, so it
-// is carried on its own (pragma'd in src/code_8018E380.c after func_8018E380).
+// is carried on its own (pragma'd in src/code_8018E380.c after spikesUpdate).
 D_8010980C = 0x8010980C; // type:f32 size:0x4 force_not_migration:True
 
 // code_8018A9D0's pool (run 37): the word at 0x801095B0 is the tail of the
-// run's "$Revision:" pair and func_8018AA60's 0.1 double follows it at 4 mod
-// 8; func_8018AE5C's 12.0f at 0x801095E0 is followed by its own 0.1 double at
+// run's "$Revision:" pair and platFanUpdate's 0.1 double follows it at 4 mod
+// 8; windUpdate's 12.0f at 0x801095E0 is followed by its own 0.1 double at
 // 4 mod 8 (assembler-pooled C literals).  spimdisasm had read each pair of
 // words as one .double.
 D_801095B0 = 0x801095B0; // type:f32 size:0x4
@@ -767,10 +767,10 @@ saveRepair = 0x801336E8; // type:func size:0x218
 // "D_8018B30C" running to the next referenced label at 0x8018B3B8. The words
 // from 0x8018B310 on are ordinary MIPS: two complete functions, each ending
 // "jr $ra" + nop, doing the count++/link and the malloc+init of the
-// D_80299390 registry that func_8018B3B8 initialises. Declared here so the
+// D_80299390 registry that collectListInit initialises. Declared here so the
 // fill and the code stop being one symbol.
-func_8018B310 = 0x8018B310; // type:func size:0x48
-func_8018B358 = 0x8018B358; // type:func size:0x60
+collectAdd = 0x8018B310; // type:func size:0x48
+collectFree = 0x8018B358; // type:func size:0x60
 
 // src/code_8013FBC0.c (run 19's object, the model/actor asset loader below
 // code_801425D0) -- the -O0 loop-epilogue mis-split again, and the worst case
@@ -949,21 +949,21 @@ D_80297918 = 0x80297918;
 
 // code_8011AB30 owns ROM 0x1C30..0x1DC0 of .rodata (run 8). Two string
 // literals in that block are left behind by spimdisasm's migration -- 
-// "atbonus" because func_8011BDE0 references it twice (once for
+// "atbonus" because atBonus references it twice (once for
 // stopDrawing, once for startDrawing), "Plat" because a function gets at
 // most one migrated string. Naming the owner puts both back inside
-// func_8011BDE0's own chunk, where the ROM has them, instead of after it.
-D_80100D40 = 0x80100D40; // function_owner:func_8011BDE0
-D_80100D54 = 0x80100D54; // function_owner:func_8011BDE0
+// atBonus's own chunk, where the ROM has them, instead of after it.
+D_80100D40 = 0x80100D40; // function_owner:atBonus
+D_80100D54 = 0x80100D54; // function_owner:atBonus
 // The "$Revision:" pair at the head of run 8. Nothing references it, so
 // migration cannot place it; it has to be a standalone unit leading
 // src/code_8011AB30.c or every literal in the run lands 0x24 bytes early.
 D_80100C30 = 0x80100C30; // force_not_migration:True
-// The pooled double at 0x80100D5C -- func_8011BDE0's 0.6, which sits 4 mod 8.
+// The pooled double at 0x80100D5C -- atBonus's 0.6, which sits 4 mod 8.
 // spimdisasm types the 8-aligned word at 0x80100D58 as an f64 and swallows the
 // real double's high word, so neither word gets emitted and the link fails on
 // an undefined D_80100D58. Typing the pair as two words makes it emit them.
-D_80100D58 = 0x80100D58; // type:u32 size:0x8 function_owner:func_8011BDE0
+D_80100D58 = 0x80100D58; // type:u32 size:0x8 function_owner:atBonus
 
 // code_80165340 owns rcsid run 29, ROM 0x8710..0x9570 (vram 0x80107710..
 // 0x80108570). Every function of the object is C and emits its own strings,
@@ -1188,22 +1188,22 @@ D_80108764 = 0x80108764; // type:f32 size:0x4 function_owner:func_80179524
 // code_80179810 owns rcsid run 31, ROM 0x9780..0x9960 (vram 0x80108780..
 // 0x80108960). The same assembler-built pool as run 30: no alignment, so two
 // function-to-function boundaries fall at 4 mod 8 (0x8010880C, where
-// func_8017C17C's pi follows func_8017BDD0's 0.7, and 0x80108884, where
-// func_8017CF00's 0.25 follows func_8017C17C's 0.018) inside what spimdisasm
+// platTurn's pi follows platMove's 0.7, and 0x80108884, where
+// platUpdate's 0.25 follows platTurn's 0.018) inside what spimdisasm
 // takes for one 8-byte double. Each half is declared as its own f32, owned
 // by the function it belongs to.
 //
-// D_80108950 is the low word of func_8017E49C's last double (0.6 at
+// D_80108950 is the low word of platRestSequence's last double (0.6 at
 // 0x8010894C). The twelve bytes behind it are padding up to run 32's pair;
-// cut off here so that they do not ride into func_8017E49C's .s on this
+// cut off here so that they do not ride into platRestSequence's .s on this
 // symbol and vanish the day that function becomes C. Nothing references
 // D_80108954, so splat emits it nowhere; the object's own trailing .align
 // (--pad-rodata16) writes the bytes.
-D_80108808 = 0x80108808; // type:f32 size:0x4 function_owner:func_8017BDD0
-D_8010880C = 0x8010880C; // type:f32 size:0x4 function_owner:func_8017C17C
-D_80108880 = 0x80108880; // type:f32 size:0x4 function_owner:func_8017C17C
-D_80108884 = 0x80108884; // type:f32 size:0x4 function_owner:func_8017CF00
-D_80108950 = 0x80108950; // type:f32 size:0x4 function_owner:func_8017E49C
+D_80108808 = 0x80108808; // type:f32 size:0x4 function_owner:platMove
+D_8010880C = 0x8010880C; // type:f32 size:0x4 function_owner:platTurn
+D_80108880 = 0x80108880; // type:f32 size:0x4 function_owner:platTurn
+D_80108884 = 0x80108884; // type:f32 size:0x4 function_owner:platUpdate
+D_80108950 = 0x80108950; // type:f32 size:0x4 function_owner:platRestSequence
 D_80108954 = 0x80108954; // size:0xC
 
 // code_801B7B40 owns rcsid run 49 (ROM 0xCDB0..0xCF40). Its pool was built by
@@ -1211,15 +1211,15 @@ D_80108954 = 0x80108954; // size:0xC
 // boundaries in it fall at 4 mod 8, in the middle of what spimdisasm cuts as
 // one 8-aligned "double": the low word belongs to the function below, the high
 // word is the first half of the next function's first li.d constant.
-//   0x8010BE90  func_801B922C's 0.6f | func_801B9894's 6.283185308
-//   0x8010BEA8  func_801B9894's 2.0 (low word) | func_801B9974's 0.2
-//   0x8010BEE0  func_801B9974's 2.0 (low word) | func_801B9C44's 1.0
+//   0x8010BE90  ventUpdate's 0.6f | quakeStart's 6.283185308
+//   0x8010BEA8  quakeStart's 2.0 (low word) | quakeStartAt's 0.2
+//   0x8010BEE0  quakeStartAt's 2.0 (low word) | quakeUpdate's 1.0
 // Declaring the upper word as its own f32 puts the cut where the function
 // boundary is, which is what lets any one of the four come out of assembly
 // without its neighbours.
-D_8010BE94 = 0x8010BE94; // type:f32 size:0x4 function_owner:func_801B9894
-D_8010BEAC = 0x8010BEAC; // type:f32 size:0x4 function_owner:func_801B9974
-D_8010BEE4 = 0x8010BEE4; // type:f32 size:0x4 function_owner:func_801B9C44
+D_8010BE94 = 0x8010BE94; // type:f32 size:0x4 function_owner:quakeStart
+D_8010BEAC = 0x8010BEAC; // type:f32 size:0x4 function_owner:quakeStartAt
+D_8010BEE4 = 0x8010BEE4; // type:f32 size:0x4 function_owner:quakeUpdate
 
 // code_801BB710 owns rcsid run 50, ROM 0xCF40..0xD064 (vram 0x8010BF40..
 // 0x8010C064). The pair at its head is two `#ident` lines in the .c.
@@ -1650,7 +1650,7 @@ D_801F21BC = 0x801F21BC; // size:0x478
 // src/code_801B7B40.c DEFINES its .data. The size makes D_801F20F5 and
 // D_801F20F6, which splat writes into undefined_syms_auto.txt for the
 // indexed colour reads, offsets into the array.
-D_801F20F4 = 0x801F20F4; // size:0xF
+gPuffColours = 0x801F20F4; // size:0xF
 
 // src/code_801B6370.c DEFINES its .data and .bss. The sizes make the names
 // inside the particle textures and the pool offsets, both in the blobs that
@@ -1701,7 +1701,7 @@ D_801EFDE4 = 0x801EFDE4; // size:0x2C4
 
 // src/code_8018B310.c DEFINES its .data: an s16 at 2 mod 4 it names.
 D_801EFD62 = 0x801EFD62; // defined:True
-D_801EFDB6 = 0x801EFDB6; // defined:True
+gComboCount = 0x801EFDB6; // defined:True
 
 // src/code_8017F25C.c and src/code_80179810.c DEFINE their .data: bytes at odd
 // addresses and halfwords at 2 mod 4 they or others name, and the axis array.
@@ -1709,7 +1709,7 @@ D_801EFC91 = 0x801EFC91; // defined:True
 D_801EFC92 = 0x801EFC92; // defined:True
 D_801EFC98 = 0x801EFC98; // size:0x4
 D_801EFC9C = 0x801EFC9C; // size:0x4
-D_801EFC80 = 0x801EFC80; // size:0x3
+gEulerOrder = 0x801EFC80; // size:0x3
 
 // src/code_801779C0.c DEFINES its .data: the sizes of its two cue tables, so
 // that splat's names inside them are offsets.
@@ -1850,3 +1850,6 @@ gJalloc = 0x8025D690; // defined:True
 gCrcTable = 0x801FB2A0; // defined:True
 gRandSeed = 0x801ED3F0; // defined:True
 gMtxStack = 0x80284870; // defined:True
+gLandLastOp = 0x801EFD44; // defined:True
+gComboPitchStep = 0x801EFDB8; // defined:True
+gWeatherDropSize = 0x801F2180; // defined:True

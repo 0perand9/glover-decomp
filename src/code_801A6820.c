@@ -46,7 +46,7 @@
 
 /* As src/code_8010E0D0.c and src/code_8011C7F0.c declare it. */
 
-/* The nested list at D_802993A0, as src/code_80182090.c walks it (`GaribGp`,
+/* The nested list at gGaribGpList, as src/code_80182090.c walks it (`GaribGp`,
  * `Garib`): an outer list whose nodes carry an inner list, sentinel at +8. */
 
 /* What hangs off Plat+0x54 ("Plat_Rest"), as src/code_80182090.c and
@@ -426,7 +426,7 @@ void func_801A6FD0(Ptcl *p) {
         pos.y += p->unk0C->act.unk34.y;
         pos.z += p->unk0C->act.unk34.z;
         if (p->unk0C->unk6E < D_802004E0) {
-            func_8017D7B8(p->unk0C);
+            platUpdatePlanes(p->unk0C);
         }
         dir = p->unk10;
     } else {
@@ -517,7 +517,7 @@ void func_801A7360(void) {
     Plat *p;
     Ptcl *q;
 
-    for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
+    for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
         if (p->unk54 != NULL) {
             pos = p->act.unk34;
             pos.y -= func_8015B524(&pos, &poly, &plat, NULL) - 1.5;
@@ -638,7 +638,7 @@ Pool *func_801B5458(s32 id);
  * load) and draws a shadow quad with func_801A77D8 under every bullet, every
  * actor, the player's water-level shadow and the platforms above the water
  * in level 0x18, every blob node, the actor at D_8028FBD8.unk518 and every
- * record of D_802AA918. A shadow's opacity (unk0C) moves towards its target
+ * record of gTipList. A shadow's opacity (unk0C) moves towards its target
  * (unk0D) by unk0E a frame, the nodes' by 10; actors of kinds 3..0x3A and
  * the nodes lose their shadow beyond 570 units (324900 is 570 squared) and
  * nothing further than 600 is drawn, the player and the ball excepted. The
@@ -805,7 +805,7 @@ void func_801A7B8C(void) {
         if (D_802004E0 > 0) {
             up.x = up.z = 0.0f;
             up.y = 1.0f;
-            for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
+            for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
                 if (p->act.unk34.y > e->unk08->unk34.y) {
                     func_801A77D8(&p->act.unk34, &p->act.unkCC->unk04->n, 30.0f, p->act.unk34.y - e->unk08->unk34.y, 200,
                                   (Vtx *)&p->act.unkCC->unk10, &D_801ED3E0.xyz);
@@ -813,7 +813,7 @@ void func_801A7B8C(void) {
             }
         }
     }
-    for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
+    for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
         for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
             if (!(n->unkA8 > 360000.0f)) {
                 if (n->unk5C > n->unk5D) {
@@ -839,7 +839,7 @@ void func_801A7B8C(void) {
                           D_8028FBD8.unk518->act.unkCC->unk00, 0xFF, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
         }
     }
-    for (t = D_802AA918.sentinel.prev; t != &D_802AA918.sentinel; t = t->prev) {
+    for (t = gTipList.sentinel.prev; t != &gTipList.sentinel; t = t->prev) {
         func_801A77D8(&t->unk08, &t->unk24->n, 10.0f, t->unk20, t->unk2C, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
     }
 }
@@ -874,7 +874,7 @@ void func_801A8528(void) {
             }
         }
     }
-    for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
+    for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
         for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
             if (!(n->unkA8 > 360000.0f) && n->unk0D != 0 && n->unk0F == 1) {
                 n->unk50 = func_8015B524(&n->unk18.unk0C, &n->unk54, &plat, NULL);

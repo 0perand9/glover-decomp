@@ -47,7 +47,7 @@ void func_8011BB3C(void);
 void func_8011BBD0(void);
 void func_8011BCB8(void);
 void func_8011BD60(void);
-void func_8011BDE0(void);
+void atBonus(void);
 void func_8011C36C(void);
 
 /* src/code_8011C7F0.c */
@@ -324,15 +324,15 @@ s32 func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 void func_80179524(void);
 
 /* src/code_80179810.c */
-void func_80179810(void);
-void func_80179EAC(void);
-void func_80179ECC(Plat *n);
-void func_80179F5C(Plat *o, s32 arg1);
-void func_8017CF00(Plat *o);
-void func_8017D21C(Plat *o, f32 arg1);
-void func_8017D7B8(Plat *o);
+void platsUpdate(void);
+void platListInit(void);
+void platAdd(Plat *n);
+void platDestroy(Plat *o, s32 arg1);
+void platUpdate(Plat *o);
+void platSetupPlanes(Plat *o, f32 arg1);
+void platUpdatePlanes(Plat *o);
 /* The parameter is s32 here, and that is forced rather than chosen.
- * src/code_80182090.c declares this callee `func_8017DBA0(s16)`, but
+ * src/code_80182090.c declares this callee `platFind(s16)`, but
  * func_8011C8F4 passes an ordinary int loop counter with a bare
  * `addu $a0,$s0,$zero` and no truncation -- the s16 spelling makes cc1 insert
  * `sll 16 / sra 16` and the function comes out one instruction long (129/129
@@ -340,9 +340,9 @@ void func_8017D7B8(Plat *o);
  * call sites pass a value loaded out of s16 storage, which emits the same
  * `lh` into $a0 whichever width the prototype has, so its own bytes do not
  * prove s16. (code_8011C7F0.c) */
-Plat *func_8017DBA0(s32 id);
-Plat *func_8017DBD8(Plat *n, s32 id);
-void func_8017E49C(void);
+Plat *platFind(s32 id);
+Plat *platFindNext(Plat *n, s32 id);
+void platRestSequence(void);
 
 /* src/code_8017F25C.c */
 void *schedGetGfxTaskQ(void *arg0);
@@ -355,13 +355,13 @@ void func_80180A80(void);
 void func_80181A40(u8 *buf, u32 count, u32 stride);
 
 /* src/code_80182090.c */
-void func_80182090(s32 arg0);
+void landLoad(s32 arg0);
 void func_80182EB4(Plat *actor, u8 arg1);
 void func_80182F0C(Actor *actor, u8 arg1);
-void func_80182F64(Plat *plat, f32 x, f32 y, f32 z, s32 arg4);
-void func_8018315C(Plat *actor, Vec3f *pos, f32 arg2);
-void func_801831FC(void *dst, u8 **pp, s32 n);
-void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
+void platAddPathPoint(Plat *plat, f32 x, f32 y, f32 z, s32 arg4);
+void platPlace(Plat *actor, Vec3f *pos, f32 arg2);
+void landRead(void *dst, u8 **pp, s32 n);
+void landActorSetup(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 
 /* src/code_80188F90.c */
 void func_80188F90(void);
@@ -374,25 +374,25 @@ void func_80189C9C(void);
 void func_80189E78(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
 
 /* src/code_8018A9D0.c */
-void func_8018A9D0(void);
+void windListInit(void);
 
 /* src/code_8018B310.c */
-void func_8018B3B8(void);
-void func_8018B3D8(void);
-void func_8018B47C(GaribRing *l);
-void func_8018B48C(GaribGp *o, Garib *n);
-void func_8018C55C(void);
-void func_8018DD18(void);
+void collectListInit(void);
+void garibGpListInit(void);
+void garibRingInit(GaribRing *l);
+void garibGpAddGarib(GaribGp *o, Garib *n);
+void collectiblesUpdate(void);
+void powerUpEndAll(void);
 
 /* src/code_8018E380.c */
-void func_8018E5F0(void);
-void func_8018E610(Spike *n);
+void spikeListInit(void);
+void spikeAdd(Spike *n);
 
 /* src/code_8018E660.c */
-void func_8018E660(DLink *n, CondList *l);
-void func_8018E698(DLink *n, ActionList *l);
-void func_8018E6F8(void);
-Puzzle *func_8018E738(void);
+void condListAdd(DLink *n, CondList *l);
+void actionListAdd(DLink *n, ActionList *l);
+void puzzleListInit(void);
+Puzzle *puzzleNew(void);
 
 /* src/code_80191120.c */
 void func_80191260(void);
@@ -523,21 +523,21 @@ void func_801B4D90(void);
 void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
 
 /* src/code_801B7B40.c */
-void func_801B7B40(void);
-void func_801B7C0C(void);
-void func_801B87C4(void);
-void func_801B8824(void);
-void func_801B9140(void);
-void func_801B91D0(void);
-void func_801B9894(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags);
-void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags);
-void func_801B9C44(void);
-void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 arg4, f32 force);
-void func_801BAF6C(void);
-void func_801BB0A4(void);
-void func_801BB128(void);
-void func_801BB1DC(void);
-void func_801BB554(s16 arg0, s16 arg1, s16 arg2, u8 arg3, u8 arg4, u8 arg5, s8 arg6, s8 arg7, u8 arg8, s16 arg9);
-void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale);
+void tipListInit(void);
+void tipsUpdate(void);
+void buzzerListInit(void);
+void buzzersUpdate(void);
+void ventListInit(void);
+void ventsUpdate(void);
+void quakeStart(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags);
+void quakeStartAt(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags);
+void quakeUpdate(void);
+void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 arg4, f32 force);
+void blurListInit(void);
+void blursDraw(void);
+void blursUpdate(void);
+void weatherUpdate(void);
+void weatherSet(s16 arg0, s16 arg1, s16 arg2, u8 arg3, u8 arg4, u8 arg5, s8 arg6, s8 arg7, u8 arg8, s16 arg9);
+void colourPuffSpawn(Vec3f *pos, Vec3f *vel, f32 scale);
 
 #endif /* FUNCTIONS_H */

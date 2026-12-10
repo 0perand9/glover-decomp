@@ -412,11 +412,11 @@ void func_801B7344(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7494(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
 s32 func_801B5F74(Actor *arg0, NodeJ *arg1, s32 arg2);
-void func_8018D39C(s32 arg0);
-void func_8018C700(s16 arg0, s32 arg1);
-void func_8018E260(s32 arg0);
-void func_8018DF4C(void);
-void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2);
+void powerUpEnd(s32 arg0);
+void powerUpStart(s16 arg0, s32 arg1);
+void scoreAdd(s32 arg0);
+void gainLife(void);
+void garibCollected(Vec3f *pos, s16 arg1, s16 arg2);
 f32 sqrtf(f32 x);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
@@ -1202,8 +1202,8 @@ void func_801AADFC(Actor *b) {
      * pointer: the O32 ABI then routes all later FP args through integer regs.
      * The 25.0f/0.2f go on the stack; 500.0f/250.0f below are lui-built since
      * their low 16 bits are zero. */
-    func_801BA0E0(&b->unk34, D_801F1A50, D_801F1A54, (Unk300 *) b->unk2C, 25.0f, 0.2f);
-    func_801B9974(&b->unk34, 0xE, 500.0f, 250.0f, 1, 3);
+    blastAt(&b->unk34, D_801F1A50, D_801F1A54, (Unk300 *) b->unk2C, 25.0f, 0.2f);
+    quakeStartAt(&b->unk34, 0xE, 500.0f, 250.0f, 1, 3);
     func_801B66D4(0xE, &b->unk34, &D_801ED3C4, 0, 0);
     func_801B66D4(0xF, &b->unk34, &D_801ED3C4, 0, 0);
 }
@@ -1337,7 +1337,7 @@ s32 func_801AB2F0(Bullet *self) {
                     func_80178134(0x77, &self->act.unk34, 100, 128);
                     return 1;
                 }
-                func_8018E260(500);
+                scoreAdd(500);
                 n->act.unk24 = 1;
                 return 1;
             }
@@ -1353,21 +1353,21 @@ s32 func_801AB404(Bullet *self) {
     if (self->act.unk34.y < -80.0f) {
         return 1;
     }
-    for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
+    for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
         for (p = g->list.sentinel.next; p != &g->list.sentinel; p = p->next) {
             if (p->unk0D != 0) {
                 if (vec3DistSq(&self->act.unk34, &p->unk18.unk0C) <
                     (self->act.unk30 + 10.0f) * (self->act.unk30 + 10.0f)) {
                     if (p->unk0E == 2) {
-                        func_8018DF4C();
-                        func_8018E260(500);
+                        gainLife();
+                        scoreAdd(500);
                         p->unk0D = 0;
                         func_8014ACB4(&p->unk18);
                         func_801B66D4(5, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
                         func_801B66D4(0x1B, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
                     } else {
-                        func_8018DFAC(&p->unk18.unk0C, 0x80, 0x8C);
-                        func_8018E260(10);
+                        garibCollected(&p->unk18.unk0C, 0x80, 0x8C);
+                        scoreAdd(10);
                         p->unk0D = 0;
                         func_8014ACB4(&p->unk18);
                         func_801B66D4(5, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
@@ -1403,7 +1403,7 @@ s32 func_801AB58C(Bullet *o) {
         } else {
             if (D_8029F468.unk15C == 0.0f && !(D_80297BEC & 0x80) &&
                 D_8029F468.unk1F != 6) {
-                func_8018C700(0xB, 1);
+                powerUpStart(0xB, 1);
             }
             D_8029F978.unkD8->unk058[0].unk1C = (D_8029F978.unkD8->unk058[0].unk1C + 3.0f < 18.0f)
                                            ? D_8029F978.unkD8->unk058[0].unk1C + 3.0f : 18.0f;
@@ -1486,7 +1486,7 @@ s32 func_801AB88C(Bullet *b) {
         }
     }
     if (vecXZDist(&b->act.unk34, &D_802902D8.unk34) < D_802902D8.unk30) {
-        func_801B9894(10, 50, 25, 1, 2);
+        quakeStart(10, 50, 25, 1, 2);
         func_801743A8(0, 1);
         return 1;
     }
@@ -1520,7 +1520,7 @@ extern s16 D_801F0F0C;
  * variables 336; the call written in each arm 331 (LCS), with or without
  * locals; one call with g and bl as two ?: on the test 337 (LCS).  The three
  * are s16: as s32, $a0 gets a sign-extension the ROM does not have (336).
- * Revisited 2026-12-09: this is the argument of the ruling on func_801835F4's
+ * Revisited 2026-12-09: this is the argument of the ruling on landOpScenery's
  * `alpha` (a constant in one register across a merge can only be one pseudo,
  * so a variable), with the alternative mechanism excluded by the 336 row; the
  * triple in each arm is the spelling of the two that keeps r, g and bl alike.
@@ -1555,7 +1555,7 @@ s32 func_801ABD38(Bullet *b) {
     if (b->act.unk24 <= D_801F1A6C) {
         if (b->act.unk24 == D_801F1A6C) {
             func_80178134(0x63, &b->act.unk34, 0xFF, 0x80);
-            func_801B9974(&b->act.unk34, 0x32, 3000.0f, 0.0f, 1, 6);
+            quakeStartAt(&b->act.unk34, 0x32, 3000.0f, 0.0f, 1, 6);
             b->act.unkBC.x = b->act.unkBC.y = b->act.unkBC.z = 0.0f;
             b->act.unkC8 = D_8029F0F0;
             b->act.unk28 &= ~0x19;
@@ -2066,7 +2066,7 @@ void func_801AD764(Bullet *b, Actor *t) {
         if (b->act.unk28 & 0x20000) {
             if (b->kind == 0x1A) {
                 b->act.unk24 = 1;
-                func_801B9894(10, 50, 25, 1, 2);
+                quakeStart(10, 50, 25, 1, 2);
             } else if (b->kind == 0x1B) {
                 if (D_801FA750 != 0) {
                     func_80178134(0x58, &b->act.unk34, 70, 250);
@@ -2091,7 +2091,7 @@ void func_801AD764(Bullet *b, Actor *t) {
                 } else {
                     b->act.unk24 = 1;
                     b->act.unk58.x = b->act.unk58.y = b->act.unk58.z = 0.0f;
-                    func_801B9894(10, 50, 25, 1, 2);
+                    quakeStart(10, 50, 25, 1, 2);
                 }
             }
             func_801743A8(0, 1);
@@ -2126,7 +2126,7 @@ void func_801AD764(Bullet *b, Actor *t) {
         break;
     default:
         if (t != &D_8029F978 || D_801EFCFC == 0) {
-            func_8018C700(b->unk162, b->unk15E);
+            powerUpStart(b->unk162, b->unk15E);
         }
         break;
     }
@@ -2174,7 +2174,7 @@ void func_801ADAF8(Bullet *b, Vec3f *pos) {
             } else {
                 b->unk164 = (Actor *)&b->unk164->unk34;
             }
-            for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
+            for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
                 for (p = g->list.sentinel.next; p != &g->list.sentinel; p = p->next) {
                     if (p->unk0D != 0) {
                         d = vec3DistSq(&p->unk18.unk0C, &D_802902D8.unk34);
@@ -2277,7 +2277,7 @@ void func_801ADFC8(s16 arg0) {
                     if (i != 4) {
                         D_80290188[i + 5] = 40;
                     } else {
-                        func_8018D39C(4);
+                        powerUpEnd(4);
                         D_8028FBD8.unk510 = 0;
                     }
                 }

@@ -50,9 +50,9 @@ __udivdi3 = 0x801D3B40;
  * func_80145298 cannot be decompiled without a name for it. */
 D_801060DC = 0x801060DC;
 
-/* "Plat_Plane" -- pooled by func_80182090 (now C, so the string is an
+/* "Plat_Plane" -- pooled by landLoad (now C, so the string is an
  * anonymous literal in its .rdata chunk) but also referenced by the still-asm
- * func_801857D4. The C emits the bytes at this address; the asm needs the
+ * landOpPlatRow. The C emits the bytes at this address; the asm needs the
  * name to resolve to them. */
 D_80108CAC = 0x80108CAC;
 
@@ -252,11 +252,11 @@ D_8029FA14 = D_8029F978 + 0x9C; /* code_801AE510.c: D_8029F978.unk9C (a Quat) */
 D_8029F487 = D_8029F468 + 0x1F; /* code_801AE510.c: D_8029F468.unk1F, its documented FREE-STANDING EXCEPTION */
 
 /* The garib list's count, src/code_80182090.c's free-standing name for
- * D_802993A0.count (code_8018B310.c's .bss). An offset. */
-D_80299478 = D_802993A0 + 0xD8;
+ * gGaribGpList.count (code_8018B310.c's .bss). An offset. */
+gGaribGpCount = gGaribGpList + 0xD8;
 /* code_8012C5E0.c names the wind list's sentinel member at +0x34 as a
  * pointer of its own (code_8018A9D0.c's .bss). An offset. */
-D_80299244 = D_80299210 + 0x34;
+D_80299244 = gWindList + 0x34;
 
 /* Names for members of the enemies, D_802996E8[30] (Unk300, 0x300 each),
  * which src/code_80191120.c defines (its .bss), declared by other files as
@@ -287,10 +287,10 @@ D_801EEB58 = D_801ED8F0 + 0x1268; /* [58].unk48 */
  * Unk8028F7DC's unk00 is the table's unk04. An offset; their debt. */
 D_8028F7DC = D_8028F7D8 + 0x4;
 
-/* The platform list's sentinel, D_802904D0 + 4 (code_80179810.c's .bss),
+/* The platform list's sentinel, gPlatList + 4 (code_80179810.c's .bss),
  * which code_80165340.c names as a global of its own
  * (notes/reconcile/BLOCKERS.md). An offset; that file's debt. */
-D_802904D4 = D_802904D0 + 0x4;
+D_802904D4 = gPlatList + 0x4;
 
 /* Names for members of the camera's and the player's records, which
  * src/code_80162BE0.c and src/code_80165340.c define (their .bss), declared

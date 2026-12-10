@@ -146,7 +146,7 @@ void func_80180B78(void) {
     if (*(u32 *)&D_801FAA90[4].unk036[10] & 0xFFFF0000) {
         count = 0;
         found = 0;
-        for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
+        for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
             /* Written as a branch; cc1 if-converts it to andi/sltu/addu.
              * "count += (p->unk14 & 0x80) == 0" cannot reach that: see
              * do_store_flag in gcc-2.7.2.3 expr.c, which rewrites any
@@ -166,21 +166,21 @@ void func_80180B78(void) {
         sp10 = D_802902D8.unk34;
         if (D_801FAA90[4].unk036[11]) {
             if (found) {
-                for (p = D_802904D0.sentinel.unk00; p != D_801EFCB4; p = p->unk00) {
+                for (p = gPlatList.sentinel.unk00; p != D_801EFCB4; p = p->unk00) {
                     ;
                 }
             }
-            while (p == &D_802904D0.sentinel || (p->unk14 & 0x80) ||
+            while (p == &gPlatList.sentinel || (p->unk14 & 0x80) ||
                    (p == D_801EFCB4 && count >= 2)) {
                 p = p->unk00;
             }
         } else if (D_801FAA90[4].unk036[10]) {
             if (found) {
-                for (p = D_802904D0.sentinel.unk00; p != D_801EFCB4; p = p->unk04) {
+                for (p = gPlatList.sentinel.unk00; p != D_801EFCB4; p = p->unk04) {
                     ;
                 }
             }
-            while (p == &D_802904D0.sentinel || (p->unk14 & 0x80) ||
+            while (p == &gPlatList.sentinel || (p->unk14 & 0x80) ||
                    (p == D_801EFCB4 && count >= 2)) {
                 p = p->unk04;
             }

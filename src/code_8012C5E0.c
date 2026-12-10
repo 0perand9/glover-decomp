@@ -211,7 +211,7 @@ void func_8013072C(void);
 void func_80131424(void);
 void func_801320E8(void);
 void func_8014A50C(void *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void func_8018D39C(s32 arg0);
+void powerUpEnd(s32 arg0);
 void func_801B760C(Vec3f *v);
 f32 atan2Table(f32 y, f32 x);
 void func_801BC43C(void);
@@ -294,7 +294,7 @@ void func_8012C5E0(void) {
             func_80131424();
             break;
         case 0xE:
-            func_8011BDE0();
+            atBonus();
             break;
         case 0x13:
             func_8011AB30();
@@ -437,7 +437,7 @@ void func_8012D22C(void) {
         VEC_SCALE_XZ(&D_8029F978.unk34, 1100.0f);
     }
     if (D_802996E8[0].actor.unk22 != 1) {
-        o = func_8017DBA0(1);
+        o = platFind(1);
         if (D_802996E8[0].ai.unk188++ < 60) {
             vec3Normalize((Vec3f *)&D_801E76E0);
             o->unk2C->unk28 = 3.1415927f;
@@ -589,7 +589,7 @@ void func_8012D478(void) {
         func_80178134(0xDB, &o->actor.unk34, 0x64, 0x80);
     }
     if (D_8029F978.unkD8->unk189 == 0 && D_8029F978.unkD8->unk178[2] != NULL && D_8029F978.unkD8->unk178[2]->id == 10) {
-        p = func_8017DBD8(&D_802904D0.sentinel, 10);
+        p = platFindNext(&gPlatList.sentinel, 10);
         sp28.y = 0.0f;
         vecXZCopy(&sp18, &D_8029F978.unk34);
         vec3RotateY(&sp18, &sp18, p->unk2C->unk50.y);
@@ -639,27 +639,27 @@ void func_8012D478(void) {
     }
     if (D_8029F978.unkD8->unk178[2] != NULL && (func_8015C4C8() == 0 || D_802902D8.unkD4->unk04 == 0x10) && VEC_LEN_XZ(&D_8029F978.unk58) > 3.0f) {
         if (D_8029F978.unkD8->unk178[2]->id == 1 && o->actor.unkD4->unk00 >= 2) {
-            p = func_8017DBD8(&D_802904D0.sentinel, 4);
+            p = platFindNext(&gPlatList.sentinel, 4);
             if (p->unk38->unk50 == -0x65) {
                 p->unk38->unk50 = 1;
                 hit = 1;
-                func_8017DBD8(&D_802904D0.sentinel, 1)->unk38->unk50 = 1;
-                func_8017DBD8(&D_802904D0.sentinel, 2)->unk38->unk50 = 1;
+                platFindNext(&gPlatList.sentinel, 1)->unk38->unk50 = 1;
+                platFindNext(&gPlatList.sentinel, 2)->unk38->unk50 = 1;
             }
         }
         if (D_8029F978.unkD8->unk178[2]->id == 2 && o->actor.unkD4->unk00 >= 2) {
-            p = func_8017DBD8(&D_802904D0.sentinel, 3);
+            p = platFindNext(&gPlatList.sentinel, 3);
             if (p->unk38->unk50 == -0x65) {
                 p->unk38->unk50 = 1;
                 hit = 1;
-                func_8017DBD8(&D_802904D0.sentinel, 1)->unk38->unk50 = 1;
-                func_8017DBD8(&D_802904D0.sentinel, 2)->unk38->unk50 = 1;
+                platFindNext(&gPlatList.sentinel, 1)->unk38->unk50 = 1;
+                platFindNext(&gPlatList.sentinel, 2)->unk38->unk50 = 1;
             }
         }
         if (D_8029F978.unkD8->unk178[2]->id == 6 && D_801E76F3 != 0 && o->actor.unkD4->unk00 == 1) {
             D_801FA840.unk9C = D_801ED3D0;
             D_801E76F2 = 1;
-            p = func_8017DBD8(&D_802904D0.sentinel, 0x14);
+            p = platFindNext(&gPlatList.sentinel, 0x14);
             p->unk38->unk50 = 0x32;
             sp18.y = 0.0f;
             vecXZCopy(&sp18, &a->unk34);
@@ -728,26 +728,26 @@ void func_8012D478(void) {
             o->actor.unkD4->unk30 = 0x14;
             func_8012D3D4(a, o->actor.unkD4->unk00);
             func_80178134(0x21, &a->unk34, 0xA0, 0x80);
-            func_8017DBD8(&D_802904D0.sentinel, 1)->unk38->stops[0]->pos.y -= 1000.0f;
-            func_8017DBD8(&D_802904D0.sentinel, 2)->unk38->stops[0]->pos.y -= 1000.0f;
+            platFindNext(&gPlatList.sentinel, 1)->unk38->stops[0]->pos.y -= 1000.0f;
+            platFindNext(&gPlatList.sentinel, 2)->unk38->stops[0]->pos.y -= 1000.0f;
         }
     }
     if (o->actor.unkD4->unk00 == 1) {
         if (D_801E76F3 != 0) {
-            p = func_8017DBD8(&D_802904D0.sentinel, 6);
+            p = platFindNext(&gPlatList.sentinel, 6);
             if (D_802004E0 & 8) {
                 p->act.unk34.y = 151.0f;
             } else {
                 p->act.unk34.y = 800.0f;
             }
-            p = func_8017DBD8(p, 6);
+            p = platFindNext(p, 6);
             if (D_802004E0 & 8) {
                 p->act.unk34.y = 800.0f;
             } else {
                 p->act.unk34.y = 151.0f;
             }
         }
-        p = func_8017DBD8(&D_802904D0.sentinel, 5);
+        p = platFindNext(&gPlatList.sentinel, 5);
         if (D_801E76F2 != 0) {
             vecXZCopy(&D_801FA840.unk34, &a->unk34);
             p->act.unk34 = D_801FA840.unk34;
@@ -759,7 +759,7 @@ void func_8012D478(void) {
                 sp18.y = 50.0f;
                 func_801B70F8(&sp18, 6, 0.0f, 8.0f);
                 func_801B70F8(&sp18, 4, 0.0f, 10.0f);
-                func_801B9974(&sp18, 8, 2000.0f, 800.0f, 1, 2);
+                quakeStartAt(&sp18, 8, 2000.0f, 800.0f, 1, 2);
                 a->unk34.y = -200.0f;
                 o->actor.unkD4->unk00 = 0;
                 if (a->unk22 != 2) {
@@ -767,10 +767,10 @@ void func_8012D478(void) {
                 }
                 func_80195D50(o);
                 func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
-                func_8017DBD8(&D_802904D0.sentinel, 10)->unk2C->unk6C = 0.97f;
-                func_8017DBA0(5)->unk14 &= ~4;
+                platFindNext(&gPlatList.sentinel, 10)->unk2C->unk6C = 0.97f;
+                platFind(5)->unk14 &= ~4;
             } else {
-                func_8017DBA0(5)->unk14 |= 4;
+                platFind(5)->unk14 |= 4;
             }
             if (D_801FA840.unk58.y < -5.0f) {
                 D_801FA840.unk34.y -= D_801FA840.unk58.y;
@@ -781,7 +781,7 @@ void func_8012D478(void) {
                 D_801FA840.unk34.y = 70.0f;
             }
         } else {
-            func_8017DBA0(5)->unk14 |= 4;
+            platFind(5)->unk14 |= 4;
         }
         if (D_801FA840.unkD0->unk48 == 90.0f && D_801FA840.unk58.y == -15.0) {
             D_801FA840.unk34.y -= 3.0f;
@@ -826,7 +826,7 @@ void func_8012D478(void) {
             func_801B66D4(0xF, &D_801FA840.unk34, &D_801ED3C4, 0, 0);
             func_801B70F8(&D_801FA840.unk34, 6, 0.0f, 8.0f);
             func_801B70F8(&D_801FA840.unk34, 6, 8.0f, 2.0f);
-            func_801B9974(&D_801FA840.unk34, 6, 1500.0f, 700.0f, 1, 2);
+            quakeStartAt(&D_801FA840.unk34, 6, 1500.0f, 700.0f, 1, 2);
             D_801FA840.unk34.y = -200.0f;
             if (vecXZDist(&a->unk34, &D_801FA840.unk34) < 100.0f) {
                 func_80133998(a, 4, 0, 0, 0.0f);
@@ -848,11 +848,11 @@ void func_8012D478(void) {
             func_80178134(0x22, &a->unk34, 0x96, 0x80);
         }
     }
-    p = func_8017DBD8(&D_802904D0.sentinel, 10);
+    p = platFindNext(&gPlatList.sentinel, 10);
     o->unk2C8[0].unk10 = p->unk2C->unk50.y * 1000.0f;
     o->unk2C8[0].unk04 = MIN(p->unk2C->unk50.y * 2.0f, 1.0f) * 1000.0f;
     if (a->unkDC->unk02 == 1 && a->unkDC->unk4C >= 94.0f && a->unkDC->unk4C < 102.0f) {
-        p = func_8017DBD8(&D_802904D0.sentinel, 10);
+        p = platFindNext(&gPlatList.sentinel, 10);
         if (o->actor.unkD4->unk00 == 1) {
             p->unk2C->unk50.y += 0.004;
             D_801E76F3 = 1;
@@ -902,7 +902,7 @@ void func_8012D478(void) {
  *    `< 5` and `< 9`: written as two range tests each arm is one
  *    addiu/sltiu.
  *  - the two arms are written out in full (the ROM has both, merged by
- *    cross-jumping from the func_8017DBD8 call on, 0x8012F36C).
+ *    cross-jumping from the platFindNext call on, 0x8012F36C).
  *  - `if (unk178 >= 10) unk0C = 0x7D; else unk0C = 0xCD;` and not ?: (the
  *    ROM stores in the join and reloads through a second register).
  *  - `d` is one float for the two nearest-object searches, the 35.0f and
@@ -979,7 +979,7 @@ void func_8012EFD0(void) {
             p->unk38->unk54 = 1;
             D_801FA6A8 = p->act.unk34;
             D_801FA6A8.y = -365.0f;
-            p = func_8017DBD8(&D_802904D0.sentinel, p->id + 4);
+            p = platFindNext(&gPlatList.sentinel, p->id + 4);
             p->unk38->unk54 = -1;
             p->unk38->unk50 = 1;
             D_801FA6B4 = p->act.unk34;
@@ -992,7 +992,7 @@ void func_8012EFD0(void) {
             p->unk38->unk54 = 1;
             D_801FA6A8 = p->act.unk34;
             D_801FA6A8.y = -365.0f;
-            p = func_8017DBD8(&D_802904D0.sentinel, p->id - 4);
+            p = platFindNext(&gPlatList.sentinel, p->id - 4);
             p->unk38->unk54 = -1;
             p->unk38->unk50 = 1;
             D_801FA6B4 = p->act.unk34;
@@ -1027,7 +1027,7 @@ void func_8012EFD0(void) {
             D_801E7700 = func_80178134(0x3E, &a->unk34, 0x82, 0x80);
         }
         best = 10000.0f;
-        for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
+        for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
             if (p->id >= 1 && p->id <= 8) {
                 d = vecXZDist(&D_802902D8.unk34, &p->act.unk34);
                 if (d < best) {
@@ -1075,7 +1075,7 @@ void func_8012EFD0(void) {
         if (D_802996E8[0].ai.instr.unk00 == 9 && D_802996E8[0].ai.unk174 == 0) {
             D_802996E8[0].ai.instr.unk00 = 1;
             best = 10000.0f;
-            for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
+            for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
                 if (p->id >= 1 && p->id <= 8) {
                     d = vecXZDist(&D_802902D8.unk34, &p->act.unk34);
                     if (d < best) {
@@ -1095,7 +1095,7 @@ void func_8012EFD0(void) {
         D_801E76F8--;
         if (D_801E76F8 == 0) {
             for (i = 1; i < 9; i++) {
-                D_801FA6A4 = func_8017DBD8(&D_802904D0.sentinel, i);
+                D_801FA6A4 = platFindNext(&gPlatList.sentinel, i);
                 D_801FA6A4->unk14 &= ~0x4000;
                 D_801FA758.unk34.x = 0.0f;
                 D_801FA758.unk34.y = -900.0f;
@@ -1169,7 +1169,7 @@ void func_8012EFD0(void) {
         a->unkD8->unk058[3].unk1C = 17.0f;
     }
     if (a->unkDC->unk02 == 1 && func_801A2944(229.0f, a) != 0) {
-        func_801B9974(&a->unk34, 0xF, 2000.0f, 1000.0f, 1, 3);
+        quakeStartAt(&a->unk34, 0xF, 2000.0f, 1000.0f, 1, 3);
         func_80178134(0x36, &a->unk34, 0x78, 0x80);
         if (D_802902D8.unkD8->unk188 != 0) {
             D_802902D8.unk58.y = 10.0f;
@@ -1182,7 +1182,7 @@ void func_8012EFD0(void) {
             D_8029F978.unk58.z = randInt(8) - 4;
         }
     }
-    if (func_8017DBD8(&D_802904D0.sentinel, 0x14)->unk38->unk57 == 1) {
+    if (platFindNext(&gPlatList.sentinel, 0x14)->unk38->unk57 == 1) {
         if (D_801E76FD == 0) {
             D_802996E8[0].ai.unk194 = 15000;
             func_80133998(&D_802996E8[0].actor, 0xA, 0, 0, 0.0f);
@@ -1192,7 +1192,7 @@ void func_8012EFD0(void) {
         }
         if (D_801E76FD > 30) {
             for (i = 1; i < 9; i++) {
-                p = func_8017DBD8(&D_802904D0.sentinel, i);
+                p = platFindNext(&gPlatList.sentinel, i);
                 sp28 = p->act.unk34;
                 sp28.y += p->unk08.y;
                 k = randInt(12);
@@ -1230,7 +1230,7 @@ void func_8012EFD0(void) {
             D_802996E8[0].actor.unkD8->unk058[2].flags |= 8;
             D_802996E8[0].actor.unkD8->unk058[3].flags |= 8;
             func_80178134(0x43, &D_802902D8.unk34, 0xC8, 0x80);
-            func_8017DBD8(&D_802904D0.sentinel, 0x1E)->unk38->unk50 = 1;
+            platFindNext(&gPlatList.sentinel, 0x1E)->unk38->unk50 = 1;
         }
         if (D_801E76FD == 10) {
             func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
@@ -1243,7 +1243,7 @@ void func_8012EFD0(void) {
         }
         func_80178704(&o->unk2C8[0]);
     }
-    p = func_8017DBD8(&D_802904D0.sentinel, 0x15);
+    p = platFindNext(&gPlatList.sentinel, 0x15);
     if (p->unk38->unk57 == 1 && p->unk38->unk50 == 2) {
         func_801305D8(1, 0);
         func_801305D8(2, 1);
@@ -1255,7 +1255,7 @@ void func_8012EFD0(void) {
         func_801305D8(8, 1);
     }
     for (i = 1; i < 9; i++) {
-        p = func_8017DBD8(&D_802904D0.sentinel, i);
+        p = platFindNext(&gPlatList.sentinel, i);
         if (p->act.unk74 != 0.0f && (D_802004E0 & 3) == 0 && randInt(10) < 5) {
             vecXZCopy(&sp28, &p->act.unk34);
             sp28.y = -390.0f;
@@ -1281,9 +1281,9 @@ void func_8012EFD0(void) {
 
 /* Send the first object with this id (src/code_80179810.c's search, started
  * from the list's sentinel) towards a stop of its path. No NULL check: the
- * ROM hands func_8017DBD8's result straight on. */
+ * ROM hands platFindNext's result straight on. */
 void func_801305D8(s16 id, s16 stop) {
-    func_80130620(func_8017DBD8(&D_802904D0.sentinel, id), stop);
+    func_80130620(platFindNext(&gPlatList.sentinel, id), stop);
 }
 
 /* Make an object's PlatPath head for stop `stop`: start its countdown, and aim one
@@ -1316,7 +1316,7 @@ void func_8013067C(void) {
     void *sp10;
 
     if (D_802004E0 == 0) {
-        for (o = D_802904D0.sentinel.unk00; o != &D_802904D0.sentinel; o = o->unk00) {
+        for (o = gPlatList.sentinel.unk00; o != &gPlatList.sentinel; o = o->unk00) {
             func_80142700(&o->act, 8);
             o->act.unkCC->unk00 = func_8015B524(&o->act.unk34, &o->act.unkCC->unk04, &sp10, NULL);
         }
@@ -1330,7 +1330,7 @@ void func_8013067C(void) {
  * positions of objects 11 + i and 21 + i.
  *
  * The exchange is written out in both arms: cross-jumping merges them from
- * the second func_8017DBA0 call on (0x80130818), with only the two id
+ * the second platFind call on (0x80130818), with only the two id
  * computations left apart. */
 void func_8013072C(void) {
     s16 i;
@@ -1342,16 +1342,16 @@ void func_8013072C(void) {
         for (i = 0; i < 5; i++) {
             if (i == 3) {
                 if ((gSaveSlots[gSaveSlotIndex].unk04 >> ((gGameState[0].unk03 - 1) * 5 + 3)) & 1) {
-                    a = func_8017DBA0(0xE);
-                    b = func_8017DBA0(0x18);
+                    a = platFind(0xE);
+                    b = platFind(0x18);
                     tmp = a->act.unk34;
                     a->act.unk34 = b->act.unk34;
                     b->act.unk34 = tmp;
                 }
             } else {
                 if ((gSaveSlots[gSaveSlotIndex].unk08 >> ((gGameState[0].unk03 - 1) * 5 + i)) & 1) {
-                    a = func_8017DBA0(i + 0xB);
-                    b = func_8017DBA0(i + 0x15);
+                    a = platFind(i + 0xB);
+                    b = platFind(i + 0x15);
                     tmp = a->act.unk34;
                     a->act.unk34 = b->act.unk34;
                     b->act.unk34 = tmp;
@@ -1463,7 +1463,7 @@ void func_801308A4(void) {
             }
             func_80178134(0xC6, &D_8029F978.unk34, 0x64, 0x80);
             func_801B362C(&D_8029F978, D_8029F460, 8, 5.0f);
-            func_8018D39C(0xB);
+            powerUpEnd(0xB);
             D_8029F978.unk34 = D_802902D8.unk34;
             D_8029F978.unk34.y += 100.0f;
             D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
@@ -1539,7 +1539,7 @@ void func_801308A4(void) {
             func_80178134(0x6A, &o->actor.unk34, 0x82, 0x80);
             func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
             func_8014D61C(0xC8, 0x32, 0x32, 0xC8, -0x1E);
-            p = func_8017DBD8(&D_802904D0.sentinel, 0x14);
+            p = platFindNext(&gPlatList.sentinel, 0x14);
             p->unk38->stops[0]->pos.x = 0.0f;
             p->act.unk34.x = 0.0f;
             p->unk38->unk50 = 5;
@@ -1610,7 +1610,7 @@ void func_80131424(void) {
         D_801FA738 = 0;
         for (i = 1; i < 6; i++) {
             if (i != 3) {
-                func_8017DBA0(i)->act.unk28 |= 0x4000;
+                platFind(i)->act.unk28 |= 0x4000;
             }
         }
         func_8010EEF8("panelback.ndo", 0.0f, 0.0f, 300.0f, 0.0f, 3.1415927f, 0.0f, 1.0f, 1.0f, 1.0f, 0);
@@ -1631,8 +1631,8 @@ void func_80131424(void) {
     }
     D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
     D_802902D8.unk34 = D_8028FBD8.unk508->act.unk34;
-    func_8017DBA0(4)->act.unk9C = func_8017DBA0(1)->act.unk9C;
-    func_8017DBA0(5)->act.unk9C = func_8017DBA0(2)->act.unk9C;
+    platFind(4)->act.unk9C = platFind(1)->act.unk9C;
+    platFind(5)->act.unk9C = platFind(2)->act.unk9C;
     if (gGameState[0].unk12 == 0 && D_802004E0 > 10) {
         if (D_801FA700.next == NULL) {
             func_8014B7F0(&D_801FA700, &D_801F0320, 0);
@@ -1665,7 +1665,7 @@ void func_80131424(void) {
         vec3Combine(&D_8028F8E0.unk34, &D_8028F8E0.unk34, D_801E772C, &D_801FA6D8, 1.0f - D_801E772C);
         VADD(&D_801FA6C0, &D_801FA6C0, &D_8028F8E0.unk34);
         D_801FA700.unk0C = D_801FA6C0;
-        if (D_802AA708.unk00 < 3) {
+        if (gQuake.unk00 < 3) {
             vec3Combine(&D_801FA6C0, D_8028F9C8.unk100, D_801E7730, &D_801FA6C0, 1.0f - D_801E7730);
             D_801FA6E4 = D_801FA6C0;
             func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z, &D_801FA6E4, &D_801ED3C4, 10, 0);

@@ -644,7 +644,7 @@ void func_80155D54(Actor *a) {
 
 /* Mesh triangles into polys: scale, rotate by rot's matrix, and return the
  * largest corner distance. With arg5 set, also take each normal, move it to pos
- * and finish it, as code_80179810.c's func_8017D558 does for a platform. */
+ * and finish it, as code_80179810.c's platBuildPlanes does for a platform. */
 f32 func_801570AC(MdlMesh *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot, s32 arg5) {
     Vec3f sp10;
     Vec3f sp20;
@@ -920,7 +920,7 @@ void func_80157708(Actor *a) {
             }
         }
     }
-    for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
+    for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
         if (p->unk14 & 0x84) {
             continue;
         }
@@ -935,7 +935,7 @@ void func_80157708(Actor *a) {
             continue;
         }
         if (p->unk6E < D_802004E0) {
-            func_8017D7B8(p);
+            platUpdatePlanes(p);
         }
         for (i = 0; i < p->act.unkC8->unk0C->unk14->count; i++) {
             res = func_80158F84(a, &p->act.unkE0[i], p);
@@ -1852,7 +1852,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         }
     }
 
-    for (actor = D_802904D0.sentinel.unk00; actor != &D_802904D0.sentinel; actor = actor->unk00) {
+    for (actor = gPlatList.sentinel.unk00; actor != &gPlatList.sentinel; actor = actor->unk00) {
         if (actor->unk14 & 0x84) {
             continue;
         }
@@ -1864,7 +1864,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
             continue;
         }
         if (actor->unk6E < D_802004E0) {
-            func_8017D7B8(actor);
+            platUpdatePlanes(actor);
         }
         for (i = 0; i < actor->act.unkC8->unk0C->unk14->count; i++) {
             dist = func_8015B878(arg0, &actor->act.unkE0[i], (f32 *)&sp20, best);

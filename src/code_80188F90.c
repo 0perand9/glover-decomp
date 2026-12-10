@@ -462,7 +462,7 @@ void func_80189C9C(void) {
  *                       NOT make it unsigned: it is only ever stored to the
  *                       16-bit unk1E, and with `s16 arg7` cc1 emits the same
  *                       lhu. Its sign is decided by the caller
- *                       func_801B889C in src/code_801B7B40.c, which loads
+ *                       buzzerUpdate in src/code_801B7B40.c, which loads
  *                       the argument with lh, so s16. arg6 is stored to
  *                       unk1C the same way and nothing decides its sign;
  *                       u16 is kept), vec3Combine(&mid, pos, 0.5f,

@@ -500,3 +500,10 @@ boot/threads/game loop, scheduler, profiler, Jalloc and the ROM loader, LZSS,
 CRC-32, EEPROM save, maths, text printer) and notes/names/core_modes.tsv (the
 game-mode handlers, stopDrawing/startDrawing, `Unk801E7530` -> `GameState`,
 `D_801E7530` -> `gGameState`, `GameState.unk00/unk01` -> `.mode/.level`).
+
+## 2026-12-10: names (feat/names-world)
+
+notes/names/world.tsv: the world subsystem's functions and globals (level
+script loader `land*`, platforms `plat*`, garibs/pickups/power-ups, wind,
+spikes, puzzles, hints, vents, buzzers, shake, trails, weather), then its
+types and members, each row with its evidence.

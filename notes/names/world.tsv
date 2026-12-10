@@ -1,0 +1,210 @@
+# Phase 2 names: the world subsystem (notes/NAMING.md, notes/CALL_TREE.md,
+# notes/subsystems/world.md). Files: code_8011AB30, code_80179810,
+# code_80182090, code_8018A9D0, code_8018B310, code_8018E380, code_8018E660,
+# code_801B7B40.
+# kind	old	new	scope	evidence
+#
+# Prefixes: `land` the level-script ("landscape file") loader, `plat` the
+# platforms ("Platform", "Plat_*"), `garib`/`garibGp`, `collect`, `powerUp`,
+# `wind`, `spike`, `puzzle`/`cond`/`action`, `tip` (hint-givers, "tip"),
+# `vent` ("Vent"), `buzzer` ("Buzzer"), `blur` ("Blur"), `quake`, `weather`.
+#
+# --- the level script loader (src/code_80182090.c) ---
+func	func_80182090	landLoad	-	prints "\nParsing landscape file %s\n"; reads the level's script op by op (until 0x7D00) handing each to the landOp* handlers; afterwards sets up actors' planes, garib groups' centres and radii, tips' heights
+func	func_801831FC	landRead	-	memcpy(dst, *pp, n); *pp += n: every stream read of the script loader
+func	func_80183240	landActorSetup	-	loads the model by key into actor->unkC8 (func_80151FD0 with the script's name buffer), places it at x,y,z with unit scale; expanded in line three times in landOpScenery for "Bkg_Actor", "Land_Actor", "Wtr_Actor"
+func	func_80183340	landOpCameo	-	script ops 0xAA/0xAB: jalloc(.., "Cameo") and jalloc(0x1C, 1, "CameoInst") appended to it
+func	func_801835F4	landOpScenery	-	script ops for scenery: "AmbSnd" sounds (0xBD/0xBE), "tip" (0xBB), "Light" (0x97/0x98), player/ball/camera starts (1/2/3), fog (0xA5), "CamColSph" (0xBF), "Bkg_Actor"/"Land_Actor" (0x91/0x92/0xBC), "Wind" (0x8C), "Water"/"Wtr_Actor" (0xA0), "Backdrop" (0x99)
+func	func_80184814	landOpPuzzle	-	script ops 4..8, 0x95, 0x96: "Puzzle", AND/OR/NUMTIMES/ANY (its own warnings), "Condition"/"CamCond", "Action"/"CamAction"
+func	func_80184FC0	landOpGarib	-	script ops 0x85 (jalloc(0xD8, 1, "GaribGp%d")), 0x86 (jalloc(0xB0, 1, "Garib")), 0x87 (a pickup, collectNew)
+func	func_801852EC	landOpPlatMvSpn	-	script ops 0x58/0x59/0x5A/0x73/0x74 fill "Plat_MvSpn"; 0x71 the parent tag ("No such parent tag %d for platform %d"); 0x7B a "Plat_Spin" copied from the parent's
+func	func_801857D4	landOpPlatRow	-	script ops 0x8D, 0x90, 0x8F: a row of "Rope_Plat", "Sine_Plat" or "Orbit_Plat" platforms
+func	func_80186420	landOpPlatAttach	-	script ops that hang blocks off the current platform: "Buzzer", "Plat_Cat", "Plat_Tele" (TELEPORT warning), "Plat_Fan", "Plat_Magnet", "Plat_Rest", "Plat_Crumb", "Plat_Push", "Plat_Conf"
+func	func_80187444	landOpPlatOrbit	-	script ops 0x75 ("Plat_Orbit"), 0x76 ORBITPAUSE, 0x77 ORBITFLIP (its warnings), 0xC4/0xC6 the orbit's sounds
+func	func_801877C0	landOpPlatSpin	-	script ops filling "Plat_Spin": SPINPAUSE/SPINFLIP (0x7C/0x7D), LOOKATHAND/LOOKATBALL (0x60/0x61) (its warnings), 0x70 with a "Blur", 0xC3/0xC5 the spin's sounds
+func	func_801884A4	landOpPlatPath	-	script ops LOOKATPOINT/GOFORWARDS (0x5E/0x5F, its warnings), 0x6B a path point (platAddPathPoint), 0xA6 the position, 0xA7 the start stop, 0x6D "Plat_Path"'s acceleration, 0xC1/0xC2 sounds
+func	func_80188A5C	landOpPlatProps	-	script ops on the current platform: "PlatAnim" (0xC0), "Plat_Dest" (0x65), "spike" (0x82), the id (0x6F), the scale (0x79: "has scale after first point"), "Plat_Str" (0x7A)
+func	func_80182F64	platAddPathPoint	-	allocates "Plat_Path" if needed and appends a jalloc(0x18, 1, "Path_Point") stop at x,y,z; warns "Platform %d has too many POINTS!" past 20 and "cannot follow path - it is an orbiter"
+func	func_8018315C	platPlace	-	sets the platform's position (plus its parent's) and last position, then platSetupPlanes
+#
+# --- platforms (src/code_80179810.c) ---
+func	func_80179810	platsUpdate	-	called by levelUpdate each frame: destroys every platform flagged 2 (with its "Plat_Dest" burst), then platUpdate on each, the crumble shake and the spin orientation, then platChainsUpdate
+func	func_80179EAC	platListInit	-	zeroes the count and points the platform list's sentinel at itself
+func	func_80179ECC	platAdd	-	links a platform into the list at 0x802904D0 and counts it; called for every jalloc(0x180, 1, "Platform"/"Rope_Plat"/...)
+func	func_80179F1C	platUnlink	-	unlinks a platform from the list and decrements the count
+func	func_80179F5C	platDestroy	-	stops a platform's sounds, drops its footprints and every actor's standing-on pointers to it, destroys its actor (and with arg1 its children), unlinks and frees it and every block
+func	func_8017A38C	platStrUpdate	-	steps the "Plat_Str" block (Plat+0x30): moves the actor's scale between its two corners by count steps, bouncing
+func	func_8017A514	platCrumbUpdate	-	runs the "Plat_Crumb" block (Plat+0x3C): counts once started, loses collision (flag 4) past the first bound, falls by gravity past the second, resets after 400 frames
+func	func_8017A6B8	platPathUpdate	-	moves a platform along its "Plat_Path" stops: waits at a stop, steers or snaps to the next, caps the speed at Plat+0x1C
+func	func_8017AE0C	platFollowParent	-	adds each ancestor's (Plat+0x20, PARENTTAG) movement and turn to the platform; saves last position and angles
+func	func_8017B178	platSpinUpdate	-	runs the "Plat_Spin" stop logic (SPINPAUSE stops or SPINFLIP arc) and the per-axis turn
+func	func_8017B780	platOrbitUpdate	-	runs the "Plat_Orbit" block: its sounds, the stop logic (ORBITPAUSE/ORBITFLIP) and the velocity round the centre
+func	func_8017BDD0	platMove	-	adds the velocity to the position (with a ground probe for flag 1) and clamps it into the "Plat_Conf" box
+func	func_8017C17C	platTurn	-	everything that changes a "Plat_Spin"'s per-axis turn (look-at, seek, spring, limits, damping, the "Plat_MvSpn" couplings) and applies it to the angles
+func	func_8017CF00	platUpdate	-	one platform's frame: its sound, its planes when stale, then every per-block update (fan, crumb, str, parent, path, spin, orbit, move, turn, rest)
+func	func_8017D0FC	platWaterUpdate	-	for flag 0x200000 (script op 0xA4): every water box (the registry func_801B4078 runs) containing the platform pulls it down and drives it
+func	func_8017D21C	platSetupPlanes	-	builds the platform's collision planes (platBuildPlanes) and grows its radius and half extents (+0x08) over the scaled mesh
+func	func_8017D558	platBuildPlanes	-	rebuilds the collision triangles (act.unkE0, "Plat_Plane") in world space through the orientation matrix; records the frame at +0x6E
+func	func_8017D7B8	platUpdatePlanes	-	brings the collision triangles up to date (platUpdate calls it when +0x6E is stale): scale and move, or the rotated rebuild
+func	func_8017DBA0	platFind	-	returns the platform whose id is the argument, NULL if none (script PARENTTAG, puzzles, per-level code)
+func	func_8017DBD8	platFindNext	-	as platFind, resumed after the given node
+func	func_8017DC10	platChainsUpdate	-	couples the rotations of each rope's run of platform ids in the table at 0x80290430 (filled by script op 0x8D, "Rope_Plat")
+func	func_8017E324	platRestUpdate	-	runs the "Plat_Rest" block (Plat+0x54): eases its scale; when armed and the ball (D_8029F978) enters, throws puffs, disarms and becomes D_8028FBD8.unk508
+func	func_8017E49C	platRestSequence	-	called by levelUpdate: drives the sequence of the "Plat_Rest" platform D_8028FBD8.unk508 by its countdown (Rest+0x02, started at 0x41)
+#
+# --- platform push, per-level platform code (src/code_8011AB30.c) ---
+func	func_8011BDE0	atBonus	-	stopDrawing("atbonus")/startDrawing("atbonus") around its first-frame set-up of the bonus level's platforms ("Plat_Push", "Plat"); func_8012C5E0's case for level 0xE
+#
+# --- wind and fans (src/code_8018A9D0.c) ---
+func	func_8018A9D0	windListInit	-	zeroes the count and points the wind registry's sentinel (0x80299210) at itself
+func	func_8018A9F8	windAdd	-	links a "Wind" (script op 0x8C) into the registry and normalises its direction
+func	func_8018AA60	platFanUpdate	-	the "Plat_Fan"/"Plat_Magnet" block (Plat+0x48): turns its direction with the platform's spin and, when on, pushes actors (flag 0x800 or 0x400 by the strength's sign) inside its cone
+func	func_8018AE5C	windUpdate	-	called by levelUpdate: for each switched-on wind emits particles along its direction and pushes every actor with flag 0x800 in or near its box
+func	func_8018B2D4	windFindNext	-	walks the wind registry from the given node for the next wind with the id (puzzle action 23 switches them)
+#
+# --- garibs, pickups, power-ups, score (src/code_8018B310.c) ---
+func	func_8018B310	collectAdd	-	appends a "Collect" to the registry at 0x80299290 and counts it
+func	func_8018B358	collectFree	-	unlinks a "Collect", destroys its actor and jfree's it
+func	func_8018B3B8	collectListInit	-	zeroes the count and points the "Collect" registry's sentinel at itself
+func	func_8018B3D8	garibGpListInit	-	zeroes the count and points the garib groups' registry (0x802993A0) sentinel at itself
+func	func_8018B3FC	garibGpAdd	-	inserts a "GaribGp%d" group at the head of the registry and counts it
+func	func_8018B44C	garibGpRemove	-	unlinks a garib group and decrements the count
+func	func_8018B47C	garibRingInit	-	empties a group's inner garib list
+func	func_8018B48C	garibGpAddGarib	-	inserts a "Garib" into its group's inner list (script op 0x86)
+func	func_8018B4C4	garibGpRelease	-	for every group with the id (puzzle action 24): makes its hidden garibs live with their sprites, optionally at a height, and lets the group fall
+func	func_8018B650	garibsUpdate	-	per frame: garibs fall and bounce, and are collected by the player or the ball within range (combo count, score 10/20/50/100/500, garibCollected)
+func	func_8018BFA4	collectsUpdate	-	per frame: pickups spin, shrink when taken (score 300) and respawn; the player takes one within range (powerUpStart); the power-up timers run down (powerUpEnd)
+func	func_8018C55C	collectiblesUpdate	-	called by levelUpdate: garibsUpdate, then collectsUpdate
+func	func_8018C584	powerUpLoadModel	-	loads the power-up model named D_801EFD08[kind] ("rblades.ndo".."vanish.ndo") onto an actor that has none, scaled
+func	func_8018C700	powerUpStart	-	starts power-up `kind` for `time` frames (timers D_80290188[5 + kind]) and switches its effect on (models from D_801EFD08, the ball kinds)
+func	func_8018D39C	powerUpEnd	-	ends power-up `kind`: its pickups respawn, its timer is cleared and what powerUpStart switched on is undone
+func	func_8018DD18	powerUpEndAll	-	powerUpEnd for each of the fifteen kinds
+func	func_8018DD54	collectNew	-	jalloc(0x100, 1, "Collect"): a pickup of a kind at a position with the model D_801EFD08[kind], linked in
+func	func_8018DF4C	gainLife	-	D_80290188[2]++ (lives), flashes the lives meter, two jingles; called when the score crosses the interval and on every Nth garib
+func	func_8018DFAC	garibCollected	-	plays the garib sound, D_80290188[1]++ (garibs), every tenth adds to D_80290188[3], awards lives, and on the level's total (D_80299398) scores 5000 and starts the player's celebration
+func	func_8018E260	scoreAdd	-	adds points to D_80290188[0] and gives a life (gainLife) each time the score crosses a multiple of the difficulty's interval
+#
+# --- spikes (src/code_8018E380.c) ---
+func	func_8018E380	spikesUpdate	-	called by levelUpdate: every actor within reach of a "spike" platform is hurt (player func_801743A8, ball func_801B0DDC, enemy func_80195D50)
+func	func_8018E5F0	spikeListInit	-	zeroes the count and points the spike registry's sentinel (0x80299488) at itself
+func	func_8018E610	spikeAdd	-	appends a "spike" (script op 0x82) to the registry
+#
+# --- puzzles (src/code_8018E660.c) ---
+func	func_8018E660	condListAdd	-	inserts a "Condition" at the head of a puzzle's condition list and counts it (landOpPuzzle op 0x95)
+func	func_8018E698	actionListAdd	-	appends an "Action" to a puzzle's action list and counts it (landOpPuzzle op 0x96)
+func	func_8018E6D0	condListInit	-	empties a condition list and sets its repeat count to -1 (as puzzleNew does in line)
+func	func_8018E6E8	actionListInit	-	empties an action list
+func	func_8018E6F8	puzzleListInit	-	clears the hundred puzzle variables and points the puzzle registry's sentinel at itself
+func	func_8018E738	puzzleNew	-	jalloc(0x50, 1, "Puzzle"), linked in, its two lists empty (script op 4)
+func	func_8018E7A4	puzzleAdd	-	inserts a "Puzzle" at the head of the registry at 0x802994B0
+func	func_8018E7F4	puzzlesUpdate	-	called by levelUpdate: each puzzle whose conditions hold (condListTest) and has repeats left starts its actions; running action lists are stepped
+func	func_8018E888	actionsStep	-	counts every pending action down, carrying it out (actionDo) at zero; clears the list's running flag when all are idle (-1)
+func	func_8018E914	actionsStart	-	sets the list running and loads every idle action's countdown from its delay (+ randInt(6)*5 with flag 0x200)
+func	func_8018E9AC	actionDo	-	carries out one "Action": by kind, on the platforms with the id or on the camera, variables, fog, enemies, winds, garibs, pickups
+func	func_8018FE98	condListTest	-	true when every condition holds (needed 0) or when `needed` of them do (script AND/OR/ANY)
+func	func_8018FF50	conditionTest	-	evaluates one "Condition": variables, enemies, the player/ball/camera in a volume, pickups, garibs, power-ups, or the platforms with the id
+func	func_80191024	actionHasCamAction	-	true for the action kinds landOpPuzzle gives a jalloc(0x18, 1, "CamAction")
+func	func_801910AC	condHasCamCond	-	true for the condition kinds landOpPuzzle gives a jalloc(0x24, 1, "CamCond")
+#
+# --- hints, beams, vents, shake, blast, trails, weather (src/code_801B7B40.c) ---
+func	func_801B7B40	tipListInit	-	empties the hint-givers' registry (0x802AA918) and picks the hint text table for the language
+func	func_801B7BD0	tipAdd	-	links a jalloc(sizeof(Tip), 1, "tip") hint-giver (script op 0xBB) into the registry
+func	func_801B7C0C	tipsUpdate	-	called by levelUpdate: animates every hint-giver and opens one when the player is within 20 with the button down; an open one is run by tipPanelUpdate
+func	func_801B80A4	tipPanelUpdate	-	an open hint: slides the panel in, prints the hint's lines a page at a time (textPrint), turns pages on the button, slides out and releases the hint-giver
+func	func_801B87C4	buzzerListInit	-	empties the registry (0x802AA7A0) that landOpPlatAttach links the jalloc(0x80, 1, "Buzzer") into
+func	func_801B87E8	buzzerAdd	-	links a "Buzzer" (script op 0xB5) into its registry
+func	func_801B8824	buzzersUpdate	-	called by levelUpdate: buzzerUpdate for every switched-on "Buzzer", each a sound phase 60 further on
+func	func_801B889C	buzzerUpdate	-	one "Buzzer": its on/off cycle and sound, and while on draws the beam between its two ends and hurts the player or the ball touching it
+func	func_801B8F84	actorTouchesSegment	-	true when the actor's sphere (unk34, unk30) comes within its radius of the segment p0..p1
+func	func_801B9140	ventListInit	-	empties the registry (0x802AAF60) that landLoad links the jalloc(0x70, 1, "Vent") into
+func	func_801B9164	ventAdd	-	links a "Vent" (script op 0xA2) into its registry
+func	func_801B91A0	ventRemove	-	unlinks a "Vent" and decrements the count
+func	func_801B91D0	ventsUpdate	-	called by levelUpdate: ventUpdate for every switched-on "Vent"
+func	func_801B922C	ventUpdate	-	one "Vent": its on/off cycle (script op 0xA3) and sound, and while on fires its kind of bullet (func_801AA5BC) or particles along its direction
+func	func_801B97EC	ventFindNext	-	walks the "Vent" registry from the given node for the next with the id (puzzle action 7)
+func	func_801B9824	ambSndFindNext	-	walks code_801779C0.c's "AmbSnd" list (0x802903C0) from the given node for the next with the id at +0x4A (puzzle action 39)
+func	func_801B985C	buzzerFindNext	-	walks the "Buzzer" registry from the given node for the next with the id (puzzle action 7)
+func	func_801B9894	quakeStart	-	arms the screen shake record (0x802AA708): duration, strengths, rate, phase and flags; run by quakeUpdate
+func	func_801B9974	quakeStartAt	-	arms the shake (quakeStart in line) with length and strength falling off with distance from the camera's target
+func	func_801B9C44	quakeUpdate	-	called by levelUpdate: counts the shake down, rolling and jolting the camera (flag 2/8) and kicking the player and the ball (flag 1)
+func	func_801BA030	actorInRange	-	stores the offset and distance from pos to the actor; true when within range
+func	func_801BA0E0	blastAt	-	a blast at pos: tells every live enemy within range (func_80195D50), throws the player and the ball away from it and hurts them within hitRange
+func	func_801BA5BC	blurClear	-	clears a "Blur" trail: every cross-section's alpha 0, every vertex the template
+func	func_801BA644	blurStart	-	starts a "Blur" trail at its first cross-section with its two alphas and fade rates
+func	func_801BA700	blurAddSeg	-	appends a cross-section to a "Blur" trail's ring
+func	func_801BA7B8	blurFade	-	fades every cross-section of a trail by its two rates
+func	func_801BA84C	blurDraw	-	draws one trail as a triangle strip (gSPVertex/gSP2Triangles into gDisplayListHead)
+func	func_801BAF6C	blurListInit	-	empties the trails' registry (0x802AA9E0)
+func	func_801BAF8C	blurAdd	-	clears a "Blur" trail and links it into the registry
+func	func_801BB064	blurRemove	-	unlinks a trail and decrements the count
+func	func_801BB0A4	blursDraw	-	one G_DL to the trails' render state, then blurDraw for each (called from the draw pass, code_801425D0)
+func	func_801BB128	blursUpdate	-	called by levelUpdate: fades every trail and unlinks one dead for more than 10 frames
+func	func_801BB1DC	weatherUpdate	-	the Weather record's frame: lightning flashes and thunder (sound 0xF8) for kind 2, and drops spawned as screen sprites (func_8014E9F4) at its rate
+func	func_801BB554	weatherSet	-	stores its ten arguments into the Weather record at 0x802AAFD8 that weatherUpdate runs
+func	func_801BB5C4	colourPuffSpawn	-	spawns particle kind 0x15 in one of five colours (D_801F20F4) scaled; platRestUpdate's and platRestSequence's puffs
+#
+# --- globals: platforms ---
+var	D_802904D0	gPlatList	-	PlatList: the count and the sentinel of every "Platform" (platAdd)
+var	D_80290430	gPlatChains	-	Chain[10]: the rope runs platChainsUpdate couples (script op 0x8D)
+var	D_801EFC84	gPlatGroundMargin	-	added to the half height for platMove's ground probes
+var	D_801EFC80	gEulerOrder	-	{1, 2, 0}: the order func_8015C350 applies the three Euler axes in (arg1[D_801EFC80[i]])
+# --- globals: the loader ---
+var	D_801EFCC0	gPlayerStart	-	script op 1 reads it and copies it to D_802902D8's position
+var	D_801EFCCC	gBallStart	-	script op 2 reads it and copies it to D_8029F978's position (the ball, by code_8018B310.c's radius use)
+var	D_801EFCD8	gSavedBallPos	-	the ball's position stored on a level exit (code_8011C7F0.c) with gSavedBallLevel; landLoad puts the ball there when that level is loaded again
+var	D_801EFD00	gSavedBallLevel	-	the level gSavedBallPos was stored in, -1 for none (landLoad, code_8011C7F0.c)
+var	D_801EFCE8	gLandVent	-	the last jalloc(0x70, 1, "Vent") (script op 0xA2); op 0xA3 adds its on/off spans
+var	D_801EFCEC	gLandCameo	-	jalloc(0x60, 1, "Cameo") (script op 0xAA); op 0xAB appends "CameoInst" to it
+var	D_801EFCF0	gLandActor	-	the last "Bkg_Actor"/"Land_Actor" (script ops 0x91/0x92/0xBC); ops 0x93/0x94 orient and scale it
+var	D_801EFCF4	gLandPlatLift	-	script op 0xB7's float; script op 0xA6 hands it to platSetupPlanes as the lift
+var	D_801EFD04	gLandBuzzer	-	the last jalloc(0x80, 1, "Buzzer") (script op 0xB5); op 0xB6 adds its on/off spans
+var	D_801EFD08	gPowerUpModels	-	the fifteen model names "rblades.ndo".."vanish.ndo" indexed by pickup kind (powerUpLoadModel, collectNew)
+var	D_801EFD44	gLandLastOp	-	the opcode of the last object made (0x62 platform, 0x92 land actor, 0xA2 vent); ops 0xB3/0xB4/0xB9/0x5C/0x6A pick their target by it
+var	D_80297C00	gLandPuzzle	-	the puzzle being built (script op 4, puzzleNew); NULL gives "Cannot have ... without a PUZZLE"
+var	D_80297C04	gLandAction	-	the "Action" being built (script op 0x96)
+var	D_80297C08	gLandCondition	-	the "Condition" being built (script op 0x95)
+var	D_80297C0C	gLandGaribGp	-	the "GaribGp%d" group being built (script op 0x85); op 0x86 adds garibs to it
+var	D_80297C10	gLandRestCount	-	counts the "Plat_Rest" platforms (script op 0x63, ++ per one; the first is placed by sub-level)
+var	D_80297C12	gLandRowId	-	the next id landOpPlatRow gives a rope plank (starts at 10000)
+var	D_80297C18	gLandModelName	-	the eight-byte model name buffer the script reads ahead of each func_80151FD0
+var	D_80297C20	gCamColSphCount	-	the next index into the jalloc(10 * 0x24, 1, "CamColSph") array (script op 0xBF)
+var	D_80297C22	gLandChainCount	-	the number of rope runs filled in gPlatChains (script op 0x8D)
+# --- globals: wind, spikes ---
+var	D_80299210	gWindList	-	WindList: the registry windAdd links "Wind" into
+var	D_80299488	gSpikeList	-	SpikeList: the registry spikeAdd links "spike" into
+var	D_801EFDC0	gSpikeReach	-	20: added to an actor's radius in spikesUpdate's distance test
+# --- globals: garibs, pickups ---
+var	D_80299290	gCollectList	-	CollectList: the registry collectAdd links "Collect" into
+var	D_802993A0	gGaribGpList	-	GaribList: the registry garibGpAdd links "GaribGp%d" into
+var	D_80299478	gGaribGpCount	-	hardcoded alias gGaribGpList + 0xD8, the count: the number formatted into "GaribGp%d"
+var	D_80299398	gGaribTotal	-	the level's garib count: landOpGarib adds one per garib (kind != 2), landLoad one per enemy with flag 0x40; garibCollected compares the tally with it
+var	D_801EFD60	gGaribSparkle	-	the particle kind garibsUpdate and collectsUpdate shed round a garib or a pickup (func_801B66D4's first argument)
+var	D_801EFD64	gGaribSprites	-	WidgetDesc[4]: the four garib kinds' sprites (func_8014B7F0 copies one by kind)
+var	D_801EFDA4	gGaribRestHeight	-	f32[4]: the height a garib of each kind comes to rest at above the ground (garibsUpdate)
+var	D_801EFDB4	gComboTimer	-	garibsUpdate: set to 20 on a pickup, the combo count drops to 0 when it runs out
+var	D_801EFDB6	gComboCount	-	garibsUpdate: garibs taken in a row (one by the player, two by the ball); picks the score and the particle
+var	D_801EFDB8	gComboPitchStep	-	garibsUpdate: the pitch added per combo step to the garib sound
+# --- globals: puzzles ---
+var	D_802994B0	gPuzzleList	-	PuzzleList: the registry puzzleAdd links "Puzzle" into
+var	D_80299508	gPuzzleVars	-	s32[100]: the script variables puzzle actions 11/12/13 set, add and subtract and conditions 18..21 compare
+var	D_802994A0	gPuzzleCamPos	-	where puzzle action 19 last sent the camera (action 18 starts from it in the same frame)
+var	D_802994AC	gPuzzleCamFrame	-	the frame (D_802004E0) puzzle action 19 stored gPuzzleCamPos
+# --- globals: hints, beams, vents, shake, trails, weather ---
+var	D_802AA918	gTipList	-	ListP: the registry tipAdd links "tip" into
+var	D_802AA9D8	gTipLines	-	the hint text table for the language (tipListInit picks one of three)
+var	D_801F20F0	gTipOpen	-	tipsUpdate sets it 1 while a hint is open, 0 otherwise
+var	D_802AA700	gTipHint	-	the hint number of the hint-giver last opened (tipsUpdate)
+var	D_801F2104	gTipLine	-	tipPanelUpdate: the line of gTipLines the panel has reached
+var	D_801F2108	gTipTextScale	-	tipPanelUpdate: the text scale handed to textPrint
+var	D_801F210C	gTipAlpha	-	tipPanelUpdate: the text alpha, faded in and out by 0x2A
+var	D_802AA798	gTipSprites	-	Src *[2]: the hint-giver's two pictures (tipsUpdate blinks to [1])
+var	D_802AA7A0	gBuzzerList	-	ListO: the registry buzzerAdd links "Buzzer" into
+var	D_802AA794	gBuzzerPhase	-	buzzersUpdate: the sound phase handed to each buzzer, 60 further on per buzzer
+var	D_802AAF60	gVentList	-	ListN: the registry ventAdd links "Vent" into
+var	D_802AA708	gQuake	-	Quake: the screen shake quakeStart arms and quakeUpdate runs
+var	D_802AA9E0	gBlurList	-	ListQ: the registry blurAdd links "Blur" trails into
+var	D_801F2120	gBlurVtxTemplate	-	the Vtx every trail vertex is reset to (blurClear)
+var	D_801F2130	gBlurRenderDl	-	Gfx[10]: the trails' render state, called with G_DL by blursDraw
+var	D_802AAFD8	gWeather	-	Weather: the record weatherSet fills and weatherUpdate runs
+var	D_801F2180	gWeatherDropSize	-	weatherUpdate: which of three sizes the next drop is (0..2, cycled)
+var	D_801F20F4	gPuffColours	-	u8[5][3]: the five colours colourPuffSpawn picks from

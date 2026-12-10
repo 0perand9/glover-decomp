@@ -39,7 +39,7 @@
  *
  * WHAT THE OBJECT IS. Three of its functions are per-scene tick handlers
  * dispatched from func_8012C5E0's `switch (gGameState[0].level - 0xD)`:
- * func_8011BDE0 is case 1 (scene 0xE), func_8011AB30 case 6 (scene 0x13),
+ * atBonus is case 1 (scene 0xE), func_8011AB30 case 6 (scene 0x13),
  * func_8011BB3C case 0x15 (scene 0x22). func_8011BBD0 and func_8011BCB8 are
  * the shared enter/leave pair those handlers call.
  *
@@ -89,7 +89,7 @@
  * one entry per `li.s` macro in first-use order, which fixup_asm reproduces,
  * so the C writes plain literals and does not try to share them.
  *
- * func_8017DBA0's parameter is s32, and that is read off this object rather
+ * platFind's parameter is s32, and that is read off this object rather
  * than assumed: func_8011AB30 passes a loop counter to it and the ROM has a
  * bare "addu $a0,$s0,$zero" with no sll/sra pair, which an s16 parameter
  * would cost. func_8011C36C only ever passes constants, so it cannot see the
@@ -136,7 +136,7 @@ s32 D_801F7D88;
 #include "variables.h"
 
 /* One stop of a path, as far as this file reads it: the float at +4, which
- * func_8011BDE0 sets to the platform's y (src/code_80179810.c and
+ * atBonus sets to the platform's y (src/code_80179810.c and
  * src/code_80182090.c have the stop whole; +4 is the y of its position).
  * This file had used `Node`, its view of the "Plat_Push" block, for both. */
 
@@ -194,7 +194,7 @@ void func_8011AB30(void) {
     f32 speed;
     s32 vol;
 
-    cam = func_8017DBA0(1);
+    cam = platFind(1);
     n = 0;
     if (D_802004E0 == 0) {
         D_8028F8E0.unk28 = D_8028F8E0.unk28 & ~0x10;
@@ -212,21 +212,21 @@ void func_8011AB30(void) {
     }
     D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
     for (i = 0x46; i < 0x50; i++) {
-        o = func_8017DBA0(i);
+        o = platFind(i);
         if (o->unk38->unk56 == 1 ||
             (o->unk38->unk57 == 1 && o->act.unk74 == 0.0f)) {
             n = n + 1;
         }
     }
     for (i = 0x5A; i < 0x64; i++) {
-        o = func_8017DBA0(i);
+        o = platFind(i);
         if (o->unk38->unk56 == 1 ||
             (o->unk38->unk57 == 1 && o->act.unk74 == 0.0f)) {
             n = n + 1;
         }
     }
     for (i = 0x6E; i < 0x78; i++) {
-        o = func_8017DBA0(i);
+        o = platFind(i);
         if (o->unk38->unk56 == 1 ||
             (o->unk38->unk57 == 1 && o->act.unk74 == 0.0f)) {
             n = n + 1;
@@ -299,13 +299,13 @@ void func_8011AB30(void) {
     } else {
         D_801F7D78 = D_801F7D78 / 2.0f;
     }
-    o = func_8017DBA0(2);
+    o = platFind(2);
     o->unk2C->unk38.y = cam->unk2C->unk38.y;
     D_801F7D64.x = -12.0f;
     D_801F7D64.y = -5.0f;
     D_801F7D64.z = -2.0f;
     vec3RotateY(&o->act.unk34, &D_801F7D64, o->unk2C->unk38.y);
-    o = func_8017DBA0(3);
+    o = platFind(3);
     o->unk2C->unk38.y = cam->unk2C->unk38.y;
     D_801F7D64.x = 12.0f;
     D_801F7D64.y = -5.0f;
@@ -434,15 +434,15 @@ void func_8011AB30(void) {
             }
         }
     }
-    v = func_8017DBA0(0x3C)->unk2C;
+    v = platFind(0x3C)->unk2C;
     t = (f32)D_802004E0 / 30000.0f;
     t = (t < 0.025) ? t * 0.55 + 0.015 : 0.02875;
     v->unk00 = t;
-    v = func_8017DBA0(0x9D)->unk2C;
+    v = platFind(0x9D)->unk2C;
     t = (f32)D_802004E0 / 30000.0f;
     t = (t < 0.025) ? -(t + 0.015) * 0.66 : -0.0264;
     v->unk00 = t;
-    v = func_8017DBA0(0x81)->unk2C;
+    v = platFind(0x81)->unk2C;
     t = (f32)D_802004E0 / 30000.0f;
     t = (t < 0.025) ? (t + 0.015) * 0.7 : 0.028;
     v->unk00 = t;
@@ -537,7 +537,7 @@ void func_8011BD60(void) {
  * is that a local existed and held 1; its original name is not recoverable,
  * and `pushKind` names the role the comparison gives it.
  *
- * The third argument of func_8018315C is f32, which is what makes the two
+ * The third argument of platPlace is f32, which is what makes the two
  * calls in the second arm reuse the hoisted 0.0f as `mfc1 $a2,$f20` while
  * the first arm, in the other branch, folds its own copy to `move $a2,$0`.
  * src/code_80182090.c defines the function that way already.
@@ -546,7 +546,7 @@ void func_8011BD60(void) {
  * variable would survive in a callee-saved register, and the ROM re-loads
  * into $v0 both times. The first loop does need one -- its value has to
  * outlive the jalloc call that follows it. */
-void func_8011BDE0(void) {
+void atBonus(void) {
     Plat *n;
     Plat *p;
     Plat *q;
@@ -590,8 +590,8 @@ void func_8011BDE0(void) {
     if (D_802004E0 == 0) {
         D_801F7D7C = 0;
         stopDrawing("atbonus");
-        n = D_802904D0.sentinel.unk00;
-        if (n != &D_802904D0.sentinel) {
+        n = gPlatList.sentinel.unk00;
+        if (n != &gPlatList.sentinel) {
             do {
                 if (n->id == 1 || n->id == 2) {
                     n->unk14 = n->unk14 & ~0x20000;
@@ -601,7 +601,7 @@ void func_8011BDE0(void) {
                     if (kind == pushKind) {
                         n->unk40 = jalloc(8, 1, "Plat_Push");
                         ((u8 *)n->unk40)[1] = kind;
-                        func_8018315C(n, &sp18, 0.0f);
+                        platPlace(n, &sp18, 0.0f);
                         n->unk1C = 1000.0f;
                     } else if (kind == 2) {
                         p = jalloc(0x180, 1, "Plat");
@@ -609,24 +609,24 @@ void func_8011BDE0(void) {
                         p->unk14 = p->unk14 | 0x80;
                         func_80142700(&p->act, 0);
                         p->act.unk70 = 1.0f;
-                        func_80179ECC(p);
+                        platAdd(p);
                         p->id = 3;
                         p->unk1C = 1000.0f;
-                        func_80182F64(p, sp18.x, sp18.y, 600.0f, 0);
-                        func_80182F64(p, sp18.x, sp18.y, -4900.0f, 0);
+                        platAddPathPoint(p, sp18.x, sp18.y, 600.0f, 0);
+                        platAddPathPoint(p, sp18.x, sp18.y, -4900.0f, 0);
                         p->unk38->unk58 = 0.001f;
                         n->unk20 = p;
-                        func_80182F64(n, 0.0f, 0.0f, 0.0f, -0x64);
-                        func_80182F64(n, 0.0f, -30.0f, 0.0f, 0x41);
-                        func_8018315C(p, &sp18, 0.0f);
-                        func_8018315C(n, &D_801ED3C4, 0.0f);
+                        platAddPathPoint(n, 0.0f, 0.0f, 0.0f, -0x64);
+                        platAddPathPoint(n, 0.0f, -30.0f, 0.0f, 0x41);
+                        platPlace(p, &sp18, 0.0f);
+                        platPlace(n, &D_801ED3C4, 0.0f);
                         n->id = 0;
                         n->unk38->unk58 = 0.015f;
                         n->unk1C = 3.0f;
                     }
                 }
                 n = n->unk00;
-            } while (n != &D_802904D0.sentinel);
+            } while (n != &gPlatList.sentinel);
         }
         startDrawing("atbonus");
     }
@@ -635,8 +635,8 @@ void func_8011BDE0(void) {
         q->unk38->unk50 < -99) {
         q->unk38->unk50 = 0x19;
     }
-    n = D_802904D0.sentinel.unk00;
-    if (n != &D_802904D0.sentinel) {
+    n = gPlatList.sentinel.unk00;
+    if (n != &gPlatList.sentinel) {
         do {
             if (n->id == 1) {
                 n->act.unk58.z = 1.0f / D_801E6754;
@@ -656,7 +656,7 @@ void func_8011BDE0(void) {
                 n->act.unk70 = D_801E6758;
             }
             n = n->unk00;
-        } while (n != &D_802904D0.sentinel);
+        } while (n != &gPlatList.sentinel);
     }
 }
 
@@ -670,8 +670,8 @@ void func_8011C36C(void) {
     Bullet *q;
     Vec3f sp18;
 
-    o = func_8017DBA0(4);
-    p = func_8017DBA0(5);
+    o = platFind(4);
+    p = platFind(5);
     if (D_802004E0 < 0x82) {
         D_8028F9C8.unk004.unk34.x = -8.1f;
         D_8028F9C8.unk004.unk34.y = 22.7f;

@@ -102,8 +102,8 @@ void func_80195CD4(Unk300 *o, s32 idx);
 f32 func_8019655C(Unk300 *o);
 extern f32  func_8015B524(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
 
-extern void func_8018E260(s32 arg0);
-extern void func_8018B3FC(GaribGp *g);
+extern void scoreAdd(s32 arg0);
+extern void garibGpAdd(GaribGp *g);
 void func_80195224(s32 idx);
 extern void func_8015D020(Unk300 *o);
 void func_801966D8(Unk300 *o);
@@ -161,7 +161,7 @@ f32 D_801EFDE0 = 0.7f;
  * `lui $at` / `lw $v0,%lo(D_801EFDE4)($at)` pairs at 0x80191B3C and
  * 0x80191B5C), its scale (func_80191794 and func_80195794 read
  * the float at 0x801EFDE8 the same way) and a word func_80195D50 hands to
- * func_8018E260 when one dies (0x801EFDEC).  Three addresses one stride
+ * scoreAdd when one dies (0x801EFDEC).  Three addresses one stride
  * apart, so one table of three-member records.
  * Fifty-nine, one per model name of D_801F00A8 below (the names are in the
  * comments): 59 * 12 bytes from 0x801EFDE4 end exactly at 0x801F00A8.
@@ -2314,7 +2314,7 @@ void func_80195D50(Unk300 *o) {
     Pcl *pc;
     Bullet *n;
 
-    func_8018E260(D_801EFDE4[o->actor.unk20].unk08);
+    scoreAdd(D_801EFDE4[o->actor.unk20].unk08);
     o->ai.unk198 &= ~0x400;
     if (o->unk2C8[0].handle != 0) {
         func_80178704(&o->unk2C8[0]);
@@ -2326,15 +2326,15 @@ void func_80195D50(Unk300 *o) {
         o->ai.unk198 |= 0x80;
         if (D_801EFDD0 == NULL) {
             D_801EFDD0 = jalloc(sizeof(GaribGp), 1, "GaribGroup");
-            func_8018B3FC(D_801EFDD0);
-            func_8018B47C(&D_801EFDD0->list);
+            garibGpAdd(D_801EFDD0);
+            garibRingInit(&D_801EFDD0->list);
             D_801EFDD0->unkD1 = 1;
             D_801EFDD0->unkC0 = o->actor.unk34;
             D_801EFDD0->unkCC = 30000.0f;
         }
         D_801EFDD0->unkD0 = 0;
         g = jalloc(sizeof(Garib), 1, "Garib");
-        func_8018B48C(D_801EFDD0, g);
+        garibGpAddGarib(D_801EFDD0, g);
         vecXZCopy(&g->unk18.unk0C, &o->actor.unk34);
         g->unk18.unk0C.y = o->actor.unk34.y + 3.0f;
         g->unk0F = 0;
@@ -2342,9 +2342,9 @@ void func_80195D50(Unk300 *o) {
         g->unk0D = 0xC;
         g->unk14 = g->unk10 = 1.0f;
         if (D_80297BEC & 0x2000) {
-            func_8014B7F0(&g->unk18, &D_801EFD64[3], 0);
+            func_8014B7F0(&g->unk18, &gGaribSprites[3], 0);
         } else {
-            func_8014B7F0(&g->unk18, &D_801EFD64[g->unk0E], 0);
+            func_8014B7F0(&g->unk18, &gGaribSprites[g->unk0E], 0);
         }
         g->unk18.unk21 = 0x20;
         g->unk18.unk1D = 0xFF;

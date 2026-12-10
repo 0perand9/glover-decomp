@@ -567,8 +567,8 @@ void func_8019B7AC(Unk300 *o) {
     }
     if (o->actor.unk22 != 2 && o->actor.unkDC->unk02 == 0xC && o->actor.unkDC->unk04 != 0) {
         func_8014D61C(0xFF, 0xC8, 0x32, 0xFF, -0x14);
-        func_801BA0E0(&o->actor.unk34, 60.0f, 180.0f, o, 30.0f, 0.5f);
-        func_801B9974(&o->actor.unk34, 0xE, 2500.0f, 1250.0f, 1, 3);
+        blastAt(&o->actor.unk34, 60.0f, 180.0f, o, 30.0f, 0.5f);
+        quakeStartAt(&o->actor.unk34, 0xE, 2500.0f, 1250.0f, 1, 3);
         func_80178134(0x6A, &o->actor.unk34, 0xFF, 0x80);
         func_80195D50(o);
     }
@@ -577,7 +577,7 @@ void func_8019B7AC(Unk300 *o) {
 void func_801B10B8(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3);
 /* A guess from the one call at 0x8019BBF8 (two integers); its body is still
  * assembly. */
-void func_8018C700(s32 arg0, s32 arg1);
+void powerUpStart(s32 arg0, s32 arg1);
 
 /* The frame of an enemy that sucks the ball in and spits it out.  It puffs
  * smoke from its third sphere every third frame.  Holding the ball
@@ -649,7 +649,7 @@ void func_8019B968(Unk300 *o) {
     if (D_8029F468.unk04 == o) {
         if (D_8029F468.unk1F != 6) {
             func_80178134(0x61, &o->actor.unk34, 0x64, 0x80);
-            func_8018C700(0xC, -1);
+            powerUpStart(0xC, -1);
             D_8029F978.unk28 &= ~0x18;
         }
         D_80290188[17] = -1;
@@ -1075,7 +1075,7 @@ void func_8019C52C(Unk300 *o) {
                     if (gGameState[0].level == 0x22) {
                         func_801AEC14();
                     } else if (randInt(100) < 0x32) {
-                        func_8018C700(0xC, -1);
+                        powerUpStart(0xC, -1);
                         func_8014D61C(0, 0xC8, 0, 0xF0, -0x1E);
                     } else {
                         func_801AEB0C(500);
@@ -1120,7 +1120,7 @@ void func_8019C52C(Unk300 *o) {
  * case 9 uses "||" short-circuit pairs, cases 15/5/0xC a single test.  Then
  * three independent re-reads of unkDC->unk02: ==9 toggles flag bit 0x1000000;
  * ==0xC spawns a jittered Vec3f via func_801B66D4 and sets unk070 to 0.96, else
- * copies unkD0->unk18 into unk070; ==5 gates a func_801B9974 on a start range.
+ * copies unkD0->unk18 into unk070; ==5 gates a quakeStartAt on a start range.
  *
  * FP compares are spelled field-first ("start > K") per the func_8019BF64
  * idiom.  The 2.0f is one load into $f20, reused across both randInt
@@ -1175,8 +1175,8 @@ void func_8019D294(Unk300 *o) {
 
     if (o->actor.unkDC->unk02 == 5) {
         if (o->actor.unkDC->unk4C > 83.0f && o->actor.unkDC->unk4C < 90.0f) {
-            if (D_802AA708.unk00 == 0) {
-                func_801B9974(&o->actor.unk34, 0x32, 700.0f, 350.0f, 1, 2);
+            if (gQuake.unk00 == 0) {
+                quakeStartAt(&o->actor.unk34, 0x32, 700.0f, 350.0f, 1, 2);
             }
         }
     }
@@ -1407,7 +1407,7 @@ void func_8019DCE4(Unk300 *o) {
  * sp18/sp28 field order is x, z, y: the .y assignment is last in source for
  * both (writing x,y,z scores 177/216).  flags
  * gets |= 0x80080000 in the unkE4 branch, &= ~0x80000 in its else.  The shared
- * literal 2 (unk25C == 2 and func_801B9974's last arg) stays in one register. */
+ * literal 2 (unk25C == 2 and quakeStartAt's last arg) stays in one register. */
 void func_8019DEE8(Unk300 *o) {
     Vec3f sp18;
     Vec3f sp28;
@@ -1467,7 +1467,7 @@ void func_8019DEE8(Unk300 *o) {
         o->actor.unk28 |= 0x80080000;
         if (o->actor.unkD8->unk188 != 0 && o->actor.unkD8->unk189 == 0) {
             func_80178134(0x2A, &o->actor.unk34, 0xC8, 0x80);
-            func_801B9974(&o->actor.unk34, 6, 2000.0f, 1000.0f, 1, 2);
+            quakeStartAt(&o->actor.unk34, 6, 2000.0f, 1000.0f, 1, 2);
             func_801B7984(&o->actor.unk34, -20.0f);
             func_801A02A0(&o->actor.unk34, 0x14, -28.5f, 0.3f);
         }
@@ -1655,7 +1655,7 @@ void func_8019E538(Unk300 *o) {
  * What the ROM decided:
  *  - `step` is a local initialised at its declaration (see there).
  *  - `n`, the state read for the last block, is a variable of its own: the
- *    ROM keeps it in $s0 across func_80178134 for func_801B9894's last
+ *    ROM keeps it in $s0 across func_80178134 for quakeStart's last
  *    argument.  Read twice from the record it is reloaded (one word long);
  *    with the loop counter reused it takes $s2, with `hp` 540/564.
  *  - The two stores written ahead of calls (unkD4->unk30 before
@@ -1767,7 +1767,7 @@ void func_8019E7E8(Unk300 *o) {
     if (o->actor.unkDC->unk02 == 8 && o->actor.unkD8->unk188 != 0 && o->actor.unkD8->unk189 == 0) {
         func_80178134(0xD, &o->actor.unk34, 0xFF, 0x80);
         func_801A02A0(&o->actor.unk34, 0x15, -o->actor.unk30 / 1.1, -0.7f);
-        func_801B9974(&o->actor.unk34, 5, 5000.0f, 2500.0f, 1, 3);
+        quakeStartAt(&o->actor.unk34, 5, 5000.0f, 2500.0f, 1, 3);
         angle = (f32)randInt(6);
         for (i = 0; i < 5; i++) {
             sp18.x = 25.0f;
@@ -1841,7 +1841,7 @@ void func_8019E7E8(Unk300 *o) {
         len = sqrtf(o->actor.unk34.x * o->actor.unk34.x + o->actor.unk34.z * o->actor.unk34.z);
         if (470.0f < len) {
             func_80178134(0xD, &o->actor.unk34, 0xFF, 0x80);
-            func_801B9894(6, 1000, 500, 1, n);
+            quakeStart(6, 1000, 500, 1, n);
             o->actor.unkD0->unk18 = 0.9f;
             o->actor.unkD0->unk28 = 0.07f;
             func_80195D50(o);
@@ -2113,7 +2113,7 @@ void func_8019F9F4(Unk300 *o) {
                 func_80178134(0xD, &o->actor.unk34, 0xFF, 0x80);
                 func_80133998(&o->actor, 4, 0, 0, 0.0f);
                 func_801A02A0(&o->actor.unk34, 0x1E, -o->actor.unk30 / 1.1, -0.7f);
-                func_801B9974(&o->actor.unk34, 5, 5000.0f, 2500.0f, 1, 3);
+                quakeStartAt(&o->actor.unk34, 5, 5000.0f, 2500.0f, 1, 3);
                 o->ai.unk164 = 0x7D0;
                 o->ai.unk174 = 0;
                 o->ai.unk198 |= 1;
@@ -2264,7 +2264,7 @@ void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
  * (func_80174058, func_801B0DDC).
  *
  * What the ROM decided:
- *  - func_8017DBA0 is called again for every member it is asked for: three
+ *  - platFind is called again for every member it is asked for: three
  *    calls for one chained zeroing of a velocity (0x801A057C..0x801A05B0),
  *    two for one comparison.  Only the three long blocks keep the result
  *    (`pl`, $s3).
@@ -2276,7 +2276,7 @@ void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
  *    object where an address-taking macro is required.
  *  - VSUB / VADD / VEC_LEN, the header's, at the other eleven vector sites:
  *    written out as members all of them are byte-identical (CHOICE).
- *  - `landed = 1` is written behind func_801B9974: the call's fifth argument
+ *  - `landed = 1` is written behind quakeStartAt: the call's fifth argument
  *    is its own `li $v0,1` (0x801A0A3C).  Ahead of the call the argument is
  *    the variable's register.
  *  - The player's height is MAX(5.0f, y) and the hand's blend
@@ -2303,14 +2303,14 @@ void func_801A0444(Unk300 *o) {
     if (D_802004E0 == 0) {
         D_801F01CC = 0;
     }
-    if (D_801F01CC != 0 || (D_8029F978.unk2C == &D_802902D8 && func_8017DBA0(2)->act.unk34.y < func_8017DBA0(2)->unk08.y + 10.0f)) {
-        pl = func_8017DBA0(3);
+    if (D_801F01CC != 0 || (D_8029F978.unk2C == &D_802902D8 && platFind(2)->act.unk34.y < platFind(2)->unk08.y + 10.0f)) {
+        pl = platFind(3);
         VSUB(&sp18, &pl->act.unk34, &D_8029F978.unk34);
         d = VEC_LEN(&sp18);
         if (D_801F01CC != 0) {
-            func_8017DBA0(1)->act.unk58.x = func_8017DBA0(1)->act.unk58.y = func_8017DBA0(1)->act.unk58.z = 0.0f;
-            func_8017DBA0(2)->act.unk58.x = func_8017DBA0(2)->act.unk58.y = func_8017DBA0(2)->act.unk58.z = 0.0f;
-            func_8017DBA0(3)->act.unk58.x = func_8017DBA0(3)->act.unk58.y = func_8017DBA0(3)->act.unk58.z = 0.0f;
+            platFind(1)->act.unk58.x = platFind(1)->act.unk58.y = platFind(1)->act.unk58.z = 0.0f;
+            platFind(2)->act.unk58.x = platFind(2)->act.unk58.y = platFind(2)->act.unk58.z = 0.0f;
+            platFind(3)->act.unk58.x = platFind(3)->act.unk58.y = platFind(3)->act.unk58.z = 0.0f;
             o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
             vec3Normalize(&sp18);
             if (d < 5.0f || D_801E7460 != 0) {
@@ -2335,9 +2335,9 @@ void func_801A0444(Unk300 *o) {
             o->ai.unk164 = o->ai.unk194 = 0x7530;
             o->ai.unk188 = 1000;
             o->actor.unkDC->unk0C = 0.0f;
-            func_8017DBA0(1)->act.unk58.x = func_8017DBA0(1)->act.unk58.y = func_8017DBA0(1)->act.unk58.z = 0.0f;
-            func_8017DBA0(2)->act.unk58.x = func_8017DBA0(2)->act.unk58.y = func_8017DBA0(2)->act.unk58.z = 0.0f;
-            func_8017DBA0(3)->act.unk58.x = func_8017DBA0(3)->act.unk58.y = func_8017DBA0(3)->act.unk58.z = 0.0f;
+            platFind(1)->act.unk58.x = platFind(1)->act.unk58.y = platFind(1)->act.unk58.z = 0.0f;
+            platFind(2)->act.unk58.x = platFind(2)->act.unk58.y = platFind(2)->act.unk58.z = 0.0f;
+            platFind(3)->act.unk58.x = platFind(3)->act.unk58.y = platFind(3)->act.unk58.z = 0.0f;
             o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
             func_80173CE8(900);
             D_8028FBD8.unk00 = 900;
@@ -2347,7 +2347,7 @@ void func_801A0444(Unk300 *o) {
     o->unk2C8[0].unk04 = MAX(70.0, o->actor.unkBC.x * 100.0 / D_801EFDE4[38].scale);
     o->unk2C8[0].unk10 = (D_801EFDE4[38].scale - o->actor.unkBC.x) * 200.0 + 128.0;
 
-    pl = func_8017DBA0(1);
+    pl = platFind(1);
     VSUB(&sp18, &o->actor.unkD8->unk058[1].unk00, &o->actor.unk34);
     vec3RotateY(&sp18, &sp18, -o->actor.unk78.y);
     sp18.x += o->actor.unkBC.x * 170.0f / D_801EFDE4[38].scale;
@@ -2359,7 +2359,7 @@ void func_801A0444(Unk300 *o) {
     if (D_802004E0 > 10 && o->actor.unkDC->unk0C != 0.0f) {
         if (pl->act.unk34.y - pl->unk08.y <= 0.0f && 0.0f < pl->act.unk40.y - pl->unk08.y) {
             func_80178134(0x62, &pl->act.unk34, 0xFF, 0x80);
-            func_801B9974(&pl->act.unk34, 0xA, 1000.0f, 500.0f, 1, 0xE);
+            quakeStartAt(&pl->act.unk34, 0xA, 1000.0f, 500.0f, 1, 0xE);
             landed = 1;
         } else if (0.0f <= pl->act.unk34.y - pl->unk08.y && pl->act.unk40.y - pl->unk08.y < 0.0f) {
             func_80178134(0x79, &pl->act.unk34, 0xFF, 0x3C);
@@ -2367,7 +2367,7 @@ void func_801A0444(Unk300 *o) {
     }
     pl->act.unkBC = o->actor.unkBC;
 
-    pl = func_8017DBA0(2);
+    pl = platFind(2);
     VSUB(&sp18, &o->actor.unkD8->unk058[2].unk00, &o->actor.unk34);
     vec3RotateY(&sp18, &sp18, -o->actor.unk78.y);
     sp18.x -= o->actor.unkBC.x * 170.0f / D_801EFDE4[38].scale;
@@ -2379,7 +2379,7 @@ void func_801A0444(Unk300 *o) {
     if (D_802004E0 > 10 && o->actor.unkDC->unk0C != 0.0f) {
         if (pl->act.unk34.y - pl->unk08.y <= 0.0f && 0.0f < pl->act.unk40.y - pl->unk08.y) {
             func_80178134(0x62, &pl->act.unk34, 0xFF, 0x80);
-            func_801B9974(&pl->act.unk34, 0xA, 1000.0f, 500.0f, 1, 0xE);
+            quakeStartAt(&pl->act.unk34, 0xA, 1000.0f, 500.0f, 1, 0xE);
             landed = 1;
         } else if (0.0f <= pl->act.unk34.y - pl->unk08.y && pl->act.unk40.y - pl->unk08.y < 0.0f) {
             func_80178134(0x79, &pl->act.unk34, 0xFF, 0x3C);
@@ -2440,7 +2440,7 @@ void func_801A0444(Unk300 *o) {
         D_801EEB70 = 0;
     }
 
-    pl = func_8017DBA0(3);
+    pl = platFind(3);
     VSUB(&sp18, &o->actor.unkD8->unk058[2].unk00, &o->actor.unk34);
     vec3RotateY(&sp18, &sp18, -o->actor.unk78.y);
     pl->act.unk26 = 0;
@@ -2630,7 +2630,7 @@ void func_801A1558(Unk300 *o) {
             }
             if (func_801A2944(116.0f, o)) {
                 func_80178134(0x52, &o->actor.unk34, 0xFF, 0x80);
-                func_801B9974(&o->actor.unk34, 0xA, 2000.0f, 1000.0f, 1, 2);
+                quakeStartAt(&o->actor.unk34, 0xA, 2000.0f, 1000.0f, 1, 2);
                 func_801B7984(&o->actor.unk34, -25.0f);
             }
             if (o->actor.unkD8->unk188 != 0 && (o->actor.unk28 & 0x10)) {
@@ -2669,7 +2669,7 @@ void func_801A1558(Unk300 *o) {
             }
             if (185.0f <= o->actor.unkDC->unk4C && o->actor.unkDC->unk4C < o->actor.unkDC->unk0C + 185.0f) {
                 func_80178134(0x52, &o->actor.unk34, 0xFF, 0x80);
-                func_801B9974(&o->actor.unk34, 0xA, 2000.0f, 1000.0f, 1, 2);
+                quakeStartAt(&o->actor.unk34, 0xA, 2000.0f, 1000.0f, 1, 2);
                 func_801B7984(&o->actor.unk34, -25.0f);
             }
         } else if (o->actor.unkDC->unk02 == 6) {
@@ -2970,7 +2970,7 @@ void func_801A297C(Unk300 *o) {
 extern f32 D_801ED680;
 /* Assembly in src/code_8018B310.c; from the call at 0x801A2AE4, whose third
  * argument is the 0.2f also stored into the enemy (mfc1 $a2). */
-void func_8018C584(Actor *a, s32 kind, f32 scale);
+void powerUpLoadModel(Actor *a, s32 kind, f32 scale);
 /* Defined lower in this file; both take or return what default promotions
  * would change. */
 void func_801A5EDC(Unk300 *o, Vec3f *vel);
@@ -2981,7 +2981,7 @@ void func_801A5EDC(Unk300 *o, Vec3f *vel);
  *    frame 0 and dropped when the boss dies;
  *  - level 0x27 trails two particles a frame (func_801A5EDC);
  *  - level 0x28 flies: it banks through func_80160610 with the axis table
- *    D_801EFC80 turned for the call, keeps its last two positions for the
+ *    gEulerOrder turned for the call, keeps its last two positions for the
  *    smoke it leaves (func_801A41B4), and when the tenth entry of the list
  *    at 0x801F9628 comes up and it is above 270 runs a 0x4E-frame countdown
  *    that shakes enemy 0 in three bursts and sounds 0x94/0x95, 0x152 and
@@ -3020,7 +3020,7 @@ void func_801A5EDC(Unk300 *o, Vec3f *vel);
  *    (0x801A3D00, 0x801A3D58, 0x801A3D68) and the outer's 0xE.. ahead of
  *    0xD/0x21.
  *  - `D_8029F11C++ > 10` in the test (1455 with the increment a statement of
- *    its own); func_8017DBA0(1) once per use, as in func_801A0444, with a
+ *    its own); platFind(1) once per use, as in func_801A0444, with a
  *    local where the result is both tested and passed on (1442 with two
  *    calls).
  *  - Three scale stores to the bomb, not a chain (1456).
@@ -3055,7 +3055,7 @@ void func_801A29F0(Unk300 *o) {
         if (gGameState[0].level == 0x26) {
             o->ai.unk19E = 5;
             o->ai.unk1A0 = 0.2f;
-            func_8018C584(&D_8028FBD8.unk3C0, 0, 0.2f);
+            powerUpLoadModel(&D_8028FBD8.unk3C0, 0, 0.2f);
             D_8028FBD8.unk3C0.unk34.x = D_8028FBD8.unk3C0.unk34.y = D_8028FBD8.unk3C0.unk34.z = 0.0f;
             func_801785E0(&o->unk2C8[1], 0x138, 0x3C, &D_8028FBD8.unk3C0.unk34, 0xCD);
             D_8028FBD8.unk3C0.unk2C = &o->actor;
@@ -3093,9 +3093,9 @@ void func_801A29F0(Unk300 *o) {
             D_8029F118 = 1;
         }
         if (D_8029F118 == 0) {
-            D_801EFC80[0] = 2;
-            D_801EFC80[1] = 0;
-            D_801EFC80[2] = 1;
+            gEulerOrder[0] = 2;
+            gEulerOrder[1] = 0;
+            gEulerOrder[2] = 1;
             o->actor.unk78.x = angleWrap(o->actor.unk78.x - D_801F0204 - 1.570796327);
             yaw = o->actor.unk78.y;
             o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
@@ -3107,9 +3107,9 @@ void func_801A29F0(Unk300 *o) {
             o->actor.unk78.x = angleWrap(o->actor.unk78.x + 1.570796327);
             o->actor.unk84.y = o->actor.unk78.y = angleWrap(yaw + D_801F0204 * 2.0f);
             func_8015C350(&o->actor.unk9C, &o->actor.unk78.x);
-            D_801EFC80[0] = 1;
-            D_801EFC80[1] = 2;
-            D_801EFC80[2] = 0;
+            gEulerOrder[0] = 1;
+            gEulerOrder[1] = 2;
+            gEulerOrder[2] = 0;
         } else if (D_802996E8[0].actor.unkD4->unk00 == 0) {
             o->actor.unk28 |= 0x4000;
         } else {
@@ -3284,13 +3284,13 @@ void func_801A29F0(Unk300 *o) {
         e->sub[1].unk24.desc.unk0A *= 3;
         func_801A8E54(e);
         if (D_8029F11C++ > 10) {
-            func_8017DBA0(1)->act.unkBC.y -= 11.0 / 70.0;
+            platFind(1)->act.unkBC.y -= 11.0 / 70.0;
         }
     } else if (gGameState[0].level == 0x1C) {
         if (o->unk2C8[1].handle != 0) {
-            pl = func_8017DBA0(1);
+            pl = platFind(1);
             if (pl != NULL) {
-                func_80179F5C(pl, 0);
+                platDestroy(pl, 0);
             }
             o->unk2C8[1].unk04 -= 5;
             if (o->unk2C8[1].unk04 <= 0) {
@@ -3649,11 +3649,11 @@ void func_801A44F8(Unk300 *o) {
     }
     for (D_8029F148 = 0; D_8029F148 < 2; D_8029F148++) {
         if (D_8029F144[D_8029F148] != 0) {
-            func_8017DBA0(D_8029F148 + 1)->unk38->unk50 = -3;
-            func_8017DBA0(D_8029F148 + 4)->unk38->unk50 = -3;
+            platFind(D_8029F148 + 1)->unk38->unk50 = -3;
+            platFind(D_8029F148 + 4)->unk38->unk50 = -3;
         } else {
-            pl1 = func_8017DBA0(D_8029F148 + 1);
-            pl2 = func_8017DBA0(D_8029F148 + 4);
+            pl1 = platFind(D_8029F148 + 1);
+            pl2 = platFind(D_8029F148 + 4);
             if (pl1->unk38->unk50 > 0 || pl2->unk38->unk50 > 0) {
                 pl1->unk38->unk50 = -3;
                 pl2->unk38->unk50 = -3;

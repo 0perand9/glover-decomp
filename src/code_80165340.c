@@ -185,7 +185,7 @@ Actor D_802902D8;
  * (it used ActAnim for the pointee, whose s16 at +2 gave the same code).
  * src/code_80179810.c and src/code_80182090.c have more of the block. */
 
-/* The nested list walked by cases 42 and 44: an outer list at D_802993A0
+/* The nested list walked by cases 42 and 44: an outer list at gGaribGpList
  * whose nodes each carry an inner list (sentinel at +8, first element at
  * +0xC). */
 
@@ -295,8 +295,8 @@ void func_8017753C(void);
 void func_80177888(Vec3f *a);
 void func_80177910(void);
 void func_8017797C(void);
-void func_8018D39C(s32 arg0);
-void func_8018DF4C(void);
+void powerUpEnd(s32 arg0);
+void gainLife(void);
 void func_80191284(Actor *o, s32 idx);
 void func_801A87CC(s32 a);
 s32 func_801B1580(void);
@@ -314,10 +314,10 @@ void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801B182C(void);
 void func_801B33A0(Actor *a, Plane **best, s32 *bestIdx);
 void func_801B7344(Vec3f *a, s32 b, f32 c);
-void func_801BA644(void *a, Vec3f *b, Vec3f *c, u8 arg3, u8 arg4, u8 arg5, u8 arg6);
-void func_801BA700(void *a, Vec3f *b, Vec3f *c);
-void func_801BAF8C(void *a);
-void func_801BB064(NodeQ *n);
+void blurStart(void *a, Vec3f *b, Vec3f *c, u8 arg3, u8 arg4, u8 arg5, u8 arg6);
+void blurAddSeg(void *a, Vec3f *b, Vec3f *c);
+void blurAdd(void *a);
+void blurRemove(NodeQ *n);
 f32 sqrtf(f32);
 int abs(int x);
 s32 sprintf(void *buf, void *fmt, ...);
@@ -452,11 +452,11 @@ s32 func_8016536C(s32 state) {
                 if (VEC_LEN_XZ(&v) < 1.5) {
                     return 1;
                 }
-                if (D_802AA708.unk00 != 0) {
+                if (gQuake.unk00 != 0) {
                     return 1;
                 }
             }
-            if (VEC_LEN_XZ(&v) < 0.3 || D_802AA708.unk00 != 0) {
+            if (VEC_LEN_XZ(&v) < 0.3 || gQuake.unk00 != 0) {
                 if (D_802902D8.unkD8->unk188 != 0 || (D_802902D8.unk28 & 0x1000)) {
                     if (D_802902D8.unkD4->unk04 != 9) {
                         return 1;
@@ -1063,7 +1063,7 @@ s32 func_8016536C(s32 state) {
 /* func_80167604 -- puts the player into state `state`.
  *
  * WHAT IT DOES  func_8016536C says whether the player may go to a state;
- *           this enters it.  Ahead of the switch: func_8018D39C(6) on
+ *           this enters it.  Ahead of the switch: powerUpEnd(6) on
  *           leaving state 0x21; the camera put back on the player if it
  *           was following D_8028FBC0; a return if unk00 is set and the game
  *           state's unk12 is; then the old state is kept in unkD4->unk06,
@@ -1111,7 +1111,7 @@ s32 func_8016536C(s32 state) {
  *  - case 36: unk2C->unk84.y is read ahead of `unk28 &= ~0x100`
  *    (0x80169AF4); written after it the load follows the store (2697
  *    words in place).
- *  - the inner switch's case 15 compares `D_80299398 > D_80290188[1]`: that
+ *  - the inner switch's case 15 compares `gGaribTotal > D_80290188[1]`: that
  *    order of the two loads (0x801695DC).
  *  - case 14's divisor is MIN(MAX(x, 10.0f), 15.0) and case 20's is
  *    MAX(10.0f, x) * 1.5: the compares at 0x801688B8, 0x801688D8 and
@@ -1123,7 +1123,7 @@ s32 func_8016536C(s32 state) {
  *    goes to func_8014ACB4 / func_8014AC1C and the four sizes are at +0x18,
  *    +0x1A, +0x2C, +0x2E of it (0x80169F94..0x80169FBC).  What
  *    func_8016A058 wrote as unk0F8 is its position, unk0EC.unk0C.
- *  - D_801EFD64 is an array of four 0x10-byte sprite sources (case 42
+ *  - gGaribSprites is an array of four 0x10-byte sprite sources (case 42
  *    passes [1], [2], [3] and [0]); src/code_80182090.c indexes it too.
  *  - D_801ED3E0 is the axis-and-angle `Quat` of src/code_8015C350.c;
  *    func_801B10B8 is handed its axis as a direction, hence the cast.
@@ -1144,7 +1144,7 @@ void func_80167604(s32 state) {
     LightNode *l;
 
     if (D_802902D8.unkD4->unk04 == 0x21) {
-        func_8018D39C(6);
+        powerUpEnd(6);
     }
     if (D_8028F9C8.unk100 == &D_8028FBC0) {
         D_8028F9C8.unk100 = &D_802902D8.unk34;
@@ -1644,7 +1644,7 @@ void func_80167604(s32 state) {
             if (!(D_80297BEC & 1) && D_801E7464 == 0) {
                 return;
             }
-            if (D_80299398 > D_80290188[1]) {
+            if (gGaribTotal > D_80290188[1]) {
                 D_8028FBD8.unk564 = 1;
                 func_80167604(0x2A);
                 return;
@@ -1758,15 +1758,15 @@ void func_80167604(s32 state) {
         D_8028FBA0 = D_802902D8.unk9C;
         if (D_8028FBD8.unk564 == 0) {
             if (D_8029F468.unk00 != 0) {
-                func_80177390(&D_801EFD64[1]);
+                func_80177390(&gGaribSprites[1]);
             } else {
-                func_80177390(&D_801EFD64[2]);
+                func_80177390(&gGaribSprites[2]);
             }
         } else {
             if (D_80297BEC & 0x2000) {
-                func_80177390(&D_801EFD64[3]);
+                func_80177390(&gGaribSprites[3]);
             } else {
-                func_80177390(&D_801EFD64[0]);
+                func_80177390(&gGaribSprites[0]);
             }
         }
         break;
@@ -2039,10 +2039,10 @@ void func_8016A058(void) {
              * this function's float pool, which is the ROM's 0x80107B90
              * "Blur\0" + pad with the first pooled float at 0x80107B98. */
             D_801EEBD0 = jalloc(0x578, 1, "Blur");
-            func_801BAF8C(D_801EEBD0);
-            func_801BA644(D_801EEBD0, &sp28, &sp38, 0xFF, 0xFF, 0x1E, 0x1E);
+            blurAdd(D_801EEBD0);
+            blurStart(D_801EEBD0, &sp28, &sp38, 0xFF, 0xFF, 0x1E, 0x1E);
         } else {
-            func_801BA700(D_801EEBD0, &sp28, &sp38);
+            blurAddSeg(D_801EEBD0, &sp28, &sp38);
         }
         if (D_802902D8.unkDC->unk02 == 0x3A || D_802902D8.unkDC->unk02 == 1) {
             D_8028FBD8.unk574[1].unk04 = 0x64;
@@ -2070,13 +2070,13 @@ void func_8016A058(void) {
     } else if (D_80290188[10] == 1 || D_802004E0 == 1 ||
                (D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->unk54->unk02 != 0)) {
         if (D_801EEBD0 != NULL) {
-            func_801BB064(D_801EEBD0);
+            blurRemove(D_801EEBD0);
             jfree(&D_801EEBD0);
         }
     }
     if (D_802004E0 == 1) {
         if (D_801EEBD4 != NULL) {
-            func_801BB064(D_801EEBD4);
+            blurRemove(D_801EEBD4);
             jfree(&D_801EEBD4);
         }
     }
@@ -3447,7 +3447,7 @@ void func_8016A058(void) {
                                   &D_802996E8[i].actor.unk34, 1.0f - ta);
                 }
             }
-            for (on = D_802993A0.sentinel.next; on != &D_802993A0.sentinel; on = on->next) {
+            for (on = gGaribGpList.sentinel.next; on != &gGaribGpList.sentinel; on = on->next) {
                 for (in = on->list.sentinel.next; in != &on->list.sentinel; in = in->next) {
                     /* 0x8016F544/550 go to the `== 10` test at 0x8016F5C8, so that
                      * test is not inside this one. */
@@ -3494,7 +3494,7 @@ void func_8016A058(void) {
             for (i = 0; i < D_801F0198; i++) {
                 if ((D_802996E8[i].ai.unk198 & 0x400) != 0) {
                     func_80195D50(&D_802996E8[i]);
-                    func_8018DF4C();
+                    gainLife();
                     func_80178134(0x6F, &D_802902D8.unk34, 100, 0xA0);
                     D_802902D8.unkBC.x = (f32)(D_802902D8.unkBC.x * 1.4);
                     D_802902D8.unkBC.y = (f32)(D_802902D8.unkBC.y * 1.4);
@@ -3612,15 +3612,15 @@ void func_8016A058(void) {
                     D_8028FBD8.unk4F0->unkDC->unk48[D_8028FBD8.unk4F0->unkDC->unk02].unk04 + 131.0f) {
                     if (D_801EEBD4 != NULL) {
                         if (D_801EEBD4->prev != NULL) {
-                            func_801BB064(D_801EEBD4);
+                            blurRemove(D_801EEBD4);
                         }
                     } else {
                         D_801EEBD4 = jalloc(0x578, 1, "Blur");
                     }
-                    func_801BAF8C(D_801EEBD4);
-                    func_801BA644(D_801EEBD4, &sp28, &sp38, 0xFF, 0, 0x1E, 0x1E);
+                    blurAdd(D_801EEBD4);
+                    blurStart(D_801EEBD4, &sp28, &sp38, 0xFF, 0, 0x1E, 0x1E);
                 }
-                func_801BA700(D_801EEBD4, &sp28, &sp38);
+                blurAddSeg(D_801EEBD4, &sp28, &sp38);
             }
             for (i = 0; i < D_801F0198; i++) {
                 if (D_802996E8[i].actor.unk22 == 1 &&
@@ -3740,7 +3740,7 @@ void func_8016A058(void) {
             }
             if (D_8028FBD8.unk564 == 1) {
                 v2 = 1.0e7f;
-                for (on = D_802993A0.sentinel.next; on != &D_802993A0.sentinel; on = on->next) {
+                for (on = gGaribGpList.sentinel.next; on != &gGaribGpList.sentinel; on = on->next) {
                     for (in = on->list.sentinel.next; in != &on->list.sentinel; in = in->next) {
                         if (in->unk0D != 0 && in->unk0E != 2) {
                             v = vec3Dist(&in->unk18.unk0C, &D_802902D8.unk34);
@@ -3809,18 +3809,18 @@ void func_8016A058(void) {
                  *    loaded after the shift count is computed, which is the order
                  *    sched1 needs for 0x80170AE4..B00. */
                 for (ob = D_802904D4.unk00; ob != &D_802904D4; ob = ob->unk00) {
-                    if (D_801EFD00 == 8 && ob->unk18 == 0xC) {
+                    if (gSavedBallLevel == 8 && ob->unk18 == 0xC) {
                         VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
                         break;
                     }
-                    if (D_801EFD00 == ob->unk18 + 0x24) {
+                    if (gSavedBallLevel == ob->unk18 + 0x24) {
                         VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
                         break;
                     }
                     if (gGameState[0].level == 8) {
                         if (ob->unk18 != 0) { VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34); }
                     } else if (gGameState[0].level == 0x2A) {
-                        if (D_801EFD00 >= 1 && D_801EFD00 <= 6 && ob->unk18 == 0xD) {
+                        if (gSavedBallLevel >= 1 && gSavedBallLevel <= 6 && ob->unk18 == 0xD) {
                             VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
                             break;
                         }
@@ -4480,7 +4480,7 @@ void func_80171924(void) {
         }
         quatSlerp(&D_802902D8.unk9C, &sp18, MIN(D_8028FBD8.unk4E8 * 0.16, 1.0), &D_802902D8.unk9C);
         if (D_801FAA90[D_80202218].unk036[2] != 0) {
-            func_8018D39C(3);
+            powerUpEnd(3);
             D_801FAA90[D_80202218].unk0E0[2] = 6;
             D_801FAA90[D_80202218].unk060[2] = 1;
         }
@@ -4826,7 +4826,7 @@ void func_80174058(s16 arg0) {
     s32 i;
 
     D_80290188[3] = 0;
-    func_8018D39C(6);
+    powerUpEnd(6);
     if (D_8028FBD8.unk4F0 != NULL) {
         func_801964B0();
     }
@@ -4918,7 +4918,7 @@ void func_801743A8(s32 arg0, s16 arg1) {
     s16 dmg = arg1;
     f32 push = 13.0f;
 
-    func_8018D39C(6);
+    powerUpEnd(6);
     if (D_801EC740 == 2) {
         return;
     }
@@ -5038,7 +5038,7 @@ void func_8017479C(void) {
 /* What the platform under the player drives.  If the first thing the player
  * stands on (unkD8->unk178[0]) has a path whose unk50 is -1 or -2: when it
  * also has a gear with an id list, every platform with that id
- * (func_8017DBD8 walks the list at D_802904D4) gets the gear's vector as its
+ * (platFindNext walks the list at D_802904D4) gets the gear's vector as its
  * velocity, plus its own gear's unk34; otherwise, in state 0x12, the path is
  * started (unk50 = 1) and, if it was at -1, the platform's flags get 2 and
  * lose 0x800.  Failing all that the same velocity pass is made for the
@@ -5052,8 +5052,8 @@ void func_801748D0(void) {
     if (D_802902D8.unkD8->unk178[0] != NULL && D_802902D8.unkD8->unk178[0]->unk38 != NULL &&
         (D_802902D8.unkD8->unk178[0]->unk38->unk50 == -1 || D_802902D8.unkD8->unk178[0]->unk38->unk50 == -2)) {
         if (D_802902D8.unkD8->unk178[0]->unk34 != NULL && D_802902D8.unkD8->unk178[0]->unk34->unk0C != NULL) {
-            for (q = func_8017DBD8(&D_802904D4, D_802902D8.unkD8->unk178[0]->unk34->unk0C[0]); q != NULL;
-                 q = func_8017DBD8(q, D_802902D8.unkD8->unk178[0]->unk34->unk0C[0])) {
+            for (q = platFindNext(&D_802904D4, D_802902D8.unkD8->unk178[0]->unk34->unk0C[0]); q != NULL;
+                 q = platFindNext(q, D_802902D8.unkD8->unk178[0]->unk34->unk0C[0])) {
                 q->act.unk58 = D_802902D8.unkD8->unk178[0]->unk34->unk00;
                 if (q->unk34 != NULL) {
                     q->act.unk58.x += q->unk34->unk34.x;
@@ -5071,8 +5071,8 @@ void func_801748D0(void) {
     } else if (D_802902D8.unkD8->unk178[1] != NULL && D_802902D8.unkD8->unk178[1]->unk38 != NULL &&
                D_802902D8.unkD8->unk178[1]->unk38->unk50 == -1 &&
                D_802902D8.unkD8->unk178[1]->unk34 != NULL && D_802902D8.unkD8->unk178[1]->unk34->unk0C != NULL) {
-        for (q = func_8017DBD8(&D_802904D4, D_802902D8.unkD8->unk178[1]->unk34->unk0C[0]); q != NULL;
-             q = func_8017DBD8(q, D_802902D8.unkD8->unk178[1]->unk34->unk0C[0])) {
+        for (q = platFindNext(&D_802904D4, D_802902D8.unkD8->unk178[1]->unk34->unk0C[0]); q != NULL;
+             q = platFindNext(q, D_802902D8.unkD8->unk178[1]->unk34->unk0C[0])) {
             q->act.unk58 = D_802902D8.unkD8->unk178[1]->unk34->unk00;
             if (q->unk34 != NULL) {
                 q->act.unk58.x += q->unk34->unk34.x;
@@ -5828,7 +5828,7 @@ void func_80176C70(void) {
         D_8028FBD8.unk558 = p;
         D_8028FBD8.unk548 = p->unk14;
         D_8028FBD8.unk554 = n;
-        func_801B9974(&D_802902D8.unk34, 0xA, n * 100, n * 25, 1, 0xE);
+        quakeStartAt(&D_802902D8.unk34, 0xA, n * 100, n * 25, 1, 0xE);
     }
 }
 

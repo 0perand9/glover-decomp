@@ -272,7 +272,7 @@ extern f32   sqrtf(f32 arg0);
 extern f32   sinf(f32 arg0);
 extern f32   cosf(f32 arg0);
 extern f32   atan2Table(f32 y, f32 x);
-extern void  func_8018D39C(s32 arg0);
+extern void  powerUpEnd(s32 arg0);
 extern s32   sprintf(void *buf, void *fmt, ...);
 extern void  func_80155D54(Actor *arg0);
 extern void  func_80157708(Actor *arg0);
@@ -310,7 +310,7 @@ void func_80162A38(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* Euler angles to a quaternion, one axis at a time in D_801EFC80's order.
+/* Euler angles to a quaternion, one axis at a time in gEulerOrder's order.
  * `__inline` without `static`: out of line here and open-coded at the end of
  * func_8015D020. */
 __inline void func_8015C350(Quat *arg0, f32 *arg1) {
@@ -320,8 +320,8 @@ __inline void func_8015C350(Quat *arg0, f32 *arg1) {
 
     *arg0 = D_801ED3D0;
     for (i = 0; i < 3; i++) {
-        if (arg1[D_801EFC80[i]] != 0.0f) {
-            switch (D_801EFC80[i]) {
+        if (arg1[gEulerOrder[i]] != 0.0f) {
+            switch (gEulerOrder[i]) {
             case 0:
                 sp10.xyz.x = 1.0f;
                 sp10.xyz.y = 0.0f;
@@ -338,7 +338,7 @@ __inline void func_8015C350(Quat *arg0, f32 *arg1) {
                 sp10.xyz.z = 1.0f;
                 break;
             }
-            sp10.w = arg1[D_801EFC80[i]];
+            sp10.w = arg1[gEulerOrder[i]];
             axisAngleToQuat(&sp20, &sp10);
             quatMul(arg0, arg0, &sp20);
         }
@@ -1261,7 +1261,7 @@ s32 func_8015F098(Actor *arg0) {
             arg0->unk40 = arg0->unk34;
             func_80178134(0x13E, &arg0->unk34, 100, 0x80);
             if (arg0 == &D_802902D8) {
-                func_8018D39C(3);
+                powerUpEnd(3);
             }
             return 0;
         }
