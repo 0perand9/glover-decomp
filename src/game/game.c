@@ -28,6 +28,7 @@
 #include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "input.h"
@@ -53,9 +54,11 @@
 #include "savegame.h"
 #include "sched.h"
 #include "screen.h"
+#include "sequencer.h"
 #include "shadow.h"
 #include "sound.h"
 #include "spike.h"
+#include "string.h"
 #include "texbank.h"
 #include "text.h"
 #include "title.h"
@@ -152,14 +155,9 @@ f32  sqrtf(f32 x);
 extern Unk801F1B24 gPclTex[];
 
 void modelFreeDeform(void *arg0);
-extern Fog   gFog;
 static s32   sStarFadeStepUp;
 static s32   sStarFadeStepDown;
 
-/* An __inline of screen.c's, which also emits the out-of-line copy called here. */
-void screenSprUnlink(ScreenSpr *node);
-void sndStopAll(s32 arg0, s32 arg1);
-s32  sndCountPlaying(s32 arg0);
 
 static void freeLevel2(s32 all);
 
@@ -180,13 +178,9 @@ extern Level gLevels[];
 
 /* An 8x8 white RGBA16 tile, the fade actors' texture. */
 static u8    sFadeTexels[0x80];
-/* gFadeTex is one record spelled as an array: notes/matching/game.md. */
-extern Texture   gFadeTex[];
-
-extern Camera gCamera;
 
 
-void sndSetVolume(s32 arg0, s32 arg1);
+
 
 static s32 sErrorTick;
 static u8  sErrorHoldOff;
@@ -204,26 +198,19 @@ static f32   sMenuOrbitAngle;
 static s32   sEolTick;
 
 
-extern Pad gPads[];
 static s16 D_801E7668;
 static s16 D_801E766A;
 
 int  abs(int x);
 
-extern f32    D_801F1A6C;
 static s16    D_801E7468;   /* the outro's and the cave's step counter; the summary screen's tick */
 static s16    sOutroSummaryHoldOff;
 extern s16    D_80299960;
 static u8     sGameOverHoldOff;
-extern char  *gMsgGame[];
-extern char  *gMsgOver[];
-extern char  *gMsgLevelEnd[][3];
 
-void   cameoStart(s32 arg0);
 static u8   sTitleCursor;
 static u8   sTitleRepeat;
 static s32  sTitleCursorShown;
-extern char *gBuildTag;
 /* levelSelect's state: the cursor, the cursor the list was last built for
  * (999 forces a rebuild), the stick's repeat delay. D_802846F8 is the text
  * buffer debug.c also prints into. */
@@ -231,30 +218,22 @@ static s32  sLevelSelectCursor;
 static s32  sLevelSelectShown;
 static s32  sLevelSelectRepeat;
 extern char D_802846F8[];
-void sndSetMasterVolume(s32 arg0, s32 arg1);
 
 static void hiScoreInsert(s32 score);
 
 
-void ballInit(void);
-void platShadowsCreate(void);
-s32  crcString(char *name);
 
 extern HiScore gHiScores[];
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 
 
-void cameoListInit(void);
 
 
 
 
 extern LevelBest gBestTimes[];
 
-/* The garib totals, [0] the level just ended and [1] the current one: an
- * aggregate, notes/matching/game.md. */
-extern s32 D_80299394[];
 
 
 /* The head of this object's .rodata run (notes/STITCH_FREE.md; no stamp in
@@ -400,11 +379,6 @@ void levelQuit(void) {
 extern char  *D_801F0124;
 static s32    sSecretBankToggle;
 extern ScreenSpr   gPadSprites[];
-extern Texture *gTexShadow;
-extern Texture *gTexAiWake;
-extern Texture *gTexBlastRing;
-extern Texture *gTexGlovePrint;
-extern Texture *gTexAiRipple;
 extern u8     D_801EF494[];
 extern u8     D_801EF894[];
 void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
@@ -413,7 +387,6 @@ void cueTableSet(void *table);
 static void levelSetup(s32 level);
 
 extern s32    *D_8028DA38;
-extern Vec3f   gViewUpRest;
 extern Vec3f   gViewUp;
 extern ScreenSpr    D_80289320;
 extern ScreenSpr    D_8028F5A0;
@@ -422,7 +395,6 @@ extern ScreenSpr    D_8028F708;
 extern ScreenSpr    D_8028DA40[];
 extern ScreenSpr    D_8028F3D0[];
 extern ScreenSpr    D_801F92F8;
-void screenSprFree(ScreenSpr *node);
 static void initLevelSystemsKeepBackdrops(void);
 
 /* Frees a level: stops the sounds, releases the HUD sprites, every bank's
@@ -1060,7 +1032,6 @@ void levelSelect(void) {
 static s32   sTimeTrialCursor;
 static s32   sTimeTrialShown;
 static s32   sTimeTrialRepeat;
-extern char *gMsgWorldShort[][3];
 static void freeLevel2(s32 all);
 
 /* The time-trial screen: the levels with a best time, seven lines at a time
@@ -1625,8 +1596,6 @@ extern u8     D_801F1CE4[][0x10];
 static s16    sEolSlideX[6];
 static u8     sEolHoldOff;
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void scoreAdd(s32 arg0);
-void backdropLink(Backdrop *node);
 static s32  levelEndSave(void);
 
 /* The end-of-level screen. The first tick does the level-end bookkeeping
@@ -1897,8 +1866,6 @@ static s32    sLangTick;
 static u8     sLangRepeat;
 static f32    sLangFlagPeriod;
 static f32    sLangFlagDiv;
-extern u8     gPad0Present;
-void setFlythru(void);
 
 /* What eowScn (the end-of-world screen) keeps: the world's name one
  * character to a two-byte string, the letters' drops and bounces, the
@@ -1918,10 +1885,6 @@ static f32    sEowWaveHeight;
 static s32    sEowWellX[3];
 static s32    sEowDoneX[3];
 extern char  *gMsgTimeUp[][3];
-extern char  *gMsgLevelDone[][3];
-u32  strlen(const char *s);
-void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-void lightAdd(LightNode *n);
 
 /* The end-of-world screen. Tick 1 builds it (the level-end bookkeeping, the
  * world's name split into letters, the backdrop, the two title boxes and the
@@ -2575,7 +2538,6 @@ void levelTransition(void) {
 }
 
 
-void powerUpEnd(s32 arg0);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 
 /* A level exit, called every frame for a moving object whose unk18 (its
@@ -2874,10 +2836,7 @@ typedef struct Unk8029F458 {
 } Unk8029F458;
 
 extern Unk8029F458 *D_8029F458;
-extern s32    *D_8029FA5C;
-extern s32     D_801EFCF8;
 static f32     sCaveBallSpeed;
-f32  polysFromMesh(MdlMesh *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 void powerUpStart(s16 arg0, s32 arg1);
 
 /* LEVEL_CAVE's frame (levelTransition). With all seven crystals in (slot unk13 == 7)
@@ -3084,11 +3043,7 @@ static ScreenDebris  *sPausePromptL;
 static ScreenDebris  *sPausePromptR;
 static s32    sPauseTick;
 static f32    D_801E7660;
-extern u8     gCheatCode[];
-extern char  *gMsgPause[];
-extern char  *gMsgPauseMenu[5][3];
 
-void  screenSprLink(ScreenSpr *node);
 u8    cheatEnterUpdate(void);
 
 /* Every frame: the two volumes, then the pause menu if it is up.
@@ -3829,7 +3784,6 @@ static f32    sOutroCircleRate;
 static f32    sOutroFireballSpeed;
 static f32    sOutroSmokeRise;
 static s32    sOutroWhiteout;
-void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void bulletFlash(Vec3f *pos);
 void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
 
@@ -4000,16 +3954,11 @@ typedef struct Caption {
 } Caption;
 
 static Caption sIntroCaptions[9];
-extern char   *gMsgCutsceneTitles[][3];
 static s16     sIntroCaptionTimer;
 static u8      sIntroSmokeRgb[3];
 static s32     sIntroDimStart;
 static s32     sIntroDimEnd;
 static f32     sIntroDimFactor;
-extern u8      gAmbientR;
-extern u8      gAmbientG;
-extern u8      gAmbientB;
-void pclRing(Vec3f *a, s32 b, f32 c);
 
 /* This object's .data, in the ROM's order (the order of the definitions is
  * the layout; notes/code_8011C7F0_DATA.md has the extent). Pieces nothing
