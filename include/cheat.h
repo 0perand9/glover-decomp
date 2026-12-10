@@ -47,6 +47,15 @@ enum CheatId {
 
 #define CHEAT_BIT(id) (1 << (id))
 
+/* One record of the cheat table gCheats (0x801F21BC, 44 bytes each). */
+struct Cheat {
+    /* 0x00 */ char name[0x20];    /* its name, shown as "<name> ON!" / "<name> OFF!" */
+    /* 0x20 */ u8   code[8];       /* the button sequence cheatMatch compares
+                                    * gCheatCode against */
+    /* 0x28 */ s32  oneShot;       /* 0: a switch, kept as bit n of gCheatsOn. 1: a
+                                    * message only, shown as it stands */
+}; /* 0x2C */
+
 /* CheatNote: one definition for 2 files (8019A990, 801BB710). The text is src/game/nmetype.c's. */
 struct CheatNote {
     /* 0x00 */ s16 sfx;
@@ -60,9 +69,13 @@ void cheatCodeDraw(void);
  * gNmeModelNames and the scales D_801EFDE8. (cheat.c) */
 extern u8 gCheatEnemyBall;
 
+/* The code entered so far, a digit 0..3 per button, 0xFF where none yet;
+ * gCheatCodeLen is how many. */
+extern u8 gCheatCode[];
 extern u8 gCheatCodeLen;
 extern s32 gCheatTextTick;
 extern CheatNote gCheatNotes[];
+extern Cheat gCheats[];
 /* The one uninitialised global of src/game/cheat.c (the rest of its .bss is
  * static). */
 extern u8 gCheatCodeGlyphs[];

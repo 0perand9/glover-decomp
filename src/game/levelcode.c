@@ -1,34 +1,17 @@
 /*
- * vram 0x8012C5E0-0x801326F0 (0x6110 bytes, 13 functions), -O2.
+ * levelcode.c -- each level's own frame code, and the level clock.
  *
- * The per-level frame code: levelCodeUpdate is called once a frame, runs the
- * current level's own function (its switch covers levels 0xD..0x2D; six of
- * them are in this file: the three boss fights carnivalBossUpdate, fearBossUpdate
- * and prehistBossUpdate, the flying level spaceBoss2Update, the fly-through
- * flythru2Update with its start setFlythr2, and the small ones) and then
- * the level clock. All thirteen functions are C; the only pragma left is
- * the "$Revision:" pair. notes/code_8012C5E0_NOTES.md has what the object
- * taught.
+ * levelCodeUpdate runs once a frame in a level: the current level's own
+ * function (a switch on the level; the boss fights carnivalBossUpdate,
+ * piratesBossUpdate, prehistBossUpdate, fearBossUpdate, the flying level
+ * spaceBoss2Update, wayroomUpdate, the credits fly-through flythru2Update,
+ * and others' functions), then the level's clock, which ends the level
+ * when it runs out. setFlythr2 starts LEVEL_FLYTHRU2.
  *
- * Carved out of the `main` blob (vram 0x8010C920-0x80139D70, 185 KB), which
- * had no translation unit at all. Method and oracles: notes/MAIN_CARVE.md.
+ * Records: the level table's timeLimit (Level, game.c), the bosses' Nme
+ * records (gNmes[0]). Entry points: levelCodeUpdate, setFlythr2.
  *
- * rodata run 12: 0x801019D0-0x80101F63, owned (glover.yaml,
- * `[0x29D0, .rodata, levelcode.c]`). The "$Revision:" pair at its head is
- * the D_801019D0 pragma below; behind it each function's literals follow in
- * function order: cc1's strings and levelCodeUpdate's jump table, then the
- * floats and doubles the period assembler pooled, first use first, with no
- * alignment. Nothing outside 0x8012C5E0-0x801326F0 references into the run,
- * and no function in this object references outside it. The thirteen bytes
- * from 0x80101F63 to the next object's pair are debris, not this object's:
- * a bin subsegment of their own in glover.yaml.
- *
- * LOWER boundary 0x8012C5E0 -- FILL, the 0x00000177 word described as lzss.c's upper seam.
- * Corroborated by optimisation level: -O0 below, -O2 here.
- *
- * UPPER boundary 0x801326F0 -- FILL. jr $ra at 0x801326DC, delay slot 0x801326E0, then three words at
- * 0x801326E4 -- 0x00000000 0x00000000 0x00000600. The last is not an
- * instruction, so this is FILL and not a two-word PAD.
+ * How it was carved and matched: notes/matching/levelcode.md.
  */
 #include "common.h"
 #include "types.h"
@@ -68,21 +51,9 @@
 #include "water.h"
 #include "worldobj.h"
 
-/* THIS OBJECT'S .bss, vram 0x801FA6A0..0x801FA93C (notes/code_8012C5E0_DATA.md).
- * It stands ABOVE include/levelcode.h on purpose: the block is one list in the order
- * the file FIRST DECLARES its variables, and three of them are `static`,
- * which a header cannot declare ahead of the definition (include/levelcode.h's
- * second way out of its .bss rule). The header still declares every one of
- * the twenty globals.
- *
- * The three statics are what the ROM shows by alignment (the Makefile's
- * COMM_IN_ORDER has the rule and notes/BSS_ALIGNMENT.md the measurements):
- * a global of eight bytes or more lands on 8, a static on the largest power
- * of two dividing its size, and sFearBoltTo, sSpaceEyeOffset and sSpaceLookAt are
- * 12-byte Vec3fs at 4 mod 8 directly behind other 12-byte objects. All
- * three are used by this file alone. The others are global by default; the
- * ROM does not say which of them, if any, were static too, except that
- * gSpaceShield, gClock and gBossWeapon are used by other files. */
+/* This object's .bss, in first-declaration order (the .bss rule). It
+ * stands above include/levelcode.h because most of it is static, which a
+ * header cannot declare ahead of the definition. */
 static s16 sClockFrames;
 static Plat *sFearPlate;
 static Vec3f sFearBoltFrom;
@@ -109,20 +80,6 @@ static Vec3f sBossCamFollow;
 
 #include "levelcode.h"
 
-/* The types below are this file's views of objects other files own; a member
- * is named when a function here touches it. */
-
-/* An object's path (Plat+0x38), as src/game/platform.c has it: a countdown,
- * the direction of travel, the stop being made for and the one last
- * reached. */
-
-/* A moving object, the node of the list at 0x802904D4 (src/game/platform.c's
- * Plat, 0x180 bytes there; it carries an actor at +0x80). */
-
-
-/* A body of water (src/game/water.c's Water): the height of its surface
- * is at +0x30. */
-
 /* What D_80299244 points to: this file reads the float at +4 and stores
  * the one at +0x10. */
 typedef struct Unk80299244 {
@@ -133,19 +90,10 @@ typedef struct Unk80299244 {
 } Unk80299244;
 extern Unk80299244 *D_80299244;
 
-
-/* An actor's model: the chain to the vertex colours of its first mesh
- * (src/game/game.c's GfxA/GfxB/GfxC). */
-
 extern Pad gPads[];
 
-/* THIS OBJECT'S DATA, defined here in the ROM's order; every value is the
- * ROM's. notes/code_8012C5E0_DATA.md has the extents and the evidence.
- *
- * .data, vram 0x801E76D0..0x801E774C (ROM 0xE86D0..0xE874C), between two
- * runs of linker debris ("p@locale" below, "ng@G" above). gClockDelay and
- * gTimeUpTimer are declared in include/levelcode.h (game.c reads
- * them). */
+/* This object's .data, in the ROM's order (the order of the definitions is
+ * the layout). gClockDelay and gTimeUpTimer are game.c's too. */
 static f32 sClockPulse = 0.0f;
 s16 gClockDelay = 4;
 static s16 sClockStartSfx = 177;
@@ -157,9 +105,7 @@ static u8 sCarnivalBlastTimer = 0;
 static u8 sCarnivalLaunchTimer = 0;
 static u8 sCarnivalWeightFollow = 0;
 static u8 sCarnivalFinalSpin = 0;
-/* UNKNOWN: a word holding 1 that nothing in the ROM references. It is here
- * because the next address depends on it; s32 is the smallest declaration
- * that keeps sFearPlateTimer in place, not a recovered type. */
+/* UNKNOWN: a word nothing references, kept for the address behind it. */
 static s32 D_801E76F4 = 1;
 static s16 sFearPlateTimer = 0;
 static u8 sFearPlayerZap = 0;
@@ -169,11 +115,8 @@ static u8 sFearDeathTimer = 0;
 static s32 sFearChargeSfx = 0;
 static s32 sFearThunderDone = 0;
 static u8 sFearBoltTimer = 0;
-/* UNKNOWN: 0x20 bytes nothing references, word-aligned behind the byte above
- * (an array's alignment). Read as halfwords they are five (x, 122, z)
- * triples and a zero -- (-315, 122, -56), (-189, 122, -179), (0, 122, -222),
- * (0, 0, 0), (317, 122, -54) -- which is why s16 is the guess; the ROM does
- * not show the element type or the grouping. */
+/* UNKNOWN: 0x20 bytes nothing references; read as halfwords, five (x, 122,
+ * z) triples and a zero. The element type is a guess. */
 static s16 D_801E770C[16] = {
     -315, 122, -56, -189, 122, -179, 0, 122, -222, 0, 0, 0, 317, 122, -54, 0,
 };
@@ -191,8 +134,6 @@ static f32 sSpacePanelRate = 7.0f;
 extern WidgetDesc D_801F0320;
 
 
-/* One level's entry in the table at 0x801E6910 (src/game/game.c's
- * Level): its name, an index into gBestTimes and its time limit. */
 extern Level gLevels[];
 
 extern LevelBest gBestTimes[];
@@ -204,14 +145,6 @@ extern char *D_801EAB9C[];
 
 
 
-/* The 26 records at 0x801F21BC, 0x2C bytes each: a line of text and the
- * eight bytes flythru2Update copies to gCheatCode beside it. */
-typedef struct Unk801F21BC {
-    /* 0x00 */ u8 name[0x20];
-    /* 0x20 */ u8 code[0xC];
-} Unk801F21BC; /* 0x2C */
-extern Unk801F21BC gCheats[];
-extern u8 gCheatCode[];
 
 extern OSContPad gContPads[];
 
@@ -234,8 +167,6 @@ MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
 void actorUpdate(Actor *a);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 s32 sprintf(char *s, const char *fmt, ...);
-void presentUpdate(void);
-void flythruUpdate(void);
 static void piratesBossUpdate(void);
 static void carnivalBossUpdate(void);
 static void fearBossUpdate(void);
@@ -248,7 +179,6 @@ void screenObjAdd(void *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void powerUpEnd(s32 arg0);
 void func_801B760C(Vec3f *v);
 f32 atan2Table(f32 y, f32 x);
-void cheatCodeDraw(void);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void creditsPageDraw(void);
 void creditsPageInit(void);
@@ -257,13 +187,7 @@ Water *waterFind(s32 id);
 static void platGoToStop(Plat *o, s32 stop);
 static void platIdGoToStop(s16 id, s16 stop);
 
-/* The head of this object's .rodata run (rcsid run 12, ROM 0x29D0..0x2F70): the unreferenced "$Revision:"
- * pair every source file in this ROM emits, written as the two `#ident`
- * lines it came from. cc1 puts them at the head of .rdata, unlabelled and
- * unaligned: 0x24 bytes, the ROM's (src/game/input.c has the measurement,
- * notes/STITCH_FREE.md the recipe). They have to stay ahead of everything in
- * this file that emits rodata. Until this was done the pair was a GLOBAL_ASM
- * pragma for D_801019D0. */
+/* The head of this object's .rodata run (notes/STITCH_FREE.md). */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
@@ -274,92 +198,67 @@ static void platIdGoToStop(s16 id, s16 stop);
  * digits for ten frames after each tick (sClockPulse), and at zero ends the
  * level: gWorldFrozen is set, "time up" grows in over ten frames and
  * levelExitRequest is called when gTimeUpTimer has run down. A limit of -1 is no
- * clock, except that with save flag unk11 == 2 the level gets one anyway
- * (4 at frame 0, then the best time on record).
- *
- * What the ROM decided:
- *  - `case 0xD: break;` exists: the table's first entry is level 0xD
- *    (addiu -0xD, sltiu 0x21) and it leads to the default. Without it the
- *    table starts at 0xE. Where it stood among the cases is not shown.
- *  - sClockFrames is set by if/else, not ?:. The ROM reloads the level and
- *    gClock behind it (0x8012C7F0, 0x8012C840): two stores in two arms
- *    end cse's block where a conditional expression does not (the ?: also
- *    comes out with the arms the other way round).
- *  - `sTimeUpFrames + 1 - gTimeUpTimer`: fold makes `a - (b - 1)` of it, which is
- *    what the ROM computes (addiu -1 on DC, then subu), and makes
- *    `(a + 1) - b` of `a - (b - 1)` written out.
- *  - the second "%d:%02d" passes s16 values (sll/sra 16 on quotient and
- *    remainder, 0x8012CF74, 0x8012CF8C); the first passes ints.
- *  - levelExitRequest is called in both arms: with ?: in the argument the
- *    zero for $a1 is scheduled ahead of the test and fills the slot at
- *    0x8012D1D8, which the ROM leaves empty.
- *  - sp30 is eight bytes or fewer: the frame has 16 bytes of locals, and 8
- *    of them are a slot the compiler makes for itself. char[4], [6], [7]
- *    and [8] are byte-identical; [9] grows the frame by 8. CHOICE of 8.
- *  - the scalars at 0x801E76D0..DC, 0x801FA6A0 and 0x801FA754 are reached
- *    by absolute address at every reference, also where one is read and
- *    written back in a block (0x8012CEF4, 0x8012D1B4, 0x8012CB28).
- *
- * textPrint's alpha takes a float: the conversion is the unsigned kind
- * (the compare against 2^31 at 0x8012CC28, 0x8012CD84, 0x8012CE60). */
+ * clock, except that in the time trial the level gets one anyway (4 at
+ * frame 0, then the best time on record).
+ * What the ROM decided: notes/matching/levelcode.md. */
 void levelCodeUpdate(void) {
-    char sp30[8];
+    char buf[8];
 
     if (gWorldFrozen == 0) {
         switch (gGameState[0].level) {
-        case 0xD:
+        case LEVEL_ATLANTIS_BOSS:
             break;
-        case 0x27:
+        case LEVEL_SPBTWEEN:
             func_8011C36C();
             break;
-        case 0x12:
+        case LEVEL_CARNIVAL_BOSS:
             carnivalBossUpdate();
             break;
-        case 0x17:
+        case LEVEL_PIRATES_BOSS:
             piratesBossUpdate();
             break;
-        case 0x21:
+        case LEVEL_FEAR_BOSS:
             fearBossUpdate();
             break;
-        case 0x1C:
+        case LEVEL_PREHIST_BOSS:
             prehistBossUpdate();
             break;
-        case 0x28:
+        case LEVEL_SPACE_BOSS_2:
             spaceBoss2Update();
             break;
-        case 0xE:
+        case LEVEL_ATLANTIS_BONUS:
             atBonus();
             break;
-        case 0x13:
+        case LEVEL_CARNIVAL_BONUS:
             func_8011AB30();
             break;
-        case 0x1D:
+        case LEVEL_PREHIST_BONUS:
             func_8011BBD0();
             break;
-        case 0x22:
+        case LEVEL_FEAR_BONUS:
             func_8011BB3C();
             break;
-        case 0x18:
+        case LEVEL_PIRATES_BONUS:
             piratesBonusUpdate();
             break;
-        case 0x2A:
+        case LEVEL_WAYROOM:
             wayroomUpdate();
             break;
-        case 0x2B:
+        case LEVEL_PRESENT:
             presentUpdate();
             break;
-        case 0x2C:
+        case LEVEL_FLYTHRU:
             flythruUpdate();
             break;
-        case 0x2D:
+        case LEVEL_FLYTHRU2:
             flythru2Update();
             break;
         }
     }
     textSetFont(0);
-    if (gGameState[0].level == 0x13) {
-        sprintf(sp30, "%d/%d", D_801F7D88, D_801F7D84);
-        textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, sp30, 1);
+    if (gGameState[0].level == LEVEL_CARNIVAL_BONUS) {
+        sprintf(buf, "%d/%d", D_801F7D88, D_801F7D84);
+        textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, buf, 1);
     }
     if (gModeFrames == 0) {
         gTimeUpTimer = 0;
@@ -369,7 +268,7 @@ void levelCodeUpdate(void) {
         } else {
             sClockFrames = 20;
         }
-        if (gClock == -1 && gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].world != 0 && gGameState[0].level < 0x2E && gGameState[0].level != 0x2A && gDemoMode == 0) {
+        if (gClock == -1 && gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL && gGameState[0].world != WORLD_HUB && gGameState[0].level < LEVEL_INTRO && gGameState[0].level != LEVEL_WAYROOM && gDemoMode == 0) {
             gClock = gClockDelay = 4;
         } else if (gClock != -1) {
             gClockDelay = 0;
@@ -377,7 +276,7 @@ void levelCodeUpdate(void) {
     }
     if (gModeFrames == gClockDelay * sClockFrames) {
         gClock = gLevels[gGameState[0].level].timeLimit;
-        if (gClock == -1 && gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].world != 0 && gGameState[0].level < 0x2E && gGameState[0].level != 0x2A && gDemoMode == 0) {
+        if (gClock == -1 && gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL && gGameState[0].world != WORLD_HUB && gGameState[0].level < LEVEL_INTRO && gGameState[0].level != LEVEL_WAYROOM && gDemoMode == 0) {
             gClock = gBestTimes[gLevels[gGameState[0].level].progressIndex].score;
         }
         if (gClock == -1) {
@@ -411,25 +310,25 @@ void levelCodeUpdate(void) {
             if (gClockDelay != 0 && gClockDelay * sClockFrames + 15 >= gModeFrames) {
                 textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, 1, D_801EAEF4[gGameState[0].language], 1);
             }
-            sprintf(sp30, "%d:%02d", (gClock + 1) / 60, (gClock + 1) % 60);
-            textPrint(0xA0, 50.0f - (10.0f - sClockPulse) * 4.0f, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, (10.0f - sClockPulse) / 10.0f + 0.8, (10.0f - sClockPulse) / 10.0f + 0.8, 1, sp30, 1);
+            sprintf(buf, "%d:%02d", (gClock + 1) / 60, (gClock + 1) % 60);
+            textPrint(0xA0, 50.0f - (10.0f - sClockPulse) * 4.0f, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, (10.0f - sClockPulse) / 10.0f + 0.8, (10.0f - sClockPulse) / 10.0f + 0.8, 1, buf, 1);
         } else {
-            sprintf(sp30, "%d", gClock);
-            textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, 1, sp30, 1);
+            sprintf(buf, "%d", gClock);
+            textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, 1, buf, 1);
         }
         sClockPulse -= 1.0f;
     }
     if (gModeFrames >= gClockDelay * sClockFrames) {
-        sprintf(sp30, "%d:%02d", (s16)(gClock / 60), (s16)(gClock % 60));
-        textPrint(0xA0, 0x32, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, sp30, 1);
+        sprintf(buf, "%d:%02d", (s16)(gClock / 60), (s16)(gClock % 60));
+        textPrint(0xA0, 0x32, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, buf, 1);
     } else {
         playerLockInput(2);
         if (gClock == 1) {
-            sprintf(sp30, D_801EAEF4[gGameState[0].language]);
+            sprintf(buf, D_801EAEF4[gGameState[0].language]);
         } else {
-            sprintf(sp30, "%d", gClock - 1);
+            sprintf(buf, "%d", gClock - 1);
         }
-        textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 0xFF, 2.0f, 2.0f, 1, sp30, 1);
+        textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 0xFF, 2.0f, 2.0f, 1, buf, 1);
     }
     if (gClock == 0 && gModeFrames >= gClockDelay * sClockFrames) {
         if (gMusicSong != gGameState[0].world * 4 + 0x1E) {
@@ -440,25 +339,21 @@ void levelCodeUpdate(void) {
     if (gTimeUpTimer != 0) {
         gTimeUpTimer--;
         if (gTimeUpTimer == 0) {
-            if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
-                levelExitRequest(0x17, 0, 0);
+            if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) {
+                levelExitRequest(EXIT_TIME_TRIAL_UP, 0, 0);
             } else {
-                levelExitRequest(5, 0, 0);
+                levelExitRequest(EXIT_TIME_UP, 0, 0);
             }
         }
     }
 }
 
-/* Keep the player and the ball inside a circle of radius 1100 about the
- * origin (their positions are normalised and scaled back out to it), and
- * while enemy 0 is not in state 1 turn object 1: for the first 60 frames
- * (the enemy's unk188 counts them) about the axis at 0x801E76E0, by pi, and
- * after that not at all.
- *
- * The positions go through the vector macros (notes/code_80162BE0/README.md):
- * the ROM forms &actor.unk34 once in $s0, reads x at 0($s0) and z by absolute
- * address. With direct members cse relates the two and z is 8($s0): 104
- * instructions for 106. */
+/* The frame of LEVEL_PIRATES_BOSS: keep the player and the ball inside a
+ * circle of radius 1100 about the origin (their positions are normalised and
+ * scaled back out to it), and while enemy 0 is not in state 1 turn object 1:
+ * for the first 60 frames (the enemy's unk188 counts them) about
+ * sPiratesSpinAxis, by pi, and after that not at all.
+ * What the ROM decided: notes/matching/levelcode.md. */
 static void piratesBossUpdate(void) {
     Plat *o;
 
@@ -484,19 +379,11 @@ static void piratesBossUpdate(void) {
 }
 
 
-/* Set an actor's speed (ActBeh.unk0C, with unk04 at 0.8 of it) and the rate
+/* Set an actor's speed (ActBeh.moveSpeed, with accel at 0.8 of it) and the rate
  * of its animation segment 15 from one of three presets.
- *
- * `__inline`, not static: the ROM has it here out of line and open-coded
- * three times in carnivalBossUpdate (0x8012D520, 0x8012E4B0, 0x8012EC98), each
- * copy with the same six constants pooled again.
- *
- * `speed` and `rate` are read unassigned when `kind` is not 1, 2 or 3, and
- * that is the ROM's: 0x8012D3F0 (kind < 1) and 0x8012D3FC (kind > 3) jump
- * straight to the stores at 0x8012D43C, which write $f0 and $f4 with nothing
- * on those paths having set either (the loads at 0x8012D408..0x8012D438 are
- * all skipped). Built with an assignment: initialisers at the declarations
- * 43 instructions for 41, a `default:` arm 45. */
+ * `__inline`, not static: the ROM has it out of line and open-coded three
+ * times in carnivalBossUpdate. `speed` and `rate` are read unassigned for
+ * other kinds, as in the ROM (notes/matching/levelcode.md). */
 __inline void carnivalBossSetSpeed(Actor *a, s32 kind) {
     f32 speed;
     f32 rate;
@@ -519,67 +406,18 @@ __inline void carnivalBossSetSpeed(Actor *a, s32 kind) {
     a->anim->segs[15].speed = rate;
 }
 
-/* The frame of level 0x12: the fight with enemy 0 and its boxing glove on a
- * spring (the actor at 0x801FA840, "spring.ndo", later "boxingg.ndo"), with
- * a second actor at 0x801FA758 ("klospie.ndo") that is put on the enemy's
+/* The frame of LEVEL_CARNIVAL_BOSS: the fight with enemy 0 and its boxing
+ * glove on a spring (gBossWeapon, "spring.ndo", later "boxingg.ndo"), with a
+ * second actor, sBossProp ("klospie.ndo"), that is put on the enemy's
  * collision record 1 while its animation 0 is between frames 41 and 51 and
  * thrown at the player after that. Frame 0 sets both up; every frame the
  * camera follows the player from half his position; the ball, rolling fast
  * enough over object 1, 2 or 6, sets the glove off (`hit`), and what the
- * glove then does depends on the hits the enemy has left (unkD4->unk00:
- * 3 it is launched, 2 it becomes the boxing glove, 1 it drops as a weight).
- * sCarnivalBlastTimer and F1 are its two fuses, F2 and F3 flags of the last phase.
- *
- * carnivalBossSetSpeed IS AN `__inline`: it is open-coded here three times (frame
- * 0, 0x8012D4EC; after the second hit, 0x8012E488; after the bomb,
- * 0x8012EC74) and all three copies come out of the call, each with the six
- * constants pooled again and each with the ROM's registers: the copy at
- * 0x8012E488 keeps `speed`/`rate` in $f26/$f24 and the one at 0x8012EC74 in
- * $f30/$f28, and both read them unassigned on the default path exactly as
- * the out-of-line body does.
- *
- * What the ROM decided:
- *  - `hit` is an s16: the test at 0x8012E05C goes through a copy
- *    (`addu $v0,$s4,$zero` in four places) and the variable is allocated
- *    ahead of the block-local addresses ($s4). As an s32 it is tested in
- *    place and lands in $s5 (1717/1750 LCS).
- *  - in the two blocks that set it, the path's countdown is stored BEFORE
- *    `hit = 1` (its 1 is a constant of its own, 0x8012DE74) and the two
- *    stores behind it take their 1 from `hit`'s register.
- *  - three pointers to the enemy: `o` ($s3, the record: its ActStats, its
- *    instruction, its sound slot, the calls that take the record), `a`
- *    ($s2, the actor: unkD0, unkD8, unkDC, position, unk22) and `ai` ($s6,
- *    `&o->ai`, read only in the last test but one). One variable for the
- *    three does not give the ROM's `addu $s2,$s3,$zero` / `addiu
- *    $s6,$s3,0xE4`.
- *  - the camera block's order: the target's y is raised before
- *    gCamera.follow is pointed at it, and unk14C is set behind unk15C
- *    (the other way round, 1708/1750).
- *  - `sp28.y = 0.0f` and `sp18.y = 0.0f` stand IN FRONT of the calls that
- *    then fill those vectors (the stores are in the calls' delay slots,
- *    0x8012D7B4, 0x8012DBB0, 0x8012DFCC). They are live: vecXZCopy and
- *    vecXZSub (src/game/maths.c) write x and z only. Without the
- *    first the function is a word short.
- *  - `unk058[1].unk1C = unk058[1].unk18 = 20.0f` is a chain (one load of
- *    the pointer, 0x94 stored first); as two statements the pointer is
- *    loaded twice (1748/1750).
- *  - `unk78.y = unk84.y = atan2Table(...)`, `unkBC.x = .y = .z` and the
- *    velocity's `x = y = z = 0.0f` are chains (stores right to left).
- *  - `gBossWeapon.pos.y += (gModeFrames & 1) * 5` stands ahead of the two
- *    unk90 stores: it is then the first address of the object in its block
- *    and stays in a register (`la $a0` / 0($a0), 0x8012EAB0).
- *  - `MIN(unk54 * 2.0f, 1.0f) * 1000.0f`: fold multiplies both arms, so the
- *    constant arm is the integer 1000 (0x8012EDD4).
- *  - 0x8012DB24 is animAtFrame's test written out
- *    (`unk4C >= 51.0f && unk4C < unk0C + 51.0f`); the same function is
- *    called at 0x8012E3E0 and 0x8012EF30.
- *  - VEC_LEN_XZ / VEC_SCALE_XZ on the ball's position at 0x8012D7E0 are
- *    REQUIRED (direct members: 1748 instructions for 1750). The other
- *    macro sites (VSCALE on sBossCamFollow and on the two locals, VSUB, VADD,
- *    VEC_LEN_XZ on the ball's velocity) are byte-identical with direct
- *    members: CHOICE.
- *
- * randInt is called once, with an integer constant. */
+ * glove then does depends on the enemy's health (3 it is launched, 2 it
+ * becomes the boxing glove, 1 it drops as a weight). sCarnivalLaunchTimer
+ * and sCarnivalBlastTimer are its two fuses, sCarnivalWeightFollow and
+ * sCarnivalFinalSpin flags of the last phase.
+ * What the ROM decided: notes/matching/levelcode.md. */
 static void carnivalBossUpdate(void) {
     s16 hit = 0;
     Nme *o = gNmes;
@@ -587,8 +425,8 @@ static void carnivalBossUpdate(void) {
     Actor *a = &o->actor;
     Plat *p;
     Bullet *c;
-    Vec3f sp18;
-    Vec3f sp28;
+    Vec3f dir;
+    Vec3f push;
 
     if (gModeFrames == 0) {
         carnivalBossSetSpeed(a, gNmes[0].actor.stats->health);
@@ -624,12 +462,12 @@ static void carnivalBossUpdate(void) {
     }
     if (gBall.col->unk189 == 0 && gBall.col->plats[2] != NULL && gBall.col->plats[2]->id == 10) {
         p = platFindNext(&gPlatList.sentinel, 10);
-        sp28.y = 0.0f;
-        vecXZCopy(&sp18, &gBall.pos);
-        vec3RotateY(&sp18, &sp18, p->spin->turn.y);
-        vecXZSub(&sp28, &sp18, &gBall.pos);
-        VEC_SCALE_XZ(&sp28, VEC_LEN_XZ(&gBall.pos) / 300.0f);
-        velAddPush(&gBall.vel, &sp28);
+        push.y = 0.0f;
+        vecXZCopy(&dir, &gBall.pos);
+        vec3RotateY(&dir, &dir, p->spin->turn.y);
+        vecXZSub(&push, &dir, &gBall.pos);
+        VEC_SCALE_XZ(&push, VEC_LEN_XZ(&gBall.pos) / 300.0f);
+        velAddPush(&gBall.vel, &push);
     }
     if (gCameos.head.next->frame == 0) {
         sBossCamFollow = gPlayerActor.pos;
@@ -658,16 +496,16 @@ static void carnivalBossUpdate(void) {
             c->act.spin.xyz.z = 0.0f;
             c->act.spin.w = 0.3f;
             c->act.beh->spinDamping = 1.0f;
-            sp18.y = 0.0f;
-            vecXZSub(&sp18, &gPlayerActor.pos, &c->act.pos);
-            sp28 = sp18;
-            vec3Normalize(&sp18);
-            VSCALE(&sp18, VEC_LEN_XZ(&sp28) / 12.0f);
-            sp18.y = 8.0f;
-            c->act.vel = sp18;
-            VSUB(&sp28, &gPlayerActor.pos, &D_8025D678);
-            VSCALE(&sp28, 1.5);
-            VADD(&c->act.vel, &c->act.vel, &sp28);
+            dir.y = 0.0f;
+            vecXZSub(&dir, &gPlayerActor.pos, &c->act.pos);
+            push = dir;
+            vec3Normalize(&dir);
+            VSCALE(&dir, VEC_LEN_XZ(&push) / 12.0f);
+            dir.y = 8.0f;
+            c->act.vel = dir;
+            VSUB(&push, &gPlayerActor.pos, &D_8025D678);
+            VSCALE(&push, 1.5);
+            VADD(&c->act.vel, &c->act.vel, &push);
             sfxPlayAt(0xA7, &c->act.pos, 0x64, 0x64);
         }
     }
@@ -695,14 +533,14 @@ static void carnivalBossUpdate(void) {
             sCarnivalWeightFollow = 1;
             p = platFindNext(&gPlatList.sentinel, 0x14);
             p->path->wait = 0x32;
-            sp18.y = 0.0f;
-            vecXZCopy(&sp18, &a->pos);
-            vec3Normalize(&sp18);
-            vec3RotateY(&sp18, &sp18, 3.1415927f);
-            VEC_SCALE_XZ(&sp18, 100.0f);
-            vecXZCopy(&p->path->stops[0]->pos, &sp18);
-            vecXZCopy(&p->path->stops[1]->pos, &sp18);
-            vecXZCopy(&p->path->stops[2]->pos, &sp18);
+            dir.y = 0.0f;
+            vecXZCopy(&dir, &a->pos);
+            vec3Normalize(&dir);
+            vec3RotateY(&dir, &dir, 3.1415927f);
+            VEC_SCALE_XZ(&dir, 100.0f);
+            vecXZCopy(&p->path->stops[0]->pos, &dir);
+            vecXZCopy(&p->path->stops[1]->pos, &dir);
+            vecXZCopy(&p->path->stops[2]->pos, &dir);
             hit = 1;
             sfxPlayAt(0x5D, &gBall.pos, 0x96, 0x80);
         }
@@ -727,9 +565,9 @@ static void carnivalBossUpdate(void) {
                 animPlay(&gBossWeapon, 0, 0, 0, 0.6f);
                 animPlay(&gBossWeapon, 1, 0, 1, 0.6f);
                 sfxPlayAt(0xA9, &gBossWeapon.pos, 0x96, 0x80);
-                sp18.x = gBossWeapon.pos.x - a->pos.x;
-                sp18.z = gBossWeapon.pos.z - a->pos.z;
-                gBossWeapon.rot.y = gBossWeapon.targetRot.y = atan2Table(sp18.x, sp18.z);
+                dir.x = gBossWeapon.pos.x - a->pos.x;
+                dir.z = gBossWeapon.pos.z - a->pos.z;
+                gBossWeapon.rot.y = gBossWeapon.targetRot.y = atan2Table(dir.x, dir.z);
                 gBossWeapon.rot.x = 6.05f;
                 gBossWeapon.flags &= ~1;
                 gBossWeapon.beh->spinDamping = 0.0f;
@@ -789,11 +627,11 @@ static void carnivalBossUpdate(void) {
         }
         if (gBossWeapon.pos.y < 70.0f) {
             if (gBossWeapon.vel.y == -15.0) {
-                vecXZCopy(&sp18, &a->pos);
-                sp18.y = 50.0f;
-                pclRingScaled(&sp18, 6, 0.0f, 8.0f);
-                pclRingScaled(&sp18, 4, 0.0f, 10.0f);
-                quakeStartAt(&sp18, 8, 2000.0f, 800.0f, 1, 2);
+                vecXZCopy(&dir, &a->pos);
+                dir.y = 50.0f;
+                pclRingScaled(&dir, 6, 0.0f, 8.0f);
+                pclRingScaled(&dir, 4, 0.0f, 10.0f);
+                quakeStartAt(&dir, 8, 2000.0f, 800.0f, 1, 2);
                 a->pos.y = -200.0f;
                 o->actor.stats->health = 0;
                 if (a->unk22 != 2) {
@@ -909,9 +747,9 @@ static void carnivalBossUpdate(void) {
     }
 }
 
-/* The frame of level 0x21: the fight with enemy 0 on a ring of eight
+/* The frame of LEVEL_FEAR_BOSS: the fight with enemy 0 on a ring of eight
  * electric plates (objects 1..8). Frame 0 finds the two "frankhands.bmp"
- * widgets and sets up the actor at 0x801FA758 ("elecplat.ndo"). The camera
+ * sprites (gFearHands) and sets up sBossProp ("elecplat.ndo"). The camera
  * looks at a fifth of the player's position. When the player stands on a
  * plate that is down, the plate opposite goes down too and a bolt is drawn
  * between the two (sFearBoltFrom, sFearBoltTo); the enemy is stunned if it is on
@@ -919,40 +757,9 @@ static void carnivalBossUpdate(void) {
  * to the nearest plate, sFearPlate); in animation 0 its hands arc and the
  * plate nearest the player is electrified for 0x140 frames (sFearPlateTimer).
  * Being near it eight frames running costs the player or the ball a life
- * (sFearPlayerZap, FB). When object 0x14 reaches stop 1 the enemy dies in a
+ * (sFearPlayerZap, sFearBallZap). When object 0x14 reaches stop 1 the enemy dies in a
  * 100-frame sequence (sFearDeathTimer).
- *
- * What the ROM decided:
- *  - the enemy is reached two ways, and they are two variables: `a`, the
- *    actor ($s5, live across the whole function, what animAtFrame and
- *    nmeAnimPassed take), and `o`, the same address as an Nme, used for
- *    the calls that take one and for the sound slot. With one variable the
- *    slot's address comes out as a constant (0x802999B0) where the ROM
- *    forms the record's base in $t1 and adds 0x2C8 (0x8012FA04, 0x8012FB44,
- *    0x801303B0), and the function is 6 instructions short.
- *    Every other access to the enemy's own state is gNmes[0].member
- *    by absolute address, as the ROM has it.
- *  - `p->id > 0` belongs to the outer condition and the two arms test
- *    `< 5` and `< 9`: written as two range tests each arm is one
- *    addiu/sltiu.
- *  - the two arms are written out in full (the ROM has both, merged by
- *    cross-jumping from the platFindNext call on, 0x8012F36C).
- *  - `if (unk178 >= 10) unk0C = 0x7D; else unk0C = 0xCD;` and not ?: (the
- *    ROM stores in the join and reloads through a second register).
- *  - `d` is one float for the two nearest-object searches, the 35.0f and
- *    the 111.0f / 70.0f limit: all are in $f20 with `best` in $f22.
- *  - the first random number (randInt(60)) is kept in `i` ($s0);
- *    in a variable of its own it takes $s2.
- *  - `k` is a u8 (andi 0xFF on the counter at 0x8012F564 and on the random
- *    number at 0x801300D4); the three bolts test it with three separate
- *    `if`s, not else-if (each falls into the next test).
- *  - VEC_SCALE_XZ(&sp28, 0.1) is a CHOICE: byte-identical with direct
- *    members.
- *  - the nop at 0x8012F6BC, between `unk0C * 0.5` (mul.d) and
- *    `gModeFrames % 5` (mult), is the assembler's: tools/fixup_asm.py
- *    rule 7a.
- *
- * randInt is called 21 times, always with an integer constant. */
+ * What the ROM decided: notes/matching/levelcode.md. */
 static void fearBossUpdate(void) {
     Plat *p = gPlayerActor.col->plats[0];
     Actor *a = &gNmes[0].actor;
@@ -964,16 +771,16 @@ static void fearBossUpdate(void) {
     u8 k;
     f32 d;
     f32 best;
-    Vec3f sp28;
-    Vec3f sp38;
-    void *sp48;
+    Vec3f at;
+    Vec3f point;
+    void *handsTex;
 
     if (gModeFrames == 0) {
         sFearDeathTimer = 0;
         n = 0;
-        texFind(&sp48, crcString("frankhands.bmp"), 1);
+        texFind(&handsTex, crcString("frankhands.bmp"), 1);
         for (w = gSprs.sentinel.next; w != &gSprs.sentinel; w = w->next) {
-            if (w->pic == sp48) {
+            if (w->pic == handsTex) {
                 gFearHands[n] = w;
                 n++;
             }
@@ -1039,17 +846,17 @@ static void fearBossUpdate(void) {
     if (sFearBoltTimer != 0) {
         sFearBoltTimer--;
         if (a->anim->seg != 4 && a->anim->seg != 0 && a->anim->seg != 3 && a->anim->seg != 9 && a->anim->seg != 12 && a->anim->seg != 10 && a->anim->seg != 11) {
-            vecXZSub(&sp28, &sFearBoltFrom, &sFearBoltTo);
-            VEC_SCALE_XZ(&sp28, 0.1);
-            vecXZCopy(&sp38, &sFearBoltTo);
+            vecXZSub(&at, &sFearBoltFrom, &sFearBoltTo);
+            VEC_SCALE_XZ(&at, 0.1);
+            vecXZCopy(&point, &sFearBoltTo);
             for (k = 0; k < 10; k++) {
-                if (vecXZDist(&sp38, &a->pos) < a->col->spheres[0].unk18 * 2.0f) {
+                if (vecXZDist(&point, &a->pos) < a->col->spheres[0].unk18 * 2.0f) {
                     a->vel.x = a->vel.y = a->vel.z = 0.0f;
                     a->targetRot.y = a->rot.y;
                     nmeHit(o);
                     sfxPlayAt(0x42, &a->pos, 0x6E, 0x80);
                 }
-                vecXZAddTo(&sp38, &sp28);
+                vecXZAddTo(&point, &at);
             }
         }
     }
@@ -1084,17 +891,17 @@ static void fearBossUpdate(void) {
                 sfxPlay(0xF8, randInt(20) + 150, 0x80, randInt(26) + 140);
             }
             gGameState[0].fade = 0xCD;
-            sp28.x = sp28.z = 0.0f;
-            sp28.y = 400.0f;
+            at.x = at.z = 0.0f;
+            at.y = 400.0f;
             if (randInt(10) & 1) {
                 fadeSetRgb(0xF5, 0xF5, 0xFF);
             } else {
                 fadeSetRgb(0, 0, 0);
             }
             for (i = 0; i < 2; i++) {
-                sp38 = a->pos;
-                sp38.y += randInt(50);
-                ribbonQueue(&sp38, &sp28, 0xCD, 0xCD, 0xFF, 10, 1, 5, 1.0f, 2.0f);
+                point = a->pos;
+                point.y += randInt(50);
+                ribbonQueue(&point, &at, 0xCD, 0xCD, 0xFF, 10, 1, 5, 1.0f, 2.0f);
             }
         }
     } else {
@@ -1227,19 +1034,19 @@ static void fearBossUpdate(void) {
         if (sFearDeathTimer > 30) {
             for (i = 1; i < 9; i++) {
                 p = platFindNext(&gPlatList.sentinel, i);
-                sp28 = p->act.pos;
-                sp28.y += p->halfExt.y;
+                at = p->act.pos;
+                at.y += p->halfExt.y;
                 k = randInt(12);
                 if (k != 0) {
                     r = randInt(35) - 36;
                     if (k == 1) {
-                        ribbonQueue(&sp28, &gNmes[0].actor.col->spheres[1].unk00, 0x96, 0x96, r, 5, 1, 6, 1.4f, 2.0f);
+                        ribbonQueue(&at, &gNmes[0].actor.col->spheres[1].unk00, 0x96, 0x96, r, 5, 1, 6, 1.4f, 2.0f);
                     }
                     if (k == 2) {
-                        ribbonQueue(&sp28, &gFearHands[0]->pos, 0x96, 0x96, r, 5, 1, 6, 1.4f, 2.0f);
+                        ribbonQueue(&at, &gFearHands[0]->pos, 0x96, 0x96, r, 5, 1, 6, 1.4f, 2.0f);
                     }
                     if (k == 3) {
-                        ribbonQueue(&sp28, &gFearHands[1]->pos, 2, 0x96, r, 5, 1, 6, 1.4f, 2.0f);
+                        ribbonQueue(&at, &gFearHands[1]->pos, 2, 0x96, r, 5, 1, 6, 1.4f, 2.0f);
                     }
                     if (gModeFrames & 1) {
                         screenFadeSet(0x78, 0x78, 0xFF, 0xAA, -30);
@@ -1247,7 +1054,7 @@ static void fearBossUpdate(void) {
                         screenFadeSet(0, 0, 0, 0x78, -30);
                     }
                     if (randInt(100) == 1) {
-                        sfxPlayAt(0x3D, &sp28, 0x78, 0x80);
+                        sfxPlayAt(0x3D, &at, 0x78, 0x80);
                     }
                 }
             }
@@ -1291,9 +1098,9 @@ static void fearBossUpdate(void) {
     for (i = 1; i < 9; i++) {
         p = platFindNext(&gPlatList.sentinel, i);
         if (p->act.speed != 0.0f && (gModeFrames & 3) == 0 && randInt(10) < 5) {
-            vecXZCopy(&sp28, &p->act.pos);
-            sp28.y = -390.0f;
-            pclRingScaled(&sp28, 2, 0.0f, 4.0f);
+            vecXZCopy(&at, &p->act.pos);
+            at.y = -390.0f;
+            pclRingScaled(&at, 2, 0.0f, 4.0f);
         }
     }
     if (animAtFrame(a, 15.0f)) {
@@ -1323,12 +1130,7 @@ static void platIdGoToStop(s16 id, s16 stop) {
 /* Make an object's PlatPath head for stop `stop`: start its countdown, and aim one
  * short of the stop from below (direction 1) or one past it from above
  * (direction -1); nothing if it is the stop last reached.
- *
- * `stop` is an s32 compared as (s16): the ROM leaves the incoming $a1 alone
- * (it is what `stop - 1` / `stop + 1` add to) and sign-extends it into a
- * register of its own, $a3 through $v0. Declared s16, the parameter is
- * extended in place and the raw value copied to $a2 first: 24 instructions
- * for the ROM's 23. */
+ * `stop` is compared as (s16): notes/matching/levelcode.md. */
 static void platGoToStop(Plat *o, s32 stop) {
     if (o->path->reached != (s16)stop) {
         o->path->wait = 1;
@@ -1347,12 +1149,12 @@ static void platGoToStop(Plat *o, s32 stop) {
  * +0x10 of what D_80299244 points to, from the height of water 0x9F. */
 static void piratesBonusUpdate(void) {
     Plat *o;
-    void *sp10;
+    void *floorObj;
 
     if (gModeFrames == 0) {
         for (o = gPlatList.sentinel.unk00; o != &gPlatList.sentinel; o = o->unk00) {
             actorAllocParts(&o->act, 8);
-            o->act.shadow->groundDist = findFloor(&o->act.pos, &o->act.shadow->ground, &sp10, NULL);
+            o->act.shadow->groundDist = findFloor(&o->act.pos, &o->act.shadow->ground, &floorObj, NULL);
         }
     }
     gCamera.baseHeight = 200.0f;
@@ -1362,10 +1164,7 @@ static void piratesBonusUpdate(void) {
 /* On frame 0, for each of five bits of the save slot (bit i of unk08, or for
  * i == 3 bit 3 of unk04, each shifted up by five per world), exchange the
  * positions of objects 11 + i and 21 + i.
- *
- * The exchange is written out in both arms: cross-jumping merges them from
- * the second platFind call on (0x80130818), with only the two id
- * computations left apart. */
+ * The exchange is written out in both arms (notes/matching/levelcode.md). */
 static void wayroomUpdate(void) {
     s16 i;
     Plat *a;
@@ -1395,8 +1194,8 @@ static void wayroomUpdate(void) {
     }
 }
 
-/* The frame of level 0x1C: the fight with enemy 0, whose hits are counted
- * down in its ActStats.unk00 (three of them). The camera is pinned
+/* The frame of LEVEL_PREHIST_BOSS: the fight with enemy 0, whose hits are
+ * counted down in its ActStats.health (three of them). The camera is pinned
  * (unk130/unk134) and the eye moved when the player is inside a box; while
  * the enemy has hits left it starts its attack when the player comes near
  * and takes a hit when the ball, moving faster than 3 and bigger than 9,
@@ -1404,37 +1203,15 @@ static void wayroomUpdate(void) {
  * With no hits left it sheds sparks from its collision records, and once
  * its animation has run out, bursts: a sound, a fanfare, the screen
  * flash, object 0x14 sent on its path and twenty more chunks.
- *
- * `i` IS READ UNASSIGNED at 0x801311B8 (`sll $v0,$s3,2`, the chunk's x
- * offset `i * 10`), and that is the ROM's: $s3 is written only at
- * 0x80130F24 (the two-spark loop of the else arm), 0x80131020/0x80131030
- * (the loop behind it) and 0x80131304 (the last loop, later). With
- * unk00 == 0 and unkDC->unk04 == 0 none of the first three runs: 0x80130A78
- * to 0x80130E7C, 0x80130F10 `beqz` to 0x80130FFC, 0x80131008/0x80131028 to
- * 0x80131120, and on to the read. Built with an assignment:
- *   `s32 i = 0;` at the declaration        737 instructions for 736
- *   `i = 0;` ahead of bulletNew(4)     733 (the product folds away)
- *   `i = 0;` at the head of that block     736, 663/736
- *   `i = 0;` at the head of the else arm   736, 735/736
- *   no `+ i * 10` there at all             728
- *
- * What else the ROM decided:
- *  - the sparks' record is `(&unk058[1])[i]`: `unk058[i + 1]` starts the
- *    reduced pointer at 0x24 with offset 0x58 where the ROM has 0 and 0x7C
- *    (725/736). CHOICE against `(unk058 + i + 1)->`, byte-identical.
- *  - the s16 pairs are chained `unk18 = unk1A = ...` (0x106 stored first),
- *    the ball's velocity `x = y = z = 0.0f` (z first).
- *  - VSUB and VEC_LEN_XZ are a CHOICE here: both sites are byte-identical
- *    with direct members.
- *
- * randInt is called 24 times, always with an integer constant. */
+ * `i` is read unassigned on one path, as the ROM does
+ * (notes/matching/levelcode.md, with what else the ROM decided). */
 static void prehistBossUpdate(void) {
     Nme *o = &gNmes[0];
     Bullet *c;
     Plat *p;
     s32 i;
     Box box;
-    Vec3f sp30;
+    Vec3f toBoss;
 
     if (gCameos.head.next->frame != 0) {
         return;
@@ -1504,8 +1281,8 @@ static void prehistBossUpdate(void) {
             func_801B760C(&gBall.pos);
         }
         if (gPlayerActor.pos.z > 400.0f && o->actor.anim->seg == 5) {
-            VSUB(&sp30, &o->actor.pos, &gPlayerActor.pos);
-            o->actor.targetRot.y = atan2Table(sp30.x, sp30.z) + 3.141592654;
+            VSUB(&toBoss, &o->actor.pos, &gPlayerActor.pos);
+            o->actor.targetRot.y = atan2Table(toBoss.x, toBoss.z) + 3.141592654;
             if (o->actor.anim->frame > 83.0f && o->actor.anim->frame < 90.0f && gModeFrames % 5 == 0) {
                 c = bulletFire(&o->actor, 0x17, 0);
                 c->act.scale.x = 0.5f;
@@ -1594,38 +1371,18 @@ static void prehistBossUpdate(void) {
     }
 }
 
-/* The frame of level 0x28, where the player flies. Frame 0 sets up the eye's
+/* The frame of LEVEL_SPACE_BOSS_2, where the player flies. Frame 0 sets up the eye's
  * offset, the three angles and the panel behind the craft (foreground actor
  * 1, "panelback.ndo", which then slides in to z = 300). Every frame the
  * player is put where object *gPlayer.unk508 is and objects 4 and 5 take
  * the rotation of objects 1 and 2. From frame 11 on (and while the game
- * state's unk12 is clear): a HUD widget fades towards sSpaceSightTarget, the stick
- * turns the craft within limits, the eye follows 40 ahead and sSpaceEyeOffset
- * behind, button 2 opens the throttle (foreground actor 0's unk26 eases
- * towards 100 and its seven vertex colours pulse) and button 0 fires
- * (bulletFire with 0x19, at most every sSpaceFireDelay frames).
- *
- * What the ROM decided:
- *  - the body is the THEN arm: `if (unk12 == 0 && gModeFrames > 10) { ... }
- *    else { gPlayerStats[21] = 3; }` puts the store last, at 0x801320A4.
- *  - frame 0: sSpaceEyeOffset.y and .z are stored directly ahead of the three
- *    angles and behind the two counters and the flag (four orders of the
- *    six statements with that property are byte-identical; with the vector
- *    first, 787/817). The angles' 0.0f is read back from sSpaceEyeOffset.x
- *    (lwc1 at 0x8013149C): cse's doing, the source has the literal.
- *  - the angles are an f32[3] (eulerToQuat's second parameter): [0]
- *    through a register, [1] through one where it is read and written in a
- *    block (0x80131984).
- *  - the two angle clamps and the fade are MIN(MAX(lo, x), hi) in double
- *    with the result narrowed in each arm; the fade's operands are
- *    converted to float one by one ((f32)a - (f32)b: two cvt.s.w and a
- *    sub.s) and its sum goes to the u8 through the unsigned conversion,
- *    once per arm (three copies of 2^31 in the pool).
- *  - the vertex colours are signed bytes: each float is stored through a
- *    bare trunc.w.s. Through a `u8 *` every one of the eleven takes the
- *    unsigned conversion (984 instructions for 817).
- *  - VADD is a CHOICE here: both sites are byte-identical with direct
- *    members. */
+ * state's cameoActive is clear): the sight sSpaceSight fades towards
+ * sSpaceSightTarget, the stick turns the craft within limits, the camera
+ * looks 40 ahead and the eye follows at sSpaceEyeOffset, button 2 raises the
+ * shield gSpaceShield (foreground actor 0 fades in, its seven vertex colours
+ * pulsing) and otherwise button 0 fires (bulletFire with 0x19, at most every
+ * sSpaceFireDelay frames).
+ * What the ROM decided: notes/matching/levelcode.md. */
 static void spaceBoss2Update(void) {
     s32 i;
     s8 *col;
@@ -1760,30 +1517,13 @@ static void spaceBoss2Update(void) {
  * it looks at bit 4 + 5 * i of the save slot's unk08 for six worlds
  * (sCheatShowOff is left saying whether the LAST of them is clear: it is zeroed
  * on every pass of the loop). If that leaves sCheatShowOff zero, from frame 1300
- * on it shows the 26 records at 0x801F21BC one after another, a new one every
- * 100 frames: the record's eight bytes copied to gCheatCode and drawn as a
+ * on it shows the cheats of gCheats one after another, a new one every
+ * 100 frames: the cheat's code copied to gCheatCode and drawn as a
  * line sliding in from the right, its text sliding in from the left, both
  * fading over the last 20 frames. Then enemy 0 is held between 20 and 40
  * above its floor, and a button (or a text record that opens with a space)
  * ends the fly-through.
- *
- * What the ROM decided:
- *  - `t` is a variable: the remainder is computed once (0x80132198) and its
- *    register read again behind the join at 0x80132240. Written out twice it
- *    is computed twice (358 instructions for 344).
- *  - `mask` is a variable, as in outroSummary's copy of this loop in
- *    src/game/game.c. Written into the test, `x & (1 << n)` is turned by
- *    fold into `(x >> n) & 1` (the srav/andi wayroomUpdate has, 342/344);
- *    the ROM has `sllv` / `and`. The member stays s32 as every file has it:
- *    no reference in the ROM shifts it unsigned. (A (u32) cast on either
- *    operand also stops fold and is byte-identical; the variable is the
- *    sibling's spelling and needs no claim about signedness.)
- *  - the slide is `x + MIN(MAX(-50.0f, -x / 4.0f), 50.0f)`: the tests come
- *    out in the ROM's order (below -50, below 50, below -50 again) only with
- *    the constant first in the MAX.
- *  - sCheatShowIndex/44/48/4C are scalars: each is reached by absolute address
- *    at every reference, with two or more in a block. The alpha is the low
- *    byte of the s32 sCheatShowAlpha (lbu D_801FA747). */
+ * What the ROM decided: notes/matching/levelcode.md. */
 static void flythru2Update(void) {
     s32 i;
     s32 t;
@@ -1837,25 +1577,17 @@ static void flythru2Update(void) {
     if (*D_801EAF00[D_801F6CB0].name == ' ' || (gPad0Present != 0 && !(gGameState[0].exitFlags & 1) && gGameState[0].starFade == 0 && gGameState[0].fade == 0 && (padABStartPressed(gPadPort) != 0 || (gContPads[gPadPort].button & 0x8000) || (gContPads[gPadPort].button & 0x4000)))) {
         D_801EE8E4.x /= 2.0f;
         D_801EE8E4.z /= 2.0f;
-        levelExitRequest(0xF, 1, 1);
+        levelExitRequest(EXIT_QUIT, 1, 1);
     }
     if (gModeFrames > 20) {
         creditsPageDraw();
     }
 }
 
-/* Start the fly-through of level 0x2D: tell the loader thread, reset the game
- * state's unk54, the two frame counters and the level, and double the x and
- * z of the vector at 0x801EE8E4.
- *
- * D_801EE8E4 is a Vec3f (or any struct with floats at +0 and +8): the ROM
- * forms its address once and reads and writes x through the register, while
- * z is two absolute accesses -- the anchor-and-refold shape of two members of
- * one object in a block. As two scalars both are absolute.
- *
- * IF THIS FUNCTION IS EVER RETURNED TO A PRAGMA, the bin subsegment at 0x2F63
- * in glover.yaml must go: its string is the last literal of the object's
- * .rodata and the bin carries the debris behind it; see the comment there. */
+/* Starts LEVEL_FLYTHRU2, the credits fly-through ("setflythr2"): resets the
+ * exit flags, the two frame counters and the level systems, doubles the x
+ * and z of D_801EE8E4 (flythru2Update halves them again) and starts the
+ * credits. */
 void setFlythr2(void) {
     stopDrawing("setflythr2");
     textSetFont(0);
@@ -1865,7 +1597,7 @@ void setFlythr2(void) {
     initLevelSystems();
     D_801EE8E4.x *= 2.0f;
     D_801EE8E4.z *= 2.0f;
-    stNewLevel(0x2D);
+    stNewLevel(LEVEL_FLYTHRU2);
     creditsPageInit();
     screenFadeIn();
     gPauseBlocked = 1;

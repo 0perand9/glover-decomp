@@ -52,15 +52,6 @@
 #include "wind.h"
 #include "string.h"
 
-/* One record of the cheat table gCheats (0x801F21BC, 44 bytes each). */
-typedef struct Cheat {
-    /* 0x00 */ char name[0x20];    /* its name, shown as "<name> ON!" / "<name> OFF!" */
-    /* 0x20 */ u8   code[8];       /* the button sequence cheatMatch compares
-                                     * gCheatCode against */
-    /* 0x28 */ s32  oneShot;          /* 0: a switch, kept as bit n of gCheatsOn. 1: a
-                                     * message only, shown as it stands */
-} Cheat; /* 0x2C */
-
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 

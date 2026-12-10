@@ -89,6 +89,7 @@ typedef struct Unk801F1B24 Unk801F1B24;
 typedef struct Difficulty Difficulty;
 typedef struct HiScore HiScore;
 typedef struct CheatNote CheatNote;
+typedef struct Cheat Cheat;
 typedef struct Prim Prim;
 typedef struct Backdrop Backdrop;
 typedef struct ListC ListC;
