@@ -71,7 +71,7 @@ static s16 gDrawActorAlpha = 0;
 static u8 D_801EC87C = 0;
 /* UNKNOWN: two display lists nothing references by name, the first for a
  * fogged and the second for a plain shaded opaque surface, as words
- * (include/PR/gbi.h has no gs* macros). */
+ * (lib/libultra/include/PR/gbi.h has no gs* macros). */
 static Gfx D_801EC880[6] = {
     { G_RDPPIPESYNC << 24, 0x00000000 }, /* gsDPPipeSync() */
     { (G_SETOTHERMODE_H << 24) | 0x001402, G_CYC_2CYCLE }, /* gsDPSetCycleType(G_CYC_2CYCLE) */

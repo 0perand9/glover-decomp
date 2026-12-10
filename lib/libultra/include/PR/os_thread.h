@@ -4,10 +4,10 @@
 #include "common.h"
 
 /* The public scalar types of the thread interface. They were in
- * src/libultra/os/osint.h, the library's private header, which includes this
+ * lib/libultra/src/os/osint.h, the library's private header, which includes this
  * one now; the game's files include it themselves (include_files.py).
  *
- * OSThread itself is NOT here: src/libultra/os/osint.h has only the head of
+ * OSThread itself is NOT here: lib/libultra/src/os/osint.h has only the head of
  * it (what the carved objects prove), so its size is not known and a game
  * file must not define one from it. A prototype that takes a thread names it
  * by tag, `struct OSThread_s *`.

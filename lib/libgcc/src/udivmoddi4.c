@@ -2,7 +2,7 @@
  * One function, 399/399, plus the object's own table: the 256-byte
  * leading-zero-count table at vram 0x8010C070 (ROM 0xD070-0xD170).
  *
- * See src/libgcc/udivdi3.c for why this is the compiler's runtime and not the
+ * See lib/libgcc/src/udivdi3.c for why this is the compiler's runtime and not the
  * SDK's ll.c. This is the worker the other three helpers call: a 64-by-64
  * unsigned divide done a 32-bit word at a time, returning the quotient and,
  * when the third argument is non-null, storing the remainder through it. The

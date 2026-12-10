@@ -60,7 +60,7 @@
 #define SP_STATUS_HALT       0x0001
 
 /* The audio interface. Every one of these five is an address some object in
- * src/libultra/io touches: osAiGetLength reads LEN, __osAiDeviceBusy reads
+ * lib/libultra/src/io touches: osAiGetLength reads LEN, __osAiDeviceBusy reads
  * STATUS, osAiSetNextBuffer writes DRAM_ADDR and LEN, and osAiSetFrequency
  * writes CONTROL, DACRATE and BITRATE. */
 #define AI_DRAM_ADDR_REG     0x04500000

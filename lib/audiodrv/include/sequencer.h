@@ -1,7 +1,7 @@
 #ifndef SEQUENCER_H
 #define SEQUENCER_H
 
-/* src/audio/sequencer.c (IDO): the sound player. It plays songs and sound
+/* lib/audiodrv/src/sequencer.c (IDO): the sound player. It plays songs and sound
  * effects as byte streams on its own tracks, one synthesizer voice each, and
  * hands out a handle per song or sound, which the controls below take.
  *

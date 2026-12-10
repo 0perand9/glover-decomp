@@ -22,7 +22,7 @@
  * object emits no rodata, so nothing in the image spells it. Both references
  * keep osEPiStartDma in io/epidma.c and osPiStartDma in io/pidma.c, and with
  * the function identities settled by the ROM the file names follow the
- * functions. This file was src/libultra/io/pidma.c until the object at
+ * functions. This file was lib/libultra/src/io/pidma.c until the object at
  * 0x801D1C50 was carved; that name now belongs to that object.
  *
  * Two things the ROM decides:

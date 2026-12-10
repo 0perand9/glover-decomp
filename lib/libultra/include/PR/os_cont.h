@@ -6,7 +6,7 @@
 
 /* The two caller-facing controller records: the SDK's PUBLIC ones, which the
  * game's own files use too (src/game/input.c defines an array of each,
- * gContStatus and gContPads). They were in src/libultra/io/controller.h, the
+ * gContStatus and gContPads). They were in lib/libultra/src/io/controller.h, the
  * library's private header, and three game files each had a copy; that
  * header includes this one now and so does include/input.h.
  *
@@ -51,7 +51,7 @@ typedef struct {
 
 /* OSContStatus.errno and the EEPROM calls' result: no device answered
  * ("addiu $v0, $zero, 0x8" at 0x801CFCF0 and 0x801D00BC; input.c tests it
- * against each port's status). src/libultra/io/controller.h repeats it. */
+ * against each port's status). lib/libultra/src/io/controller.h repeats it. */
 #define CONT_NO_RESPONSE_ERROR 0x8
 
 

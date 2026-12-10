@@ -17,7 +17,7 @@ streams), [`../src/libaudio/`](../src/libaudio/) (the SDK library). Notes:
 [`../notes/IDO_AUDIO.md`](../notes/IDO_AUDIO.md),
 [`../notes/LIBAUDIO.md`](../notes/LIBAUDIO.md).
 
-The three files in `src/audio/` were compiled with SGI's IDO 7.1, not the
+The three files in `lib/audiodrv/src/` were compiled with SGI's IDO 7.1, not the
 SN compiler the rest of the game used
 ([`../notes/IDO_AUDIO.md`](../notes/IDO_AUDIO.md)).
 

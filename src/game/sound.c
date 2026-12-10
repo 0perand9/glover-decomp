@@ -1,5 +1,5 @@
 /*
- * sound.c: the game's sound layer, on top of the sequencer (src/audio/).
+ * sound.c: the game's sound layer, on top of the sequencer (lib/audiodrv/src/).
  *
  * - Positional sounds: sfxPlayAt / sfxPlayAtRadius start a sound whose
  *   volume falls off to nothing at gSfxRange from the camera and whose pan

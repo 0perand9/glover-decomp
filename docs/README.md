@@ -40,19 +40,23 @@ player.md, then whichever subsystem you need.
 
 ```
 src/game/       the game's own code, one file per original object file
-                (actor.c, player.c, platform.c, ...), plus five files that hold
-                only data (messages.c, sfxdata.c, acostab.c, atantab.c, memmap.c)
-src/audio/      sequencer.c, audiomgr.c, synth.c: the audio code that was
-                compiled with SGI's IDO compiler, not SN's
-src/sn/         SN Systems' code: libsn.c (PC file server and debugger client),
-                exception.s, linker_debris.s
-src/libultra/   the N64 SDK's OS and graphics-utility library
-src/libaudio/   the SDK's audio library
-src/sp/         the SDK's 2D sprite library
-src/libgcc/     64-bit integer helpers from the compiler runtime
-src/rsp/        the RSP microcode (armips source)
+                (actor.c, player.c, platform.c, ...), plus four files that hold
+                only data (messages.c, sfxdata.c, acostab.c, atantab.c)
+src/*.s         the ROM's own: header.s, entry.s (crt0), linker_debris.s,
+                bss_unowned.s
 include/        types.h (a typedef for every record), one header per game
-                module (actor.h for actor.c, ...), assets.h, the SDK headers in PR/
+                module (actor.h for actor.c, ...), assets.h
+lib/<name>/     the libraries, each its own build (Makefile, src/, include/;
+                ../notes/LIBRARIES.md):
+  libultra/     the N64 SDK: OS, I/O, graphics utilities, libc, and the audio
+                (src/libaudio/) and 2D sprite (src/sp/) libraries; the SDK
+                headers in include/PR/
+  libgcc/       64-bit integer helpers from the compiler runtime
+  libsn/        SN Systems' code: libsn.c (PC file server and debugger
+                client), exception.s, memmap.c (the host memory map)
+  audiodrv/     sequencer.c, audiomgr.c, synth.c: the audio code that was
+                compiled with SGI's IDO compiler, not SN's
+  ucode/        the RSP microcode (armips source)
 linker_scripts/ rom.ld (the whole cartridge layout), symbol files
 tools/          build tools and the asset packer (tools/gloverassets/)
 ```

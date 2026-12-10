@@ -3,7 +3,7 @@
  *
  * Boundaries: both seams are real pads -- 12 bytes ending at 0x801CB280 below
  * (heapinit.c sits under it) and 8 bytes at 0x801CB2C8 above (the already
- * carved src/libaudio/copy.c sits over it).
+ * carved lib/libultra/src/libaudio/copy.c sits over it).
  *
  * The five-argument signature is read off the ROM: the fifth argument arrives
  * on the stack at 0x10($sp) and is multiplied by $a3, the heap is $a2, and the

@@ -264,7 +264,7 @@ void snInit(void) {
     snIntRestore(ie);
 }
 
-/* The debugger's command loop, which sn_exception_handler (src/sn/exception.s)
+/* The debugger's command loop, which sn_exception_handler (lib/libsn/src/exception.s)
  * enters: wait for the host to post a command at SN_DBG_CMD, acknowledge it
  * with 0x101, wait for the host to take the acknowledgement, and act on it.
  * 2 means the host has gone away. 0x10 does nothing (the label is the ROM's:

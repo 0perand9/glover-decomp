@@ -14,7 +14,7 @@
  * 0x8010C4F0 exactly. The log2 table starting on a 16-byte line is arithmetic,
  * not a section start.
  *
- * WHAT CHANGED against the committed src/libaudio/env.c:
+ * WHAT CHANGED against the committed lib/libultra/src/libaudio/env.c:
  *   1. `static f64 _frexpf` becomes `__inline__ f64 _frexpf`.
  *   2. `__inline__ f64 _ldexpf`, `_getRate` and `_getVol` are appended, in
  *      that order.

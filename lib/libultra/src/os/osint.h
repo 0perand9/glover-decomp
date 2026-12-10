@@ -14,7 +14,7 @@
 
 /* OSPri, OSId, OSMesg, OSMesgQueue, OSEvent, OSTime and OSTimer are the
  * SDK's PUBLIC types (the game's files use them too): they are in
- * include/PR/os_thread.h, os_message.h and os_time.h, with what this ROM
+ * lib/libultra/include/PR/os_thread.h, os_message.h and os_time.h, with what this ROM
  * shows of each. */
 #include "PR/os_thread.h"
 #include "PR/os_message.h"

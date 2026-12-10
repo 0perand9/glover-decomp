@@ -9,7 +9,7 @@
  * in place the first time it plays), SeqBank (the instruments' wave tables,
  * keys and tunes).
  *
- * Entry points (include/sequencer.h): sndInit; sndPlaySongBank and
+ * Entry points (lib/audiodrv/include/sequencer.h): sndInit; sndPlaySongBank and
  * sndStartSound start a song or a sound and return a handle, which sndStop,
  * sndSetVolume, sndSetPan, sndSetPitch, sndSetTempo and sndSetFxMix take.
  * Requests from other threads (sndPause, sndResume, sndPostFx) go through

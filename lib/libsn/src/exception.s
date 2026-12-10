@@ -5,7 +5,7 @@
  * `eret`, no stack frames. Built byte-for-byte from this file (the Makefile
  * runs it through cpp for the names defined below, then GNU as).
  *
- * The C half of the same library is src/sn/libsn.c, SN's PC file-server
+ * The C half of the same library is lib/libsn/src/libsn.c, SN's PC file-server
  * client: snInit there calls sn_install_vectors, and snCommandLoop is
  * the debugger's command loop that the handler below enters.
  *
@@ -81,7 +81,7 @@
 #define EXC_MASK_DEFAULT (-0x802)   /* 0xFFFFF7FE */
 
 /*
- * The save area, D_801F5690 (.bss; src/sn/libsn.c reads it and maps the
+ * The save area, D_801F5690 (.bss; lib/libsn/src/libsn.c reads it and maps the
  * host's addresses 0xF1000000.. onto it). Base $k0 throughout.
  */
 #define SAVE_GPR(n)     ((n) * 8)           /* 0x000..0x0F8: $0..$31, 64-bit */

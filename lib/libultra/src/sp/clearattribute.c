@@ -16,7 +16,7 @@
  * spSetAttribute has a one-function file of its own, sp/setattribute.c, and
  * here it is the first function of sp/sprite.c, with no pad between it and
  * spSetZ. That is this ROM's grouping and it is left as it is; see the header
- * of src/sp/sprite.c. About this object the two agree entirely.
+ * of lib/libultra/src/sp/sprite.c. About this object the two agree entirely.
  *
  * What the ROM decides about the spelling: nothing beyond the reference's one
  * statement. The complement is taken of the full-width argument before the
