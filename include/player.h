@@ -2,8 +2,8 @@
 #define PLAYER_H
 
 /*
- * src/game/player.c (player): Glover: player* (playerCanEnterState,
- * playerCatapultUpdate, ...), the state machine func_8016A058
+ * src/game/player.c (player): Glover -- the player record, its states and
+ * the state machine (playerSetState, playerUpdate, playerDamage, ...)
  */
 
 #include "types.h"
