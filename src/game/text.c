@@ -1,7 +1,16 @@
-/* The head of this object's .rodata run (run 21): the unreferenced
- * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
- * lines it came from (see src/game/menu.c). They have to stay ahead of
- * everything in this file that emits rodata. */
+/*
+ * The text printer. Two fonts (TEXT_FONT_BIG "bigfinal.bmp", capitals, and
+ * TEXT_FONT_HELP "helpfnt3.bmp"), each a character map in glyph order and a
+ * Bitmap per glyph. textPrint queues a TextEntry in gTextQueue;
+ * graphicsThread's textQueueDraw lays each new entry out into the SDK sprite
+ * gTextSprite and draws it once, and gameLoop's textQueueReap frees the drawn
+ * ones.
+ *
+ * Entry points: textLoadFonts, textSetFont, textPrint, textWidth,
+ * textQueueInit/Draw/Reap/Clear/Remove, textEncodeLarge.
+ * Compiled -O0. Matching notes: notes/matching/text.md.
+ */
+/* The "$Revision" pair every source file emits; it must precede all rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 #include "common.h"
@@ -53,13 +62,10 @@ typedef struct FontInfo {
  * Bitmap members. */
 extern FontInfo *gTextFont;
 
-
 extern Gfx *gDisplayListHead;
 
 extern Texture *gFontHelpPic;
 extern s32 crcString(char *arg0);
-
-
 
 extern u8  D_80284F58[];
 extern u8  D_80289458[];
@@ -82,7 +88,6 @@ static void textSetScale(f64 sx, f64 sy);
 static void textSetTransparent(s32 on);
 static u8 *textFindChar(u8 *str, u8 c);
 void textQueueRemove(TextEntry *node);
-
 
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
@@ -342,8 +347,6 @@ void textLoadFonts(void) {
     gTextFont = &sFontBig;
 }
 
-
-
 /* Initialise a circular list head: both links point back at the head, and the
  * counter is cleared.
  *
@@ -386,8 +389,6 @@ s16 textWidth(u8 *str, f32 scale, f32 scaleY) {
     return (s16)total;
 }
 
-
-
 /* Width of a single character of the string, scaled.
  *
  * Matching note: the int-to-float convert and the scale multiply must be
@@ -406,7 +407,6 @@ static s16 textCharWidth(u8 *str, s16 index, f32 scale, s32 arg3) {
     t = t * scale;
     return (s16)t;
 }
-
 
 /* Queue an entry for drawing: record the current font, optionally re-centre it
  * on its own measured width, then link it in at the head of the list.
@@ -474,7 +474,6 @@ void textQueueReap(void) {
     }
 }
 
-
 /* Walk the list and unlink every node.
  *
  * Matching note: this must be a for loop. The equivalent while loop with the
@@ -490,7 +489,6 @@ void textQueueClear(void) {
         textQueueRemove(p);
     }
 }
-
 
 /* Draw every queued entry, then flush. Entries in state 2 are already drawn
  * and skipped; an entry in state 1 is promoted to 2 after being drawn once.
@@ -512,7 +510,6 @@ void textQueueDraw(void) {
     }
     textFinish(&gDisplayListHead);
 }
-
 
 /* Lay out a string into the glyph buffer, cols x rows.
  *
@@ -562,8 +559,6 @@ static void textLayout(Sprite *ctx, u8 *text, FontInfo *font, s32 cols, s32 rows
     ctx->nbitmaps = outIdx;
 }
 
-
-
 /* Scan a byte string for the first occurrence of c.
  *
  * Returns a pointer to the match, or NULL if the terminator was reached first.
@@ -585,8 +580,6 @@ static u8 *textFindChar(u8 *str, u8 c) {
     if (*str != 0) return str;
     return NULL;
 }
-
-
 
 /* Reset the text renderer to its default state: white, no offset, size 0x28,
  * and the two default f64 pairs from the constant pool.
@@ -709,7 +702,6 @@ static void textCopyUpper(u8 *dst, u8 *src) {
     dst[i] = 0;
 }
 
-
 /* Allocate a text entry, populate it from the caller's parameters, copy the
  * string into it, and queue it for drawing. Returns the new entry.
  */
@@ -729,7 +721,6 @@ TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy,
     textQueueAdd(gTextLastEntry, centered);
     return gTextLastEntry;
 }
-
 
 /* Remap a string in place into the font's character encoding: digits 1-9 are
  * shifted into their glyph range, space and '0' get dedicated glyph codes.
@@ -757,7 +748,6 @@ static void textEncodeSmall(u8 *str) {
         }
     }
 }
-
 
 /* Remap a string in place into the large font's glyph encoding. Letters and
  * digits shift into their glyph ranges; the punctuation the font supports is

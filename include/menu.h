@@ -62,28 +62,9 @@ enum MenuFadeDir {
     MENU_FADE_CLOSE = 1
 };
 
-/* What a front-end state handler is handed as its first argument (State's
- * funcs[], src/game/menu.c): the tick's input code -- 0/1 stick down/up,
- * 2/3 next/previous, 4 select, 5 back, 6 nothing -- as the first member of a
- * record, not as a bare `s32 *`.
- *
- * The ROM shows it at one site, slotSelUpdate (src/game/slotsel.c) at
- * 0x80111CF8: `input->code = 6; sSlotPicking = 0; state->cur = sSlotAction;`
- * reads sSlotAction AHEAD of the store through input. sched1 lifts a fixed
- * scalar's load over a varying store only when that store is a member store
- * (true_dependence's MEM_IN_STRUCT_P exemption). Through `s32 *input` the
- * .sched dump has the load depending on the store, and all six orders of the
- * three statements leave it behind (1893 of 1896 words at best); through the
- * member the dependence is gone and the source order above is exact. The one
- * other spelling that reaches the ROM's order is the forbidden one, reading
- * sSlotAction into a single-use local first.
- * Nothing contradicts it: with the record every handler of the five screen
- * objects, menuNavigate and the two callers that own the word
- * (doMenu's `input`, func_801282BC's `mode`) are byte-identical
- * (make objcheck, 170 of 170 objects; recordsUpdate's two store pairs
- * included), and so are the two complete bodies held in notes/nearmiss
- * (optionsUpdate, titleUpdate).
- * Only the first word is shown: no handler reads past it. */
+/* What a state handler is handed first: the tick's MenuInputCode. A record
+ * rather than an s32 *: slotSelUpdate's load order needs the store through
+ * it to be a member store (notes/matching/menu.md). */
 struct MenuInput {
     /* 0x00 */ s32 code;
 };
@@ -168,14 +149,10 @@ extern f32 gMenuCursorXOff;
  * .bss rule). */
 extern Backdrop *gMenuBackdrop;
 extern f32 gFgSwingAmp[4];
-/* [0..3] are the swing stages. [4] is the word splat labels D_801F6138, and
- * it has to be reached through this array: fgSwingArrive loads it as
- * 0x10($s2) off the register holding &gFgSwingStage[0], which only an address
- * expressed against the same symbol can become -- as a separate
- * `extern s32 D_801F6138` that function is 270 words against 267. Whether the
- * original was a longer array or a struct of {s32[4]; s32} the codegen does
- * not say (both spellings are byte-identical). Nothing shows the word after
- * it, sMenuItemCount, to belong to the same object, so that one stays a scalar. (menu.c) */
+/* [0..3] are the four swing slots' stages. [4] is a word of its own that the
+ * screens set each tick and menuRunState clears (the FGObj fade and
+ * menuNavigate read it); it is reached through this array
+ * (notes/matching/menu.md). */
 extern s32 gFgSwingStage[5];
 extern ScreenSpr gHighlightB;
 extern s32 gMenuCursorX;
