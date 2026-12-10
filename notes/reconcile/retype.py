@@ -218,7 +218,8 @@ def leftovers(path, rows):
 
 
 def definition_span(path, name):
-    """Lines of `typedef struct [Tag] { ... } Name;` (0-based, inclusive), or None."""
+    """Lines of `typedef struct [Tag] { ... } Name;`, or of a header's
+    `struct Tag { ... };`, (0-based, inclusive), or None."""
     raw = open(os.path.join(ROOT, path)).read()
     clean = P.blank_comments(raw).split("\n")
     i = 0
@@ -246,6 +247,22 @@ def definition_span(path, name):
                 return i, k
             i = k
         i += 1
+    # a module header's form: `struct Tag { ... };` (the typedef is in
+    # include/types.h; Tag is the name, or the tag types.h gives it)
+    tag = name
+    tm = re.search(r"^typedef\s+(?:struct|union)\s+(\w+)\s+%s\s*;" % re.escape(name),
+                   open(os.path.join(ROOT, "include", "types.h")).read(), re.M)
+    if tm:
+        tag = tm.group(1)
+    for i in range(len(clean)):
+        if re.match(r"^\s*(struct|union)\s+%s\s*\{?\s*$" % re.escape(tag), clean[i]) or \
+                re.match(r"^\s*(struct|union)\s+%s\s*\{" % re.escape(tag), clean[i]):
+            depth, seen = 0, False
+            for j in range(i, len(clean)):
+                depth += clean[j].count("{") - clean[j].count("}")
+                seen = seen or "{" in clean[j]
+                if seen and depth == 0:
+                    return i, j
     return None
 
 

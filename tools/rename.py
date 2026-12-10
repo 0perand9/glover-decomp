@@ -469,6 +469,33 @@ def linker_additions(rows, texts, need_asm=True):
 
 
 DEF_RE = r"typedef\s+(?:struct|union)\b[^;{]*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}\s*%s\s*;"
+# The module headers define a record as `struct Tag { ... };` and give its
+# typedef in include/types.h (`typedef struct Tag Name;`, Tag usually Name).
+TAG_DEF_RE = r"(?m)^[ \t]*(?:struct|union)\s+%s\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}\s*;"
+# A file's own view of a record, scoped by its tag: `typedef struct Tag {...} Name;`.
+TYPEDEF_TAG_RE = r"typedef\s+(?:struct|union)\s+%s\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}\s*\w+\s*;"
+_TAGS = None
+
+
+def record_tag(typ):
+    """The struct tag include/types.h gives the typedef name `typ` (or typ)."""
+    global _TAGS
+    if _TAGS is None:
+        _TAGS = {}
+        try:
+            for mo in re.finditer(r"^typedef\s+(?:struct|union)\s+(\w+)\s+(\w+)\s*;",
+                                  open(os.path.join(ROOT, "include", "types.h")).read(), re.M):
+                _TAGS[mo.group(2)] = mo.group(1)
+        except OSError:
+            pass
+    return _TAGS.get(typ, typ)
+
+
+def find_def(text, typ):
+    """The definition of record `typ` in text: `typedef struct {...} typ;` or
+    `struct Tag {...};` (a match object), or None."""
+    return (re.search(DEF_RE % re.escape(typ), text) or re.search(TAG_DEF_RE % re.escape(record_tag(typ)), text)
+            or re.search(TYPEDEF_TAG_RE % re.escape(typ), text))
 
 
 def member_decl(name):
@@ -509,19 +536,23 @@ def sub_top_level(body, pat, new):
 
 def member_state(r, texts):
     """applied / pending / absent for a member row, from its own struct's
-    definition (not from any struct that has a member of that name)."""
+    definition (not from any struct that has a member of that name). A record
+    several files define for themselves (ObjPlane) is pending if any of them
+    still has the old member, applied if any has the new one."""
+    seen_new = False
     for p, t in texts.items():
         if not p.endswith((".c", ".h")):
             continue
-        span = re.search(DEF_RE % re.escape(r.scope), code_text(p, t))
-        if span:
-            body = span.group(0)
-            if top_level(body, member_decl(r.old)):
-                return "pending"
-            if top_level(body, member_decl(r.new)):
-                return "applied"
-            return "absent"
-    return "absent"
+        ct = code_text(p, t)
+        for pat in (DEF_RE % re.escape(r.scope), TAG_DEF_RE % re.escape(record_tag(r.scope)),
+                    TYPEDEF_TAG_RE % re.escape(r.scope)):
+            for span in re.finditer(pat, ct):
+                body = span.group(0)
+                if top_level(body, member_decl(r.old)):
+                    return "pending"
+                if top_level(body, member_decl(r.new)):
+                    seen_new = True
+    return "applied" if seen_new else "absent"
 
 
 def apply_members(rows, all_rows):
@@ -595,7 +626,7 @@ def apply_members(rows, all_rows):
         found = False
         for p in source_files():
             t = open(p).read()
-            span = re.search(DEF_RE % re.escape(typ), t)
+            span = find_def(t, typ)
             if not span:
                 continue
             found = True
@@ -612,7 +643,7 @@ def apply_members(rows, all_rows):
                 print("  definition of %s in %s" % (typ, os.path.relpath(p, ROOT)))
             break
         if not found:
-            loud.append("DEFINITION: no `typedef struct/union {...} %s;` found; its members were not renamed there" % typ)
+            loud.append("DEFINITION: no `typedef struct/union {...} %s;` or `struct %s {...};` found; its members were not renamed there" % (typ, record_tag(typ)))
 
     # Verification: parse every file that may use the types again and report
     # what still spells an old name, and every access the parser could not type.
