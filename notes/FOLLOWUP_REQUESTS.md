@@ -169,3 +169,15 @@ Define each in its .c (explicit initialiser, `.data`), delete ONLY that
 - linker_scripts/rom.ld still names the four deleted .objdata pieces
   (801EFD44, 801EFDB8, 801F0228, 801F2180): the lines match nothing now and
   the link is identical; rom.ld is not a group-B file.
+
+## Tidy-up (feat/tidy, 2026-12-10): what is left
+`tools/dupdecls.py` (on a built tree) lists every local declaration a header
+the file sees declares too. After the tidy-up, four remain, each left on
+purpose:
+- actor.c `__inline void modelUnlinkSprites(...)`: the forward declaration
+  carries `__inline`, which the header's prototype does not.
+- game.c, records.c `extern HiScore gHiScores[];` against savegame.h's
+  `gHiScores[6]`: an incomplete type against a complete one, not an exact
+  duplicate (not measured).
+- player.c `extern Camera gCamera;`: tagged `ODDITY:` in func_8016A058's
+  list (the object's base is inferred), so it stays with its tag.
