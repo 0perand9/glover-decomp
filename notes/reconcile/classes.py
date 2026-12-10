@@ -42,6 +42,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import inventory as I
 
 ROOT = I.ROOT
+sys.path.insert(0, os.path.join(ROOT, "tools", "refactor"))
+import files as GF  # noqa: E402  (the game's files: tools/refactor/files.tsv)
 
 
 def base_rec(t):
@@ -269,12 +271,12 @@ def emit(members, recs, tag, size):
 
 
 def short(path):
-    return path.replace("src/code_", "").replace(".c", "")
+    return GF.short(path)
 
 
 def main():
-    files = sorted(f for f in os.listdir(os.path.join(ROOT, "src")) if re.match(r"code_[0-9A-F]{8}\.c$", f))
-    tus = [I.load("src/" + f) for f in files]
+    files = sorted(GF.game_files())
+    tus = [I.load(f) for f in files]
     syms = I.symbol_table()
     g, recs = build(tus, syms)
     classes = collections.defaultdict(list)

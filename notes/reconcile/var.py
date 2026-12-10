@@ -8,9 +8,14 @@ declarations of it out of the game files, then prove no object changed.
     var.py land  D_X [options]        apply, objcheck, make verify, commit
     var.py auto  D_X D_Y ...          land each that every file declares alike;
                                        anything else is skipped and reported
-    var.py check                       the .bss rule (see include/variables.h): for every
-                                       file that defines its own .bss, all of its
-                                       uninitialised globals are in the header or none
+    var.py check                       the .bss rule (see include/variables.h), on a built
+                                       tree: for every file that defines its own .bss,
+                                       (1) all of its uninitialised globals are declared
+                                       in one header, in the order it defines them, or
+                                       none are; (2) in its preprocessed text (build/X.i)
+                                       they are first declared in the order it defines
+                                       them. The names come from the object, so a
+                                       renamed global is checked like a D_ one.
     var.py bss   FILE                  declare ALL of FILE's uninitialised globals, in
                                        one step (the only way one of them gets in)
 
@@ -25,13 +30,17 @@ accepted only if every object is still identical.
 
 Run inside the project's nix-shell, from the repository root.
 """
+import glob
 import os
 import re
+import struct
 import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import proto as P
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "tools", "refactor"))
+import hparse  # noqa: E402
 
 ROOT = P.ROOT
 HEADER = "include/variables.h"
@@ -107,50 +116,170 @@ def defining_files():
     return out
 
 
+def bss_objects(path):
+    """-> [(name, is_global)] of what `path`'s object places in .bss, in
+    address order (the order cc1 wrote them, which the ROM fixes), read from
+    the built object; None if it is not built."""
+    obj = os.path.join(ROOT, "build", path + ".o")
+    try:
+        d = open(obj, "rb").read()
+    except OSError:
+        return None
+    shoff, = struct.unpack_from(">I", d, 0x20)
+    shentsize, shnum, shstrndx = struct.unpack_from(">HHH", d, 0x2E)
+    secs = [struct.unpack_from(">10I", d, shoff + i * shentsize) for i in range(shnum)]
+    names_off = secs[shstrndx][4]
+
+    def secname(sh):
+        return d[names_off + sh[0]:d.index(b"\0", names_off + sh[0])].decode()
+    bss = [i for i, sh in enumerate(secs) if secname(sh) == ".bss"]
+    out = []
+    for sh in secs:
+        if sh[1] != 2:               # SHT_SYMTAB
+            continue
+        st = secs[sh[6]]
+        for k in range(sh[5] // 16):
+            name, value, size, info, other, shndx = struct.unpack_from(">IIIBBH", d, sh[4] + k * 16)
+            if name and shndx in bss and (info & 0xF) in (0, 1):
+                n = d[st[4] + name:d.index(b"\0", st[4] + name)].decode()
+                out.append((value, n, (info >> 4) == 1))
+    return [(n, g) for v, n, g in sorted(out)]
+
+
 def bss_definitions(path):
-    """-> [(name, declaration text)] of the uninitialised globals `path` defines,
-    in the order it defines them."""
+    """-> [(name, declaration text)] of the uninitialised globals `path`
+    defines, in the order it defines them. The names come from the built
+    object when there is one (any name: the naming pass renamed most of
+    them), else from the text; the declaration is the definition's own line."""
     raw = open(os.path.join(ROOT, path)).read()
     clean = P.blank_comments(raw).split("\n")
-    out, depth = [], 0
+    text, depth = [], 0
     for ln in clean:
-        if depth == 0 and ";" in ln and "(" not in ln and "=" not in ln \
+        if depth == 0 and ";" in ln and "=" not in ln \
                 and not re.match(r"^\s*(extern|static|typedef|#|\}|struct\s+\w+\s*;)", ln):
             m = re.match(r"^([A-Za-z_][\w\s\*]*?[\s\*])(\w+)\s*((?:\[[^\]]*\])*)\s*;", ln)
-            if m and m.group(2).startswith("D_"):
-                out.append((m.group(2), "extern %s%s%s;" % (m.group(1), m.group(2), m.group(3))))
+            if m:
+                text.append((m.group(2), "extern %s%s%s;" % (m.group(1), m.group(2), m.group(3))))
         depth += ln.count("{") - ln.count("}")
-    return out
+    objs = bss_objects(path)
+    if objs is None:
+        return text
+    spelled = dict(text)
+    names = [n for n, g in objs if g]
+    fd = first_declarations(path)
+    if fd:
+        # the order the file DEFINES them, which is the ROM's; the object's
+        # own order follows whatever the last build declared first
+        names.sort(key=lambda n: fd[1].get(n, 1 << 30))
+    return [(n, spelled.get(n, "extern ? %s;" % n)) for n in names]
 
 
-def header_names():
+def headers():
+    """The game's shared headers: include/*.h (not include/PR/)."""
+    return sorted(os.path.relpath(h, ROOT) for h in glob.glob(os.path.join(ROOT, "include", "*.h")))
+
+
+def header_names(which=None):
+    """-> [(name, header)] of every file-scope extern, header by header, in text order."""
     out = []
-    for ln in open(os.path.join(ROOT, HEADER)):
-        m = re.match(r"^extern\b.*?\b(\w+)\s*(?:\[[^\]]*\]\s*)*;", ln) or re.match(r"^extern\b.*\(\s*\*\s*(\w+)", ln)
-        if m:
-            out.append(m.group(1))
+    for h in (which or headers()):
+        for k, n, t in hparse.items(open(os.path.join(ROOT, h)).read()):
+            if k == "decl" and n and hparse.strip_comments(t).lstrip().startswith("extern"):
+                out.append((n, h))
     return out
+
+
+def first_declarations(path):
+    """-> ({name: token index of its first file-scope occurrence},
+           {name: token index of its first file-scope occurrence in a
+            statement that is not `extern` or `typedef`, i.e. its definition})
+    in `path`'s preprocessed text, build/X.i; None if not built. Brace and
+    paren depth 0 only, so members and parameters do not count. The first
+    occurrence is the declaration cc1 orders a file's .bss by."""
+    ipath = os.path.join(ROOT, "build", path[:-2] + ".i")
+    try:
+        t = open(ipath).read()
+    except OSError:
+        return None
+    t = re.sub(r"^#.*$", "", t, flags=re.M)
+    t = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', t)
+    t = re.sub(r"'(?:[^'\\\n]|\\.)*'", "''", t)
+    first, defn, depth = {}, {}, 0
+    start, kind = True, None
+    for i, m in enumerate(re.finditer(r"[A-Za-z_]\w*|[{}()\[\];]", t)):
+        x = m.group(0)
+        if x in "{([":
+            depth += 1
+        elif x in "})]":
+            depth -= 1
+            if depth == 0 and x == "}":
+                start = True
+        elif x == ";":
+            if depth == 0:
+                start = True
+        elif depth == 0:
+            if start:
+                kind, start = x, False
+            first.setdefault(x, i)
+            if kind not in ("extern", "typedef"):
+                defn.setdefault(x, i)
+    return first, defn
 
 
 def bss_rule_violations(adding=()):
-    """The .bss rule (see the header): all of a defining file's uninitialised
-    globals, in address order, or none. -> [message]"""
-    have = header_names() + list(adding)
+    """The .bss rule (see include/variables.h): a defining file's uninitialised
+    globals are declared in ONE header, all of them in the order the object
+    places them, or in none. -> [message]"""
+    have = header_names() + [(n, "(adding)") for n in adding]
     bad = []
     for f in defining_files():
         mine = [n for n, _ in bss_definitions(f)]
-        inside = [n for n in mine if n in have]
+        decl = [(n, h) for n, h in have if n in mine]
+        inside = []
+        for n, h in decl:
+            if n not in inside:
+                inside.append(n)
         if inside and len(inside) != len(mine):
-            bad.append("%s defines its own .bss (%d globals). %s would be declared in %s and the other %d not:"
+            bad.append("%s defines its own .bss (%d globals). %s would be declared in a header and the other %d not:"
                        " cc1 places a file's .bss in first-declaration order, so that moves %s to the front of"
                        " the file's block and the ROM stops matching. All of them (`var.py bss %s`) or none."
-                       % (f, len(mine), ", ".join(inside), HEADER, len(mine) - len(inside),
+                       % (f, len(mine), ", ".join(inside), len(mine) - len(inside),
                           "it" if len(inside) == 1 else "them", f))
         if inside and len(inside) == len(mine):
-            order = [n for n in have if n in mine]
-            if order != sorted(mine, key=addr_key) or order != mine:
-                bad.append("%s: its .bss globals are all in %s but not in the order the file defines them" % (f, HEADER))
+            hs = sorted(set(h for n, h in decl))
+            if len(hs) > 1 or len(decl) != len(mine):
+                bad.append("%s: its .bss globals are declared in more than one place (%s)" % (f, ", ".join(hs)))
+            elif inside != mine:
+                bad.append("%s: its .bss globals are all in %s but not in the order the file defines them" % (f, hs[0]))
     return bad
+
+
+def bss_order_violations():
+    """What the rule protects, measured directly: for every defining file, its
+    .bss names (read from the object) are first declared in the order the file
+    DEFINES them (the order the ROM fixes; true of every file at the last
+    verified build), in the preprocessed text, headers included. A header
+    that declares one of them early shows up here before any build compares
+    bytes. -> ([message], [(file, n checked, n function-local)])"""
+    bad, seen = [], []
+    for f in defining_files():
+        objs = bss_objects(f)
+        fd = first_declarations(f)
+        if objs is None or fd is None:
+            bad.append("%s: not built (build/%s.o and its .i are needed)" % (f, f))
+            continue
+        first, defn = fd
+        names = [n for n, g in objs if n in defn]
+        local = [n for n, g in objs if n not in defn]
+        want = sorted(names, key=lambda n: defn[n])
+        got = sorted(names, key=lambda n: first[n])
+        if got != want:
+            k = next(i for i, (a, b) in enumerate(zip(got, want)) if a != b)
+            bad.append("%s: defines its .bss %s... but first declares %s...: a header declares one of its"
+                       " uninitialised globals ahead of where the file first did, and cc1 places .bss in"
+                       " first-declaration order" % (f, ", ".join(want[k:k + 3]), ", ".join(got[k:k + 3])))
+        seen.append((f, len(names), len(local)))
+    return bad, seen
 
 
 def insert_header(name, decl, note, moved=()):
@@ -305,7 +434,7 @@ def cmd_bss(path):
     if P.sh("git status --porcelain -- src include").stdout.strip():
         raise SystemExit("tree has uncommitted changes in src/ or include/")
     defs = bss_definitions(path)
-    have = header_names()
+    have = [n for n, _ in header_names()]
     touched = [HEADER]
     for name, decl in defs:
         if name not in have:
@@ -372,13 +501,20 @@ def main():
             i += 1
     if cmd == "check":
         bad = bss_rule_violations()
-        for b in bad:
-            print("VIOLATION: " + b)
-        for f in defining_files():
-            mine = [n for n, _ in bss_definitions(f)]
-            n_in = len([n for n in mine if n in header_names()])
-            print("%s: defines %d uninitialised globals, %s in %s" % (f, len(mine), "all" if n_in == len(mine) else ("none" if n_in == 0 else "%d" % n_in), HEADER))
-        sys.exit(1 if bad else 0)
+        order_bad, seen = bss_order_violations()
+        for x in bad:
+            print("VIOLATION: " + x)
+        for x in order_bad:
+            print("ORDER: " + x)
+        have = header_names()
+        for f, n, nl in seen:
+            mine = [x for x, _ in bss_definitions(f)]
+            hs = sorted(set(h for x, h in have if x in mine))
+            n_in = len(set(x for x, h in have if x in mine))
+            print("%s: %d uninitialised globals, %s%s; first-declaration order = definition order over %d names%s"
+                  % (f, len(mine), "all" if mine and n_in == len(mine) else ("none" if n_in == 0 else "%d" % n_in),
+                     (" in " + ", ".join(hs)) if hs else "", n, (" (%d function-local)" % nl) if nl else ""))
+        sys.exit(1 if bad or order_bad else 0)
     if cmd == "bss":
         sys.exit(cmd_bss(names[0]))
     if cmd == "show":

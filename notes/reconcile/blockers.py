@@ -44,6 +44,8 @@ import proto as P
 import retype as R
 
 ROOT = I.ROOT
+sys.path.insert(0, os.path.join(ROOT, "tools", "refactor"))
+import files as GF  # noqa: E402  (the game's files: tools/refactor/files.tsv)
 
 
 def functions_using(path, sym):
@@ -147,7 +149,7 @@ def main():
                 where = "%s%s%s" % (cname, idx, "" if rel == 0 else " +%d" % rel)
             uses = functions_using(f, d.name)
             un = sorted(asm_refs.get("D_%08X" % a, ()))
-            nm = ["%s (%s%s)" % (fn, fn_file[fn].replace("src/code_", "").replace(".c", ""), ", near-miss" if fn in nearmiss else "") for fn in un]
+            nm = ["%s (%s%s)" % (fn, GF.short(fn_file[fn]), ", near-miss" if fn in nearmiss else "") for fn in un]
             state = "near-miss" if un else "C"
             rows.append(dict(file=f, sym=d.name, decl=I.spell(d.t, d.name), where=where, shared=shared, cfile=cfile,
                              uses=uses, nm=nm, pragmas=len(pragmas), state=state, held=f in P.FROZEN))

@@ -42,6 +42,8 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tools", "refactor"))
+import files as GF  # noqa: E402  (the game's files: tools/refactor/files.tsv)
 HEADER = "include/functions.h"
 # Files another agent is editing: read for evidence, never written. A held file
 # keeps its own declarations; a shared one it disagrees with fails to compile
@@ -52,11 +54,7 @@ LOG = os.path.join(ROOT, "build", "proto_failures.log")
 
 
 def game_files():
-    out = []
-    for f in sorted(os.listdir(os.path.join(ROOT, "src"))):
-        if re.match(r"code_[0-9A-F]{8}\.c$", f):
-            out.append("src/" + f)
-    return out
+    return sorted(GF.game_files())
 
 
 def blank_comments(text):
@@ -325,7 +323,7 @@ def apply(name, proto=None, keep=(), why=""):
 
 
 MARK = "PROTOTYPE EXCEPTION"
-CROSSREF = re.compile(r"^/\*[^*]*\b(as|in|per|see|from|matches)\s+(src/)?code_[0-9A-F]{8}\.c[^*]*\*/$")
+CROSSREF = re.compile(r"^/\*[^*]*\b(as|in|per|see|from|matches)\s+(src/(game/|audio/|sn/)?)?(code_[0-9A-F]{8}|[a-z]\w*)\.c[^*]*\*/$")
 
 
 def marked_at(lines, a, name):
