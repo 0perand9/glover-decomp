@@ -3008,6 +3008,24 @@ static void caveUpdate(void) {
  * sPauseLines lists the lines the menu has this time (0 always first, 3
  * always last, 1 and 2 as sPauseLineOn allows). gMsgPauseMenu is five rows of
  * three languages. */
+/* sPauseLines[]: the menu's lines, numbered as gMsgPauseMenu's rows (the
+ * label each prints; line 1 prints MSG_PAUSE_RESTART in a time trial, line
+ * 2 TIME TRIAL), and what A does on each. */
+enum PauseLine {
+    PAUSE_LINE_CONTINUE,    /* closes the menu */
+    PAUSE_LINE_CHECKPOINT,  /* back to the chosen checkpoint; a time trial restarts (EXIT_RESTART) */
+    PAUSE_LINE_CASTLE,      /* EXIT_TO_HUB */
+    PAUSE_LINE_QUIT         /* EXIT_QUIT */
+};
+/* sPausePrompt: the yes/no prompt the last three lines ask through. A
+ * acts on YES and closes the prompt on NO; the stick moves between them,
+ * and the one not chosen (sPausePromptL is DEBRIS_YES, sPausePromptR
+ * DEBRIS_NO) is moved off screen. */
+enum PausePrompt {
+    PAUSE_PROMPT_NONE,
+    PAUSE_PROMPT_YES,
+    PAUSE_PROMPT_NO
+};
 static u8     sPauseAlpha;
 static u8     sPauseCursor;
 static u8     sPauseStickHeld;
@@ -3070,7 +3088,7 @@ void pauseMenuUpdate(void) {
         sPausePromptR = NULL;
         sPausePromptL = NULL;
         sPauseLineCount = 1;
-        sPauseLines[0] = 0;
+        sPauseLines[0] = PAUSE_LINE_CONTINUE;
         if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL ||
             (gGameState[0].level != LEVEL_ATLANTIS_BOSS && gGameState[0].level != LEVEL_CARNIVAL_BOSS && gGameState[0].level != LEVEL_PIRATES_BOSS &&
              gGameState[0].level != LEVEL_PREHIST_BOSS && gGameState[0].level != LEVEL_FEAR_BOSS && gGameState[0].cameoActive == 0 &&
@@ -3081,17 +3099,17 @@ void pauseMenuUpdate(void) {
              (D_801EFCFC != 0 || gBall.col->onGround != 0 ||
               ((gBall.flags & 0x200000) && gBall.stats->waterState != WATER_OUT)))) {
             sPauseLineOn[0] = 1;
-            sPauseLines[sPauseLineCount++] = 1;
+            sPauseLines[sPauseLineCount++] = PAUSE_LINE_CHECKPOINT;
         } else {
             sPauseLineOn[0] = 0;
         }
         if (gPracticeMode == 0 && (gGameState[0].level < LEVEL_HUB_1 || gGameState[0].level >= LEVEL_CAVE)) {
             sPauseLineOn[1] = 1;
-            sPauseLines[sPauseLineCount++] = 2;
+            sPauseLines[sPauseLineCount++] = PAUSE_LINE_CASTLE;
         } else {
             sPauseLineOn[1] = 0;
         }
-        sPauseLines[sPauseLineCount++] = 3;
+        sPauseLines[sPauseLineCount++] = PAUSE_LINE_QUIT;
         switch (sPauseLineCount) {
         case 2:
             sPauseTitleY = 90;
@@ -3103,7 +3121,7 @@ void pauseMenuUpdate(void) {
             sPauseTitleY = 70;
             break;
         }
-        sPausePrompt = 0;
+        sPausePrompt = PAUSE_PROMPT_NONE;
         gWorldFrozen = 1;
         sPauseCursor = 0;
         D_802AA828.x = D_802AA828.y = D_802AA720.x = D_802AA720.y = 0.0f;
@@ -3139,7 +3157,7 @@ void pauseMenuUpdate(void) {
         if (sPausePromptR != NULL) {
             sPausePromptR->flags &= ~DEBRIS_KEEP;
         }
-        sPausePrompt = 0;
+        sPausePrompt = PAUSE_PROMPT_NONE;
     }
     if (sPauseRepeat == 0) {
         if (sPauseCursor == 1 && sPauseCheckpointCount >= 2 && gSaveSlots[gSaveSlotIndex].unk11 != DIFFICULTY_TIME_TRIAL) {
@@ -3210,48 +3228,48 @@ void pauseMenuUpdate(void) {
                   (sPauseCursor == 0) ? 1.0f : 0.8f, TEXT_STATE_NEW, gMsgPauseMenu[MSG_PAUSE_CONTINUE][gGameState[0].language], TEXT_ALIGN_CENTER);
     y += 20;
     if (sPauseLineOn[0] != 0) {
-        if (sPauseLines[sPauseCursor] == 1 && !(D_80201004 & 4)) {
+        if (sPauseLines[sPauseCursor] == PAUSE_LINE_CHECKPOINT && !(D_80201004 & 4)) {
             alpha = sPauseAlpha >> 1;
         } else {
             alpha = sPauseAlpha;
         }
-        row = (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) ? 4 : 1;
-        if (sPauseCheckpointCount >= 2 && row == 1) {
+        row = (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) ? MSG_PAUSE_RESTART : MSG_PAUSE_CHECKPOINT;
+        if (sPauseCheckpointCount >= 2 && row == MSG_PAUSE_CHECKPOINT) {
             sprintf(buf, "%s %d/%d", gMsgPauseMenu[MSG_PAUSE_CHECKPOINT][gGameState[0].language], sPauseCheckpoint + 1, sPauseCheckpointCount);
         } else {
             sprintf(buf, "%s", gMsgPauseMenu[row][gGameState[0].language]);
         }
-        textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 1) ? 1.0f : 0.8f,
-                      (sPauseLines[sPauseCursor] == 1) ? 1.0f : 0.8f, TEXT_STATE_NEW, buf, TEXT_ALIGN_CENTER);
+        textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == PAUSE_LINE_CHECKPOINT) ? 1.0f : 0.8f,
+                      (sPauseLines[sPauseCursor] == PAUSE_LINE_CHECKPOINT) ? 1.0f : 0.8f, TEXT_STATE_NEW, buf, TEXT_ALIGN_CENTER);
         y += 20;
     }
     if (sPauseLineOn[1] != 0) {
-        if (sPauseLines[sPauseCursor] == 2 && !(D_80201004 & 4)) {
+        if (sPauseLines[sPauseCursor] == PAUSE_LINE_CASTLE && !(D_80201004 & 4)) {
             alpha = sPauseAlpha >> 1;
         } else {
             alpha = sPauseAlpha;
         }
         if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) {
-            textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f,
-                          (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f, TEXT_STATE_NEW, gMsgDifficulty[MSG_DIFF_TIME_TRIAL][gGameState[0].language],
+            textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == PAUSE_LINE_CASTLE) ? 1.0f : 0.8f,
+                          (sPauseLines[sPauseCursor] == PAUSE_LINE_CASTLE) ? 1.0f : 0.8f, TEXT_STATE_NEW, gMsgDifficulty[MSG_DIFF_TIME_TRIAL][gGameState[0].language],
                           TEXT_ALIGN_CENTER);
         } else {
-            textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f,
-                          (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f, TEXT_STATE_NEW,
+            textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == PAUSE_LINE_CASTLE) ? 1.0f : 0.8f,
+                          (sPauseLines[sPauseCursor] == PAUSE_LINE_CASTLE) ? 1.0f : 0.8f, TEXT_STATE_NEW,
                           gMsgPauseMenu[MSG_PAUSE_CASTLE][gGameState[0].language], TEXT_ALIGN_CENTER);
         }
         y += 20;
     }
-    if (sPauseLines[sPauseCursor] == 3 && !(D_80201004 & 4)) {
+    if (sPauseLines[sPauseCursor] == PAUSE_LINE_QUIT && !(D_80201004 & 4)) {
         alpha = sPauseAlpha >> 1;
     } else {
         alpha = sPauseAlpha;
     }
-    textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 3) ? 1.0f : 0.8f,
-                  (sPauseLines[sPauseCursor] == 3) ? 1.0f : 0.8f, TEXT_STATE_NEW, gMsgPauseMenu[MSG_PAUSE_QUIT][gGameState[0].language], TEXT_ALIGN_CENTER);
+    textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == PAUSE_LINE_QUIT) ? 1.0f : 0.8f,
+                  (sPauseLines[sPauseCursor] == PAUSE_LINE_QUIT) ? 1.0f : 0.8f, TEXT_STATE_NEW, gMsgPauseMenu[MSG_PAUSE_QUIT][gGameState[0].language], TEXT_ALIGN_CENTER);
     if (gPads[gPadPort].pressed[PAD_START] != 0 && sPauseTick > 12 && sPauseTick < 1000) {
         sPauseTick = 1000;
-        sPausePrompt = 0;
+        sPausePrompt = PAUSE_PROMPT_NONE;
         if (sPausePromptL != NULL) {
             sPausePromptL->flags &= ~DEBRIS_KEEP;
         }
@@ -3265,22 +3283,22 @@ void pauseMenuUpdate(void) {
         sPauseStickHeld = 0;
         gPads[gPadPort].sincePressed[PAD_A] = 99999;
         switch (sPauseLines[sPauseCursor]) {
-        case 0:
+        case PAUSE_LINE_CONTINUE:
             sPauseTick = 1000;
             break;
-        case 1:
+        case PAUSE_LINE_CHECKPOINT:
             if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) {
-                if (sPausePrompt != 0) {
-                    if (sPausePrompt == 1) {
+                if (sPausePrompt != PAUSE_PROMPT_NONE) {
+                    if (sPausePrompt == PAUSE_PROMPT_YES) {
                         sPauseTick = 1000;
                         gPlayerStats[PSTAT_LIVES] = gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].lives;
                         gPlayerStats[PSTAT_HEALTH] = 3;
                         levelExitRequest(EXIT_RESTART, 1, 0);
                         gGaribTotal = 0;
                         gPlayerStats[PSTAT_SCORE] = 0;
-                        sPausePrompt = 0;
+                        sPausePrompt = PAUSE_PROMPT_NONE;
                     } else {
-                        sPausePrompt = 0;
+                        sPausePrompt = PAUSE_PROMPT_NONE;
                         if (sPausePromptL != NULL) {
                             sPausePromptL->flags &= ~DEBRIS_KEEP;
                         }
@@ -3291,7 +3309,7 @@ void pauseMenuUpdate(void) {
                 } else {
                     sPausePromptL = debrisSpawn(120, y - 40, 0.0f, 0.0f, DEBRIS_YES, 1);
                     sPausePromptR = debrisSpawn(200, y - 40, 0.0f, 0.0f, DEBRIS_NO, 1);
-                    sPausePrompt = 1;
+                    sPausePrompt = PAUSE_PROMPT_YES;
                 }
             } else {
                 gPlayer.unk508 = sPauseCheckpointPlat;
@@ -3303,15 +3321,15 @@ void pauseMenuUpdate(void) {
                 sPauseTick = 1000;
             }
             break;
-        case 2:
-            if (sPausePrompt != 0) {
-                if (sPausePrompt == 1) {
+        case PAUSE_LINE_CASTLE:
+            if (sPausePrompt != PAUSE_PROMPT_NONE) {
+                if (sPausePrompt == PAUSE_PROMPT_YES) {
                     sPauseTick = 1000;
                     levelExitRequest(EXIT_TO_HUB, 1, 0);
                     gPlayerStats[PSTAT_HEALTH] = 3;
-                    sPausePrompt = 0;
+                    sPausePrompt = PAUSE_PROMPT_NONE;
                 } else {
-                    sPausePrompt = 0;
+                    sPausePrompt = PAUSE_PROMPT_NONE;
                     if (sPausePromptL != NULL) {
                         sPausePromptL->flags &= ~DEBRIS_KEEP;
                     }
@@ -3322,23 +3340,23 @@ void pauseMenuUpdate(void) {
             } else {
                 sPausePromptL = debrisSpawn(120, y - 20, 0.0f, 0.0f, DEBRIS_YES, 1);
                 sPausePromptR = debrisSpawn(200, y - 20, 0.0f, 0.0f, DEBRIS_NO, 1);
-                sPausePrompt = 1;
+                sPausePrompt = PAUSE_PROMPT_YES;
             }
             break;
-        case 3:
-            if (sPausePrompt != 0) {
-                if (sPausePrompt == 1) {
+        case PAUSE_LINE_QUIT:
+            if (sPausePrompt != PAUSE_PROMPT_NONE) {
+                if (sPausePrompt == PAUSE_PROMPT_YES) {
                     sPauseTick = 1000;
                     levelExitRequest(EXIT_QUIT, 1, 0);
                     sPauseTick = 0;
                     gPaused = 0;
                     gWorldFrozen = 0;
-                    sPausePrompt = 0;
+                    sPausePrompt = PAUSE_PROMPT_NONE;
                     gModeFrames = 0;
                     gScreenTick = 0;
                     return;
                 } else {
-                    sPausePrompt = 0;
+                    sPausePrompt = PAUSE_PROMPT_NONE;
                     if (sPausePromptL != NULL) {
                         sPausePromptL->flags &= ~DEBRIS_KEEP;
                     }
@@ -3349,7 +3367,7 @@ void pauseMenuUpdate(void) {
             } else {
                 sPausePromptL = debrisSpawn(100, y, 0.0f, 0.0f, DEBRIS_YES, 1);
                 sPausePromptR = debrisSpawn(220, y, 0.0f, 0.0f, DEBRIS_NO, 1);
-                sPausePrompt = 1;
+                sPausePrompt = PAUSE_PROMPT_YES;
             }
             break;
         }
@@ -3380,7 +3398,7 @@ void pauseMenuUpdate(void) {
         screenSprUnlink(&D_802AA828);
         sPauseTick = 0;
     }
-    if (sPausePrompt == 0) {
+    if (sPausePrompt == PAUSE_PROMPT_NONE) {
         if (gPads[gPadPort].stickY > 50) {
             if (sPauseStickHeld == 0) {
                 if (sPauseCursor != 0) {
@@ -3407,7 +3425,7 @@ void pauseMenuUpdate(void) {
         if (sPausePromptR != NULL) {
             sPausePromptR->y = y + sineWave(1.0f, D_80201004 / 2, 0) * 6.0f;
         }
-        if (sPauseLines[sPauseCursor] == 2) {
+        if (sPauseLines[sPauseCursor] == PAUSE_LINE_CASTLE) {
             if (sPausePromptL != NULL) {
                 sPausePromptL->y -= 20.0f;
             }
@@ -3415,7 +3433,7 @@ void pauseMenuUpdate(void) {
                 sPausePromptR->y -= 20.0f;
             }
         }
-        if (sPauseLines[sPauseCursor] == 1) {
+        if (sPauseLines[sPauseCursor] == PAUSE_LINE_CHECKPOINT) {
             if (sPausePromptL != NULL) {
                 sPausePromptL->y -= 40.0f;
             }
@@ -3423,7 +3441,7 @@ void pauseMenuUpdate(void) {
                 sPausePromptR->y -= 40.0f;
             }
         }
-        if (sPausePrompt == 2) {
+        if (sPausePrompt == PAUSE_PROMPT_NO) {
             if (sPausePromptL != NULL) {
                 sPausePromptL->x = 400.0f;
             }
@@ -3431,7 +3449,7 @@ void pauseMenuUpdate(void) {
                 sPausePromptR->x = 220.0f;
             }
         }
-        if (sPausePrompt == 1) {
+        if (sPausePrompt == PAUSE_PROMPT_YES) {
             if (sPausePromptL != NULL) {
                 sPausePromptL->x = 220.0f;
             }
@@ -3440,13 +3458,13 @@ void pauseMenuUpdate(void) {
             }
         }
         if ((gPads[gPadPort].stickX > 50 || gPads[gPadPort].stickY < -50) &&
-            sPausePrompt == 1) {
-            sPausePrompt = 2;
+            sPausePrompt == PAUSE_PROMPT_YES) {
+            sPausePrompt = PAUSE_PROMPT_NO;
             sfxPlay(0xB3, 100, 0x80, 0x80);
         }
         if ((gPads[gPadPort].stickX < -50 || gPads[gPadPort].stickY > 50) &&
-            sPausePrompt == 2) {
-            sPausePrompt = 1;
+            sPausePrompt == PAUSE_PROMPT_NO) {
+            sPausePrompt = PAUSE_PROMPT_YES;
             sfxPlay(0xB3, 100, 0x80, 0x80);
         }
     }
