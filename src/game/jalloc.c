@@ -484,7 +484,7 @@ s32 DMAGetSize(u8 *start, u8 *end) {
     osInvalDCache(hdr, 8);
     osWritebackDCache(hdr, 8);
     osPiStartDma(gDmaIoMesg, 0, 0, (u32)start, hdr, 8, &gDmaMesgQ);
-    osRecvMesg(&gDmaMesgQ, NULL, 1);
+    osRecvMesg(&gDmaMesgQ, NULL, OS_MESG_BLOCK);
     if (hdr[0] == FLA2_MAGIC) {
         debugPrint(sprintf(gDebugBuf, "Compressed file found"));
         p++;
@@ -514,7 +514,7 @@ void DMAMemory(u8 *dst, u8 *start, u8 *end) {
     osInvalDCache(hdr, 8);
     osWritebackDCache(hdr, 8);
     osPiStartDma(gDmaIoMesg, 0, 0, (u32)start, hdr, 8, &gDmaMesgQ);
-    osRecvMesg(&gDmaMesgQ, NULL, 1);
+    osRecvMesg(&gDmaMesgQ, NULL, OS_MESG_BLOCK);
     if (hdr[0] == FLA2_MAGIC) {
         debugPrint(sprintf(gDebugBuf, "Compressed file found"));
         p++;
@@ -527,7 +527,7 @@ void DMAMemory(u8 *dst, u8 *start, u8 *end) {
         osInvalDCache(tmp, size);
         osWritebackDCache(tmp, size);
         osPiStartDma(gDmaIoMesg, 0, 0, (u32)start, tmp, size, &gDmaMesgQ);
-        osRecvMesg(&gDmaMesgQ, NULL, 1);
+        osRecvMesg(&gDmaMesgQ, NULL, OS_MESG_BLOCK);
         osInvalDCache(dst, out);
         osWritebackDCache(dst, out);
         lzssDecode(tmp + 8, dst);
@@ -537,7 +537,7 @@ void DMAMemory(u8 *dst, u8 *start, u8 *end) {
         osInvalDCache(dst, size);
         osWritebackDCache(dst, size);
         osPiStartDma(gDmaIoMesg, 0, 0, (u32)start, dst, size, &gDmaMesgQ);
-        osRecvMesg(&gDmaMesgQ, NULL, 1);
+        osRecvMesg(&gDmaMesgQ, NULL, OS_MESG_BLOCK);
         debugPrint(sprintf(gDebugBuf, "DMAMemory:%d\n", size));
     }
 }
@@ -558,7 +558,7 @@ static void jallocCheck(void) {
         }
         if (i != 0 && j->blocks[i].addr + j->blocks[i].size != j->blocks[i - 1].addr) {
             debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", gModeFrames));
-            sndSetMasterVolume(1, 0x55F0);
+            sndSetMasterVolume(SND_MASK_SOUNDS, 0x55F0);
             sfxPlay(0xF8, 0x64, 0x80, 0x80);
             while (!(gContPads[gPadPort].button & A_BUTTON)) {
             }
@@ -566,7 +566,7 @@ static void jallocCheck(void) {
     }
     if (total != j->staticBytes) {
         debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", gModeFrames));
-        sndSetMasterVolume(1, 0x55F0);
+        sndSetMasterVolume(SND_MASK_SOUNDS, 0x55F0);
         sfxPlay(0xF8, 0x64, 0x80, 0x80);
         while (!(gContPads[gPadPort].button & A_BUTTON)) {
         }
@@ -578,7 +578,7 @@ static void jallocCheck(void) {
         }
         if (i < JALLOC_BLOCKS - 1 && j->blocks[i + 1].addr + j->blocks[i + 1].size != j->blocks[i].addr) {
             debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", gModeFrames));
-            sndSetMasterVolume(1, 0x55F0);
+            sndSetMasterVolume(SND_MASK_SOUNDS, 0x55F0);
             sfxPlay(0xF8, 0x64, 0x80, 0x80);
             while (!(gContPads[gPadPort].button & A_BUTTON)) {
             }
@@ -586,7 +586,7 @@ static void jallocCheck(void) {
     }
     if (total != j->dynamicBytes) {
         debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", gModeFrames));
-        sndSetMasterVolume(1, 0x55F0);
+        sndSetMasterVolume(SND_MASK_SOUNDS, 0x55F0);
         sfxPlay(0xF8, 0x64, 0x80, 0x80);
         while (!(gContPads[gPadPort].button & A_BUTTON)) {
         }
