@@ -7,7 +7,7 @@
  * functions.  -O2, measured: no `addu $fp,$sp,$zero` in the object.
  *
  * Lower seam: FILL, the single NON-ZERO word 0x00000300 at 0x801779BC.
- * func_8017797C's jr $ra is at 0x801779B4 and its delay slot is the zero word
+ * playerToIdle's jr $ra is at 0x801779B4 and its delay slot is the zero word
  * at 0x801779B8, so the slot is already spent; cc1's nop is always
  * 0x00000000, so a non-zero word above a spent delay slot is linker fill.
  * Upper seam: FILL, "24360000 00000000" at 0x80179808 -- a boundary

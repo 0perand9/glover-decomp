@@ -93,6 +93,8 @@ calls, its functions share a prefix so that a call site reads its subsystem:
 | core: maths | `vec3`, `vecXZ`, `quat`, `mtx`, `mtxStack`, `angle`, `box` | `vec3Normalize` |
 | core: text | `text` | `textPrint` |
 | core: graphics task | `gfx` | `gfxCloseTask` |
+| player: controllers | `pad` (port records, read-back, demo playback) | `padRead`, `padReadDemo` |
+| player: Glover | `player` (the record `gPlayer`, the actor `gPlayerActor`, states `PLAYER_STATE_*`) | `playerSetState`, `playerDamage` |
 | the others | chosen by their phase-2 owner from the records they own (`plat`, `garib`, `actor`, `nme`, `ball`, `cam`, `hud`, `sfx`, ...) and added to this table | |
 
 ## What is never renamed

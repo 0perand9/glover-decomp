@@ -6,7 +6,7 @@
 
 /* The two caller-facing controller records: the SDK's PUBLIC ones, which the
  * game's own files use too (src/code_80133E60.c defines an array of each,
- * D_801FAA08 and D_801FB280). They were in src/libultra/io/controller.h, the
+ * gContStatus and gContPads). They were in src/libultra/io/controller.h, the
  * library's private header, and three game files each had a copy; that
  * header includes this one now and include/structs.h does as well.
  *

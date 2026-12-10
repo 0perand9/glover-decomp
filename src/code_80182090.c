@@ -168,7 +168,7 @@ extern s32 func_801857D4(s16 arg0, u8 **pp);
 extern u8      D_801EAA55[];
 extern void    func_801B87E8(Buzzer *arg0);
 /*
- * The current Plat_Rest platform, 0x802900E0, is D_8028FBD8.unk508 (Unk5AC,
+ * The current Plat_Rest platform, 0x802900E0, is gPlayer.unk508 (Player,
  * include/structs.h); this file declared it as a one-field struct `CurPlat` of its
  * own. What follows is the measurement that it MUST be MEM_IN_STRUCT_P: a member of an
  * aggregate (or, equivalently for codegen, an array element -- Plat *D_802900E0[]
@@ -209,7 +209,7 @@ extern void    func_801B87E8(Buzzer *arg0);
  *     before 0xF0) does not touch F0.
  * The object's extent was not determined from this file (the only matched neighbour
  * access, "D_802900E8 = 0;" in func_801ADFC8, sits alone in its block after a call and
- * cannot discriminate); it is Unk5AC's, derived in src/code_80165340.c, and 0x802900E8
+ * cannot discriminate); it is Player's, derived in src/code_80165340.c, and 0x802900E8
  * and 0x802900F0 are its unk510 and unk518.
  */
 
@@ -302,7 +302,7 @@ void func_80182090(s32 arg0) {
     D_80297C10 = 0;
     D_801EFCFC = 0;
     D_801EFDD0 = 0;
-    D_8028FBD8.unk518 = 0;
+    gPlayer.unk518 = 0;
     D_801F19BC = 0;
     D_801F19B8 = 0;
     if (arg0 == 0x2A && D_801EFD00 >= 0x2A) {
@@ -904,7 +904,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     }
     if (arg0 == 1) {
         func_801831FC(&D_801EFCC0, pp, 0xC);
-        D_802902D8.unk34 = D_801EFCC0;
+        gPlayerActor.unk34 = D_801EFCC0;
         return 1;
     }
     if (arg0 == 2) {
@@ -930,7 +930,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     if (arg0 == 3) {
         func_801831FC(&D_8028F8E0.unk34, pp, 0xC);
         func_801831FC(&D_8028F8E0.unk78, pp, 8);
-        D_8028F9C8.unk004.unk34 = D_802902D8.unk34;
+        D_8028F9C8.unk004.unk34 = gPlayerActor.unk34;
         return 1;
     }
     if (arg0 == 0xA5) {
@@ -1822,7 +1822,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
  *    members give the same bytes. The "< 8" test is an UNSIGNED compare in
  *    the ROM (0x80186F34: lbu + sltiu 8), hence the (u8) cast; "== 0x29"
  *    needs the sign-extended lb (0x80187060), hence none.
- *  - The 0x802900E0 store is "D_8028FBD8.unk508 = arg2", a member (the
+ *  - The 0x802900E0 store is "gPlayer.unk508 = arg2", a member (the
  *    measurement is above, after func_801B87E8's prototype).
  */
 s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
@@ -2107,7 +2107,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
              * memory dependences sw D -> lw 0x54(s1) (needs D /s, see decl) and
              * sw 4(v0) -> lb 0x801E7531 (needs the array read below). With both, the
              * four insns form a dependence chain and sched1 cannot reorder them. */
-            D_8028FBD8.unk508 = arg2;
+            gPlayer.unk508 = arg2;
             arg2->unk54->unk04.x = 0.0f;
             if (gGameState[0].level == 0x29) {
                 arg2->unk54->unk04.y = 0.0f;
