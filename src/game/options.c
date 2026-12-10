@@ -136,7 +136,7 @@ s32 optionsUpdate(MenuInput *input, State *state) {
         gSfxVolume += (s16)(gPads[gPadPort].stickX / 30);
         if (gPads[gPadPort].stickX != 0) {
             if (sSfxClickDelay == 0) {
-                sndStartSound(0x83, 100, 0x80, 0, SND_PRIO_DEFAULT);
+                sndStartSound(SFX_BOUNCE, 100, 0x80, 0, SND_PRIO_DEFAULT);
                 sSfxClickDelay = 5;
             } else {
                 sSfxClickDelay--;
@@ -261,23 +261,23 @@ s32 optionsInit(MenuInput *input, State *state) {
         }
     }
     fgObjCreate("newwave.ndo", -25.0f, 18.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.2f, 0.7f, 1.0f, 0xFF);
-    actorAllocParts(gFgObjs[0], 4);
+    actorAllocParts(gFgObjs[0], ACTOR_PART_ANIM);
     animPlay(gFgObjs[0], 0, 1, 1, 1.0f);
     gFgObjs[0]->scale.x = 1.3f;
     fgObjCreate("newwave.ndo", -25.0f, 70.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.0f, 0.7f, 1.0f, 0xFF);
-    actorAllocParts(gFgObjs[1], 4);
+    actorAllocParts(gFgObjs[1], ACTOR_PART_ANIM);
     animPlay(gFgObjs[1], 0, 1, 1, 1.1f);
     gFgObjs[1]->scale.x = 1.3f;
     fgObjCreate("newwave.ndo", -25.0f, -125.0f, 500.0f, 0.1f, 0.0f, 3.14f, 0.9f, 0.9f, 1.0f, 0xFF);
-    actorAllocParts(gFgObjs[2], 4);
+    actorAllocParts(gFgObjs[2], ACTOR_PART_ANIM);
     animPlay(gFgObjs[2], 0, 1, 1, 0.9f);
     gFgObjs[2]->scale.x = 1.3f;
     fgObjCreate("newwave.ndo", -25.0f, -70.0f, 500.0f, 0.1f, 0.0f, 3.14f, 0.9f, 0.9f, 1.0f, 0xFF);
-    actorAllocParts(gFgObjs[3], 4);
+    actorAllocParts(gFgObjs[3], ACTOR_PART_ANIM);
     animPlay(gFgObjs[3], 0, 1, 1, 0.9f);
     gFgObjs[3]->scale.x = 1.3f;
     fgObjCreate("newglove.ndo", 360.0f, 396.0f, 550.0f, 0.0f, 3.5f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
-    actorAllocParts(gFgObjs[4], 4);
+    actorAllocParts(gFgObjs[4], ACTOR_PART_ANIM);
     animPlay(gFgObjs[4], 0, 0, 0, 1.0f);
     animPlay(gFgObjs[4], 2, 1, 1, 1.0f);
     screenObjAdd(&sOptionsHorn, "horn0001.bmp", 270, 112, 0, 1);
