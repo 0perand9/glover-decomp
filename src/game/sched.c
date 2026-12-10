@@ -21,6 +21,7 @@
 #include "menu.h"
 #include "objbank.h"
 #include "platform.h"
+#include "prof.h"
 #include "records.h"
 #include "savegame.h"
 #include "sched.h"
@@ -190,8 +191,6 @@ extern void osSpTaskYield(void);
 extern s32  osSpTaskYielded(OSTask *tp);
 extern void osSpTaskLoad(OSTask *tp);
 extern void osSpTaskStartGo(OSTask *tp);
-extern void profStart(s32 id, char *name);
-extern void profStop(s32 id);
 
 
 
@@ -400,13 +399,13 @@ void schedAudioThread(Sched *sc) {
                 sp1C = 2;
             }
         }
-        profStart(7, "MUSIC");
+        profStart(PROF_MUSIC, "MUSIC");
         sc->curAudioTask = sp14;
         osSpTaskLoad(&sp14->list);
         osSpTaskStartGo(&sp14->list);
         osRecvMesg(&sc->spDoneQ, &sp10, 1);
         sc->curAudioTask = NULL;
-        profStop(7);
+        profStop(PROF_MUSIC);
         if (sc->waitingGfxTask != NULL) {
             osSendMesg(&sc->waitQ, (OSMesg)&sp10, 1);
         }
@@ -438,13 +437,13 @@ void schedGfxThread(Sched *sc) {
         sc->curGfxTask = sp14;
         osSpTaskLoad(&sp14->list);
         osSpTaskStartGo(&sp14->list);
-        profStart(8, "RSP");
-        profStart(9, "RDP");
+        profStart(PROF_RSP, "RSP");
+        profStart(PROF_RDP, "RDP");
         osRecvMesg(&sc->spDoneQ, &sp10, 1);
         sc->curGfxTask = NULL;
-        profStop(8);
+        profStop(PROF_RSP);
         osRecvMesg(&sc->dpDoneQ, &sp10, 1);
-        profStop(9);
+        profStop(PROF_RDP);
         if (sc->screenBlack != 0) {
             osViBlack(0);
             sc->screenBlack = 0;

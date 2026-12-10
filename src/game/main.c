@@ -164,13 +164,11 @@ extern u8 gBestTimes[];
 extern void memcpy(u8 *dst, u8 *src, s32 len);
 extern s32 gFrameStartCount;
 extern s32  osGetCount(void);
-extern void profNewFrame(void);
 extern void func_801CF530(s32 *arg0);
 extern void func_801CF5B8(s32 *arg0);
 
 extern s32  *D_8028DA38;
 extern void buildStatMtx(void);
-extern void profDraw(void);
 
 extern void cheatNameScroll(void);
 extern f32  func_801C4030(f32);
@@ -265,8 +263,6 @@ extern u8  gspSprite2DTextStart;
 extern u8  gspF3DEX_fifoTextStart;
 extern u8 D_430;
 
-extern void profStart(s32 arg0, char *arg1);
-extern void profStop(s32 arg0);
 
 
 
@@ -787,9 +783,9 @@ void gfxSetClipRatio(void) {
 
 /* Tear down profiling scope 3 and reset the pause state. */
 void func_8013C9BC(void) {
-    profStart(3, "NEAR");
+    profStart(PROF_NEAR, "NEAR");
     gLightBufCount = 0;
-    profStop(3);
+    profStop(PROF_NEAR);
     drawScene();
     gUpdatedSinceDraw = 0;
 }
@@ -1132,7 +1128,7 @@ void controllerThread(s32 arg0) {
             if (*sp50 == 9) {
                 gFrameStartCount = osGetCount();
                 profNewFrame();
-                profStart(2, "CONTROL");
+                profStart(PROF_CONTROL, "CONTROL");
                 func_801CF530(&gSiMesgQ);
                 osRecvMesg(&gSiMesgQ, NULL, 1);
                 func_801CF5B8(&gContPads);
@@ -1141,7 +1137,7 @@ void controllerThread(s32 arg0) {
                 } else {
                     padRead(gPadPort);
                 }
-                profStop(2);
+                profStop(PROF_CONTROL);
                 if (gSaveQueue[0] != 0) {
                     sp54 = gControllerBusy;
                     gControllerBusy = 1;
@@ -1241,7 +1237,7 @@ void graphicsThread(s32 arg0) {
                 D_8028DA38 = &D_80289398;
             }
             gGfxFrameCount++;
-            profStart(1, "GRAPHICS");
+            profStart(PROF_GRAPHICS, "GRAPHICS");
             gfxSendTasks();
             gGfxFrame = (u8 *)&gGfxFrames[gFrameIndex];
             gGfxTasks = &gGfxTaskPtrs[gFrameIndex * 10];
@@ -1255,19 +1251,19 @@ void graphicsThread(s32 arg0) {
             if (gDrawActive == 0 && D_801EC7A7 == 0) {
                 goto block_874;
             }
-    profStop(1);
+    profStop(PROF_GRAPHICS);
     if (D_801EC7A4 == 0) {
         D_801EC7A4 = 1;
         buildStatMtx();
     }
-    profStart(1, "GRAPHICS");
+    profStart(PROF_GRAPHICS, "GRAPHICS");
     gfxSetupView();
     if (gGameState[0].mode == 2 || gGameState[0].mode == 0xF || gameModeHasWorld() != 0) {
         backdropPlaceAll();
     }
     backdropDrawAll();
     gfxCloseTask(1, 0);
-    profStop(1);
+    profStop(PROF_GRAPHICS);
     if (D_801EC7A7 != 0) {
         goto block_874;
     }
@@ -1277,7 +1273,7 @@ void graphicsThread(s32 arg0) {
         }
         func_8013C9BC();
     }
-    profStart(1, "GRAPHICS");
+    profStart(PROF_GRAPHICS, "GRAPHICS");
     hudDraw();
     textQueueDraw();
     screenSprDrawOver();
@@ -1288,7 +1284,7 @@ void graphicsThread(s32 arg0) {
             gfxCloseTask(0, 0x40);
             sp10 = gDisplayListHead - ((Gfx *)gGfxFrame + 0x820);
             screenFadeUpdate();
-            profStop(1);
+            profStop(PROF_GRAPHICS);
             break;
         case 2:
             gGfxTasksPending--;
@@ -1449,7 +1445,7 @@ void levelUpdate(void) {
     if (gCheatText != 0) {
         cheatNameScroll();
     }
-    profStart(0, "Main");
+    profStart(PROF_MAIN, "Main");
     if (gWorldFrozen == 0) {
         gViewFov = (f32)gViewFov +
             (((-gViewFovStep * 3.0f > (f32)((gViewFovTarget - gViewFov) / 4))
@@ -1491,18 +1487,18 @@ void levelUpdate(void) {
             buzzersUpdate();
         }
         tipsUpdate();
-        profStop(0);
+        profStop(PROF_MAIN);
     }
     if (gWorldFrozen == 0) {
-        profStart(0, "Main");
+        profStart(PROF_MAIN, "Main");
         if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 4) == 0) {
             nmeUpdateAll();
         }
-        profStop(0);
+        profStop(PROF_MAIN);
         footprintReap();
     }
     if (gameModeHasWorld() != 0 && gWorldFrozen == 0) {
-        profStart(0, "Main");
+        profStart(PROF_MAIN, "Main");
         gPlayer.unk532 = 0;
         sp10 = gBall.vel;
         D_8025D678 = gPlayerActor.pos;
@@ -1522,8 +1518,8 @@ void levelUpdate(void) {
             bulletUpdateAll();
         }
     }
-    profStop(0);
-    profStart(0, "Main");
+    profStop(PROF_MAIN);
+    profStart(PROF_MAIN, "Main");
     if (gWorldFrozen == 0) {
         if (gameModeHasWorld() != 0) {
             if (gGameState[0].mode != 5) {
@@ -1553,5 +1549,5 @@ void levelUpdate(void) {
     if (gCameos.count != 0 && gWorldFrozen == 0) {
         cameoUpdateAll();
     }
-    profStop(0);
+    profStop(PROF_MAIN);
 }

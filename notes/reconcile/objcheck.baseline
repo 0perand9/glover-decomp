@@ -1184,7 +1184,7 @@
 ".rodata": "1 2 30 16 6a7057294f2ff1ea",
 ".text": "1 6 79c 16 cf809dced9de9691"
 },
-"symbols": "7 81d25dd8bfe9efc0"
+"symbols": "5 2e0d0aceef48ff86"
 },
 "build/src/game/puzzle.c.o": {
 "functions": {
