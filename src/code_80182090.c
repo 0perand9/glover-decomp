@@ -184,7 +184,7 @@ extern void    func_801B87E8(Buzzer *arg0);
  *     plain/volatile: the store has no dependents (true_dependence clause 2
  *     exempts plain-fixed store vs mem/s-varying load) so it sinks below the lw/lb.
  *   pauseMenuUpdate @0x80127818 (code_8011C7F0)  X        OK       OK      OK
- *     ROM: lw a2,D_801F8454 ; sw a2,D ; lw v0,D ; lw v1,0x54(v0) ; li 0x41 ; sh 2(v1)
+ *     ROM: lw a2,gPauseCheckpointPlat ; sw a2,D ; lw v0,D ; lw v1,0x54(v0) ; li 0x41 ; sh 2(v1)
  *     i.e. "D = E; D->unk54->unk02 = 0x41;" with D RE-LOADED right after the store.
  *     plain: cse forwards the stored register (no reload) and the store sinks
  *     to the bottom of the block. Only volatile or /s gives store+reload.
@@ -1367,7 +1367,7 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         g->unk0D = D_80297C0C->unkD1;
         g->unk14 = g->unk10 = 1.0f;
         if (g->unk0E == 0) {
-            if (D_80297BEC & 0x2000) {
+            if (gCheatsOn & 0x2000) {
                 func_8014B7F0(&g->unk18, &D_801EFD64[3], 0);
             } else {
                 func_8014B7F0(&g->unk18, &D_801EFD64[0], 0);

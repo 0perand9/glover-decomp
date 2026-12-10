@@ -416,12 +416,12 @@ void func_801AEB0C(void *arg0) {
     D_8029F468.unk104 = arg0;
     D_8029F468.unk108 = 0.0f;
     D_8029F978.unkD8->unk18B = 4;
-    *D_8029F438 = D_80297900->unk1C;
-    *D_8029F96C = D_80297900->unk20;
-    *D_8029F45C = D_80297900->unk1C;
-    *D_8029FA5C = D_80297900->unk20;
-    *D_8029F968 = D_80297900->unk1C;
-    *D_8029F5D0 = D_80297900->unk20;
+    *D_8029F438 = gTexRestart->unk1C;
+    *D_8029F96C = gTexRestart->unk20;
+    *D_8029F45C = gTexRestart->unk1C;
+    *D_8029FA5C = gTexRestart->unk20;
+    *D_8029F968 = gTexRestart->unk1C;
+    *D_8029F5D0 = gTexRestart->unk20;
 }
 
 /* The timer test and the distance test are one `&&`: when the distance test
@@ -567,7 +567,7 @@ void func_801AEE04(void) {
     if (D_801F1A90 != D_801F1A94) {
         D_801F1A90 += (D_801F1A94 - D_801F1A90) / 4.0f;
     }
-    if (D_80297BEC & 0x10) {
+    if (gCheatsOn & 0x10) {
         D_801F1AA4 = 8;
     } else {
         D_801F1AA4 = -1;
@@ -674,7 +674,7 @@ void func_801AEE04(void) {
             return;
         }
     }
-    if (D_801F1AD0 < D_8029F468.unk11C && !(D_80297BEC & 0x80) && D_8029F468.unk160 == 0 && D_8029F468.unk1F != 6 &&
+    if (D_801F1AD0 < D_8029F468.unk11C && !(gCheatsOn & 0x80) && D_8029F468.unk160 == 0 && D_8029F468.unk1F != 6 &&
         D_8029F978.unkD8->unk000[0] != NULL &&
         (D_8029F978.unkD8->unk000[0]->unk74 == 10 || D_8029F978.unkD8->unk000[0]->unk74 == 11) &&
         sqrtf(D_8029F978.unk58.x * D_8029F978.unk58.x + D_8029F978.unk58.z * D_8029F978.unk58.z) > 3.0f) {
@@ -805,14 +805,14 @@ void func_801AEE04(void) {
         }
     }
     if (D_8029F978.unkD4->unk0C == NULL) {
-        if (D_80297BEC & 0x80) {
+        if (gCheatsOn & 0x80) {
             D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
-                D_8029F978.unkD8->unk058[0].unk18 * D_801EFDE8[D_801F21A0].x / D_801ED938[D_801F21A0].unk00;
+                D_8029F978.unkD8->unk058[0].unk18 * D_801EFDE8[gCheatEnemyBall].x / D_801ED938[gCheatEnemyBall].unk00;
             if (D_8028FBD8.unk508->unk54->unk02 <= 0) {
-                D_8029F978.unkD8->unk058[0].unk1C = D_801ED938[D_801F21A0].unk00;
+                D_8029F978.unkD8->unk058[0].unk1C = D_801ED938[gCheatEnemyBall].unk00;
             }
         } else {
-            if ((D_80297BEC & 0x200) && D_8028FBD8.unk508->unk54->unk02 <= 0 && D_80290188[19] == 0) {
+            if ((gCheatsOn & 0x200) && D_8028FBD8.unk508->unk54->unk02 <= 0 && D_80290188[19] == 0) {
                 D_8029F978.unkD8->unk058[0].unk1C = 20.0f;
             }
             D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = D_8029F978.unkD8->unk058[0].unk18 * 0.05 / 9.0;

@@ -933,19 +933,19 @@ D_80101788 = 0x80101788; // type:f32 size:4
 D_8010178C = 0x8010178C; // type:f32 size:4
 
 // src/code_8011C7F0.c -- the key-repeat timer byte at 0x801E7599, beside the
-// menu index at 0x801E7598. The ROM reaches it as %lo(D_801E7598 + 1), so
+// menu index at 0x801E7598. The ROM reaches it as %lo(gTitleCursor + 1), so
 // splat never made a label, but the two are independent state: titleScn
-// tests the index for equality and counts the timer down. %lo(D_801E7599) and
-// %lo(D_801E7598 + 1) assemble identically, so naming it moves no byte.
-D_801E7599 = 0x801E7599; // defined:True
+// tests the index for equality and counts the timer down. %lo(gTitleRepeat) and
+// %lo(gTitleCursor + 1) assemble identically, so naming it moves no byte.
+gTitleRepeat = 0x801E7599; // defined:True
 
 // src/code_8011C7F0.c -- the one Src record fadeCreate fills in and hands
 // to both fade actors display lists. It sits inside splat s 0x14-byte bss
 // blob at 0x80297910 with no label of its own, because the ROM reaches its
-// members as %lo(D_80297910 + k). %lo(D_80297918) assembles identically, so
+// members as %lo(gTexBlastRing + k). %lo(gFadeTex) assembles identically, so
 // naming it moves no byte; the 0x24-byte record then runs to 0x8029793C,
 // which is exactly the next label splat already emits.
-D_80297918 = 0x80297918;
+gFadeTex = 0x80297918;
 
 // code_8011AB30 owns ROM 0x1C30..0x1DC0 of .rodata (run 8). Two string
 // literals in that block are left behind by spimdisasm's migration -- 
@@ -1574,8 +1574,8 @@ gSaveSigned = 0x801EAB29; // defined:True
 // src/code_8012C5E0.c's .data, the same reason: eight of its variables sit at
 // addresses that are not a multiple of four (the eighth, D_801E76FB, is
 // further down with its type).
-D_801E76D6 = 0x801E76D6; // defined:True
-D_801E76DA = 0x801E76DA; // defined:True
+gClockStartSfx = 0x801E76D6; // defined:True
+gTimeUpFrames = 0x801E76DA; // defined:True
 D_801E76F1 = 0x801E76F1; // defined:True
 D_801E76F2 = 0x801E76F2; // defined:True
 D_801E76F3 = 0x801E76F3; // defined:True
@@ -1637,15 +1637,15 @@ D_801E6714 = 0x801E6714; // size:0x4
 D_801F69D0 = 0x801F69D0; // size:0x2B8
 
 // src/code_801BB710.c DEFINES its .data and .bss (notes/DATA_HIGH_EXTENTS.md).
-// D_801F21A1 is a byte at 1 mod 4, so splat would otherwise write
-// `D_801F21A1 = 0x801F21A1;` into undefined_syms_auto.txt and override the
+// gCheatCodeLen is a byte at 1 mod 4, so splat would otherwise write
+// `gCheatCodeLen = 0x801F21A1;` into undefined_syms_auto.txt and override the
 // definition (notes/STITCH_FREE.md, step 4). The sizes make the names splat
 // sees inside the two arrays (D_801F21AE, D_801F21AF, D_801F21DC, D_801F21E4)
-// offsets instead of pins. D_801F21BC was `type:asciz size:0x20` (record 0's
+// offsets instead of pins. gCheats was `type:asciz size:0x20` (record 0's
 // name); it is the whole 26-record table.
-D_801F21A1 = 0x801F21A1; // defined:True
-D_801F21AC = 0x801F21AC; // size:0x10
-D_801F21BC = 0x801F21BC; // size:0x478
+gCheatCodeLen = 0x801F21A1; // defined:True
+gCheatNotes = 0x801F21AC; // size:0x10
+gCheats = 0x801F21BC; // size:0x478
 
 // src/code_801B7B40.c DEFINES its .data. The size makes D_801F20F5 and
 // D_801F20F6, which splat writes into undefined_syms_auto.txt for the
@@ -1733,20 +1733,20 @@ D_801EEC44 = 0x801EEC44; // size:0x7E9
 // numbers into undefined_syms_auto.txt (which would override the C
 // definitions).
 D_801E7462 = 0x801E7462; // defined:True
-D_801E7466 = 0x801E7466; // defined:True
-D_801E760E = 0x801E760E; // defined:True
-D_801E765A = 0x801E765A; // defined:True
+gExitDelay = 0x801E7466; // defined:True
+gErrorHoldOff = 0x801E760E; // defined:True
+gSfxVolume = 0x801E765A; // defined:True
 D_801E766A = 0x801E766A; // defined:True
-D_801E76A4 = 0x801E76A4; // defined:True
-D_801E6790 = 0x801E6790; // size:0xC0
-D_801E6850 = 0x801E6850; // size:0xC0
-D_801E6910 = 0x801E6910; // size:0xA80
-D_801E7390 = 0x801E7390; // size:0xA8
-D_801E743C = 0x801E743C; // size:0x24
-D_801E7500 = 0x801E7500; // size:0xC
+gIntroCaptionTimer = 0x801E76A4; // defined:True
+gBestTimes = 0x801E6790; // size:0xC0
+gBestTimesDefault = 0x801E6850; // size:0xC0
+gLevels = 0x801E6910; // size:0xA80
+gWorlds = 0x801E7390; // size:0xA8
+gIntroCaptions = 0x801E743C; // size:0x24
+gDifficulties = 0x801E7500; // size:0xC
 gGameState = 0x801E7530; // size:0x60
-D_801E75B8 = 0x801E75B8; // size:0xC
-D_801E76A0 = 0x801E76A0; // size:0x3
+gEolSlideX = 0x801E75B8; // size:0xC
+gIntroSmokeRgb = 0x801E76A0; // size:0x3
 // src/code_80118B70.c and src/code_8011AB30.c's .data: the same reason.
 // 0x801E66FF is D_801E6700[-1] as func_801198D0 forms it (a C relocation
 // against D_801E6700); D_801E66FC's slot is its two bytes and cc1's pad.
@@ -1850,3 +1850,5 @@ gJalloc = 0x8025D690; // defined:True
 gCrcTable = 0x801FB2A0; // defined:True
 gRandSeed = 0x801ED3F0; // defined:True
 gMtxStack = 0x80284870; // defined:True
+gFadePlane = 0x8028D7E8; // defined:True
+gFadeStar = 0x8028D8D8; // defined:True

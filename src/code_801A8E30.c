@@ -443,7 +443,7 @@ void func_801C0D40(s32 arg0, f32 arg1);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
-extern Src *D_80297910;
+extern Src *gTexBlastRing;
 
 /* Same forced chained assignment as func_801A6820; see the note there. */
 void func_801A8E30(void) {
@@ -1401,7 +1401,7 @@ s32 func_801AB58C(Bullet *o) {
             o->act.unk28 |= 0x40000000;
             func_801B13CC();
         } else {
-            if (D_8029F468.unk15C == 0.0f && !(D_80297BEC & 0x80) &&
+            if (D_8029F468.unk15C == 0.0f && !(gCheatsOn & 0x80) &&
                 D_8029F468.unk1F != 6) {
                 func_8018C700(0xB, 1);
             }
@@ -2073,7 +2073,7 @@ void func_801AD764(Bullet *b, Actor *t) {
                     vec3Negate(&b->act.unk58);
                     b->unk164 = NULL;
                     p = jalloc(0x90, 1, "Footprint");
-                    func_801A6844(p, &b->act.unk34, NULL, 5.0f, 8.0f, D_80297910, 5, 0x800);
+                    func_801A6844(p, &b->act.unk34, NULL, 5.0f, 8.0f, gTexBlastRing, 5, 0x800);
                     p->unk2F = 150;
                     p->unk0C = NULL;
                     p->unk38 = 0.0f;

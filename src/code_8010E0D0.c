@@ -268,7 +268,7 @@ s32 func_8010E174(MenuInput *arg0, State *arg1) {
     D_801E58B4 = 1;
     D_801E58A4 = 0xD;
     D_801E58A8 = 0;
-    D_801E747C = 0;
+    gScreenTick = 0;
     D_801E6608 = 0x1F;
     return 1;
 }
@@ -516,7 +516,7 @@ void killTitle(void) {
     D_801E58B4 = 1;
     D_801E58A4 = 1;
     D_801E58A8 = 7;
-    D_801E747C = 0;
+    gScreenTick = 0;
     D_801E6608 = 0x1F;
     D_8028F9C8.unk12C = 0;
     D_802004E0 = 0;
@@ -804,7 +804,7 @@ void func_8010FB80(s32 arg0) {
     D_801E58B4 = 1;
     D_801E58A4 = 0xD;
     D_801E58A8 = 0;
-    D_801E747C = 0;
+    gScreenTick = 0;
     D_801E6608 = 0x1F;
 }
 
@@ -854,7 +854,7 @@ s32 func_8010FC10(s32 *arg0) {
 void doMenu(void) {
     MenuInput input = { 6 };
 
-    if (D_801E747C == 0) {
+    if (gScreenTick == 0) {
         stopDrawing("domenu");
         D_801E58B0 = 0;
         D_801EFC92 = 2;
@@ -905,7 +905,7 @@ void doMenu(void) {
         startDrawing("domenu");
     }
     input.code = 6;
-    D_801E747C++;
+    gScreenTick++;
     if (D_801E5898 != 0) {
         if (D_801FAA90[D_80202218].unk036[0] != 0 || D_801FAA90[D_80202218].unk036[3] != 0) {
             input.code = 4;

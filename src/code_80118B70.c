@@ -40,8 +40,8 @@
 /* The save slot, level record and level best-time record as
  * src/code_8011C7F0.c recovered them; see the comments there. */
 
-extern Level     D_801E6910[];
-extern LevelBest D_801E6790[];
+extern Level     gLevels[];
+extern LevelBest gBestTimes[];
 extern u8  D_80092030[];
 extern u8  D_800B7830[];
 extern ObjB D_801F9208;
@@ -493,9 +493,9 @@ s32 func_8011A6EC(MenuInput *arg0, State *arg1) {
     }
     func_8010F94C();
     if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
-        D_801E6790[D_801E6910[gGameState[0].prevLevel].progressIndex].name[0] = D_801E6700[0];
-        D_801E6790[D_801E6910[gGameState[0].prevLevel].progressIndex].name[1] = D_801E6700[1];
-        D_801E6790[D_801E6910[gGameState[0].prevLevel].progressIndex].name[2] = D_801E6700[2];
+        gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[0] = D_801E6700[0];
+        gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[1] = D_801E6700[1];
+        gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[2] = D_801E6700[2];
         saveStoreTimes();
         saveStoreChecksums();
         func_8010E0D8(arg0, arg1);

@@ -63,12 +63,12 @@ Hit *D_801E76B0 = 0;
  * use. All six are globals on the ladder (notes/BSS_ALIGNMENT.md): the
  * second joint, the position and the list each sit on 8 behind an end at 4
  * mod 8. */
-Vec3f *D_801F95C0;
-Vec3f *D_801F95C4;
+Vec3f *gCameoSavedCamFollow;
+Vec3f *gCameoSavedCamFollowVel;
 Hit D_801F95C8;
 Hit D_801F95F0;
-Vec3f D_801F9618;
-CameoList D_801F9628;
+Vec3f gCameoCamPos;
+CameoList gCameos;
 
 #define ABS(x) ((x) > 0 ? (x) : -(x))
 /* A vector copied through two addresses (src/code_8019A990.c's macro; see
@@ -89,8 +89,8 @@ void cameoUpdate(Seq *seq);
 void cameoRunInst(Seq *seq, CameoInst *step);
 
 void cameoListInit(void) {
-    D_801F9628.head.next = D_801F9628.head.prev = &D_801F9628.head;
-    D_801F9628.count = 0;
+    gCameos.head.next = gCameos.head.prev = &gCameos.head;
+    gCameos.count = 0;
 }
 
 /* The count is a member of the list's record (CameoList, include/structs.h):
@@ -99,11 +99,11 @@ void cameoListInit(void) {
  * Landed by owner ruling 2026-12-01. */
 void cameoLink(Seq *seq) {
     if (seq->next == NULL) {
-        seq->next = &D_801F9628.head;
-        seq->prev = D_801F9628.head.prev;
+        seq->next = &gCameos.head;
+        seq->prev = gCameos.head.prev;
         seq->prev->next = seq;
         seq->next->prev = seq;
-        D_801F9628.count++;
+        gCameos.count++;
     }
 }
 
@@ -117,7 +117,7 @@ void cameoStart(s32 arg0) {
     if (D_801EC740 == 0) {
         func_801364D0();
     }
-    seq = D_801F9628.head.next;
+    seq = gCameos.head.next;
     for (i = 0; i < arg0; i++) {
         seq = seq->next;
     }
@@ -135,7 +135,7 @@ void cameoUpdateAll(void) {
     s32 n;
 
     n = 0;
-    for (seq = D_801F9628.head.next; seq != &D_801F9628.head; seq = seq->next) {
+    for (seq = gCameos.head.next; seq != &gCameos.head; seq = seq->next) {
         if (seq->frame != 0) {
             cameoUpdate(seq);
             n++;
@@ -257,8 +257,8 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
         D_8028F9C8.unk1B4 = 0;
         switch (step->target) {
         case -1:
-            D_801F95C0 = D_8028F9C8.unk100;
-            D_801F95C4 = D_8028F9C8.unk108;
+            gCameoSavedCamFollow = D_8028F9C8.unk100;
+            gCameoSavedCamFollowVel = D_8028F9C8.unk108;
             D_8028F9C8.unk100 = &step->arg.v;
             D_8028F9C8.unk108 = &D_801ED3C4;
             break;
@@ -323,7 +323,7 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
             }
             break;
         case -6:
-            D_801E7620 = 1;
+            gWarpTimer = 1;
             gGameState[0].exitObj = NULL;
             return;
         case -5:
@@ -343,11 +343,11 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
         case -2:
             D_8028F9C8.unk1B4 = 0;
             if (step->frame == 1) {
-                D_801F9618 = *D_8028F9C8.unk100;
+                gCameoCamPos = *D_8028F9C8.unk100;
                 D_8028F9C8.unk108 = &D_801ED3C4;
-                D_8028F9C8.unk100 = &D_801F9618;
+                D_8028F9C8.unk100 = &gCameoCamPos;
             }
-            pos = &D_801F9618;
+            pos = &gCameoCamPos;
             break;
         case -1:
             pos = &D_8028F8E0.unk34;
@@ -385,10 +385,10 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
             vec3AccScaled(pos, &d, step->speed / dist);
         }
         if (step->target == -2) {
-            vecXZCopy(&D_8028F9C8.unk004.unk34, &D_801F9618);
+            vecXZCopy(&D_8028F9C8.unk004.unk34, &gCameoCamPos);
             D_8028F9C8.unk004.unk34.y = D_8028F9C8.unk0EC = D_8028F9C8.unk100->y + D_8028F9C8.unk0E8;
             if (gGameState[0].level == 0x28) {
-                D_8028F9C8.unk004.unk34 = D_801F9618;
+                D_8028F9C8.unk004.unk34 = gCameoCamPos;
             }
         }
         func_80165230();
@@ -408,11 +408,11 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
         switch (step->target) {
         case -2:
             if (step->frame == 1) {
-                D_801F9618 = *D_8028F9C8.unk100;
+                gCameoCamPos = *D_8028F9C8.unk100;
                 D_8028F9C8.unk108 = &D_801ED3C4;
-                D_8028F9C8.unk100 = &D_801F9618;
+                D_8028F9C8.unk100 = &gCameoCamPos;
             }
-            pos = &D_801F9618;
+            pos = &gCameoCamPos;
             break;
         case -1:
             pos = &D_8028F8E0.unk34;
@@ -435,8 +435,8 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
         step->done = 1;
         if (step->op == 1) {
             if (step->target == -1) {
-                D_8028F9C8.unk100 = D_801F95C0;
-                D_8028F9C8.unk108 = D_801F95C4;
+                D_8028F9C8.unk100 = gCameoSavedCamFollow;
+                D_8028F9C8.unk108 = gCameoSavedCamFollowVel;
             }
             D_8028F9C8.unk1B4 = 1;
         } else if (step->op == 2 && step->target == -1) {

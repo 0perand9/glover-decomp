@@ -1115,7 +1115,7 @@ typedef struct Ptcl {
     /* 0x04 */ struct Ptcl *next;    /* named by 80179810 and 801A6820; the store at 0x801A682C
                                       * is to the sentinel's, by absolute address */
     /* 0x08 */ struct Src *unk08;         /* 801A6820: the particle's picture -- one of the three
-                                      * Src pointers func_8014FCF8 loads (D_80297908/10/3C); handed to
+                                      * Src pointers func_8014FCF8 loads (gTexShadow/10/3C); handed to
                                       * func_80154300 (Src *) and read through as a Src (->unk18,
                                       * 0x801A6820's func at line 420); sw at 0x801A688C, compared for
                                       * equality between nodes at 0x801A6A1C */
@@ -1956,7 +1956,7 @@ typedef struct Unk164 {
  *
  * THAT THESE ARE MEMBERS OF ONE OBJECT is shown three times over:
  *  - levelEndSave (code_8011C7F0.c) reloads the level byte and redoes the
- *    index arithmetic after every store into D_801E6790[]; a bare `s8`
+ *    index arithmetic after every store into gBestTimes[]; a bare `s8`
  *    survives those stores and is cse'd (167/168 and the wrong addressing),
  *    a member is not (sched.c's true_dependence exempts only loads that are
  *    !MEM_IN_STRUCT_P).

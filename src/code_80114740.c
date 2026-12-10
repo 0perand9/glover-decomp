@@ -61,7 +61,7 @@ s32 D_801F6DB0;
 
 /* A level's best-time record, as src/code_8011C7F0.c recovered it. */
 
-extern LevelBest   D_801E6790[];
+extern LevelBest   gBestTimes[];
 /* The six-entry high-score table, src/code_8011C7F0.c's record. */
 
 extern HiScore     gHiScores[];
@@ -315,33 +315,33 @@ void func_8011541C(char *title, s32 first) {
     textSetFont(1);
     sprintf(buf, "%6s", D_801EABA8[6][gGameState[0].language]);
     textPrint(D_801E6698 + 55.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%3s", D_801E6790[first].name);
+    sprintf(buf, "%3s", gBestTimes[first].name);
     textPrint(D_801E6698 + 170.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first].score / 60), (s16)(D_801E6790[first].score % 60));
+    sprintf(buf, "%i:%02i", (s16)(gBestTimes[first].score / 60), (s16)(gBestTimes[first].score % 60));
     textPrint(D_801E6698 + 235.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%6s", D_801EABA8[7][gGameState[0].language]);
     textPrint(55.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%3s", D_801E6790[first + 1].name);
+    sprintf(buf, "%3s", gBestTimes[first + 1].name);
     textPrint(170.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 1].score / 60), (s16)(D_801E6790[first + 1].score % 60));
+    sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 1].score / 60), (s16)(gBestTimes[first + 1].score % 60));
     textPrint(235.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%6s", D_801EABA8[8][gGameState[0].language]);
     textPrint(D_801E6698 + 55.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%3s", D_801E6790[first + 2].name);
+    sprintf(buf, "%3s", gBestTimes[first + 2].name);
     textPrint(D_801E6698 + 170.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 2].score / 60), (s16)(D_801E6790[first + 2].score % 60));
+    sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 2].score / 60), (s16)(gBestTimes[first + 2].score % 60));
     textPrint(D_801E6698 + 235.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%6s", D_801EABA8[9][gGameState[0].language]);
     textPrint(55.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%3s", D_801E6790[first + 3].name);
+    sprintf(buf, "%3s", gBestTimes[first + 3].name);
     textPrint(170.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 3].score / 60), (s16)(D_801E6790[first + 3].score % 60));
+    sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 3].score / 60), (s16)(gBestTimes[first + 3].score % 60));
     textPrint(235.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%6s", D_801EABA8[10][gGameState[0].language]);
     textPrint(D_801E6698 + 55.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%3s", D_801E6790[first + 4].name);
+    sprintf(buf, "%3s", gBestTimes[first + 4].name);
     textPrint(D_801E6698 + 170.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 4].score / 60), (s16)(D_801E6790[first + 4].score % 60));
+    sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 4].score / 60), (s16)(gBestTimes[first + 4].score % 60));
     textPrint(D_801E6698 + 235.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
 }
 
@@ -359,7 +359,7 @@ void func_8011541C(char *title, s32 first) {
  *    `lh` tail for a level's five times (0x80116B08..0x80116B7C). cc1
  *    takes memcpy's alignment from the declarations and from nothing else
  *    (a cast leaves it at the bytes' 1; measured), so gHiScoresDefault and
- *    D_801E6850 are records in include/variables.h.
+ *    gBestTimesDefault are records in include/variables.h.
  *  - the arrows' frames: the first arrow's eased size is updated BEFORE its
  *    position is set, and the second's after. cse bases every address of
  *    one object on the first it meets in the block, and the ROM holds
@@ -566,22 +566,22 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
                 memcpy(gHiScores, gHiScoresDefault, 6 * sizeof(HiScore));
                 break;
             case 0:
-                memcpy(&D_801E6790[0], &D_801E6850[0], 5 * sizeof(LevelBest));
+                memcpy(&gBestTimes[0], &gBestTimesDefault[0], 5 * sizeof(LevelBest));
                 break;
             case 1:
-                memcpy(&D_801E6790[5], &D_801E6850[5], 5 * sizeof(LevelBest));
+                memcpy(&gBestTimes[5], &gBestTimesDefault[5], 5 * sizeof(LevelBest));
                 break;
             case 2:
-                memcpy(&D_801E6790[10], &D_801E6850[10], 5 * sizeof(LevelBest));
+                memcpy(&gBestTimes[10], &gBestTimesDefault[10], 5 * sizeof(LevelBest));
                 break;
             case 3:
-                memcpy(&D_801E6790[15], &D_801E6850[15], 5 * sizeof(LevelBest));
+                memcpy(&gBestTimes[15], &gBestTimesDefault[15], 5 * sizeof(LevelBest));
                 break;
             case 4:
-                memcpy(&D_801E6790[20], &D_801E6850[20], 5 * sizeof(LevelBest));
+                memcpy(&gBestTimes[20], &gBestTimesDefault[20], 5 * sizeof(LevelBest));
                 break;
             case 5:
-                memcpy(&D_801E6790[25], &D_801E6850[25], 5 * sizeof(LevelBest));
+                memcpy(&gBestTimes[25], &gBestTimesDefault[25], 5 * sizeof(LevelBest));
                 break;
             }
             arg0->code = 6;

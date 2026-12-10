@@ -1195,7 +1195,7 @@ f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
  * code_8015C350.c has it. */
 
-extern Src *D_80297910;
+extern Src *gTexBlastRing;
 
 void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);
 void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *arg6, s16 arg7);
@@ -1488,7 +1488,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                     if (p->unk74 == 0xC) {
                         func_801B52BC(proj.x + p->unk00, proj.y + p->unk04, proj.z + p->unk08,
                                       MIN(MAX(ABS(PDOT(&a->unk58, p)) / 4.0f, 1.0f), 5.0f), 2, (Vec3f *)p,
-                                      D_80297910, 0x800);
+                                      gTexBlastRing, 0x800);
                         res |= 4;
                     }
                     if (a->unkD0->unk30 != 0.0f && !(a->unk28 & 0x2000000)) {
@@ -1531,7 +1531,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                         vn = PDOT(&a->unk58, p);
                         if (vn < -0.5) {
                             func_801B52BC(proj.x + p->unk00, proj.y + p->unk04, proj.z + p->unk08,
-                                          MIN(MAX(ABS(vn) / 4.0f, 1.0f), 5.0f), 1, (Vec3f *)p, D_80297910, 0x800);
+                                          MIN(MAX(ABS(vn) / 4.0f, 1.0f), 5.0f), 1, (Vec3f *)p, gTexBlastRing, 0x800);
                             res |= 4;
                         }
                     }
@@ -1541,7 +1541,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 }
             }
         }
-        if (a == &D_8029F978 && D_8029F468.unk1F == 6 && D_802902D8.unkDC->unk02 != 0x41 && D_801E7620 == 0) {
+        if (a == &D_8029F978 && D_8029F468.unk1F == 6 && D_802902D8.unkDC->unk02 != 0x41 && gWarpTimer == 0) {
             VSUB(&sp128, &D_8029F978.unk34, &D_8029F978.unk40);
             fa = ABS(PDOT(&sp128, p));
             fa = MAX(fa, ABS(PDOT(&D_8029F978.unk58, p)));

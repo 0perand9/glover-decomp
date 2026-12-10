@@ -950,7 +950,7 @@ void func_80178E04(void) {
 
 /* Per-frame update of the registry.  While D_801EC7D2 is set or the game is
  * paused (gGameState[0].exitFlags bit 0) it only re-applies the master level
- * D_801E765A.  Otherwise each node is either a fixed sound (position
+ * gSfxVolume.  Otherwise each node is either a fixed sound (position
  * &D_801ED3C4), re-levelled -- sound 0xDF also has its pitch and level
  * swept by two slow oscillators -- or a positional one, which follows its
  * object, is updated by func_80178760 and runs its repeat timer: a periodic
@@ -971,7 +971,7 @@ void func_80178E98(void) {
     if (D_801EC7D2 != 0 || (gGameState[0].exitFlags & 1)) {
         for (n = D_802903C0.sentinel.prev; n != &D_802903C0.sentinel; n = n->prev) {
             if (n->slot.handle != 0) {
-                func_801C0C70(n->slot.handle, n->slot.vol * D_801E765A / 0x8000);
+                func_801C0C70(n->slot.handle, n->slot.vol * gSfxVolume / 0x8000);
             }
         }
         return;
@@ -989,7 +989,7 @@ void func_80178E98(void) {
                 func_801C0C70(n->slot.handle, v);
                 n->slot.vol = v;
             } else if (n->slot.handle != 0) {
-                func_801C0C70(n->slot.handle, n->slot.vol * D_801E765A / 0x8000);
+                func_801C0C70(n->slot.handle, n->slot.vol * gSfxVolume / 0x8000);
             }
         } else {
             if (n->unk3C != NULL) {

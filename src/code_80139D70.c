@@ -102,7 +102,7 @@ extern OSMesgQueue D_8025D140;
 extern OSMesg D_80202220[8];
 extern u8 D_80202210[];
 extern u8 gHiScores[];
-extern u8 D_801E6790[];
+extern u8 gBestTimes[];
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
  * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
@@ -139,7 +139,7 @@ extern void func_801AEE04(void);
 extern void func_80162FF8(void);
 extern void func_801A8528(void);
 extern void cameoUpdateAll(void);
-extern s32 D_801F21A4;
+extern s32 gCheatText;
 extern s32 D_80105D14;
 extern f32 D_80105D1C;
 extern f32 D_80105D20;
@@ -981,8 +981,8 @@ void gameLoop(s32 arg0) {
     schedAddClient(gSched, D_80202210, &D_8025D140);
     osCreateThread(gGraphicsThread, 4, graphicsThread, (void *)arg0, gGraphicsThread, D_801EC7AD);
     osStartThread(gGraphicsThread);
-    D_801E747C = 0;
-    D_80297BEC = 0;
+    gScreenTick = 0;
+    gCheatsOn = 0;
 
     if (gSaveSigned != 0) {
         saveLoadScores();
@@ -992,12 +992,12 @@ void gameLoop(s32 arg0) {
         saveRepair();
     } else {
         memcpy(gHiScores, gHiScoresDefault, 0x30);
-        memcpy(D_801E6790, D_801E6850, 0x1E);
-        memcpy(D_801E6790 + 0x1E * 1, (u8 *)D_801E6850 + 0x1E * 1, 0x1E);
-        memcpy(D_801E6790 + 0x1E * 2, (u8 *)D_801E6850 + 0x1E * 2, 0x1E);
-        memcpy(D_801E6790 + 0x1E * 3, (u8 *)D_801E6850 + 0x1E * 3, 0x1E);
-        memcpy(D_801E6790 + 0x1E * 4, (u8 *)D_801E6850 + 0x1E * 4, 0x1E);
-        memcpy(D_801E6790 + 0x1E * 5, (u8 *)D_801E6850 + 0x1E * 5, 0x1E);
+        memcpy(gBestTimes, gBestTimesDefault, 0x1E);
+        memcpy(gBestTimes + 0x1E * 1, (u8 *)gBestTimesDefault + 0x1E * 1, 0x1E);
+        memcpy(gBestTimes + 0x1E * 2, (u8 *)gBestTimesDefault + 0x1E * 2, 0x1E);
+        memcpy(gBestTimes + 0x1E * 3, (u8 *)gBestTimesDefault + 0x1E * 3, 0x1E);
+        memcpy(gBestTimes + 0x1E * 4, (u8 *)gBestTimesDefault + 0x1E * 4, 0x1E);
+        memcpy(gBestTimes + 0x1E * 5, (u8 *)gBestTimesDefault + 0x1E * 5, 0x1E);
         saveStoreScores();
         saveStoreTimes();
         saveStoreSlots();
@@ -1056,7 +1056,7 @@ void gameLoop(s32 arg0) {
                     }
                     D_80201004++;
                     levelTransition();
-                    if (D_801E7470 != 0) {
+                    if (gGameOverTick != 0) {
                         gameOverUpdate();
                     }
                     D_801E58A8 = 0;
@@ -1420,7 +1420,7 @@ void levelUpdate(void) {
     f32 sp20;
 
     func_80178E98();
-    if (D_801F21A4 != 0) {
+    if (gCheatText != 0) {
         cheatNameScroll();
     }
     profStart(0, &D_80105D14);
@@ -1444,9 +1444,9 @@ void levelUpdate(void) {
         D_801EEB84 = (D_801EEB9C * sp20 < D_80105D48) ? D_80105D50 : D_801EEB9C * sp20;
         func_8014ED2C();
         func_8014FE88();
-        texBlur((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
+        texBlur((u8 *)gTexRestart->unk1C, gTexRestart->unk0C, gTexRestart->unk0E);
         if (gGameState[0].level == 13) {
-            texBlur((u8 *)D_80297904->unk1C, D_80297904->unk0C, D_80297904->unk0E);
+            texBlur((u8 *)gTexBubble->unk1C, gTexBubble->unk0C, gTexBubble->unk0E);
         }
     }
     if (gameModeHasWorld() != 0) {
@@ -1524,7 +1524,7 @@ void levelUpdate(void) {
         func_801BB128();
     }
     levelCodeUpdate();
-    if (D_801F9628.count != 0 && D_801EC7D2 == 0) {
+    if (gCameos.count != 0 && D_801EC7D2 == 0) {
         cameoUpdateAll();
     }
     profStop(0);

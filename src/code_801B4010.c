@@ -391,7 +391,7 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
         if (a->unkD8 != NULL) {
             if (a->unkD8->unk188 == 0 || a->unkD8->unk000[0] == NULL) {
                 if (n->unk30 - 2.0f < hi && lo <= n->unk30 - 2.0f) {
-                    func_801B52BC(a->unk34.x, n->unk30, a->unk34.z, (s32)(a->unk30 / 8.0f + 1.0f), 2, NULL, D_80297BF0, 0x400);
+                    func_801B52BC(a->unk34.x, n->unk30, a->unk34.z, (s32)(a->unk30 / 8.0f + 1.0f), 2, NULL, gTexAiRipple, 0x400);
                     if (a == &D_8029F978) {
                         func_80178134(3, &a->unk34, 0x28, 0x80);
                     }
@@ -424,7 +424,7 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
                 }
                 if (D_802902D8.unkD4->unk04 != 0x14 && D_802902D8.unkD4->unk04 != 3) {
                     if (-a->unk58.y * 1.3 < a->unk74 && sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z) > 5.0f) {
-                        func_801B52BC(a->unk34.x, n->unk30, a->unk34.z, 2.0f, 1, NULL, D_80297BF0, 0x400);
+                        func_801B52BC(a->unk34.x, n->unk30, a->unk34.z, 2.0f, 1, NULL, gTexAiRipple, 0x400);
                         a->unk58.x *= 0.8;
                         a->unk58.z *= 0.8;
                         a->unk58.y = -a->unk58.y * 0.6;
@@ -510,14 +510,14 @@ void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag) {
     if (a->unk20 == 3) {
         if (flag) {
             v = ABS(a->unk64.y / 2.0f);
-            func_801B52BC(pos.x, pos.y, pos.z, MIN(MAX(v, 1.0f), 5.0f), 1, dir, D_80297BF0, 0x400);
+            func_801B52BC(pos.x, pos.y, pos.z, MIN(MAX(v, 1.0f), 5.0f), 1, dir, gTexAiRipple, 0x400);
         }
     } else if (flag) {
         t = MIN(10.0f, a->unkD0->unk00);
         v = ABS(a->unk64.y * t / 15.0f);
         v = MIN(MAX(v, 1.0f), 5.0f);
         w = v * 20.0f;
-        func_801B52BC(pos.x, pos.y, pos.z, v, 1, dir, D_80297BF0, 0x400);
+        func_801B52BC(pos.x, pos.y, pos.z, v, 1, dir, gTexAiRipple, 0x400);
         if (a->unk20 != 4 && w >= 40.0f) {
             func_80178134(a->unk58.y > 0.0f ? 3 : 2, &a->unk34, w, 0x80);
         }
@@ -703,7 +703,7 @@ void func_801B4D90(void) {
 /* Throws `count` "Footprint" particles up from (x, y, z), the i-th at
  * i * arg3 / 2 -- along `dir`, or straight up when the caller passes none.
  * What func_801A6844's last five arguments mean is that function's to say
- * (src/code_801A6820.c, still assembly); arg6 is compared with D_80297BF0
+ * (src/code_801A6820.c, still assembly); arg6 is compared with gTexAiRipple
  * and handed on, arg7 goes through sign-extended.
  *
  * What the ROM decided:
@@ -741,7 +741,7 @@ void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *ar
         }
         p->unk30 = 0;
         p->unk38 = 0.0f;
-        if (arg6 == D_80297BF0) {
+        if (arg6 == gTexAiRipple) {
             p->unk2F = 0xC8;
         }
         p->unk8A = 10;
@@ -869,7 +869,7 @@ void func_801B5490(void) {
     if (D_801F1B14) {
         func_801C0E3C(D_80290420.handle, 0x3C);
         func_801C0C70(D_80290420.handle, 0x37);
-        if (!(D_80297BEC & 0x400)) {
+        if (!(gCheatsOn & 0x400)) {
             D_801EC7E0 = 0x46;
         }
         if (D_802902D8.unkD4->unk09 == 3) {
@@ -905,7 +905,7 @@ void func_801B5490(void) {
     } else {
         func_801C0E3C(D_80290420.handle, 0);
         func_801C0C70(D_80290420.handle, 0x50);
-        if (!(D_80297BEC & 0x400)) {
+        if (!(gCheatsOn & 0x400)) {
             if (gGameState[0].level < 0x2E) {
                 D_801EC7E0 = 0x2D;
             } else {
@@ -1035,7 +1035,7 @@ void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q
     pt.y = y;
     dir = *(Vec3f *)q;
     speed = MIN(MAX(speed, 1.5), 2.0);
-    func_801A6844(p, &pt, &dir, speed, 15.0f, D_8029790C, 6, 0x400);
+    func_801A6844(p, &pt, &dir, speed, 15.0f, gTexAiWake, 6, 0x400);
     p->unk38 = 0.6f;
     p->unk2F = slow ? 0x32 : 0x5A;
     p->unk2C = 0xC8;

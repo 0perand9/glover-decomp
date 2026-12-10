@@ -66,9 +66,9 @@ struct ObjPlane {
 
 /* Three of the pictures src/code_8011C7F0.c binds: "newshadow.bmp",
  * "blastring.bmp" and "gloveprnt.bmp". A record's unk08 is one of them. */
-extern Src *D_80297908;
-extern Src *D_80297910;
-extern Src *D_8029793C;
+extern Src *gTexShadow;
+extern Src *gTexBlastRing;
+extern Src *gTexGlovePrint;
 /* A footprint's opacity on the surfaces that take a full one, and the grey
  * it is drawn in there. This object's last .data, 0x801F0278 and 0x801F0279,
  * and NOT DEFINED: they end at 0x801F027A, off a word boundary, in front of
@@ -387,7 +387,7 @@ void func_801A6C24(void) {
         } else {
             p->unk38 -= MIN(MAX(-p->unk34, (p->unk3C - p->unk38) / 2.0f), p->unk34);
         }
-        if (gGameState[0].level != 0x28 && p->unk08 == D_80297910 && p != D_8028FBD8.unk558 && p->unk20.y == 1.0f) {
+        if (gGameState[0].level != 0x28 && p->unk08 == gTexBlastRing && p != D_8028FBD8.unk558 && p->unk20.y == 1.0f) {
             func_801A0064(p);
         }
     }
@@ -522,7 +522,7 @@ void func_801A7360(void) {
             pos = p->act.unk34;
             pos.y -= func_8015B524(&pos, &poly, &plat, NULL) - 1.5;
             q = jalloc(0x90, 1, "Footprint");
-            func_801A6844(q, &pos, &poly->n, 20.0f, -1.0f, D_80297908, 5, 0x400);
+            func_801A6844(q, &pos, &poly->n, 20.0f, -1.0f, gTexShadow, 5, 0x400);
             q->unk0C = p;
             q->unk2F = q->unk30 = 200;
             q->unk2C = q->unk2D = q->unk2E = 0;
@@ -634,7 +634,7 @@ typedef struct Pool {
 } Pool;
 Pool *func_801B5458(s32 id);
 
-/* The shadow pass: binds the shadow picture (D_80297908, an IA16 block
+/* The shadow pass: binds the shadow picture (gTexShadow, an IA16 block
  * load) and draws a shadow quad with func_801A77D8 under every bullet, every
  * actor, the player's water-level shadow and the platforms above the water
  * in level 0x18, every blob node, the actor at D_8028FBD8.unk518 and every
@@ -718,13 +718,13 @@ void func_801A7B8C(void) {
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xFD700000;
-        _g->w1 = D_80297908->unk1C;
+        _g->w1 = gTexShadow->unk1C;
     }
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xF5700000;
-        _g->w1 = 0x07000000 | 0 | (2 << 18) | ((D_80297908->unk12 & 0xF) << 14) | 0 | (2 << 8) |
-                 ((D_80297908->unk10 & 0xF) << 4) | 0;
+        _g->w1 = 0x07000000 | 0 | (2 << 18) | ((gTexShadow->unk12 & 0xF) << 14) | 0 | (2 << 8) |
+                 ((gTexShadow->unk10 & 0xF) << 4) | 0;
     }
     {
         Gfx *_g = gDisplayListHead++;
@@ -734,8 +734,8 @@ void func_801A7B8C(void) {
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xF3000000;
-        _g->w1 = 0x07000000 | ((MIN(D_80297908->unk0C * D_80297908->unk0E - 1, 0x7FF)) & 0xFFF) << 12 |
-                 (((0x800 + MAX(1, D_80297908->unk0C * 2 / 8) - 1) / MAX(1, D_80297908->unk0C * 2 / 8)) & 0xFFF);
+        _g->w1 = 0x07000000 | ((MIN(gTexShadow->unk0C * gTexShadow->unk0E - 1, 0x7FF)) & 0xFFF) << 12 |
+                 (((0x800 + MAX(1, gTexShadow->unk0C * 2 / 8) - 1) / MAX(1, gTexShadow->unk0C * 2 / 8)) & 0xFFF);
     }
     {
         Gfx *_g = gDisplayListHead++;
@@ -744,14 +744,14 @@ void func_801A7B8C(void) {
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xF5700000 | (((D_80297908->unk0C * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-        _g->w1 = 0 | 0 | (2 << 18) | ((D_80297908->unk12 & 0xF) << 14) | 0 | (2 << 8) |
-                 ((D_80297908->unk10 & 0xF) << 4) | 0;
+        _g->w0 = 0xF5700000 | (((gTexShadow->unk0C * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+        _g->w1 = 0 | 0 | (2 << 18) | ((gTexShadow->unk12 & 0xF) << 14) | 0 | (2 << 8) |
+                 ((gTexShadow->unk10 & 0xF) << 4) | 0;
     }
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xF2000000;
-        _g->w1 = 0 | (((D_80297908->unk0C - 1) << 2) & 0xFFF) << 12 | (((D_80297908->unk0E - 1) << 2) & 0xFFF);
+        _g->w1 = 0 | (((gTexShadow->unk0C - 1) << 2) & 0xFFF) << 12 | (((gTexShadow->unk0E - 1) << 2) & 0xFFF);
     }
     for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = b->prev) {
         pl = &D_802902D8;
@@ -958,7 +958,7 @@ void func_801A87CC(s16 arg0) {
         if (arg0 == 0) {
             size = 0.6f;
         }
-        if (func_801A6844(f, &v, &D_802902D8.unkD8->unk000[0]->n, size, 60.0f, D_8029793C, 0xE, 0x200)) {
+        if (func_801A6844(f, &v, &D_802902D8.unkD8->unk000[0]->n, size, 60.0f, gTexGlovePrint, 0xE, 0x200)) {
             f->unk2F = f->unk30 = alpha;
             if (alpha == D_801F0278) {
                 f->unk2C = f->unk2D = f->unk2E = D_801F0279;

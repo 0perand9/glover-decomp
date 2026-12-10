@@ -15,16 +15,16 @@
  * bytes at 0x802978E0 in front, which the ladder would have filled with the
  * camera, are not claimed. notes/DATA_HIGH_EXTENTS.md has the extent. */
 Cam D_802978E8;
-Src *D_80297900;
-Src *D_80297904;
-Src *D_80297908;
-Src *D_8029790C;
-Src *D_80297910;
-Src D_80297918[1];
-Src *D_8029793C;
+Src *gTexRestart;
+Src *gTexBubble;
+Src *gTexShadow;
+Src *gTexAiWake;
+Src *gTexBlastRing;
+Src gFadeTex[1];
+Src *gTexGlovePrint;
 Actor D_80297940[3];
-u32 D_80297BEC;
-Src *D_80297BF0;
+u32 gCheatsOn;
+Src *gTexAiRipple;
 
 
 typedef struct Rec {
@@ -63,14 +63,14 @@ u8 D_801EFCB0[4] = { 0, 0, 0, 1 };
 /* The platform the debug camera is following (debugControls), the bias
  * texBlur's blur adds to each averaged byte, and the number of the
  * next screenshot ("c:\n64%04d.bmp"). */
-Plat *D_801EFCB4 = NULL;
-s32 D_801EFCB8 = 2;
-s32 D_801EFCBC = 0;
+Plat *gDebugWarpPlat = NULL;
+s32 gBlurBias = 2;
+s32 gScreenShotCount = 0;
 
 extern Rec D_801EAA48[];
 extern Slot D_801ED934[];
 extern char D_802846F8[];
-extern Ent D_801E6910[];
+extern Ent gLevels[];
 
 extern u32 strlen(const char *s);
 extern void func_801B760C(Vec3f *v);
@@ -109,7 +109,7 @@ void func_80180A80(void) {
     debugControls();
     pauseMenuUpdate();
     cheatCodeDraw();
-    if (D_80297BEC & 0x20) {
+    if (gCheatsOn & 0x20) {
         func_8011BCB8();
     }
     if (D_8028F9C8.unk1A4 == 0 && D_801EC7D2 == 0) {
@@ -154,7 +154,7 @@ void debugControls(void) {
             if (!(p->unk14 & 0x80)) {
                 count++;
             }
-            if (p == D_801EFCB4) {
+            if (p == gDebugWarpPlat) {
                 found = 1;
             }
         }
@@ -166,67 +166,67 @@ void debugControls(void) {
         sp10 = D_802902D8.unk34;
         if (D_801FAA90[4].unk036[11]) {
             if (found) {
-                for (p = D_802904D0.sentinel.unk00; p != D_801EFCB4; p = p->unk00) {
+                for (p = D_802904D0.sentinel.unk00; p != gDebugWarpPlat; p = p->unk00) {
                     ;
                 }
             }
             while (p == &D_802904D0.sentinel || (p->unk14 & 0x80) ||
-                   (p == D_801EFCB4 && count >= 2)) {
+                   (p == gDebugWarpPlat && count >= 2)) {
                 p = p->unk00;
             }
         } else if (D_801FAA90[4].unk036[10]) {
             if (found) {
-                for (p = D_802904D0.sentinel.unk00; p != D_801EFCB4; p = p->unk04) {
+                for (p = D_802904D0.sentinel.unk00; p != gDebugWarpPlat; p = p->unk04) {
                     ;
                 }
             }
             while (p == &D_802904D0.sentinel || (p->unk14 & 0x80) ||
-                   (p == D_801EFCB4 && count >= 2)) {
+                   (p == gDebugWarpPlat && count >= 2)) {
                 p = p->unk04;
             }
         }
-        D_801EFCB4 = p;
+        gDebugWarpPlat = p;
         mode = D_802902D8.unkD4->unk04;
         if (mode == 3 || mode == 14) {
             cam = &D_8029F978;
-            D_8029F978.unk34 = D_801EFCB4->act.unk34;
-            if (D_801EFCB4->unk30 != NULL) {
-                if (1.0f < D_801EFCB4->unk30->a.y) {
-                    t = D_801EFCB4->unk30->a.y;
+            D_8029F978.unk34 = gDebugWarpPlat->act.unk34;
+            if (gDebugWarpPlat->unk30 != NULL) {
+                if (1.0f < gDebugWarpPlat->unk30->a.y) {
+                    t = gDebugWarpPlat->unk30->a.y;
                 } else {
                     t = 1.0f;
                 }
-                cam->unk34.y += cam->unk30 + D_801EFCB4->unk08.y * D_801EFCB4->act.unkBC.y / t;
+                cam->unk34.y += cam->unk30 + gDebugWarpPlat->unk08.y * gDebugWarpPlat->act.unkBC.y / t;
             } else {
-                D_8029F978.unk34.y += D_8029F978.unk30 + D_801EFCB4->unk08.y;
+                D_8029F978.unk34.y += D_8029F978.unk30 + gDebugWarpPlat->unk08.y;
             }
             cam->unk40 = cam->unk34;
             cam->unk58 = D_801ED3C4;
             cam->unk58.y -= D_801ED680;
-            if (!(D_801EFCB4->unk14 & 4)) {
+            if (!(gDebugWarpPlat->unk14 & 4)) {
                 /* Chained: the first store goes through a pointer, which
                  * wipes cse's memory table, so two statements reload
                  * cam->unkD8. */
-                cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = D_801EFCB4;
+                cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = gDebugWarpPlat;
             }
         }
         cam = &D_802902D8;
-        D_802902D8.unk34 = D_801EFCB4->act.unk34;
-        if (D_801EFCB4->unk30 != NULL) {
-            if (1.0f < D_801EFCB4->unk30->a.y) {
-                t = D_801EFCB4->unk30->a.y;
+        D_802902D8.unk34 = gDebugWarpPlat->act.unk34;
+        if (gDebugWarpPlat->unk30 != NULL) {
+            if (1.0f < gDebugWarpPlat->unk30->a.y) {
+                t = gDebugWarpPlat->unk30->a.y;
             } else {
                 t = 1.0f;
             }
-            cam->unk34.y += cam->unk30 + D_801EFCB4->unk08.y * D_801EFCB4->act.unkBC.y / t;
+            cam->unk34.y += cam->unk30 + gDebugWarpPlat->unk08.y * gDebugWarpPlat->act.unkBC.y / t;
         } else {
-            D_802902D8.unk34.y += D_802902D8.unk30 + D_801EFCB4->unk08.y;
+            D_802902D8.unk34.y += D_802902D8.unk30 + gDebugWarpPlat->unk08.y;
         }
         cam->unk40 = cam->unk34;
         cam->unk58 = D_801ED3C4;
         cam->unk58.y -= D_801ED680;
-        if (!(D_801EFCB4->unk14 & 4)) {
-            cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = D_801EFCB4;
+        if (!(gDebugWarpPlat->unk14 & 4)) {
+            cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = gDebugWarpPlat;
         }
         /* Save the previous eye/target, then apply the delta the level moved
          * by. The "previous" copy of each vector lives in the 12 bytes right
@@ -335,7 +335,7 @@ void debugControls(void) {
         func_80189BE8(&D_802991A0, 0, -0.2f, 0.0f);
         func_80189BE8(&D_802991A0, 1, -0.2f, 0.0f);
     }
-    if (D_80297BEC & 2) {
+    if (gCheatsOn & 2) {
         if (D_801FAA90[D_80202218].unk036[4] != 0) {
             if (func_8015C4C8() == 0) {
                 if (D_8029F978.unk2C != (Plat *)&D_802902D8) {
@@ -387,7 +387,7 @@ void debugControls(void) {
                 *D_801FB260 = -1;
                 D_801FB260++;
                 sprintf(D_802846F8, "c:\\n64\\oddballs\\incbins\\records\\%s.moo",
-                        &D_801E6910[gGameState[0].level]);
+                        &gLevels[gGameState[0].level]);
                 for (i = 0; i < strlen(D_802846F8); i++) {
                     if (D_802846F8[i] == ' ') {
                         D_802846F8[i] = '_';
@@ -446,7 +446,7 @@ void texBlur(u8 *buf, u32 count, u32 stride) {
             buf[k] = ((u32)(buf[(k + 1) % size] + buf[(k + last) % size] +
                             buf[(k + stride) % size] +
                             buf[(k - stride + size) % size]) >> 2) +
-                     D_801EFCB8;
+                     gBlurBias;
         }
     }
 }
@@ -487,7 +487,7 @@ void takeScreenShot(void) {
     D_801EC7A8 = 1;
     debugPrint(sprintf(gDebugBuf, "==================\n"));
     debugPrint(sprintf(gDebugBuf, "Taking screen shot\n"));
-    sprintf(name, "c:\\n64%04d.bmp", D_801EFCBC++);
+    sprintf(name, "c:\\n64%04d.bmp", gScreenShotCount++);
     fd = func_8010D4DC(name, 0);
     if (fd == -1) {
         startDrawing("scsho");

@@ -432,7 +432,7 @@ void func_8018E9AC(Action *a) {
         break;
     case 20:
         D_801EEB74 = a->unk10;
-        if (D_801F9628.count != 0 && D_801F9628.head.next->frame != 0) {
+        if (gCameos.count != 0 && gCameos.head.next->frame != 0) {
             D_8028F9C8.unk000 = a->unk10;
         }
         break;

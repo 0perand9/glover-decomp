@@ -122,7 +122,7 @@ char *D_801EAC2C[5][3] = {
 };
 
 /* The cutscene titles, seven of them -- code_8011C7F0 (introUpdate, row i
- * of the trigger it matched in D_801E743C). The 0x24 zero bytes behind the
+ * of the trigger it matched in gIntroCaptions). The 0x24 zero bytes behind the
  * seventh are three more rows: [10][3] with seven initialised is the
  * reading made; nothing references the zeros, so the ROM cannot separate it
  * from a seven-row table followed by an unused zeroed definition. */

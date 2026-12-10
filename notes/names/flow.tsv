@@ -139,3 +139,156 @@ member	unk10	insts	Seq	the cameo's instructions (CameoInst records)
 member	unk48	tex	Backdrop	the backdrop's picture: func_8014FCF8 (the texture lookup, "Whoops, texture '%X' not found!") binds the bitmap into &unk48
 member	unk54	depth	Backdrop	func_8014AA20 keeps the list sorted by it (a node goes in front of the first with a smaller one)
 member	unk6F	alpha	Backdrop	outroUpdate fades it in (MIN(n * 30, 0xFF)) and moves on when it reaches 0xFF; the set-ups write 0xFF to it with unk6C..unk6E
+#
+# --- batch 3: globals ---
+# the tables (code_8011C7F0.c's .data)
+var	D_801E6790	gBestTimes	-	LevelBest[32]: a time and three initials per level ("WUK", "CAD", ...), indexed by Level.progressIndex; levelEndSave beats it, timeTrial lists it
+var	D_801E6850	gBestTimesDefault	-	the same 32 records again; timeTrial's reset copies a level's record back from it
+var	D_801E6910	gLevels	-	Level[48], each opening with the level's name ("HUB 1" .. "OUTRO"); loadLevel prints "Loading Level: %s" with it, levelSelect lists the names
+var	D_801E7390	gWorlds	-	World[7]: the hub and the six worlds, with their banks, level indices and backdrop ("atlantis.bmp", ...)
+var	D_801E743C	gIntroCaptions	-	Caption[]: when introUpdate puts each of D_801EAC68's captions ("THE CASTLE", ...) up and for how long
+var	D_801E7480	gFadeTexels	-	the 8x8 white RGBA16 tile fadeCreate hands the fade plane's texture record (D_80297918)
+var	D_801E7500	gDifficulties	-	Difficulty[3] by the save slot's difficulty (EASY, NORMAL, TIME TRIAL): lives, garibs and score per extra life
+var	D_8028D7E8	gFadePlane	-	the actor fadeCreate builds from "fadeplane.ndo"; screenFadeUpdate writes gGameState.fade into its alpha (unk26), fadeSetRgb its colour
+var	D_8028D8D8	gFadeStar	-	the actor fadeCreate builds from "fadestar.ndo"; func_8014B360 sets its z from gGameState.starFade
+# the level flow
+var	D_801E7460	gExitWalkTimer	-	levelExitObjUpdate sets it to 10000 when the player walks into an exit; levelTransition draws both characters to the exit while counting it down and requests the exit at 0 (or when the animation ends, or on A)
+var	D_801E7466	gExitDelay	-	levelExitObjUpdate sets it to 50 on levels 0xC and 0xF; levelTransition requests the exit when it has counted down
+var	D_801E7620	gWarpTimer	-	the ball's goal (levelExitObjUpdate) and cameo op 2 target -6 set it; levelTransition counts it down with two sounds at 40 and 20 and requests exit reason 3 at 0
+var	D_801E7624	gExitSparkStep	-	what levelExitObjUpdate adds to gExitSparkAngle each spark
+var	D_801E7628	gExitSparkAngle	-	the angle levelExitObjUpdate turns the exit's two sparks by
+var	D_801F94CC	gLevelTime	-	the level's time in seconds: levelExitRequest and levelTransition divide the clock frames D_80290188[4] by the frame rate into it; levelEndSave and eolScn compare it with the best time
+var	D_801E747C	gScreenTick	-	titleScn's, levelSelect's and timeTrial's tick counter: 0 builds the screen, then it counts; the exits to the front end zero it
+var	D_801E746C	gEolTick	-	eolScn's tick counter (0 builds the screen); levelExitRequest zeroes it
+var	D_801E75B8	gEolSlideX	-	the six target x eolScn's sliding lines ease to
+var	D_801E75C4	gEolHoldOff	-	eolScn's hold-off after the press (200)
+var	D_801F7F7C	gEolHoldTimer	-	eolScn's timer: -1 until the bonus has counted down, then 60 ticks to the automatic exit
+var	D_801F7F80	gEolAllGaribs	-	eolScn stores levelEndSave's result (all garibs taken) and flashes the garib count when it is set
+var	D_801F7F84	gEolPrevBest	-	eolScn's copy of the level's best time before levelEndSave; stars are thrown while gLevelTime beats it
+var	D_801F90D0	gEolSlides	-	Slide[7]: eolScn's sliding lines
+var	D_801E7474	gEowTick	-	eowScn's tick counter (tick 1 builds the screen)
+var	D_801E75F4	gEowHoldOff	-	eowScn's hold-off after the press or 500 ticks (200)
+var	D_801E75D0	gEowWavePeriod	-	eowScn's letters ride sinf(tick / it + i / gEowWaveSpread) * gEowWaveHeight
+var	D_801E75D4	gEowWaveSpread	-	see gEowWavePeriod: the phase step per letter
+var	D_801E75D8	gEowWaveHeight	-	see gEowWavePeriod: the amplitude
+var	D_801E75DC	gEowWellX	-	the x of "WELL" (D_801EAC2C[0]) by language, before the slide
+var	D_801E75E8	gEowDoneX	-	the x of "DONE!" (D_801EAC2C[3]) by language, before the slide
+var	D_801F7F88	gEowLetterY	-	eowScn's letters' heights above their line, one per letter, falling and bouncing
+var	D_801F8118	gEowLetterSpeed	-	the letters' vertical speeds (gravity 1.3, halved and reversed at each bounce)
+var	D_801F8310	gEowLetterBounces	-	the letters' bounce counts (two bounces)
+var	D_801F82A8	gEowLetters	-	the world's name one character to a two-byte string (eowScn prints each letter separately)
+var	D_801F830C	gEowLetterCount	-	strlen of the world's name, the number of letters
+var	D_801F83D8	gEowBackdrop	-	eowScn's jalloc(0x70, 1, "Backdrop") record
+var	D_801F91B0	gEowLight	-	the light eowScn sets up (func_801890EC) and links (func_80188FD8)
+var	D_801E7478	gErrorTick	-	errorScn's tick counter (tick 1 puts the screen up)
+var	D_801E760E	gErrorHoldOff	-	errorScn's hold-off after A (0xC8)
+var	D_801E7470	gGameOverTick	-	the player code sets it to 1 when the lives run out; gameLoop then runs gameOverUpdate, which counts it
+var	D_801E764C	gGameOverHoldOff	-	gameOverUpdate's hold-off after the press (200)
+var	D_801F841C	gGameOverSpeed	-	the speed at which "GAME" and "OVER" slide toward each other (bounces at y 104/120)
+var	D_801F8420	gGameOverY	-	the y of "GAME" and of "OVER"
+var	D_801F8428	gCavePlatsUp	-	caveUpdate: how many platforms are up (crystals placed), loaded from the save slot on frame 1
+var	D_801E761C	gCaveBallSpeed	-	the speed caveUpdate carries the ball at
+var	D_801E7618	gOutroSummaryHoldOff	-	outroSummary's hold-off after the press (200)
+var	D_801F83E0	gOutroSummarySlide	-	outroSummary's slide-in offset (320 easing to 1)
+var	D_801E767C	gOutroThrowFrame	-	the animation frame at which outroUpdate throws the fireball (456)
+var	D_801E7684	gOutroFireballSpeed	-	how far outroUpdate moves the fireball's centre a frame, and how near it must come
+var	D_801E7688	gOutroSmokeRise	-	what outroUpdate adds to the smoke's height
+var	D_801E768C	gOutroWhiteout	-	outroUpdate's white-out counter: set when the animation ends, it fades the "wizend2.bmp" backdrop in
+var	D_801F8468	gOutroFireball	-	the bullet outroUpdate throws (func_801AA5BC(7))
+var	D_801F8478	gOutroBackdrop	-	outroUpdate's jalloc(0x70, 1, "Backdrop") record ("wizend2.bmp")
+var	D_801E7690	gIntroDimStart	-	introUpdate dims the lights by gIntroDimFactor a frame after this frame
+var	D_801E7694	gIntroDimEnd	-	... up to this frame, where it sets them to fixed values
+var	D_801E7698	gIntroDimFactor	-	see gIntroDimStart (0.85)
+var	D_801E76A0	gIntroSmokeRgb	-	the colour of introUpdate's smoke (r, g, b)
+var	D_801E76A4	gIntroCaptionTimer	-	the ticks introUpdate keeps the current caption up (fading it over the last ten)
+var	D_801F847C	gIntroCaption	-	the text entry of introUpdate's current caption
+var	D_801F8480	gIntroFireballs	-	the three bullets introUpdate throws at frames 831, 841, 851
+var	D_801F848C	gIntroFireballCount	-	how many of gIntroFireballs are thrown
+# the front-end screens in this file
+var	D_801E7594	gTitleCursorShown	-	the cursor value titleScn last built its lines for (999 forces a rebuild)
+var	D_801E7598	gTitleCursor	-	titleScn's cursor (0..2)
+var	D_801E7599	gTitleRepeat	-	titleScn's stick repeat delay
+var	D_801F7D90	gTitleText	-	titleScn's text entries
+var	D_801E75A0	gLevelSelectCursor	-	levelSelect's cursor, the level it starts on confirm
+var	D_801E75A4	gLevelSelectShown	-	the cursor levelSelect last built its list for (999 forces a rebuild)
+var	D_801E75A8	gLevelSelectRepeat	-	levelSelect's stick repeat delay
+var	D_801F7DC8	gLevelSelectCount	-	the number of levels levelSelect lists (42)
+static	D_801F7DCC	sLevelSelectText	src/code_8011C7F0.c	levelSelect's text entries
+var	D_801E75AC	gTimeTrialCursor	-	timeTrial's cursor into its list of levels
+var	D_801E75B0	gTimeTrialShown	-	the cursor timeTrial last built its lines for (999 forces a rebuild)
+var	D_801E75B4	gTimeTrialRepeat	-	timeTrial's stick repeat delay; 200 / -200 carry the choice (play / leave) out
+var	D_801F7E04	gTimeTrialChanged	-	set when timeTrial reset a best time; on leaving it then saves the times
+var	D_801F7E08	gTimeTrialPrompt	-	set while timeTrial's "reset?" question is up
+static	D_801F7E0C	sTimeTrialText	src/code_8011C7F0.c	timeTrial's text entries, three to a line
+static	D_801F7EB4	sTimeTrialLevels	src/code_8011C7F0.c	the levels timeTrial lists (those levelIsStage and levelDoneAnySlot pass)
+var	D_801F7F74	gTimeTrialCount	-	how many levels timeTrial lists
+var	D_801F7F78	gTimeTrialFirst	-	the first level timeTrial lists
+var	D_801E7678	gLangTick	-	selLang's tick counter (1000 once a choice is made, the exit at 1010)
+var	D_801E7674	gLangRepeat	-	selLang's stick repeat delay
+var	D_801E766C	gLangFlagPeriod	-	the period of the selected flag's swing (sineWave)
+var	D_801E7670	gLangFlagDiv	-	what the selected flag's swing is divided by
+# the pause menu (pauseMenuUpdate)
+var	D_801E765C	gPauseTick	-	the pause menu's clock: 0 builds it, 1..11 open it, 100 holds, 1000 closes, 1012 puts it away
+var	D_801E7664	gPauseAlpha	-	the pause menu text's alpha
+var	D_801E7665	gPauseCursor	-	the line the pause menu's cursor is on
+var	D_801E7666	gPauseStickHeld	-	set while the stick has not been let go since it moved the pause cursor
+var	D_801E7667	gPausePrompt	-	the pause menu's yes/no prompt: 0 closed, 1 and 2 its two answers
+var	D_801E7650	gPausePromptL	-	the left sprite of the pause menu's yes/no prompt (func_8014E9F4(.., 4, 1), x 120)
+var	D_801E7654	gPausePromptR	-	the right sprite of the pause menu's yes/no prompt (func_8014E9F4(.., 5, 1), x 200)
+var	D_801F8448	gPauseCheckpoint	-	the checkpoint the pause menu's "CHECKPOINT" line has picked
+var	D_801F844C	gPauseCheckpointCount	-	how many checkpoints that line can pick among
+var	D_801F8450	gPauseRepeat	-	the pause menu's stick repeat delay for the checkpoint
+var	D_801F8454	gPauseCheckpointPlat	-	the platform of the picked checkpoint
+var	D_801F8458	gPauseLineOn	-	whether the pause menu has its "CHECKPOINT" ([0]) and "RETURN TO CASTLE" ([1]) lines this time
+var	D_801F845C	gPauseLines	-	the pause menu's lines this time (0 CONTINUE, 1 CHECKPOINT, 2 RETURN TO CASTLE, 3 QUIT GAME)
+var	D_801F8460	gPauseLineCount	-	how many lines the pause menu has
+var	D_801F8464	gPauseTitleY	-	the y the pause menu's "PAUSE" is drawn at, by the line count
+var	D_801E765A	gSfxVolume	-	sfxApplyVolume scales every live sound by it / 0x8000; pauseMenuUpdate eases it toward the options' value and sends it to song channel 1
+var	D_801F8BD0	gPadSprites	-	the eleven controller-diagram sprites loadLevel puts up during demo playback ("padnobut1.bmp", "a_button.bmp", ... "r_button.bmp")
+# the fade's steps
+var	D_801E7610	gStarFadeStepUp	-	screenFadeUpdate's step for starFade when it rises
+var	D_801E7614	gStarFadeStepDown	-	screenFadeUpdate's step for starFade when it falls
+# code_8012ACC0.c
+var	D_801F9628	gCameos	-	the list of "Cameo" records (CameoList)
+var	D_801F95C0	gCameoSavedCamFollow	-	cameo op 1 with target -1 saves the camera's followed position (D_8028F9C8.unk100) here and the end of the instruction puts it back
+var	D_801F95C4	gCameoSavedCamFollowVel	-	the same for the camera's unk108
+var	D_801F9618	gCameoCamPos	-	the position cameo ops 2 and 4 with target -2 move and the camera follows
+# code_8012C5E0.c: the clock
+var	D_801FA754	gClock	-	levelCodeUpdate's clock: seconds left, from Level.timeLimit (or the best time in time trial); -1 no clock
+var	D_801FA6A0	gClockFrames	-	frames to a clock second: 17, or 20 with osTvType set
+var	D_801E76D0	gClockPulse	-	ten frames of the clock digits' pulse after each tick
+var	D_801E76D4	gClockDelay	-	the seconds before the clock starts (the countdown and "GO!")
+var	D_801E76D6	gClockStartSfx	-	the sound of the countdown's ticks
+var	D_801E76D8	gClockTickSfx	-	the sound of the clock's ticks
+var	D_801E76DA	gTimeUpFrames	-	how long "TIME UP" grows before the exit
+var	D_801E76DC	gTimeUpTimer	-	set to gTimeUpFrames when the clock reaches 0; the exit is requested when it has counted down
+var	D_801FA740	gCheatShowIndex	-	the cheat flythru2Update shows (every 100 frames the next of 26)
+var	D_801FA744	gCheatShowAlpha	-	the shown cheat's alpha (fades over the last 20 frames)
+var	D_801FA748	gCheatShowSlide	-	the shown cheat's slide-in offset (320 easing to 1)
+# code_801BB710.c: the cheats
+var	D_801F21BC	gCheats	-	Cheat[26]: "LOCATE GARIBS", "CALL BALL", ... with their button codes
+var	D_80297BEC	gCheatsOn	-	bit n set while switch cheat n of gCheats is on (cheatThrow flips it; CALL BALL is bit 1 in debugControls, OPEN LEVELS bit 25 in bonusLevelOpen, ...)
+var	D_801F2198	gCheatCode	-	the code entered so far, one digit a byte, 0xFF where none yet
+var	D_801F21A1	gCheatCodeLen	-	how many digits of gCheatCode are entered
+var	D_801F21AC	gCheatNotes	-	CheatNote[4]: the note each digit plays
+var	D_801F2190	gCheatNoteHandle	-	the sound handle of the playing note; stopped when gCheatNoteFrames runs out
+var	D_802AAFFC	gCheatNoteFrames	-	frames until the playing note is stopped (12)
+var	D_801F21A4	gCheatText	-	the "%s ON!" text cheatThrow printed; cheatNameScroll scrolls it while it is up
+var	D_801F21A8	gCheatTextTick	-	cheatNameScroll's tick counter for it
+var	D_801F2638	gCheatTextHold	-	the ticks the cheat's name holds before it scrolls away (20)
+var	D_801F2194	gCheatFadeRate	-	how fast the scrolled code fades (alpha 0x1FE - tick * it)
+var	D_802AAFF0	gCheatCodeGlyphs	-	the entered code as C-arrow glyphs (0xAA..0xAD), built by cheatCodeDraw
+var	D_802AB000	gCheatCodeShown	-	the copy of gCheatCodeGlyphs cheatNameScroll draws fading upward
+var	D_801F21A0	gCheatEnemyBall	-	the enemy model ENEMY BALL (cheat 7) gives the ball, by world
+# code_80180A80.c
+var	D_801EFCB4	gDebugWarpPlat	-	the platform debugControls last warped the player and ball to
+var	D_801EFCB8	gBlurBias	-	what texBlur adds to each averaged byte
+var	D_801EFCBC	gScreenShotCount	-	the number of the next screenshot ("c:\n64%04d.bmp")
+var	D_80297900	gTexRestart	-	levelSetup binds "restart.bmp" into it; levelUpdate blurs it every frame
+var	D_80297904	gTexBubble	-	levelSetup binds "bubble.bmp" into it
+var	D_80297908	gTexShadow	-	loadLevel binds "newshadow.bmp" into it
+var	D_8029790C	gTexAiWake	-	loadLevel binds "ai_wake.bmp" into it
+var	D_80297910	gTexBlastRing	-	loadLevel binds "blastring.bmp" into it
+var	D_8029793C	gTexGlovePrint	-	loadLevel binds "gloveprnt.bmp" into it
+var	D_80297BF0	gTexAiRipple	-	loadLevel binds "ai_ripple.bmp" into it
+var	D_80297918	gFadeTex	-	the texture record fadeCreate fills in (8x8, gFadeTexels) and hands to both fade actors

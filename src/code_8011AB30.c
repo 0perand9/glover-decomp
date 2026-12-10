@@ -257,7 +257,7 @@ void func_8011AB30(void) {
     cam->unk2C->unk44.y = cam->unk2C->unk38.y;
     cam->unk2C->unk44.x = cam->unk2C->unk38.x;
     if (D_801EC7D2 == 0) {
-        if (D_801F9628.head.next == NULL || D_801F9628.head.next->frame == 0) {
+        if (gCameos.head.next == NULL || gCameos.head.next->frame == 0) {
             cam->unk2C->unk38.y = angleWrap(
                 cam->unk2C->unk38.y -
                 (f32)D_801FAA90[D_80202218].stickX / D_801E6730);
@@ -320,7 +320,7 @@ void func_8011AB30(void) {
     D_802902D8.unk34.x = D_801F7D64.x + cam->act.unk34.x;
     D_802902D8.unk34.y = D_801F7D64.y + cam->act.unk34.y;
     D_802902D8.unk34.z = D_801F7D64.z + cam->act.unk34.z;
-    if (D_801F9628.head.next->frame != 0) {
+    if (gCameos.head.next->frame != 0) {
         return;
     }
     D_801F7D40.x = D_801F7D40.y = 0.0f;
@@ -340,7 +340,7 @@ void func_8011AB30(void) {
     if (D_801EC7D2 != 0) {
         return;
     }
-    if (D_801F9628.head.next != NULL && D_801F9628.head.next->frame != 0) {
+    if (gCameos.head.next != NULL && gCameos.head.next->frame != 0) {
         return;
     }
     if (D_801F7D70 != 0) {

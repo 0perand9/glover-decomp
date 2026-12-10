@@ -806,7 +806,7 @@ void func_801366E8(void) {
     s32 sp50;
     f32 sp54;
 
-    if (D_801FAA90[D_80202218].unk036[3] && D_801EC7D3 == 0 && gGameState[0].fade == 0 && D_801E7470 == 0 && D_801EC748 == 0) {
+    if (D_801FAA90[D_80202218].unk036[3] && D_801EC7D3 == 0 && gGameState[0].fade == 0 && gGameOverTick == 0 && D_801EC748 == 0) {
         func_801793DC(0xB3, 0x78, 0x80, 0x80);
         D_801EC7D3 = 1;
     }

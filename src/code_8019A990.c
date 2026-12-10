@@ -84,7 +84,7 @@ typedef struct SpanList {
     /* 0x20 */ SpanElem *unk20;
 } SpanList;
 
-/* 4-byte element of D_801F21AC, indexed by the stage number for the
+/* 4-byte element of gCheatNotes, indexed by the stage number for the
  * func_801785E0 call (func_801A6170). */
 
 typedef struct Row44 { u8 unk[44]; } Row44;
@@ -2206,7 +2206,7 @@ void func_801A0064(Ptcl *p) {
     }
 }
 
-extern Src *D_80297910;
+extern Src *gTexBlastRing;
 
 /* Leaves a footprint particle at `pos`: n frames long, raised by `a`, of size
  * `b`.  On level 13 it is kept at least 0.5 up.
@@ -2229,7 +2229,7 @@ void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
     Ptcl *p;
 
     p = jalloc(sizeof(Ptcl), 1, "Footprnt");
-    if (func_801A6844(p, pos, NULL, n / 2 + 1, n, D_80297910, 6, 0x800) != 0) {
+    if (func_801A6844(p, pos, NULL, n / 2 + 1, n, gTexBlastRing, 6, 0x800) != 0) {
         p->unk14.y = p->unk14.y + a;
         if (gGameState[0].level == 0xD) {
             if (p->unk14.y < 0.5) {
@@ -2313,9 +2313,9 @@ void func_801A0444(Unk300 *o) {
             func_8017DBA0(3)->act.unk58.x = func_8017DBA0(3)->act.unk58.y = func_8017DBA0(3)->act.unk58.z = 0.0f;
             o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
             vec3Normalize(&sp18);
-            if (d < 5.0f || D_801E7460 != 0) {
-                if (D_801E7460 == 0) {
-                    D_801E7460 = 10000;
+            if (d < 5.0f || gExitWalkTimer != 0) {
+                if (gExitWalkTimer == 0) {
+                    gExitWalkTimer = 10000;
                     func_80178134((s16)(randInt(4) + 0x10D), &D_802902D8.unk34, 0x64, 0x80);
                     gGameState[0].exitObj = pl;
                     func_80173CE8(10000);
@@ -3086,10 +3086,10 @@ void func_801A29F0(Unk300 *o) {
         D_8029F124[D_801F0208] = o->actor.unk34;
         D_8028F9C8.unk1B4 = 0;
         D_801F0208 = 1 - D_801F0208;
-        if (D_801F9628.head.next->insts[0]->done != 0) {
+        if (gCameos.head.next->insts[0]->done != 0) {
             D_8029F118 = 0;
         }
-        if (D_801F9628.head.next->insts[4]->frame > 0) {
+        if (gCameos.head.next->insts[4]->frame > 0) {
             D_8029F118 = 1;
         }
         if (D_8029F118 == 0) {
@@ -3116,7 +3116,7 @@ void func_801A29F0(Unk300 *o) {
             o->actor.unk28 &= ~0x4000;
         }
         if (gGameState[0].cameoActive != 0) {
-            if (D_801F9628.head.next->insts[9]->frame != 0 && 270.0f < o->actor.unk34.y && D_8029F13C == 0) {
+            if (gCameos.head.next->insts[9]->frame != 0 && 270.0f < o->actor.unk34.y && D_8029F13C == 0) {
                 func_80178704(&o->unk2C8[0]);
                 D_8029F13C = 0x4E;
             }
@@ -4045,8 +4045,8 @@ void func_801A6170(Unk300 *o) {
         if (o->ai.unk188 % 15 == 3) {
             D_8029F158 = q;
             x = D_801F21DC[(s32) o->ai.unk18C].unk[q];
-            func_801785E0(&o->unk2C8[0], D_801F21AC[x].sfx, 0x64, &o->actor.unk34,
-                          D_801F21AC[x].pan);
+            func_801785E0(&o->unk2C8[0], gCheatNotes[x].sfx, 0x64, &o->actor.unk34,
+                          gCheatNotes[x].pan);
             p = D_8029F15C;
             for (i = 0; i < p->unk10; i++) {
                 p->unk20[i].unk04 -= 20.0f;

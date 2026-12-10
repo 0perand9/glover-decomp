@@ -202,11 +202,11 @@ D_801F00A0 = D_801EFDE4 + 0x2BC; /* code_80165340.c, code_80191120.c: D_801EFDE4
 D_801F0118 = D_801F00A8 + 0x70; /* code_8011AB30.c: [28] "bugle.ndo" */
 D_801F0124 = D_801F00A8 + 0x7C; /* code_8011C7F0.c: [31] "hubchicken1.ndo" */
 
-/* A name for the inside of D_801F21BC, the cheat-code table src/code_801BB710.c
+/* A name for the inside of gCheats, the cheat-code table src/code_801BB710.c
  * defines (its .data): src/code_8019A990.c declares record 0's button sequence
  * (+0x20) as an array of its own. An offset, not a number; a debt of that file,
  * gone when it spells the member. */
-D_801F21DC = D_801F21BC + 0x20; /* code_8019A990.c: D_801F21BC[0].unk20 */
+D_801F21DC = gCheats + 0x20; /* code_8019A990.c: gCheats[0].unk20 */
 
 /* Names for records of D_801F1B24, the particle textures src/code_801B6370.c
  * defines (its .data), that three files declare as arrays of their own:

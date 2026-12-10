@@ -415,7 +415,7 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
         D_801F9208.unk0C -= (D_801F9208.unk0C - (f32)D_801F63FC) / 3.0f;
         D_801F9208.unk10 -= (D_801F9208.unk10 - (f32)D_801F6400) / 3.0f;
     }
-    if (arg1->cur == 0 && !(D_80297BEC & 0x800000)) {
+    if (arg1->cur == 0 && !(gCheatsOn & 0x800000)) {
         arg1->cur = 1;
     }
     if (arg0->code == 0 || arg0->code == 1) {
@@ -463,7 +463,7 @@ s32 func_801145A4(void) {
     gSaveSlotIndex = 6;
     gSaveSlots[gSaveSlotIndex].unk11 = 1;
     cheatThrow(0x16, 0);
-    D_801F21A8 = 1;
+    gCheatTextTick = 1;
     gameInitNew();
     D_801EC7F0 = 2;
     switch (D_801E662C) {

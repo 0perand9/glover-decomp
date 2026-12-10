@@ -1820,7 +1820,7 @@ void func_8017E49C(void) {
         if (gGameState[0].world != 0 && gGameState[0].level != 0x2A) {
             D_80290188[21] = 0x46;
         }
-        D_80297BEC &= ~0x20;
+        gCheatsOn &= ~0x20;
         func_8011BD60();
         if (D_8028FBD8.unk574[0].handle != 0) {
             func_80178704(&D_8028FBD8.unk574[0]);

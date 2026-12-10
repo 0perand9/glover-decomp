@@ -47,8 +47,8 @@
  * 12-byte Vec3fs at 4 mod 8 directly behind other 12-byte objects. All
  * three are used by this file alone. The others are global by default; the
  * ROM does not say which of them, if any, were static too, except that
- * D_801FA750, D_801FA754 and D_801FA840 are used by other files. */
-s16 D_801FA6A0;
+ * D_801FA750, gClock and D_801FA840 are used by other files. */
+s16 gClockFrames;
 Plat *D_801FA6A4;
 Vec3f D_801FA6A8;
 static Vec3f D_801FA6B4;
@@ -61,12 +61,12 @@ s32 D_801FA6FC;
 Spr D_801FA700;
 u8 D_801FA738;
 s32 D_801FA73C;
-s32 D_801FA740;
-s32 D_801FA744;
-f32 D_801FA748;
+s32 gCheatShowIndex;
+s32 gCheatShowAlpha;
+f32 gCheatShowSlide;
 s32 D_801FA74C;
 s32 D_801FA750;
-s16 D_801FA754;
+s16 gClock;
 Actor D_801FA758;
 Actor D_801FA840;
 Spr *D_801FA928[2];
@@ -109,15 +109,15 @@ extern Pad190 D_801FAA90[];
  * ROM's. notes/code_8012C5E0_DATA.md has the extents and the evidence.
  *
  * .data, vram 0x801E76D0..0x801E774C (ROM 0xE86D0..0xE874C), between two
- * runs of linker debris ("p@locale" below, "ng@G" above). D_801E76D4 and
- * D_801E76DC are declared in include/variables.h (code_8011C7F0 reads
+ * runs of linker debris ("p@locale" below, "ng@G" above). gClockDelay and
+ * gTimeUpTimer are declared in include/variables.h (code_8011C7F0 reads
  * them). */
-f32 D_801E76D0 = 0.0f;
-s16 D_801E76D4 = 4;
-s16 D_801E76D6 = 177;
-s16 D_801E76D8 = 180;
-s16 D_801E76DA = 60;
-s16 D_801E76DC = 0;
+f32 gClockPulse = 0.0f;
+s16 gClockDelay = 4;
+s16 gClockStartSfx = 177;
+s16 gClockTickSfx = 180;
+s16 gTimeUpFrames = 60;
+s16 gTimeUpTimer = 0;
 Quat D_801E76E0 = { { 102.0f, -46.0f, 55.0f }, -0.057119865f };
 u8 D_801E76F0 = 0;
 u8 D_801E76F1 = 0;
@@ -158,10 +158,10 @@ extern WidgetDesc D_801F0320;
 
 
 /* One level's entry in the table at 0x801E6910 (src/code_8011C7F0.c's
- * Level): its name, an index into D_801E6790 and its time limit. */
-extern Level D_801E6910[];
+ * Level): its name, an index into gBestTimes and its time limit. */
+extern Level gLevels[];
 
-extern LevelBest D_801E6790[];
+extern LevelBest gBestTimes[];
 
 extern u8 D_801F92F8[];
 extern char *D_801EAEF4[];
@@ -171,13 +171,13 @@ extern char *D_801EAB9C[];
 
 
 /* The 26 records at 0x801F21BC, 0x2C bytes each: a line of text and the
- * eight bytes flythru2Update copies to D_801F2198 beside it. */
+ * eight bytes flythru2Update copies to gCheatCode beside it. */
 typedef struct Unk801F21BC {
     /* 0x00 */ u8 name[0x20];
     /* 0x20 */ u8 code[0xC];
 } Unk801F21BC; /* 0x2C */
-extern Unk801F21BC D_801F21BC[];
-extern u8 D_801F2198[];
+extern Unk801F21BC gCheats[];
+extern u8 gCheatCode[];
 
 extern OSContPad D_801FB280[];
 
@@ -234,12 +234,12 @@ void platIdGoToStop(s16 id, s16 stop);
 #ident "$Revision: 1.49 $"
 
 /* The per-level frame: unless the level is over (D_801EC7D2), the level's own
- * frame function; then the level's clock. The clock starts D_801E76D4 seconds
- * in (a "second" is D_801FA6A0 frames, 20 or 17 by osTvType), counts
- * D_801FA754 down from the level table's limit with a tick sound, pulses the
- * digits for ten frames after each tick (D_801E76D0), and at zero ends the
+ * frame function; then the level's clock. The clock starts gClockDelay seconds
+ * in (a "second" is gClockFrames frames, 20 or 17 by osTvType), counts
+ * gClock down from the level table's limit with a tick sound, pulses the
+ * digits for ten frames after each tick (gClockPulse), and at zero ends the
  * level: D_801EC7D2 is set, "time up" grows in over ten frames and
- * levelExitRequest is called when D_801E76DC has run down. A limit of -1 is no
+ * levelExitRequest is called when gTimeUpTimer has run down. A limit of -1 is no
  * clock, except that with save flag unk11 == 2 the level gets one anyway
  * (4 at frame 0, then the best time on record).
  *
@@ -247,11 +247,11 @@ void platIdGoToStop(s16 id, s16 stop);
  *  - `case 0xD: break;` exists: the table's first entry is level 0xD
  *    (addiu -0xD, sltiu 0x21) and it leads to the default. Without it the
  *    table starts at 0xE. Where it stood among the cases is not shown.
- *  - D_801FA6A0 is set by if/else, not ?:. The ROM reloads the level and
- *    D_801FA754 behind it (0x8012C7F0, 0x8012C840): two stores in two arms
+ *  - gClockFrames is set by if/else, not ?:. The ROM reloads the level and
+ *    gClock behind it (0x8012C7F0, 0x8012C840): two stores in two arms
  *    end cse's block where a conditional expression does not (the ?: also
  *    comes out with the arms the other way round).
- *  - `D_801E76DA + 1 - D_801E76DC`: fold makes `a - (b - 1)` of it, which is
+ *  - `gTimeUpFrames + 1 - gTimeUpTimer`: fold makes `a - (b - 1)` of it, which is
  *    what the ROM computes (addiu -1 on DC, then subu), and makes
  *    `(a + 1) - b` of `a - (b - 1)` written out.
  *  - the second "%d:%02d" passes s16 values (sll/sra 16 on quotient and
@@ -328,84 +328,84 @@ void levelCodeUpdate(void) {
         textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, sp30, 1);
     }
     if (D_802004E0 == 0) {
-        D_801E76DC = 0;
-        D_801FA754 = D_801E6910[gGameState[0].level].timeLimit;
+        gTimeUpTimer = 0;
+        gClock = gLevels[gGameState[0].level].timeLimit;
         if (D_80000300 == 0) {
-            D_801FA6A0 = 17;
+            gClockFrames = 17;
         } else {
-            D_801FA6A0 = 20;
+            gClockFrames = 20;
         }
-        if (D_801FA754 == -1 && gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].world != 0 && gGameState[0].level < 0x2E && gGameState[0].level != 0x2A && D_801EC7F0 == 0) {
-            D_801FA754 = D_801E76D4 = 4;
-        } else if (D_801FA754 != -1) {
-            D_801E76D4 = 0;
+        if (gClock == -1 && gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].world != 0 && gGameState[0].level < 0x2E && gGameState[0].level != 0x2A && D_801EC7F0 == 0) {
+            gClock = gClockDelay = 4;
+        } else if (gClock != -1) {
+            gClockDelay = 0;
         }
     }
-    if (D_802004E0 == D_801E76D4 * D_801FA6A0) {
-        D_801FA754 = D_801E6910[gGameState[0].level].timeLimit;
-        if (D_801FA754 == -1 && gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].world != 0 && gGameState[0].level < 0x2E && gGameState[0].level != 0x2A && D_801EC7F0 == 0) {
-            D_801FA754 = D_801E6790[D_801E6910[gGameState[0].level].progressIndex].score;
+    if (D_802004E0 == gClockDelay * gClockFrames) {
+        gClock = gLevels[gGameState[0].level].timeLimit;
+        if (gClock == -1 && gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].world != 0 && gGameState[0].level < 0x2E && gGameState[0].level != 0x2A && D_801EC7F0 == 0) {
+            gClock = gBestTimes[gLevels[gGameState[0].level].progressIndex].score;
         }
-        if (D_801FA754 == -1) {
+        if (gClock == -1) {
             return;
         }
         func_8014A50C(&D_801F92F8, "clock.bmp", 0xA0, 0x1E, 2, 1);
     }
-    if (D_801FA754 == -1) {
+    if (gClock == -1) {
         return;
     }
     if (gGameState[0].exitFlags & 1) {
         return;
     }
-    if (D_801EC7D2 == 0 && D_802004E0 % D_801FA6A0 == 0 && D_802004E0 != 0 && D_801E7460 == 0 && D_801E7620 == 0 && D_801FA754 > 0) {
-        if (D_801E76D4 != 0 && D_801E76D4 * D_801FA6A0 >= D_802004E0) {
-            func_801793DC(D_801E76D6, 0xC8, 0x80, 0x80);
-        } else if (D_802004E0 % (D_801FA6A0 * 2) != 0) {
-            func_801793DC(D_801E76D8, 0x8C, 0x80, 0x82);
+    if (D_801EC7D2 == 0 && D_802004E0 % gClockFrames == 0 && D_802004E0 != 0 && gExitWalkTimer == 0 && gWarpTimer == 0 && gClock > 0) {
+        if (gClockDelay != 0 && gClockDelay * gClockFrames >= D_802004E0) {
+            func_801793DC(gClockStartSfx, 0xC8, 0x80, 0x80);
+        } else if (D_802004E0 % (gClockFrames * 2) != 0) {
+            func_801793DC(gClockTickSfx, 0x8C, 0x80, 0x82);
         } else {
-            func_801793DC(D_801E76D8, 0x8C, 0x80, 0x6E);
+            func_801793DC(gClockTickSfx, 0x8C, 0x80, 0x6E);
         }
-        D_801FA754--;
-        D_801E76D0 = 10.0f;
-        if (D_801FA754 == 0 && D_802004E0 >= D_801E76D4 * D_801FA6A0) {
+        gClock--;
+        gClockPulse = 10.0f;
+        if (gClock == 0 && D_802004E0 >= gClockDelay * gClockFrames) {
             D_801EC7D2 = 1;
-            D_801E76DC = D_801E76DA;
+            gTimeUpTimer = gTimeUpFrames;
         }
     }
-    if (D_801E76D0 != 0.0f) {
-        if (D_802004E0 >= D_801E76D4 * D_801FA6A0 - 1) {
-            if (D_801E76D4 != 0 && D_801E76D4 * D_801FA6A0 + 15 >= D_802004E0) {
-                textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - D_801E76D0) * 25.0f, ((10.0f - D_801E76D0) / 10.0f + 1.0f) * 2.0f, ((10.0f - D_801E76D0) / 10.0f + 1.0f) * 2.0f, 1, D_801EAEF4[gGameState[0].language], 1);
+    if (gClockPulse != 0.0f) {
+        if (D_802004E0 >= gClockDelay * gClockFrames - 1) {
+            if (gClockDelay != 0 && gClockDelay * gClockFrames + 15 >= D_802004E0) {
+                textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - gClockPulse) * 25.0f, ((10.0f - gClockPulse) / 10.0f + 1.0f) * 2.0f, ((10.0f - gClockPulse) / 10.0f + 1.0f) * 2.0f, 1, D_801EAEF4[gGameState[0].language], 1);
             }
-            sprintf(sp30, "%d:%02d", (D_801FA754 + 1) / 60, (D_801FA754 + 1) % 60);
-            textPrint(0xA0, 50.0f - (10.0f - D_801E76D0) * 4.0f, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - D_801E76D0) * 25.0f, (10.0f - D_801E76D0) / 10.0f + 0.8, (10.0f - D_801E76D0) / 10.0f + 0.8, 1, sp30, 1);
+            sprintf(sp30, "%d:%02d", (gClock + 1) / 60, (gClock + 1) % 60);
+            textPrint(0xA0, 50.0f - (10.0f - gClockPulse) * 4.0f, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - gClockPulse) * 25.0f, (10.0f - gClockPulse) / 10.0f + 0.8, (10.0f - gClockPulse) / 10.0f + 0.8, 1, sp30, 1);
         } else {
-            sprintf(sp30, "%d", D_801FA754);
-            textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - D_801E76D0) * 25.0f, ((10.0f - D_801E76D0) / 10.0f + 1.0f) * 2.0f, ((10.0f - D_801E76D0) / 10.0f + 1.0f) * 2.0f, 1, sp30, 1);
+            sprintf(sp30, "%d", gClock);
+            textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - gClockPulse) * 25.0f, ((10.0f - gClockPulse) / 10.0f + 1.0f) * 2.0f, ((10.0f - gClockPulse) / 10.0f + 1.0f) * 2.0f, 1, sp30, 1);
         }
-        D_801E76D0 -= 1.0f;
+        gClockPulse -= 1.0f;
     }
-    if (D_802004E0 >= D_801E76D4 * D_801FA6A0) {
-        sprintf(sp30, "%d:%02d", (s16)(D_801FA754 / 60), (s16)(D_801FA754 % 60));
+    if (D_802004E0 >= gClockDelay * gClockFrames) {
+        sprintf(sp30, "%d:%02d", (s16)(gClock / 60), (s16)(gClock % 60));
         textPrint(0xA0, 0x32, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, sp30, 1);
     } else {
         func_80173CE8(2);
-        if (D_801FA754 == 1) {
+        if (gClock == 1) {
             sprintf(sp30, D_801EAEF4[gGameState[0].language]);
         } else {
-            sprintf(sp30, "%d", D_801FA754 - 1);
+            sprintf(sp30, "%d", gClock - 1);
         }
         textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 0xFF, 2.0f, 2.0f, 1, sp30, 1);
     }
-    if (D_801FA754 == 0 && D_802004E0 >= D_801E76D4 * D_801FA6A0) {
+    if (gClock == 0 && D_802004E0 >= gClockDelay * gClockFrames) {
         if (D_80290428 != gGameState[0].world * 4 + 0x1E) {
             func_80177A14(gGameState[0].world * 4 + 0x1E);
         }
-        textPrint(0xA0, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, MIN((f32)(D_801E76DA + 1 - D_801E76DC) / 10.0, 1.0), MIN((f32)(D_801E76DA + 1 - D_801E76DC) / 10.0, 1.0), 1, D_801EAB9C[gGameState[0].language], 1);
+        textPrint(0xA0, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, MIN((f32)(gTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), MIN((f32)(gTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), 1, D_801EAB9C[gGameState[0].language], 1);
     }
-    if (D_801E76DC != 0) {
-        D_801E76DC--;
-        if (D_801E76DC == 0) {
+    if (gTimeUpTimer != 0) {
+        gTimeUpTimer--;
+        if (gTimeUpTimer == 0) {
             if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
                 levelExitRequest(0x17, 0, 0);
             } else {
@@ -597,7 +597,7 @@ void carnivalBossUpdate(void) {
         VEC_SCALE_XZ(&sp28, VEC_LEN_XZ(&D_8029F978.unk34) / 300.0f);
         func_8015CC70(&D_8029F978.unk58, &sp28);
     }
-    if (D_801F9628.head.next->frame == 0) {
+    if (gCameos.head.next->frame == 0) {
         D_801FA930 = D_802902D8.unk34;
         VSCALE(&D_801FA930, 0.5);
         D_801FA930.y += VEC_LEN_XZ(&D_802902D8.unk34) / 6.0f;
@@ -959,7 +959,7 @@ void fearBossUpdate(void) {
         func_8019321C(o);
         D_802996E8[0].ai.unk170 = 2;
     }
-    if (D_801F9628.head.next->frame == 0) {
+    if (gCameos.head.next->frame == 0) {
         D_8028F9C8.unk100 = &D_801FA930;
         D_801FA930.x = D_802902D8.unk34.x / 5.0f;
         D_801FA930.y = D_802902D8.unk34.y;
@@ -1402,7 +1402,7 @@ void prehistBossUpdate(void) {
     Box box;
     Vec3f sp30;
 
-    if (D_801F9628.head.next->frame != 0) {
+    if (gCameos.head.next->frame != 0) {
         return;
     }
     D_8028F9C8.unk130 = 1;
@@ -1727,7 +1727,7 @@ void spaceBoss2Update(void) {
  * (D_801FA74C is left saying whether the LAST of them is clear: it is zeroed
  * on every pass of the loop). If that leaves D_801FA74C zero, from frame 1300
  * on it shows the 26 records at 0x801F21BC one after another, a new one every
- * 100 frames: the record's eight bytes copied to D_801F2198 and drawn as a
+ * 100 frames: the record's eight bytes copied to gCheatCode and drawn as a
  * line sliding in from the right, its text sliding in from the left, both
  * fading over the last 20 frames. Then enemy 0 is held between 20 and 40
  * above its floor, and a button (or a text record that opens with a space)
@@ -1747,16 +1747,16 @@ void spaceBoss2Update(void) {
  *  - the slide is `x + MIN(MAX(-50.0f, -x / 4.0f), 50.0f)`: the tests come
  *    out in the ROM's order (below -50, below 50, below -50 again) only with
  *    the constant first in the MAX.
- *  - D_801FA740/44/48/4C are scalars: each is reached by absolute address
+ *  - gCheatShowIndex/44/48/4C are scalars: each is reached by absolute address
  *    at every reference, with two or more in a block. The alpha is the low
- *    byte of the s32 D_801FA744 (lbu D_801FA747). */
+ *    byte of the s32 gCheatShowAlpha (lbu D_801FA747). */
 void flythru2Update(void) {
     s32 i;
     s32 t;
     s32 mask;
 
     if (D_802004E0 < 10) {
-        D_801FA740 = 0;
+        gCheatShowIndex = 0;
         for (i = 0; i < 6; i++) {
             D_801FA74C = 0;
             mask = 1 << (i * 5 + 4);
@@ -1768,30 +1768,30 @@ void flythru2Update(void) {
     if (D_801FA74C == 0) {
         t = D_802004E0 % 100;
         if (t == 0 && D_802004E0 > 1300) {
-            D_801FA744 = 0xFF;
-            D_801FA748 = 320.0f;
-            D_801FA740 = (D_801FA740 + 1) % 26;
+            gCheatShowAlpha = 0xFF;
+            gCheatShowSlide = 320.0f;
+            gCheatShowIndex = (gCheatShowIndex + 1) % 26;
         }
         if (t > 80) {
-            D_801FA744 -= 15;
-            if (D_801FA744 < 0) {
-                D_801FA744 = 0;
+            gCheatShowAlpha -= 15;
+            if (gCheatShowAlpha < 0) {
+                gCheatShowAlpha = 0;
             }
         }
         if (D_802004E0 >= 1300) {
-            D_801FA748 = D_801FA748 + MIN(MAX(-50.0f, -D_801FA748 / 4.0f), 50.0f);
-            if (D_801FA748 < 1.0f) {
-                D_801FA748 = 1.0f;
+            gCheatShowSlide = gCheatShowSlide + MIN(MAX(-50.0f, -gCheatShowSlide / 4.0f), 50.0f);
+            if (gCheatShowSlide < 1.0f) {
+                gCheatShowSlide = 1.0f;
             }
             for (i = 0; i < 8; i++) {
-                D_801F2198[i] = D_801F21BC[D_801FA740].code[i];
+                gCheatCode[i] = gCheats[gCheatShowIndex].code[i];
             }
             cheatCodeDraw();
-            memFill(D_801F2198, 0xFF, 8);
+            memFill(gCheatCode, 0xFF, 8);
             textSetFont(1);
-            textPrint(D_801FA748 + 160.0f, 0x6E, 0xFF, 0xFF, 0xFF, D_801FA744, 1.0f, 1.0f, 1, D_802AAFF0, 1);
+            textPrint(gCheatShowSlide + 160.0f, 0x6E, 0xFF, 0xFF, 0xFF, gCheatShowAlpha, 1.0f, 1.0f, 1, gCheatCodeGlyphs, 1);
             textSetFont(0);
-            textPrint(160.0f - D_801FA748, 0x87, 0xFF, 0xFF, 0xFF, D_801FA744, 1.0f, 1.0f, 1, D_801F21BC[D_801FA740].name, 1);
+            textPrint(160.0f - gCheatShowSlide, 0x87, 0xFF, 0xFF, 0xFF, gCheatShowAlpha, 1.0f, 1.0f, 1, gCheats[gCheatShowIndex].name, 1);
         }
     }
     if (D_802996E8[0].actor.unkCC->unk00 < 20.0f && D_802996E8[0].actor.unkCC->unk00 != -1.0f) {

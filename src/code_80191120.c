@@ -2341,7 +2341,7 @@ void func_80195D50(Unk300 *o) {
         g->unk50 = func_8015B524(&g->unk18.unk0C, &g->unk54, &sp28, NULL);
         g->unk0D = 0xC;
         g->unk14 = g->unk10 = 1.0f;
-        if (D_80297BEC & 0x2000) {
+        if (gCheatsOn & 0x2000) {
             func_8014B7F0(&g->unk18, &D_801EFD64[3], 0);
         } else {
             func_8014B7F0(&g->unk18, &D_801EFD64[g->unk0E], 0);

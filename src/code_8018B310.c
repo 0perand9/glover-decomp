@@ -125,7 +125,7 @@ void func_801B3BB8(s32 arg0);
 void func_801B760C(Vec3f *v);
 
 /* src/code_8011C7F0.c's layouts. gSaveSlots[gSaveSlotIndex] is the current save
- * slot, unk11 its difficulty; D_801E7500[] is indexed by difficulty and unk02
+ * slot, unk11 its difficulty; gDifficulties[] is indexed by difficulty and unk02
  * is the score per extra life. */
 
 /* Three separate registries live in this object, all the same circular
@@ -842,7 +842,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
         if (D_8029F468.unk15C != 0.0f) {
             func_801B362C(&D_8029F978, D_8029F460, 8, 1.0f);
         }
-        D_80297BEC &= ~0x80;
+        gCheatsOn &= ~0x80;
     case 7:
     case 8:
     case 9:
@@ -980,13 +980,13 @@ void func_8018D39C(s32 arg0) {
         switch (arg0) {
         case 1:
             D_80290188[22] = 15;
-            D_80297BEC &= ~0x4000;
+            gCheatsOn &= ~0x4000;
             D_8028FBD8.unk1F8.unkC8 = NULL;
             func_8015CB44(&D_8028FBD8.unk1F8);
             break;
         case 2:
             D_80290188[22] = 15;
-            D_80297BEC &= ~0x8000;
+            gCheatsOn &= ~0x8000;
             D_8028FBD8.unk1F8.unkC8 = NULL;
             func_8015CB44(&D_8028FBD8.unk1F8);
             break;
@@ -1015,12 +1015,12 @@ void func_8018D39C(s32 arg0) {
             D_802902D8.unkD0->unk0C = 7.0f;
             D_802902D8.unk70 = 0.6f;
             D_8028FBCC = 0.6f;
-            D_80297BEC &= ~0x10000;
+            gCheatsOn &= ~0x10000;
             func_801B760C(&D_802902D8.unk34);
             break;
         case 5:
             D_802902D8.unkD0->unk0C = 7.0f;
-            D_80297BEC &= ~0x20000;
+            gCheatsOn &= ~0x20000;
             D_802902D8.unkD0->unk04 = 5.0f;
             D_8028FBD8.unk2DC.unkC8 = NULL;
             func_8015CB44(&D_8028FBD8.unk2DC);
@@ -1077,14 +1077,14 @@ void func_8018D39C(s32 arg0) {
             break;
         case 13:
             D_8029F468.unk020.unkC8 = NULL;
-            D_80297BEC &= ~0x40000;
+            gCheatsOn &= ~0x40000;
             func_8015CB44(&D_8029F468.unk020);
             D_8029F468.unk1A = 0;
             D_8029F978.unk28 |= 1;
             break;
         case 14:
             D_8029F468.unk020.unkC8 = NULL;
-            D_80297BEC &= ~0x80000;
+            gCheatsOn &= ~0x80000;
             func_8015CB44(&D_8029F468.unk020);
             if (D_8029F978.unk30 <= 0.1 && D_8028FBD8.unk1E == 0) {
                 func_8018D39C(8);
@@ -1168,7 +1168,7 @@ void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2) {
         D_80290188[3]++;
         D_80284DC0[2].unk00 = 0x800;
     }
-    if (D_80290188[1] % D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].garibsPerLife == 0) {
+    if (D_80290188[1] % gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].garibsPerLife == 0) {
         func_8018DF4C();
     }
     D_80284DC0[0].unk00 = 0x800;
@@ -1196,7 +1196,7 @@ void func_8018E260(s32 points) {
     s32 interval;
     s32 score;
 
-    interval = D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].scorePerLife;
+    interval = gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].scorePerLife;
     score = D_80290188[0] + points;
     if (score / interval > D_80290188[0] / interval) {
         func_8018DF4C();

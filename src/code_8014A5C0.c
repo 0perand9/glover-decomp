@@ -212,7 +212,7 @@ f32 D_801ED65C = 2000000.0f;
 f32 D_801ED660 = -3000.0f;
 f32 D_801ED664 = -3.0f;
 f32 D_801ED668 = 1200.0f;
-extern ObjB  D_801F8BD0[];
+extern ObjB  gPadSprites[];
 extern ObjB  D_80289320;
 extern ObjB  D_8028DA40[];
 extern ObjB  D_8028F3D0[];
@@ -1589,19 +1589,19 @@ void func_8014D3AC(void) {
     func_8013A1F4();
     func_8013A6B0();
     if (D_80269F3C != NULL) {
-        func_801437E4(&D_8028D7E8);
+        func_801437E4(&gFadePlane);
         if (D_801EC7DE >= 0x47) {
             t = 150.0f;
             if (gGameState[0].starFade < 0x97) {
                 t = gGameState[0].starFade;
             }
-            D_8028D8D8.unk34.z = t;
+            gFadeStar.unk34.z = t;
         } else {
-            D_8028D8D8.unk34.z = gGameState[0].starFade;
+            gFadeStar.unk34.z = gGameState[0].starFade;
         }
-        func_801437E4(&D_8028D8D8);
-        D_8028D8D8.unk78.z = D_8028D8D8.unk78.z + 0.12;
-        func_8015C350(&D_8028D8D8.unk9C, &D_8028D8D8.unk78.x);
+        func_801437E4(&gFadeStar);
+        gFadeStar.unk78.z = gFadeStar.unk78.z + 0.12;
+        func_8015C350(&gFadeStar.unk9C, &gFadeStar.unk78.x);
     }
     D_801ED403 = saved;
 }
@@ -1758,69 +1758,69 @@ void func_8014D66C(void) {
         /* Inventory screen: ease the cursor toward the selected cell, snapping
          * when it is within a pixel, then draw the eleven panels and grey out
          * the entries whose pickup has not been found yet. */
-        func_8014B110(&D_801F8BD0[0]);
+        func_8014B110(&gPadSprites[0]);
         if (D_801FAA90[D_80202218].stickX == 0 &&
-            abs((s32)(D_801F8BD0[9].unk0C - D_801F8BD0[0].unk0C - (f32)D_801ED658)) < 2) {
-            D_801F8BD0[9].unk0C = D_801F8BD0[0].unk0C + (f32)D_801ED658;
+            abs((s32)(gPadSprites[9].unk0C - gPadSprites[0].unk0C - (f32)D_801ED658)) < 2) {
+            gPadSprites[9].unk0C = gPadSprites[0].unk0C + (f32)D_801ED658;
         } else {
-            D_801F8BD0[9].unk0C = D_801F8BD0[9].unk0C +
-                (D_801F8BD0[0].unk0C + (f32)D_801ED658 +
-                 (f32)D_801FAA90[D_80202218].stickX / D_801ED654 - D_801F8BD0[9].unk0C) / 2.0;
+            gPadSprites[9].unk0C = gPadSprites[9].unk0C +
+                (gPadSprites[0].unk0C + (f32)D_801ED658 +
+                 (f32)D_801FAA90[D_80202218].stickX / D_801ED654 - gPadSprites[9].unk0C) / 2.0;
         }
         if (D_801FAA90[D_80202218].stickY == 0 &&
-            abs((s32)(D_801F8BD0[9].unk10 - D_801F8BD0[0].unk10 - (f32)D_801ED65A)) < 2) {
-            D_801F8BD0[9].unk10 = D_801F8BD0[0].unk10 + (f32)D_801ED65A;
+            abs((s32)(gPadSprites[9].unk10 - gPadSprites[0].unk10 - (f32)D_801ED65A)) < 2) {
+            gPadSprites[9].unk10 = gPadSprites[0].unk10 + (f32)D_801ED65A;
         } else {
-            D_801F8BD0[9].unk10 = D_801F8BD0[9].unk10 +
-                (D_801F8BD0[0].unk10 + (f32)D_801ED65A -
-                 (f32)D_801FAA90[D_80202218].stickY / D_801ED654 - D_801F8BD0[9].unk10) / 2.0;
+            gPadSprites[9].unk10 = gPadSprites[9].unk10 +
+                (gPadSprites[0].unk10 + (f32)D_801ED65A -
+                 (f32)D_801FAA90[D_80202218].stickY / D_801ED654 - gPadSprites[9].unk10) / 2.0;
         }
         for (i = 0; i < 11; i++) {
-            func_8014B110(&D_801F8BD0[i]);
+            func_8014B110(&gPadSprites[i]);
         }
 
         /* Each tint is written out rather than shared through a helper: with a
          * single `u8 c` holding the result, jump.c collapses the inner test
          * into a branchless xori/negu/ori the ROM does not have. */
         if (D_801FAA90[D_80202218].unk01A[0] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[0]) {
-            D_801F8BD0[2].unk20 = D_801F8BD0[2].unk21 = D_801F8BD0[2].unk22 = 0x64;
+            gPadSprites[2].unk20 = gPadSprites[2].unk21 = gPadSprites[2].unk22 = 0x64;
         } else {
-            D_801F8BD0[2].unk20 = D_801F8BD0[2].unk21 = D_801F8BD0[2].unk22 = 0xFF;
+            gPadSprites[2].unk20 = gPadSprites[2].unk21 = gPadSprites[2].unk22 = 0xFF;
         }
         if (D_801FAA90[D_80202218].unk01A[1] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[1]) {
-            D_801F8BD0[3].unk20 = D_801F8BD0[3].unk21 = D_801F8BD0[3].unk22 = 0x64;
+            gPadSprites[3].unk20 = gPadSprites[3].unk21 = gPadSprites[3].unk22 = 0x64;
         } else {
-            D_801F8BD0[3].unk20 = D_801F8BD0[3].unk21 = D_801F8BD0[3].unk22 = 0xFF;
+            gPadSprites[3].unk20 = gPadSprites[3].unk21 = gPadSprites[3].unk22 = 0xFF;
         }
         if (D_801FAA90[D_80202218].unk01A[2] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[2]) {
-            D_801F8BD0[4].unk20 = D_801F8BD0[4].unk21 = D_801F8BD0[4].unk22 = 0x64;
+            gPadSprites[4].unk20 = gPadSprites[4].unk21 = gPadSprites[4].unk22 = 0x64;
         } else {
-            D_801F8BD0[4].unk20 = D_801F8BD0[4].unk21 = D_801F8BD0[4].unk22 = 0xFF;
+            gPadSprites[4].unk20 = gPadSprites[4].unk21 = gPadSprites[4].unk22 = 0xFF;
         }
         if (D_801FAA90[D_80202218].unk01A[12] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[12]) {
-            D_801F8BD0[5].unk20 = D_801F8BD0[5].unk21 = D_801F8BD0[5].unk22 = 0x64;
+            gPadSprites[5].unk20 = gPadSprites[5].unk21 = gPadSprites[5].unk22 = 0x64;
         } else {
-            D_801F8BD0[5].unk20 = D_801F8BD0[5].unk21 = D_801F8BD0[5].unk22 = 0xFF;
+            gPadSprites[5].unk20 = gPadSprites[5].unk21 = gPadSprites[5].unk22 = 0xFF;
         }
         if (D_801FAA90[D_80202218].unk01A[13] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[13]) {
-            D_801F8BD0[6].unk20 = D_801F8BD0[6].unk21 = D_801F8BD0[6].unk22 = 0x64;
+            gPadSprites[6].unk20 = gPadSprites[6].unk21 = gPadSprites[6].unk22 = 0x64;
         } else {
-            D_801F8BD0[6].unk20 = D_801F8BD0[6].unk21 = D_801F8BD0[6].unk22 = 0xFF;
+            gPadSprites[6].unk20 = gPadSprites[6].unk21 = gPadSprites[6].unk22 = 0xFF;
         }
         if (D_801FAA90[D_80202218].unk01A[10] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[10]) {
-            D_801F8BD0[7].unk20 = D_801F8BD0[7].unk21 = D_801F8BD0[7].unk22 = 0x64;
+            gPadSprites[7].unk20 = gPadSprites[7].unk21 = gPadSprites[7].unk22 = 0x64;
         } else {
-            D_801F8BD0[7].unk20 = D_801F8BD0[7].unk21 = D_801F8BD0[7].unk22 = 0xFF;
+            gPadSprites[7].unk20 = gPadSprites[7].unk21 = gPadSprites[7].unk22 = 0xFF;
         }
         if (D_801FAA90[D_80202218].unk01A[11] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[11]) {
-            D_801F8BD0[8].unk20 = D_801F8BD0[8].unk21 = D_801F8BD0[8].unk22 = 0x64;
+            gPadSprites[8].unk20 = gPadSprites[8].unk21 = gPadSprites[8].unk22 = 0x64;
         } else {
-            D_801F8BD0[8].unk20 = D_801F8BD0[8].unk21 = D_801F8BD0[8].unk22 = 0xFF;
+            gPadSprites[8].unk20 = gPadSprites[8].unk21 = gPadSprites[8].unk22 = 0xFF;
         }
         if (D_801FAA90[D_80202218].unk01A[5] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[5]) {
-            D_801F8BD0[10].unk20 = D_801F8BD0[10].unk21 = D_801F8BD0[10].unk22 = 0x64;
+            gPadSprites[10].unk20 = gPadSprites[10].unk21 = gPadSprites[10].unk22 = 0x64;
         } else {
-            D_801F8BD0[10].unk20 = D_801F8BD0[10].unk21 = D_801F8BD0[10].unk22 = 0xFF;
+            gPadSprites[10].unk20 = gPadSprites[10].unk21 = gPadSprites[10].unk22 = 0xFF;
         }
         return;
     }
