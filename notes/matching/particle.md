@@ -118,7 +118,7 @@ gPclBeh were static (include/README.md, the .bss rule).
 
 A particle, what pclSpawn returns: an actor, four bytes and a sprite, 0x120
 bytes. draw.c's drawScene walks the pool by that stride and draws each record
-whose inUse is set; water.c reads kind. The actor is shown by func_80175560,
+whose inUse is set; water.c reads kind. The actor is shown by playerMakeBallCopy (was func_80175560),
 which copies the ball's 0x50-byte ActBeh into the one at +0xD0, sets flags at
 +0x28 and an owner at +0x2C and writes ActCol members through +0xD8; the
 sprite by func_80177888, which passes +0xE8 to the sprite list's functions.

@@ -376,7 +376,7 @@
 ".rodata": "1 2 26c 16 266c13fc680466b3",
 ".text": "1 6 2758 16 8382a04be2b34cf3"
 },
-"symbols": "25 50b33948e5a071b6"
+"symbols": "15 d25df6e4b40046f2"
 },
 "build/src/game/cheat.c.o": {
 "functions": {
