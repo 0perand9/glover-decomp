@@ -72,7 +72,7 @@ static f32 D_801F211C = 0.05f;
  * grey 0xC8 and transparent. */
 static Vtx gBlurVtxTemplate = { { { 0, 0, 0 }, 0, { 0, 0 }, { 0xC8, 0xC8, 0xC8, 0x00 } } };
 /* The trails' render state, which blursDraw calls (G_DL, 0x06) ahead of
- * drawing the trails. Written as the words, as include/PR/gbi.h asks (it has
+ * drawing the trails. Written as the words, as lib/libultra/include/PR/gbi.h asks (it has
  * no g* macros); each is annotated with the SDK command the words are,
  * decoded against F3D's encoding. */
 static Gfx gBlurRenderDl[10] = {

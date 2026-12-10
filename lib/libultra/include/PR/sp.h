@@ -4,11 +4,11 @@
 /* PR/sp.h -- the public header of the N64 SDK's sprite library.
  *
  * The SDK's own sources spell the include as <sp.h>; this repository keeps
- * SDK headers under include/PR/, as src/libultra/io/*.c already do with
+ * SDK headers under lib/libultra/include/PR/, as lib/libultra/src/io/*.c already do with
  * <PR/os_internal.h>, so it is reached as <PR/sp.h> here.
  *
  * WHAT IS RECOVERED AND WHAT IS NAMED. Every offset, width and size below is
- * read out of this ROM -- src/sp/sprite.c touches all of them, and
+ * read out of this ROM -- lib/libultra/src/sp/sprite.c touches all of them, and
  * src/game/screen.c embeds a Sprite at +0x28 of its own object, which pins
  * the total size at 0x44. The NAMES are the sprite library's documented
  * public interface (spDraw, spInit, SP_HIDDEN, ...), which a linked ROM
@@ -25,7 +25,7 @@
 #include <PR/gbi.h>
 
 /* --- Sprite.attr ---------------------------------------------------------
- * Ten of these eleven bits are confirmed by what src/sp/sprite.c does when
+ * Ten of these eleven bits are confirmed by what lib/libultra/src/sp/sprite.c does when
  * the bit is set; the confirming behaviour is named after each. SP_OVERLAP is
  * the exception: bit 0x40 is never tested anywhere in this object, so its
  * value here rests on the published flag order alone. */
@@ -87,7 +87,7 @@ typedef struct Sprite {
     /* 0x42 */ s16 frac_t;
 } Sprite; /* 0x44 */
 
-/* Defined in src/sp/sprite.c, in this order. */
+/* Defined in lib/libultra/src/sp/sprite.c, in this order. */
 void spSetAttribute(Sprite *sp, s32 attr);
 void spSetZ(Sprite *sp, s32 z);
 void spMove(Sprite *sp, s32 x, s32 y);

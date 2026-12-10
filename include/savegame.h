@@ -4,7 +4,7 @@
 /*
  * src/game/savegame.c (core): saveLoad*, saveStore*, saveQueue*, eepRead*,
  * eepWrite*. NOT "save.c": the ROM's "save.c" is libaudio's
- * (src/libaudio/save.c, alSavePull's assert); a second save.c would be
+ * (lib/libultra/src/libaudio/save.c, alSavePull's assert); a second save.c would be
  * ambiguous in the map, objcheck and callgraph output
  */
 

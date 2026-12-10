@@ -4,7 +4,7 @@
  * changed so that the effect is always the custom one (fxSetDefault) and its
  * buffers are allocated once, at the largest size over the table of effect
  * settings (fxMaxSections, fxMaxLength). fxLoadParams loads one setting into
- * those buffers, and fxSelect switches to setting n (FX_*, include/synth.h)
+ * those buffers, and fxSelect switches to setting n (FX_*, lib/audiodrv/src/synth.h)
  * at run time.
  *
  * Main records: FxStore (gFxStore, the effect's buffers), the settings

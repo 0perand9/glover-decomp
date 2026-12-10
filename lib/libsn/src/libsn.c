@@ -1,6 +1,6 @@
 /*
  * libsn.c: SN Systems' PC file-server client and debugger stub, SN's library
- * code linked into the game (the hand-written half is src/sn/exception.s).
+ * code linked into the game (the hand-written half is exception.s).
  *
  * Everything talks to the SN development board through PI space: snPiWrite /
  * snPiRead move a word once the PI is idle, the next group moves bytes and
@@ -10,13 +10,12 @@
  * PCopen/PCwrite/PCclose). snInit installs the exception vectors and
  * snCommandLoop is the debugger's command loop sn_exception_handler enters;
  * snMemTransfer serves its memory reads and writes through gSnMemMap
- * (src/game/memmap.c).
+ * (memmap.c, the library's text-less object).
  *
  * Entry points: PCinit .. PClseek, snInit, snCommandLoop (from exception.s).
  * The object's extent and evidence: notes/matching/libsn.md.
  */
 #include "common.h"
-#include "types.h"
 #include "libsn.h"
 #include "memmap.h"
 
@@ -59,7 +58,7 @@ extern u8 D_801F59B2;
 extern s32 D_801F5808;
 
 /* The memory map snMemTransfer checks a host request against: defined in
- * src/game/memmap.c (MemRegion is in include/memmap.h). */
+ * memmap.c (MemRegion is in memmap.h). */
 extern MemRegion gSnMemMap[];
 
 s32 snIntDisable(void) {
@@ -265,7 +264,7 @@ void snInit(void) {
     snIntRestore(ie);
 }
 
-/* The debugger's command loop, which sn_exception_handler (src/sn/exception.s)
+/* The debugger's command loop, which sn_exception_handler (lib/libsn/src/exception.s)
  * enters: wait for the host to post a command at SN_DBG_CMD, acknowledge it
  * with 0x101, wait for the host to take the acknowledgement, and act on it.
  * 2 means the host has gone away. 0x10 does nothing (the label is the ROM's:

@@ -240,7 +240,7 @@ void spScissor(s32 xmin, s32 xmax, s32 ymin, s32 ymax) {
 /* --- gbi subset for drawbitmap -------------------------------------------
  * Taken verbatim from libreultra include/2.0I/PR/gbi.h (line numbers given)
  * with ONE mechanical edit: `_g->words.w0` -> `_g->w0` (and w1), because
- * this repo's include/PR/gbi.h declares Gfx as the bare {w0, w1} pair and
+ * this repo's lib/libultra/include/PR/gbi.h declares Gfx as the bare {w0, w1} pair and
  * the rest of this file (SPCMD) and seven game objects write through that.
  * The member path changes no code: words is the union's first member at
  * offset 0, so both spellings address the same two words.
@@ -852,10 +852,10 @@ void spInit(Gfx **glistp) {
  *
  * ERRATUM to the 724 header item 7: the rsp_dl_next store at 0x801CE1EC is
  * `sw $v1,0x3C($s1)` (word 0xAE23003C), NOT a halfword `sh` -- Sprite.rsp_dl_next
- * is the plain Gfx* at 0x3C that include/PR/sp.h already declares.
+ * is the plain Gfx* at 0x3C that lib/libultra/include/PR/sp.h already declares.
  *
  * Settled facts carried over from the 724 header (still true): sp region = ONE
- * monolith src/sp/sprite.c; frame 0x98 with 15 callee saves incl $fp and
+ * monolith lib/libultra/src/sp/sprite.c; frame 0x98 with 15 callee saves incl $fp and
  * $f20/$f22/$f24; gl is the only address-taken local (slot 0x30, passed as
  * &gl to drawbitmap at 0x801CDE78); assert line 0x2CB = 715 via #line; the
  * guard is (gl - ogl) as Gfx* difference = subu + sra 3; ndisplist at +0x2A.
@@ -1209,7 +1209,7 @@ Gfx *spDraw(Sprite *sp) {
     assert((gl - ogl) < sp->ndisplist);
     /* `lw $v1,0x30 / addu $v0,$t8,$zero / sw $v1,0x3C($s1)` (0x801CE1E4-EC):
      * a full-word store -- rsp_dl_next is a Gfx*, not a u16. */
-#line 718 "build/src/sp/sprite.stripped.c"
+#line 718 "build/lib/libultra/src/sp/sprite.stripped.c"
     sp->rsp_dl_next = gl;
     return dl_start;
 }

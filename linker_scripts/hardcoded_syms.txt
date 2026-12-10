@@ -31,20 +31,6 @@ D_801060DC = 0x801060DC;
  * name to resolve to them. */
 D_80108CAC = 0x80108CAC;
 
-/* The boot-time global at 0x80000300: the TV standard -- the selector itself
- * carries 0 = PAL and 2 = MPAL (io/vi.c's byte-exact __osViInit and
- * os/initialize.c's osInitialize both branch on it; osInitialize's own
- * instruction sequence pins the mapping, and the landed vi.c agrees). It lives
- * in the 0x80000000 boot area, which no segment of this split covers, so it
- * has to be declared as an absolute address. */
-osTvType = 0x80000300;
-/* The cold-reset selector osInitialize tests with `bnez` before bzero'ing the
- * NMI buffer: same boot area, same story. Its word reads as D_8000030C in
- * every not-yet-C caller. */
-osResetType = 0x8000030C;
-/* The 0x40-byte NMI buffer osInitialize bzero's when osResetType says cold
- * boot; the same boot globals parameters.s binds through ABS(). */
-osAppNMIBuffer = 0x8000031C;
 
 /* osInvalDCache and osWritebackDCache, now named in symbol_addrs.txt because
  * io/sirawdma.c calls them by name. Four files in src/ still reach them by
@@ -317,10 +303,10 @@ D_801F652B = gMenuFadeAlpha + 3;
  * object references and no object defines is here, with what it is. */
 
 /* The boot area, 0x80000000-0x80000400: globals IPL3 and the SDK's boot code
- * leave at fixed addresses (the SDK's parameters.s binds its names to them
- * the same way). osTvType, osResetType and osAppNMIBuffer are above. */
+ * leave at fixed addresses. libultra's os/parameters.s defines their names
+ * (osTvType, osRomBase, osResetType, osAppNMIBuffer, ...); this is the one
+ * second name the game's code still uses. */
 D_80000300 = osTvType;     /* the TV type under its placeholder spelling */
-osRomBase = 0x80000308;    /* the cartridge's PI base address */
 
 /* The RAM below the code, 0x80000400-0x80100000. No object is linked there:
  * the game lays its big buffers out in it by address. */

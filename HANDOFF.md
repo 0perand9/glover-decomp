@@ -199,7 +199,9 @@ authority. Two rules govern what may land:
        memory-map object `src/game/memmap.c`, by inference: cc1 writes
        `#ident` ahead of any jump table, so `libsn.c` (whose table is
        below the pair) cannot have emitted it, and the only other candidate
-       is SN's hand-written code. The file says it is an inference.
+       is SN's hand-written code. The file says it is an inference. (Since
+       2026-12-10 the file is `lib/libsn/src/memmap.c`, a member of
+       libsn.a by the owner's ruling, and the inference moved with it.)
      - *`notes/reconcile/objcheck.py` reads microcode symbols from the linked
        ELF*, for names `build/rsp/*.o` define and only those (a broader
        version changed `sched.c`'s result).
@@ -321,7 +323,9 @@ main glover project. do for all projects like this so it builds more like
 real software." Done, every commit byte-identical (verify with layout-check,
 objcheck under re-keyed paths, symcheck 0 moved/0 missing, var.py check,
 demotest). **Read `notes/LIBRARIES.md`**: the evidence for the grouping, the
-layout, how the link names members, and three things for the owner.
+layout, how the link names members, and the owner's rulings on what the first
+pass left (all done: memmap.c is libsn's, parameters.s defines the boot
+globals, the five #line switch-backs and the old comment paths follow).
 
 - **`lib/<name>/`** per library: `Makefile` (its sources in ROM order, its
   include path, its per-object flags, its archive), `src/` (sources and
@@ -978,11 +982,10 @@ functions", has the mechanisms.
   per-file flag they add to the top-level Makefile for a library object
   belongs in that library's `lib/<name>/Makefile` now, under the new path;
   a layout line names the archive member (notes/LIBRARIES.md).
-- **Five SDK sources switch `#line` back to `build/src/<lib>/<x>.stripped.c`**
-  (env.c, reverb.c, save.c, synthesizer.c, sprite.c): their stripped copy is
-  kept at that path (`STRIPPED` in lib/libultra/Makefile). A new file of the
-  kind should switch back to its own path, or the owner may rule the five
-  respelled (notes/LIBRARIES.md).
+- **A `#line` that switches the file name back names the stripped copy's
+  build path** (env.c, reverb.c, save.c, synthesizer.c, sprite.c:
+  `#line 63 "build/lib/libultra/src/libaudio/env.stripped.c"`): gas's file
+  slot 1 must keep one name. Moving such a file means respelling it.
 - **`make verify` does not read `asm/` any more** (2026-12-10): the link is
   `linker_scripts/rom.ld` over tracked source. A `glover.yaml` change only
   changes what `make split` disassembles; mirror it in the layout and run

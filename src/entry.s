@@ -8,7 +8,7 @@
  *
  * Assembly in the original, as every N64 game's crt0. Generated once from the
  * disassembly of the ROM and maintained by hand from now on. Built by the
- * Makefile's build/src/%.s.o rule (cpp, then GNU as at -O0).
+ * Makefile's build/lib/%.s.o rule (cpp, then GNU as at -O0).
  */
 
 .include "macro.inc"

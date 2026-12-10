@@ -1,7 +1,7 @@
 /* libgcc's __divdi3, vram 0x801D3AA0-0x801D3B38 (ROM 0xD4AA0-0xD4B38). One
  * function, 38/38.
  *
- * Not the SDK's libc. See src/libgcc/udivdi3.c for the whole argument: these
+ * Not the SDK's libc. See lib/libgcc/src/udivdi3.c for the whole argument: these
  * are the compiler's own 64-bit integer helpers, built one function per object
  * the way libgcc always is, which is why the ROM separates every one of them
  * and the SDK's single ll.c would not have.

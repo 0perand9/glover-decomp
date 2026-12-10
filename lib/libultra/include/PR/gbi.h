@@ -17,7 +17,7 @@
  * one is annotated with the command byte it carries. Recovering the macro
  * spelling means recovering gbi.h first; that is its own job. What is here
  * besides the shapes: the command bytes and the geometry-mode bits, constants
- * the microcode itself defines (src/rsp/), which the game's display lists
+ * the microcode itself defines (lib/ucode/src/), which the game's display lists
  * spell by name.
  */
 
@@ -32,10 +32,10 @@ typedef struct Gfx {
 } Gfx;
 
 /* The command byte of each command (w0 bits 24..31), as the F3DEX
- * microcode (gspF3DEX_fifo, src/rsp/) and the RDP read them. The game's hand-
+ * microcode (gspF3DEX_fifo, lib/ucode/src/) and the RDP read them. The game's hand-
  * built display lists put them in w0 as `G_X << 24`; the operands below the
  * byte stay the literal words read off the ROM. Spelled as the SDK's gbi.h
- * spells them, so that src/sp/sprite.c's and worldobj.c's own copies of a few
+ * spells them, so that lib/libultra/src/sp/sprite.c's and worldobj.c's own copies of a few
  * are identical redefinitions (G_RDPHALF_1/2 are left to sprite.c, which
  * writes them in the Fast3D numbering). */
 #define G_SPNOOP            0x00
@@ -101,7 +101,7 @@ typedef struct Gfx {
 
 /* A texture image's format and texel size (G_SETTIMG, G_SETTILE): the SDK's
  * values. texLoad and sprDrawRect switch on Texture.siz; the sprite
- * library's own copies in src/sp/sprite.c are identical redefinitions. */
+ * library's own copies in lib/libultra/src/sp/sprite.c are identical redefinitions. */
 #define G_IM_FMT_RGBA 0
 #define G_IM_FMT_YUV  1
 #define G_IM_FMT_CI   2

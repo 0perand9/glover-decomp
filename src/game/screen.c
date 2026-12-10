@@ -121,7 +121,7 @@ u8 D_801ED40C[8][4] = {
 /* UNKNOWN: a zero word. */
 static s32 D_801ED42C = 0;
 /* Render-state display lists. The words are written out, each with the
- * Fast3D macro it encodes beside it (include/PR/gbi.h has no gs* macros);
+ * Fast3D macro it encodes beside it (lib/libultra/include/PR/gbi.h has no gs* macros);
  * the two combine modes are not decoded. D_801ED608, the 1-cycle twin of
  * sDlSpr2Cycle, is referenced by nothing. */
 static Gfx sDlScreenSprMode[15] = {

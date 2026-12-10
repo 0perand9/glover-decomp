@@ -1,13 +1,13 @@
 /* libgcc's __umoddi3, vram 0x801D41A0-0x801D41CC (ROM 0xD51A0-0xD51CC). One
  * function, 11/11, and the last code in the image: .text ends where it does.
  *
- * See src/libgcc/udivdi3.c for why this is the compiler's runtime and not the
+ * See lib/libgcc/src/udivdi3.c for why this is the compiler's runtime and not the
  * SDK's ll.c. Named by cc1: "ull % base" on two unsigned long longs emits a
  * call to __umoddi3, and _Litob in libc/xlitob.c is such a call site.
  *
  * It hands __udivmoddi4 the address of a local for the remainder, drops the
  * quotient and returns what was stored. Like __udivdi3 it CALLS the worker;
- * see src/libgcc/udivmoddi4.c for what that says about the libgcc it came
+ * see lib/libgcc/src/udivmoddi4.c for what that says about the libgcc it came
  * from.
  *
  * Below, the four bytes at 0x801D419C are an SN object record ("$bas"), so

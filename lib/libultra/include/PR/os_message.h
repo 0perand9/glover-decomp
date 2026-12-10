@@ -5,7 +5,7 @@
 #include "PR/os_thread.h"
 
 /* The message interface's public types. They were in
- * src/libultra/os/osint.h, which includes this header now, as
+ * lib/libultra/src/os/osint.h, which includes this header now, as
  * do include/input.h and the game files that use it: the game defines queues of its own
  * (src/game/input.c, src/game/sched.c).
  */
@@ -29,7 +29,7 @@ typedef struct {
 typedef s32 OSEvent;
 
 /* osRecvMesg / osSendMesg's flag, and osSetEventMesg's events, as the SDK's
- * header spells them (src/libultra/os/osint.h and the library files that
+ * header spells them (lib/libultra/src/os/osint.h and the library files that
  * define a few of them privately have the same values). */
 #define OS_MESG_NOBLOCK 0
 #define OS_MESG_BLOCK   1

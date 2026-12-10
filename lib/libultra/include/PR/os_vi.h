@@ -6,11 +6,11 @@
 
 /* The video interface's public functions, as far as the game's files call
  * them. osViSetMode is not here: it takes an OSViMode, which is in the
- * library's private src/libultra/io/viint.h.
+ * library's private lib/libultra/src/io/viint.h.
  */
 
 /* osViSetSpecialFeatures's bits, as the SDK's header spells them
- * (src/libultra/io/viint.h has the same lines for the library). */
+ * (lib/libultra/src/io/viint.h has the same lines for the library). */
 #define OS_VI_GAMMA_ON          0x0001
 #define OS_VI_GAMMA_OFF         0x0002
 #define OS_VI_GAMMA_DITHER_ON   0x0004
@@ -20,7 +20,7 @@
 #define OS_VI_DITHER_FILTER_ON  0x0040
 #define OS_VI_DITHER_FILTER_OFF 0x0080
 
-/* Indices of osViModeTable (src/libultra/io/vitbl.c, whose entries carry
+/* Indices of osViModeTable (lib/libultra/src/io/vitbl.c, whose entries carry
  * the SDK's names): the two modes the game's schedCreate is handed. */
 #define OS_VI_NTSC_LAN1 2
 #define OS_VI_MPAL_LAN1 30

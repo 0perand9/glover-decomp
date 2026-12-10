@@ -150,6 +150,5 @@ typedef struct PlatTele Tele;
 typedef struct PlatRest ObjRest;
 typedef struct MenuItem MenuItem;
 typedef struct State State;
-typedef struct MemRegion MemRegion;
 
 #endif /* TYPES_H */

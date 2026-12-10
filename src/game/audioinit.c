@@ -49,7 +49,7 @@ typedef struct {
 extern void osInvalDCache(void *vaddr, s32 nbytes);
 extern s32 osPiStartDma(IoMesg *mb, s32 pri, s32 dir, u32 devAddr, void *vAddr, u32 nbytes, void *mq);
 
-/* The sequencer's configuration, sndInit's SndConfig (src/audio/sequencer.c).
+/* The sequencer's configuration, sndInit's SndConfig (lib/audiodrv/src/sequencer.c).
  * numMesgs and unk2C are not written here: 0 gives the request ring its
  * minimum length. */
 typedef struct {
@@ -94,7 +94,7 @@ static s32 gAudioHeapUsed = 0;
 static AudioConfig gAudioConfig;
 /* PROTOTYPE EXCEPTION: this file's view of sndInit's argument, AudioConfig,
  * not sequencer.c's SndConfig (owner ruling 2026-12-10: no casts to unify
- * the two views); include/sequencer.h's prototype is kept out by
+ * the two views); lib/audiodrv/include/sequencer.h's prototype is kept out by
  * LOCAL_PROTOTYPE_sndInit. */
 extern s32 sndInit(AudioConfig *config);
 

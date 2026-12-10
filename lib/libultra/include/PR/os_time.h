@@ -4,7 +4,7 @@
 #include "common.h"
 #include "PR/os_message.h"
 
-/* The timer interface's public types, from src/libultra/os/osint.h (which
+/* The timer interface's public types, from lib/libultra/src/os/osint.h (which
  * includes this header now). */
 typedef u64 OSTime;
 

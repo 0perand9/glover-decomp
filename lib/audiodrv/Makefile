@@ -57,10 +57,14 @@ AUDIODRV_OBJS := $(AUDIODRV_SRCS:%=build/%.o)
 # Headers: the public sequencer.h (include/), the private synth.h and
 # audiomgr.h beside the sources (named explicitly: asm-processor compiles a
 # copy of the source elsewhere, so "beside the source" does not resolve by
-# itself), libultra's public headers, and libultra's libaudio/synthInternals.h,
-# which every one of the three includes by that path: the driver works on the
-# synthesizer's internal records (notes/LIBRARIES.md, "Cross-component
-# includes").
+# itself), libultra's public headers, and libultra's PRIVATE
+# libaudio/synthInternals.h, which every one of the three (and synth.h and
+# audiomgr.h) includes by that path: the driver builds and drives the
+# synthesizer's internal records, which the public PR/libaudio.h does not
+# declare. A real dependency of the original code on libultra's internals,
+# accepted as such by the owner (2026-12-10; notes/LIBRARIES.md,
+# "Cross-component includes"); hence -Ilib/libultra/src here and nowhere
+# else.
 IDO_CC          := tools/ido/cc
 AUDIODRV_IFLAGS := -Ilib/audiodrv/include -Ilib/audiodrv/src -Ilib/libultra/include -Ilib/libultra/src
 IDO_CFLAGS      := -c -non_shared -G 0 -Xcpluscomm -Wab,-r4300_mul -mips2 -O2 $(AUDIODRV_IFLAGS)

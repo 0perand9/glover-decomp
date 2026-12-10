@@ -1,7 +1,7 @@
 #ifndef SYNTH_H
 #define SYNTH_H
 
-/* src/audio/synth.c (IDO): the game's copy of libaudio's synthesizer set-up,
+/* lib/audiodrv/src/synth.c (IDO): the game's copy of libaudio's synthesizer set-up,
  * with a table of switchable effect settings. */
 
 #include "common.h"

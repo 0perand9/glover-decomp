@@ -1,7 +1,7 @@
 # libultra: the N64 SDK library, the debug variant libultra_d.a that Glover
 # linked (its objects call assert(); notes/SDK_REFERENCES.md). One archive, as
 # in the SDK: the os, io, gu, libc and debug objects and, with them, the audio
-# library (src/libaudio/) and the sprite library (src/sp/). The SDK shipped
+# library (lib/libultra/src/libaudio/) and the sprite library (lib/libultra/src/sp/). The SDK shipped
 # no separate libaudio.a or sprite archive -- its own libultra_d.a member list
 # runs gu, os, debug, audio, sprite, io, libc -- and Glover's ROM shows the
 # objects interleaved the way one archive's are (debug/assert.c among the
@@ -178,17 +178,6 @@ LIBULTRA_OBJS := $(LIBULTRA_SRCS:%=build/%.o)
 
 $(LIBULTRA_OBJS): INCLUDES := -Ilib/libultra/include
 
-# These five switch the file name back, after an assert's `#line N "env.c"`,
-# to their stripped copy's path as it was before the move
-# (`#line 63 "build/src/libaudio/env.stripped.c"`); the stripped copy has to
-# be at that path or gas refuses the second name in its file slot 1. The
-# source text is not changed on feat/libsplit (notes/LIBRARIES.md).
-build/lib/libultra/src/libaudio/env.c.o:         STRIPPED := build/src/libaudio/env.stripped.c
-build/lib/libultra/src/libaudio/reverb.c.o:      STRIPPED := build/src/libaudio/reverb.stripped.c
-build/lib/libultra/src/libaudio/save.c.o:        STRIPPED := build/src/libaudio/save.stripped.c
-build/lib/libultra/src/libaudio/synthesizer.c.o: STRIPPED := build/src/libaudio/synthesizer.stripped.c
-build/lib/libultra/src/sp/sprite.c.o:            STRIPPED := build/src/sp/sprite.stripped.c
-
 # --- per-object flags --------------------------------------------------------
 # Target-specific, so the LATER of two assignments to one object wins: the
 # order below is load-bearing (see rotate.c).
@@ -271,7 +260,7 @@ build/lib/libultra/src/io/sirawdma.c.o:   ASFLAGS_C := -EB -march=vr4300 -mabi=3
 # os/virtualtophysical.c. All -O2, and all assembled the way the rest of the SDK
 # library objects are (-march=mips2 -G 0 plus fixup_asm --sdk), because these
 # objects went through the SDK's assembler and not the game's: see the note on
-# src/sp/sprite.c above for the measurement that distinguishes the two.
+# lib/libultra/src/sp/sprite.c above for the measurement that distinguishes the two.
 # None of these particular functions contains a coprocessor move, an s.d or an
 # li.s, so the three behaviours --sdk selects happen not to bite here -- the
 # flags are set this way because that is the configuration each function was

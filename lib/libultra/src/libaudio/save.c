@@ -57,7 +57,7 @@ Acmd *alSavePull(void *filter, s16 *outp, s32 outCount, s32 sampleOffset, Acmd *
  * actually compiles keeps that single slot consistent. Only __FILE__'s value
  * at the assert above matters to the output; the .file directives themselves
  * contribute no bytes. */
-#line 42 "build/src/libaudio/save.stripped.c"
+#line 42 "build/lib/libultra/src/libaudio/save.stripped.c"
 
     ptr = (*source->handler)(source, outp, outCount, sampleOffset, ptr);
 

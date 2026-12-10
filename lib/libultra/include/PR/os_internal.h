@@ -26,7 +26,8 @@ extern u32 osRomBase;
 
 /* The SP busy accessor, vram 0x801CE730 -- its own object, like everything in
  * this library. libreultra reaches it from src/os/osint.h, which this tree has
- * no counterpart for (there is no src/libultra/os yet), so it is declared here
+ * no counterpart for (there was no os/ directory here when this was written; there
+ * is now, lib/libultra/src/os/osint.h), so it is declared here
  * with the rest of the internal OS surface. */
 extern s32 __osSpDeviceBusy(void);
 

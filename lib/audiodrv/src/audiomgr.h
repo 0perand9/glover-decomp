@@ -1,7 +1,7 @@
 #ifndef AUDIOMGR_H
 #define AUDIOMGR_H
 
-/* src/audio/audiomgr.c (IDO): the audio manager, the SDK sample's
+/* lib/audiodrv/src/audiomgr.c (IDO): the audio manager, the SDK sample's
  * audiomgr.c. sequencer.c configures and creates it. */
 
 #include "common.h"
