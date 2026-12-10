@@ -80,16 +80,19 @@ counter while the pause menu runs.
 
 ## Left unnamed (evidence short)
 
-func_8013C9BC ("NEAR" profiler scope; clears gUpdatedSinceDraw and calls
-func_801431AC), func_8013F2E4 (zeroes 1 MB at 0x802B0D40; uncalled),
-func_80133558/func_80133580 (empty, uncalled), D_801EC7A4 (func_8014308C
-once-only flag, reset by loadLevel), D_801EC7A7 (keeps the 3D pass drawing
-while stopped; set by the slot select), D_80201000 (measureRetrace's frame
-time, by TV type), D_80202260..68 (the rotated up vector, three f32
+func_80133558/func_80133580 (empty, uncalled), D_801EC7A7 (keeps the 3D pass
+drawing while stopped; set by the slot select), D_80201000 (measureRetrace's
+frame time, by TV type), D_80202260..68 (the rotated up vector, three f32
 symbols), D_8025D118/D_80200C90 (frame 1's halves of the task arrays),
-D_80292C10/D_80292C18 (VI mode index and saved mode record), the PI-space
-debugger state D_801F59B0/B2/D_801F5808, D_80000430 (the depth buffer, an
-undefined_syms_auto.txt address).
+D_80292C10/D_80292C18 (VI mode index and saved field record), the PI-space
+debugger state D_801F59B0/B2/D_801F5808, func_8013F2E4 (zeroes 1 MB at
+0x802B0D40; uncalled), debug.c's func_80180A80/func_80181DC8/func_80181FC4/
+func_80182018, input.c's D_801EC78C.
+
+Named in refactor step 2 (core.tsv): gfxDrawScene (was func_8013C9BC),
+gStatMtxBuilt (D_801EC7A4), gDepthBuffer (D_80000430), gFramebuffer0/1,
+gVec3Zero/gQuatIdentity/gUpAxisAngle, input.c's tuning statics; every global
+made static has the s prefix. Per-file notes: notes/matching/<file>.md.
 
 ## Requests to other owners
 
