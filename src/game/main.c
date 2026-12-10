@@ -1142,34 +1142,34 @@ void controllerThread(s32 arg0) {
                     sp54 = gControllerBusy;
                     gControllerBusy = 1;
                     switch (gSaveQueue[0]) {
-                        case 1:
+                        case SAVE_CMD_WRITE_SCORES:
                             eepWriteScores();
                             break;
-                        case 2:
+                        case SAVE_CMD_READ_SCORES:
                             eepReadScores();
                             break;
-                        case 4:
+                        case SAVE_CMD_WRITE_TIMES:
                             eepWriteTimes();
                             break;
-                        case 5:
+                        case SAVE_CMD_READ_TIMES:
                             eepReadTimes();
                             break;
-                        case 6:
+                        case SAVE_CMD_WRITE_SLOTS:
                             eepWriteSlots();
                             break;
-                        case 7:
+                        case SAVE_CMD_READ_SLOTS:
                             eepReadSlots();
                             break;
-                        case 8:
+                        case SAVE_CMD_CHECK_SIGNATURE:
                             eepCheckSignature();
                             break;
-                        case 9:
+                        case SAVE_CMD_WRITE_SIGNATURE:
                             eepWriteSignature();
                             break;
-                        case 11:
+                        case SAVE_CMD_WRITE_CHECKSUMS:
                             eepWriteChecksums();
                             break;
-                        case 10:
+                        case SAVE_CMD_READ_CHECKSUMS:
                             eepReadChecksums();
                             break;
                     }

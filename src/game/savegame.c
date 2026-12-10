@@ -1,35 +1,14 @@
 /*
- * vram 0x80132940-0x80133900 (0xFC0 bytes, 28 functions), -O0. COMPLETE.
+ * savegame.c: the EEPROM save. Every save operation is a command byte
+ * (SAVE_CMD_*, savegame.h) pushed onto a six-deep queue; controllerThread
+ * (main.c) runs the front command between controller reads with the eep*
+ * transfer it names. A checksum per block, and saveRepair restores the
+ * backup of a block whose checksum fails.
  *
- * The EEPROM save layer: a six-byte command queue every save operation goes
- * through, the block transfers themselves, and the checksum/backup logic that
- * repairs a block whose checksum does not match.
- *
- * Carved out of the `main` blob (vram 0x8010C920-0x80139D70, 185 KB), which
- * had no translation unit at all before this. Method and oracles:
- * notes/MAIN_CARVE.md.
- *
- * rodata run 14: 0x80101FA0-0x80101FC9, the 0x24-byte rcsid pair and
- * "GVR8", the string gSaveSignature's initialiser puts there (the code has no
- * literals of its own). The seven bytes behind it up to run 15, "unnamed",
- * are debris and stay in glover.yaml's main_rdata1b_r14z.
- *
- * LOWER boundary 0x80132940 -- FILL, the 0x04000577 words described as
- * audioinit.c's upper seam. Corroborated by optimisation level.
- *
- * UPPER boundary 0x80133900 -- FILL. jr $ra at 0x801338F0, delay slot
- * 0x801338F4, then two words at 0x801338F8 reading "D.dll/  " -- a DLL
- * filename fragment from the linker's own import table.
- *
- * THIS OBJECT IS -O0, which proves its lower seam independently: the object
- * below (audioinit.c) is -O2. Verified, not inferred -- 28 of the 43
- * symbols the raw split produced build a frame with "addu $fp, $sp, $zero".
- *
- * Function count: those 43 symbols are 28 functions. At -O0 gcc gives each
- * loop its own epilogue block and reaches it with an unconditional `j`, so
- * spimdisasm sees a `j` + delay slot where a `jr $ra` would be and opens a
- * new function. The fifteen merges are declared in
- * linker_scripts/symbol_addrs.txt.
+ * Records: SaveSlot (gSaveSlots: six saved, the seventh for unsaved play),
+ * HiScore (gHiScores); the best times are bytes (gBestTimes).
+ * Entry points: saveProbe, the save and eep functions, saveRecordSlot, saveRepair.
+ * The object's extent and evidence: notes/matching/savegame.md.
  */
 #include "common.h"
 #include "types.h"
@@ -38,6 +17,7 @@
 #include "actor.h"
 #include "anim.h"
 #include "bullet.h"
+#include "crc.h"
 #include "draw.h"
 #include "game.h"
 #include "input.h"
@@ -58,37 +38,32 @@
 #include "text.h"
 #include "wind.h"
 
-/* Run 14's "$Revision:" pair, written as the two `#ident` lines it came from
- * (src/game/input.c has the measurement): cc1 puts them at the head of
- * .rdata, ahead of the one string. */
+/* EEPROM blocks (8 bytes each) where each part of the save starts. */
+#define EEP_BLOCK_SIGNATURE 0
+#define EEP_BLOCK_SCORES    1
+#define EEP_BLOCK_TIMES     7
+#define EEP_BLOCK_SLOTS     0x1F
+#define EEP_BLOCK_CHECKSUMS 0x34
+
+#define SAVE_SLOTS          6    /* saved slots; gSaveSlots[6] is never saved */
+#define SAVE_SCORES_SIZE    0x30 /* six HiScores */
+#define SAVE_TIMES_SIZE     0xC0
+#define SAVE_SLOTS_SIZE     0xA8 /* six SaveSlots */
+#define SAVE_CHECKSUMS_SIZE 0x20
+#define SAVE_QUEUE_DEPTH    6
+
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* THIS OBJECT'S DATA, defined here (notes/code_80132940_DATA.md has the
- * extents and the evidence). .data, vram 0x801EA9E0..0x801EAB30, in the
- * ROM's order; every value is the ROM's.
- *
- * One save slot, seven of them at gSaveSlots and the default behind them.
- * The 0x1C stride is not a guess: every access multiplies the index by 0x1C,
- * spelled ((i << 3) - i) << 2, and the block the checksum and the EEPROM
- * transfer cover is 0xA8 = 6 * 0x1C. The seventh, gSaveSlots[6], is the one
- * menu.c selects (gSaveSlotIndex = 6) for play that is not saved; it lies
- * outside the 0xA8. The individual member offsets are NOT proved by the
- * codegen -- the ROM reaches them as %lo(gSaveSlots + k), which assembles
- * identically whether the source said a struct member or a separate scalar
- * at that address. The struct is the plausible reading of a stride-0x1C
- * array, not a deduction. */
+/* .data, in the ROM's order (notes/code_80132940_DATA.md). */
 
-/* osEepromProbe's result, kept as a flag: every EEPROM access is guarded by
- * it, and the ROM loads it with lh. */
-s16 gEepromPresent = 0;
+/* osEepromProbe's result: every EEPROM access is guarded by it. */
+static s16 gEepromPresent = 0;
 
-/* The saved blocks, their backups, and their checksums.
- *   gHiScores  0x30 bytes, checksum in gSaveChecksums[6], backup gHiScoresDefault
- *   gBestTimes  0xC0 bytes, checksum in gSaveChecksums[7], backup gBestTimesDefault
- *   gSaveSlots  6 * 0x1C slots, checksums in gSaveChecksums[0..5], default gSaveSlotDefault
- * Every size here is a length argument the ROM passes. The high-score table
- * and its backup start out the same. */
+/* The saved blocks, their backups, and their checksums:
+ *   gHiScores   SAVE_SCORES_SIZE, gSaveChecksums[6], backup gHiScoresDefault
+ *   gBestTimes  SAVE_TIMES_SIZE,  gSaveChecksums[7], backup gBestTimesDefault
+ *   gSaveSlots  SAVE_SLOTS_SIZE,  gSaveChecksums[0..5], default gSaveSlotDefault */
 extern u8 gBestTimes[];
 
 HiScore gHiScores[6] = {
@@ -105,62 +80,45 @@ SaveSlot gSaveSlots[7] = {
     { 13, 0, 0, { 0 }, 0, 0, 0, 0, 1 }, { 13, 0, 0, { 0 }, 0, 0, 0, 0, 1 },
     { 13, 0, 0, { 0 }, 0, 0, 0, 0, 1 },
 };
-SaveSlot gSaveSlotDefault = { 13, 0, 0, { 0 }, 0, 0, 0, 0, 1 };
+static SaveSlot gSaveSlotDefault = { 13, 0, 0, { 0 }, 0, 0, 0, 0, 1 };
 
-/* Which slot is in play (s16: lh everywhere, and the slot index). */
+/* Which slot is in play. */
 s16 gSaveSlotIndex = 0;
-/* UNKNOWN: two zero bytes nothing in the ROM references. They are here
- * because the next address depends on them: a u8 behind an s16 would
- * otherwise land at 0x801EAB26. Their type is not known; s16 is the
- * smallest declaration that keeps gSaveQueueCount at 0x801EAB28 (a two-byte
- * array would be word-aligned). */
-s16 D_801EAB26 = 0;
+/* Two unreferenced bytes the layout requires: notes/matching/savegame.md. */
+static s16 D_801EAB26 = 0;
 
-/* The command queue: gSaveQueueCount is the number of commands pending and
- * gSaveQueue the queue of command bytes; the ROM loads both with lbu, and
- * indexes gSaveQueue by a variable. */
-u8 gSaveQueueCount = 0;
+/* The number of commands queued in gSaveQueue. */
+static u8 gSaveQueueCount = 0;
 /* Set by eepCheckSignature when the EEPROM's four-byte signature matches. */
 u8 gSaveSigned = 0;
 
-/* The signature written to and compared against the EEPROM's first block:
- * run 14's one string, which is why that run is this object's. */
+/* The signature in the EEPROM's first block. */
 u8 *gSaveSignature = "GVR8";
 
-/* .bss, vram 0x801FA9A8..0x801FA9D8, in the ROM's order, which is the order
- * include/savegame.h declares them in (the .bss rule at its top).
- *
- * The player's three initials, which saveRecordSlot copies into the slot
- * gSaveSlotIndex selects. namescr.c and game.c index them and pass
- * their address, so they are one array; each use here is a constant index,
- * which reaches the same %hi/%lo as a scalar would. */
+/* .bss, in the ROM's order, which is the order savegame.h declares them in.
+ * The player's three initials, which saveRecordSlot copies into the slot. */
 u8 gInitials[3];
-/* Six commands deep (saveQueuePop shuffles five down and clears the sixth),
- * declared eight: at six the next variable would sit at 0x801FA9BC, not
- * 0x801FA9B8 (the .lcomm ladder aligns a 4..7-byte object to 4 and an
- * 8-byte one to 8; notes/STITCH_FREE.md). */
+/* The command queue, six deep (declared eight: notes/matching/savegame.md). */
 u8 gSaveQueue[8];
-/* The eight checksums, written to and read from the EEPROM in ONE 0x20-byte
- * transfer (eepWriteChecksums, eepReadChecksums): [0..5] the slots, [6] the high
+/* The eight checksums, one EEPROM transfer: [0..5] the slots, [6] the high
  * scores, [7] the best times. */
-s32 gSaveChecksums[8];
+static s32 gSaveChecksums[8];
 
 extern s32 sprintf(char *s, const char *fmt, ...);
 extern void *memcpy(void *dst, const void *src, u32 n);
-extern s32 crcBuffer(u8 *buf, s32 len);
 
-void saveQueuePush(s16 arg0);
+static void saveQueuePush(s16 cmd);
 
 /* Push one command byte onto the queue. */
-void saveQueuePush(s16 arg0) {
-    gSaveQueue[gSaveQueueCount++] = arg0;
+static void saveQueuePush(s16 cmd) {
+    gSaveQueue[gSaveQueueCount++] = cmd;
 }
 
 /* Pop the front command, shuffling the rest down. */
 void saveQueuePop(void) {
     s16 i;
 
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < SAVE_QUEUE_DEPTH - 1; i++) {
         gSaveQueue[i] = gSaveQueue[i + 1];
     }
     gSaveQueue[i] = 0;
@@ -169,7 +127,7 @@ void saveQueuePop(void) {
 
 void saveProbe(void) {
     gEepromPresent = osEepromProbe(&gSiMesgQ);
-    saveQueuePush(8);
+    saveQueuePush(SAVE_CMD_CHECK_SIGNATURE);
     while (gSaveQueue[0] != 0) {
     }
 }
@@ -179,72 +137,67 @@ void saveQueueClear(void) {
     u8 i;
 
     gSaveQueueCount = 0;
-    for (i = 0; i < 6; i++) {
+    for (i = 0; i < SAVE_QUEUE_DEPTH; i++) {
         gSaveQueue[i] = 0;
     }
 }
 
-/* Nine requests, one per command code, each blocking until the queue drains.
- * Codes 3 and 8 are pushed from elsewhere. */
+/* One request per command, each blocking until the queue drains. */
 void saveLoadScores(void) {
-    saveQueuePush(2);
+    saveQueuePush(SAVE_CMD_READ_SCORES);
     while (gSaveQueue[0] != 0) {
     }
 }
 
 void saveStoreScores(void) {
-    saveQueuePush(1);
+    saveQueuePush(SAVE_CMD_WRITE_SCORES);
     while (gSaveQueue[0] != 0) {
     }
 }
 
 void saveLoadTimes(void) {
-    saveQueuePush(5);
+    saveQueuePush(SAVE_CMD_READ_TIMES);
     while (gSaveQueue[0] != 0) {
     }
 }
 
 void saveStoreTimes(void) {
-    saveQueuePush(4);
+    saveQueuePush(SAVE_CMD_WRITE_TIMES);
     while (gSaveQueue[0] != 0) {
     }
 }
 
 void saveLoadSlots(void) {
-    saveQueuePush(7);
+    saveQueuePush(SAVE_CMD_READ_SLOTS);
     while (gSaveQueue[0] != 0) {
     }
 }
 
 void saveStoreSlots(void) {
-    saveQueuePush(6);
+    saveQueuePush(SAVE_CMD_WRITE_SLOTS);
     while (gSaveQueue[0] != 0) {
     }
 }
 
 void saveStoreSignature(void) {
-    saveQueuePush(9);
+    saveQueuePush(SAVE_CMD_WRITE_SIGNATURE);
     while (gSaveQueue[0] != 0) {
     }
 }
 
 void saveLoadChecksums(void) {
-    saveQueuePush(10);
+    saveQueuePush(SAVE_CMD_READ_CHECKSUMS);
     while (gSaveQueue[0] != 0) {
     }
 }
 
 void saveStoreChecksums(void) {
-    saveQueuePush(11);
+    saveQueuePush(SAVE_CMD_WRITE_CHECKSUMS);
     while (gSaveQueue[0] != 0) {
     }
 }
 
-/* Spin for 20000 microseconds of wall clock. arg0 is stored and never read,
- * which is the ROM's doing: the stack slot at $fp+0x10 is written with sh and
- * nothing reloads it, and the 20000 is an immediate. The 1000000 is a
- * shift-and-add chain in the ROM -- 31 * 63 * 8 + 1 = 15625, times 64 -- i.e.
- * OS_CYCLES_TO_USEC expanded on a 64-bit value. */
+/* Spin for 20000 microseconds. The argument is not read: notes/matching/savegame.md. */
 void eepDelay(s16 arg0) {
     u64 now;
     u64 start;
@@ -255,17 +208,13 @@ void eepDelay(s16 arg0) {
     }
 }
 
-/* The six block transfers. Note the asymmetry, which is the ROM's and not a
- * transcription slip: in the first pair the settling delay is issued
- * unconditionally, and in the other four it is inside the guard. The `beqz`
- * displacement is what says so -- 0xA words in the first pair, 0xD in the
- * rest, and the delay call is exactly three instructions. Written uniformly,
- * all six score 25/26 with only that displacement wrong. */
+/* The block transfers. In the first pair the settling delay is outside the
+ * guard, in the rest inside it, as in the ROM: notes/matching/savegame.md. */
 void eepWriteScores(void) {
     s16 ret;
 
     if (gEepromPresent != 0) {
-        ret = osEepromLongWrite(&gSiMesgQ, 1, (u8 *)gHiScores, 0x30);
+        ret = osEepromLongWrite(&gSiMesgQ, EEP_BLOCK_SCORES, (u8 *)gHiScores, SAVE_SCORES_SIZE);
     }
     eepDelay(0x2710);
 }
@@ -274,7 +223,7 @@ void eepReadScores(void) {
     s16 ret;
 
     if (gEepromPresent != 0) {
-        ret = osEepromLongRead(&gSiMesgQ, 1, (u8 *)gHiScores, 0x30);
+        ret = osEepromLongRead(&gSiMesgQ, EEP_BLOCK_SCORES, (u8 *)gHiScores, SAVE_SCORES_SIZE);
     }
     eepDelay(0x2710);
 }
@@ -283,7 +232,7 @@ void eepWriteTimes(void) {
     s16 ret;
 
     if (gEepromPresent != 0) {
-        ret = osEepromLongWrite(&gSiMesgQ, 7, gBestTimes, 0xC0);
+        ret = osEepromLongWrite(&gSiMesgQ, EEP_BLOCK_TIMES, gBestTimes, SAVE_TIMES_SIZE);
         eepDelay(0x2710);
     }
 }
@@ -292,7 +241,7 @@ void eepReadTimes(void) {
     s16 ret;
 
     if (gEepromPresent != 0) {
-        ret = osEepromLongRead(&gSiMesgQ, 7, gBestTimes, 0xC0);
+        ret = osEepromLongRead(&gSiMesgQ, EEP_BLOCK_TIMES, gBestTimes, SAVE_TIMES_SIZE);
         eepDelay(0x2710);
     }
 }
@@ -301,7 +250,7 @@ void eepWriteSlots(void) {
     s16 ret;
 
     if (gEepromPresent != 0) {
-        ret = osEepromLongWrite(&gSiMesgQ, 0x1F, (u8 *)gSaveSlots, 0xA8);
+        ret = osEepromLongWrite(&gSiMesgQ, EEP_BLOCK_SLOTS, (u8 *)gSaveSlots, SAVE_SLOTS_SIZE);
         eepDelay(0x2710);
     }
 }
@@ -310,7 +259,7 @@ void eepReadSlots(void) {
     s16 ret;
 
     if (gEepromPresent != 0) {
-        ret = osEepromLongRead(&gSiMesgQ, 0x1F, (u8 *)gSaveSlots, 0xA8);
+        ret = osEepromLongRead(&gSiMesgQ, EEP_BLOCK_SLOTS, (u8 *)gSaveSlots, SAVE_SLOTS_SIZE);
         eepDelay(0x2710);
     }
 }
@@ -322,7 +271,7 @@ void eepCheckSignature(void) {
     s16 ret;
 
     if (gEepromPresent != 0) {
-        ret = osEepromLongRead(&gSiMesgQ, 0, buf, 8);
+        ret = osEepromLongRead(&gSiMesgQ, EEP_BLOCK_SIGNATURE, buf, 8);
         eepDelay(0x2710);
         if (buf[0] == gSaveSignature[0] && buf[1] == gSaveSignature[1] &&
             buf[2] == gSaveSignature[2] && buf[3] == gSaveSignature[3]) {
@@ -340,7 +289,7 @@ void eepWriteSignature(void) {
 
     sprintf(buf, gSaveSignature);
     if (gEepromPresent != 0) {
-        ret = osEepromLongWrite(&gSiMesgQ, 0, buf, 8);
+        ret = osEepromLongWrite(&gSiMesgQ, EEP_BLOCK_SIGNATURE, buf, 8);
         eepDelay(0x2710);
     }
 }
@@ -350,13 +299,13 @@ void eepWriteChecksums(void) {
     s16 ret;
     s32 i;
 
-    gSaveChecksums[6] = crcBuffer((u8 *)gHiScores, 0x30);
-    gSaveChecksums[7] = crcBuffer(gBestTimes, 0xC0);
-    for (i = 0; i < 6; i++) {
+    gSaveChecksums[6] = crcBuffer((u8 *)gHiScores, SAVE_SCORES_SIZE);
+    gSaveChecksums[7] = crcBuffer(gBestTimes, SAVE_TIMES_SIZE);
+    for (i = 0; i < SAVE_SLOTS; i++) {
         gSaveChecksums[i] = crcBuffer((u8 *)&gSaveSlots[i], 0x1C);
     }
     if (gEepromPresent != 0) {
-        ret = osEepromLongWrite(&gSiMesgQ, 0x34, (u8 *)gSaveChecksums, 0x20);
+        ret = osEepromLongWrite(&gSiMesgQ, EEP_BLOCK_CHECKSUMS, (u8 *)gSaveChecksums, SAVE_CHECKSUMS_SIZE);
         eepDelay(0x2710);
     }
 }
@@ -365,16 +314,16 @@ void eepReadChecksums(void) {
     s16 ret;
 
     if (gEepromPresent != 0) {
-        ret = osEepromLongRead(&gSiMesgQ, 0x34, (u8 *)gSaveChecksums, 0x20);
+        ret = osEepromLongRead(&gSiMesgQ, EEP_BLOCK_CHECKSUMS, (u8 *)gSaveChecksums, SAVE_CHECKSUMS_SIZE);
         eepDelay(0x2710);
     }
 }
 
 /* Two stubs that take an argument and discard it. */
-void func_80133558(s16 arg0) {
+static void func_80133558(s16 arg0) {
 }
 
-void func_80133580(s16 arg0) {
+static void func_80133580(s16 arg0) {
 }
 
 /* Record the current run into the slot gSaveSlotIndex selects. */
@@ -390,24 +339,23 @@ void saveRecordSlot(u8 arg0) {
     saveStoreChecksums();
 }
 
-/* Verify every checksum and restore the backup of anything that fails. The
- * 0xC0 block is restored as six 0x1E-byte rows rather than in one go, and
- * they are six separate statements in the ROM, not a loop. */
+/* Verify every checksum and restore the backup of anything that fails; the
+ * best times as six separate row copies, as in the ROM. */
 void saveRepair(void) {
     s32 i;
     s32 sum;
 
-    for (i = 0; i < 6; i++) {
+    for (i = 0; i < SAVE_SLOTS; i++) {
         sum = crcBuffer((u8 *)&gSaveSlots[i], 0x1C);
         if (sum != gSaveChecksums[i]) {
             memcpy(&gSaveSlots[i], &gSaveSlotDefault, 0x1C);
         }
     }
-    sum = crcBuffer((u8 *)gHiScores, 0x30);
+    sum = crcBuffer((u8 *)gHiScores, SAVE_SCORES_SIZE);
     if (sum != gSaveChecksums[6]) {
-        memcpy(gHiScores, gHiScoresDefault, 0x30);
+        memcpy(gHiScores, gHiScoresDefault, SAVE_SCORES_SIZE);
     }
-    sum = crcBuffer(gBestTimes, 0xC0);
+    sum = crcBuffer(gBestTimes, SAVE_TIMES_SIZE);
     if (sum != gSaveChecksums[7]) {
         memcpy(&gBestTimes[0x1E * 0], &gBestTimesDefault[5 * 0], 0x1E);
         memcpy(&gBestTimes[0x1E * 1], &gBestTimesDefault[5 * 1], 0x1E);

@@ -1270,7 +1270,7 @@
 ".rodata": "1 2 29 16 1107c4c4095fd82a",
 ".text": "1 6 fb8 16 854876dcf803c9d6"
 },
-"symbols": "41 116a026bae093277"
+"symbols": "33 5ccd4d0596c643ff"
 },
 "build/src/game/sched.c.o": {
 "functions": {
