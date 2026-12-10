@@ -55,3 +55,49 @@ All are unreferenced; each is the smallest declaration that keeps its place.
 
 Pins: three of code_80112830's u8 are marked `defined:True`. After a clean
 split nothing in 0x801E5890..0x801E66A4 is pinned.
+
+## .bss
+
+All four define their `.bss` in C (COMM_IN_ORDER, `-G 0` for gas), verified
+from a clean split. Every gap between two objects is a `bss` filler; every
+gap inside one is an UNKNOWN declaration.
+
+| object | `.bss` (vram) | contents |
+|---|---|---|
+| code_8010E0D0 | 0x801F6040..0x801F652C | the menu's `LightNode`, the backdrop `ObjC *`, `f32[4]`, the swing words `s32[5]` and `D_801F613C`, two highlight `ObjB`s, `D_801F63FC`/`6400`, `f32[4]`, the two fade `ObjB`s, the fade alpha `D_801F6528` |
+| code_80110520 | 0x801F65A8..0x801F6866 | the six slot `ObjB`s, an s32, an s16 |
+| code_80112830 | 0x801F69D0..0x801F6C8C | six `ObjB` (func_80112F80's), `D_801F6C88` |
+| code_80114740 | 0x801F6C90..0x801F6DB4 | fourteen scalars, the two arrow `ObjB`s, `D_801F6DB0` |
+
+Fillers, nothing referencing them: `main_bss_r2` 0x801F652C (0x7C),
+`main_bss_r3` 0x801F6866 (0x16A), `main_bss_r4` 0x801F6C8C (4),
+`main_bss_r5` 0x801F6DB4 (0xC, to code_80117020's 16-aligned start).
+
+- **The two highlight sprites, `ObjB D_801F6310` and `D_801F6388`.** The ROM
+  addresses only eight bytes, 0x801F6330..33 and 0x801F63A8..AB, which
+  func_8010EB14 writes as two RGBA quads (they were eight `u8` externs).
+  They are `ObjB.unk20..unk23`, the colour spColor is given: two `ObjB`
+  globals on the ladder sit 0x78 apart (0x74 rounded up to 8), and the
+  second ends exactly at `D_801F63FC`. As members the function is
+  byte-identical (objcheck).
+- **UNKNOWN** (code_8010E0D0): 0x78 bytes at 0x801F60B0, 0x1D0 at
+  0x801F6140 (exactly four `ObjB`, not claimed as such), 0x28 at 0x801F6408
+  (the four bytes in front of it are the ladder's padding). code_80114740:
+  the word at 0x801F6C98. The two bytes behind code_80114740's s16
+  `D_801F6CA0` are the ladder's.
+- **`D_801F652B`** (code_80114740, `lbu`) is the low byte of the s32 fade
+  alpha `D_801F6528`: `D_801F652B = D_801F6528 + 3` in hardcoded_syms.txt, a
+  debt of code_80114740, with `size:0x4` on `D_801F6528` in symbol_addrs.txt.
+- **Not claimed:** `D_801F6030` (0x801F6030..0x801F6040, used only by
+  code_80139D70) stays in `main_bss`, behind asm/main.s's boot stack
+  (`D_801F59C8`, 0x648, whose top `D_801F6010` main.s loads into $sp). By
+  position it could be main.s's or code_8010E0D0's; nothing decides it.
+- **include/variables.h** lists all of code_8010E0D0's, code_80112830's and
+  code_80114740's `.bss`, in address order, one block each (`var.py bss`,
+  then gathered by hand: the header rule). code_80110520's are in none.
+
+Shift tests (16 bytes at the head of each object's `.data` and `.bss`;
+notes/stitchfree/shift_result_<object>_bss.txt): every symbol moved as
+expected (`D_801F652B` as an offset), every reference followed (459, 122,
+127, 182), no non-relocation word changed, and the few raw address-like words
+are in the asset pack.

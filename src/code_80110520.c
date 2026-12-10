@@ -58,9 +58,11 @@ s32 D_801E65B0 = 1;
 s32 D_801E65B4 = 35;
 s32 D_801E65B8 = 8;
 extern u8       D_801EC7A7;
-extern ObjB     D_801F65A8[];
-extern s32      D_801F6860;
-extern s16      D_801F6864;
+/* The object's .bss, 0x801F65A8..0x801F6866 (notes/code_80110520_DATA.md):
+ * the six slot sprites and two scalars. */
+ObjB D_801F65A8[6];
+s32 D_801F6860;
+s16 D_801F6864;
 extern ObjB     D_801F9208;
 /* The name drawn on an empty slot, by language. */
 /* The slot screen's texts, [text][language]. The ROM scales the two indices

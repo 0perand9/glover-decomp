@@ -1817,3 +1817,19 @@ D_801F6010 = 0x801F6010;
 sn_install_vectors = 0x8010D8D0; // type:func defined:True
 sn_get_sr = 0x8010D9B4; // type:func defined:True
 sn_set_sr = 0x8010D9C0; // type:func defined:True
+// src/code_80145680.c's .data: three odd-address bytes, which splat would
+// otherwise number in undefined_syms_auto.txt over the definitions.
+D_801ED391 = 0x801ED391; // defined:True
+D_801ED392 = 0x801ED392; // defined:True
+D_801ED393 = 0x801ED393; // defined:True
+// src/code_8014A5C0.c's .data: an s16 at 2 mod 4, and the Fog and the
+// colour table given their sizes so that the bytes inside them (D_801ED403,
+// which hardcoded_syms.txt names as an offset, and the members other objects
+// reach) are not written as numbers.
+D_801ED65A = 0x801ED65A; // defined:True
+D_801ED400 = 0x801ED400; // size:0x8
+D_801ED40C = 0x801ED40C; // size:0x20
+// src/code_8010E0D0.c's .bss: D_801F6528 given its size so that its low byte
+// (D_801F652B, which hardcoded_syms.txt names as an offset) is not written as
+// a number.
+D_801F6528 = 0x801F6528; // size:0x4

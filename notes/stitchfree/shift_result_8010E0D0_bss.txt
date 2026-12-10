@@ -1,0 +1,74 @@
+1. SYMBOLS
+   2745 symbols defined by an object in the shifted region; 2745 moved as expected
+   54 symbols in the shifted region are given their value by a linker script, not by an object:
+     49 as an offset from a defined symbol; they moved as expected
+       of this object: D_801F652B
+     5 as a NUMBER; they did not move
+       of this object: none
+       of the rest of .data/.bss: 5
+   this object's own, defined by the object:
+     D_801E5890   801E5890 -> 801E58A0  +16
+     D_801E5894   801E5894 -> 801E58A4  +16
+     D_801E5898   801E5898 -> 801E58A8  +16
+     D_801E589C   801E589C -> 801E58AC  +16
+     D_801E58A0   801E58A0 -> 801E58B0  +16
+     D_801E58A4   801E58A4 -> 801E58B4  +16
+     D_801E58A8   801E58A8 -> 801E58B8  +16
+     D_801E58AC   801E58AC -> 801E58BC  +16
+     D_801E58B0   801E58B0 -> 801E58C0  +16
+     D_801E58B4   801E58B4 -> 801E58C4  +16
+     D_801E58B8   801E58B8 -> 801E58C8  +16
+     D_801E58BC   801E58BC -> 801E58CC  +16
+     D_801E64B8   801E64B8 -> 801E64C8  +16
+     D_801E64BC   801E64BC -> 801E64CC  +16
+     D_801E64C0   801E64C0 -> 801E64D0  +16
+     D_801E64C4   801E64C4 -> 801E64D4  +16
+     D_801E64C8   801E64C8 -> 801E64D8  +16
+     D_801E64CC   801E64CC -> 801E64DC  +16
+     D_801E64D0   801E64D0 -> 801E64E0  +16
+     D_801E64D4   801E64D4 -> 801E64E4  +16
+     D_801E64D8   801E64D8 -> 801E64E8  +16
+     D_801E64DC   801E64DC -> 801E64EC  +16
+     D_801E64E8   801E64E8 -> 801E64F8  +16
+     D_801E64F8   801E64F8 -> 801E6508  +16
+     D_801E64FC   801E64FC -> 801E650C  +16
+     D_801E650C   801E650C -> 801E651C  +16
+     D_801E652C   801E652C -> 801E653C  +16
+     D_801E654C   801E654C -> 801E655C  +16
+     D_801E656C   801E656C -> 801E657C  +16
+     D_801E658C   801E658C -> 801E659C  +16
+     D_801E6590   801E6590 -> 801E65A0  +16
+     D_801E6594   801E6594 -> 801E65A4  +16
+     D_801E6598   801E6598 -> 801E65A8  +16
+     D_801F6040   801F6040 -> 801F6060  +32
+     D_801F6098   801F6098 -> 801F60B8  +32
+     D_801F60A0   801F60A0 -> 801F60C0  +32
+     D_801F60B0   801F60B0 -> 801F60D0  +32
+     D_801F6128   801F6128 -> 801F6148  +32
+     D_801F613C   801F613C -> 801F615C  +32
+     D_801F6140   801F6140 -> 801F6160  +32
+     D_801F6310   801F6310 -> 801F6330  +32
+     D_801F6388   801F6388 -> 801F63A8  +32
+     D_801F63FC   801F63FC -> 801F641C  +32
+     D_801F6400   801F6400 -> 801F6420  +32
+     D_801F6408   801F6408 -> 801F6428  +32
+     D_801F6430   801F6430 -> 801F6450  +32
+     D_801F6440   801F6440 -> 801F6460  +32
+     D_801F6528   801F6528 -> 801F6548  +32
+2. RELOCATIONS
+   459 references to this object's globals; 459 followed
+   references to OTHER symbols of the shifted region that did not follow: 18, to 4 symbols
+     D_801EEBC9(3) D_801F0279(1) D_801F5690(1) D_80269F70(13)
+3. WORDS OF THE IMAGE
+   17194 words differ between the two images (position-corrected); 0 of them are not relocation sites
+   raw words holding an address of this object (verified image, every byte offset): 10
+     word-aligned, at a relocation site: 0
+     word-aligned, NOT at a relocation site: 3 rom 0x47F83C=801F6082 rom 0x60091C=801F604B rom 0x6C4590=801F63A0
+     unaligned: 7, of which 0 are the low half of a relocated lui followed by the next opcode
+       other: rom 0x10FC55=801E5C1F
+       other: rom 0x3C4543=801E60FC
+       other: rom 0x3EBEA5=801E60FB
+       other: rom 0x437092=801E62CC
+       other: rom 0x44370F=801E62CC
+       other: rom 0x56D6AA=801F62E3
+       other: rom 0x572792=801F63E3

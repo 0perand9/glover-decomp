@@ -40,9 +40,8 @@
  * with that one line break and nothing else changed swaps the two
  * instructions (26/28 against 28/28).
  *
- * Still GLOBAL_ASM, with the best attempt of each in notes/nearmiss/ido_audio/:
- *   func_801C1C1C  pitch: 52/75, the f32 parameter is homed in $f14 in the
- *                  ROM and $f12 in every spelling tried.
+ * Still GLOBAL_ASM (near-miss notes in notes/nearmiss/ido_audio/):
+ *   none: every function in this file is C.
  *
  * Built by IDO 7.1 -O2 -mips2 (Makefile, IDO_TUS; notes/IDO_AUDIO.md).
  */
@@ -1359,7 +1358,36 @@ void func_801C1A90(SeqTrack *t, s32 voice) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C1C1C.s")
+void func_801C1C1C(SeqTrack *t, s32 voice, f32 offset) {
+    f32 pitch = t->unk02C;
+    f32 delta;
+
+    /* `!= 0` is what the ROM records: written `if (t->unk0B4)` the same
+     * function homes t->unk0A6 in $v1 where the ROM has $a1 (71/75 against
+     * 75/75, nothing else changed; `> 0` is 74/75). */
+    if (t->unk0B4 != 0) {
+        if (t->unk0B4 >= t->unk0A6) {
+            /* Two statements: the ROM divides and multiplies into the one
+             * register ($f0) and keeps t->unk04C in $f12. As one expression,
+             * or with the multiply in the sum below, both land elsewhere
+             * (52/75 and 56/75). */
+            delta = (pitch - t->unk04C) / t->unk0B4;
+            delta *= t->unk0A6;
+            pitch = t->unk04C + delta;
+        }
+        t->unk050 = pitch;
+    }
+    pitch += offset + t->unk024;
+    if (pitch != t->unk028) {
+        t->unk028 = pitch;
+        pitch = func_801C2314(pitch * (1.0 / 12));
+        if (pitch > 2.0) {
+            pitch = 2.0f;
+            t->unk0B7 = 0;
+        }
+        alSynSetPitch(&D_802AB2C8.drvr, &D_802AB03C[voice], pitch);
+    }
+}
 
 void func_801C1D48(SeqTrack *t) {
     if (t->unk096 != 0x7FFF) {

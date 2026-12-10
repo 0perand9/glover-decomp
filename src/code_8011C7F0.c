@@ -2483,7 +2483,6 @@ void func_80121FCC(void) {
  * declares them (func_8010EEF8 there appends to D_80269F40 and counts in
  * D_801EC860). D_801F9370 is three 0x74-byte sprites: the ROM hands
  * base + i * 0x74 to func_8014AAB8 (0x80128C88..0x80128CA4). */
-extern ObjC  *D_801F6098;
 extern ObjB   D_801F9370[];
 /* The language screen's own state: its tick counter (1000 once a choice is
  * made), the stick's repeat delay, and the period and divisor of the selected

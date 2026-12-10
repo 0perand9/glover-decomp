@@ -179,9 +179,8 @@ extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h
 
 extern Gfx *D_80202240;
 extern s16 D_80202270[8];
-extern u8 D_801ED400;
-extern u8 D_801ED401;
-extern u8 D_801ED402;
+/* The fog (code_8014A5C0.c defines it): its colour here, its enable below. */
+extern Fog D_801ED400;
 extern f32 D_80105BF0;
 extern f32 D_80105BF4;
 extern f32 D_80105BF8;
@@ -213,9 +212,6 @@ extern void func_8017F9A4(void *arg0, void *arg1, void *arg2);
 extern void func_80139C40(void);
 extern void func_801326F0(void);
 extern u8    D_801FFE60[];
-extern u8    D_801ED400;
-extern u8    D_801ED401;
-extern u8    D_801ED402;
 extern OSMesgQueue D_80258EE0;
 extern OSMesg D_80200900[8];
 extern u8    D_802008F8;
@@ -410,7 +406,7 @@ void func_8013A874(void) {
     g = D_80202240++;
     g->w0 = 0xB7000000;
     g->w1 = 0x205;
-    if (D_801ED403 == 1) {
+    if (D_801ED400.enable == 1) {
         g = D_80202240++;
         g->w0 = 0xB7000000;
         g->w1 = 0x00010000;
@@ -872,8 +868,8 @@ void func_8013D24C(void) {
     if (D_801EC7A6 != 0) {
         g = D_80202240++;
         g->w0 = 0xF7000000;
-        g->w1 = (GPACK_RGBA5551(D_801ED400, D_801ED401, D_801ED402, 1) << 16) |
-                GPACK_RGBA5551(D_801ED400, D_801ED401, D_801ED402, 1);
+        g->w1 = (GPACK_RGBA5551(D_801ED400.r, D_801ED400.g, D_801ED400.b, 1) << 16) |
+                GPACK_RGBA5551(D_801ED400.r, D_801ED400.g, D_801ED400.b, 1);
     } else {
         g = D_80202240++;
         g->w0 = 0xF7000000;
@@ -1336,9 +1332,9 @@ void func_8013EB18(void *arg0) {
         func_8017F25C(&D_801FFE60, 0x1E, mode);
         break;
     }
-    D_801ED402 = 0;
-    D_801ED401 = 0;
-    D_801ED400 = 0;
+    D_801ED400.b = 0;
+    D_801ED400.g = 0;
+    D_801ED400.r = 0;
     osCreateMesgQueue(&D_80258EE0, D_80200900, 8);
     func_8017F9A4(&D_801FFE60, &D_802008F8, &D_80258EE0);
     D_80201020 = func_8017F698(&D_801FFE60);

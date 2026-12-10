@@ -3347,11 +3347,22 @@ segments:
       # ("aits..llocator" below, "00V?$ostream" above, main_data_r20d).
       # notes/code_801425D0_DATA.md.
       - [0xED810, .data, code_801425D0]
-      # The first four bytes of the debris peeled off, so that the filler,
-      # which holds the two .doubles at 0x801ED3A8, starts 8-aligned (the
-      # main_data_r18pre reason).
-      - [0xED8F4, data, main_data_r20pre]
-      - [0xED8F8, data, main_data_r20d]
+      - [0xED8F4, data, main_data_r20d]
+      # src/code_80145680.c's .data, ROM 0xED900..0xEE3C0: the two fonts
+      # (character maps, glyph offsets, Bitmap tables, FontInfo), the text
+      # sprite and its settings, behind the debris "$ostream" and in front of
+      # 0x801ED3C0 (notes/code_80145680_DATA.md).
+      - [0xED900, .data, code_80145680]
+      # src/code_80147000.c's .data, ROM 0xEE3C0..0xEE3F4: the maths layer's
+      # zero vector, identity and +Y quaternions, and the random-number
+      # state, up to the debris at 0x801ED3F8 (notes/code_80147000_DATA.md).
+      - [0xEE3C0, .data, code_80147000]
+      - [0xEE3F4, data, main_data_r20e]
+      # src/code_8014A5C0.c's .data, ROM 0xEE400..0xEE66C: the fog, a colour
+      # table, eight render-state display lists and the HUD's settings,
+      # between the debris "DD@Z..?do" and "@?$c" (notes/code_8014A5C0_DATA.md).
+      - [0xEE400, .data, code_8014A5C0]
+      - [0xEE66C, data, main_data_r20f]
       # src/code_80182090.c's power-up model-name table, ROM 0xF0D08..0xF0D44,
       # vram 0x801EFD08..0x801EFD44: fifteen `char *` into the fourteen
       # strings at the head of that object's rodata run (0x80108BC4..
@@ -3681,6 +3692,19 @@ segments:
       # To carve another object's .bss, split the filler either side of it and
       # insert a `.bss` sibling, keeping the total across the chain unchanged.
       - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
+      # The four front-end objects' .bss (notes/code_8010E0D0_DATA.md and
+      # its three neighbours'). The 16 bytes at 0x801F6030 in front of the
+      # first (D_801F6030, which only code_80139D70 uses) stay in main_bss with
+      # asm/main.s's boot stack; the stretches between the objects, which
+      # nothing references, are fillers.
+      - { start: 0xF6680, type: .bss, vram: 0x801F6040, name: code_8010E0D0 }
+      - { start: 0xF6680, type: bss,  vram: 0x801F652C, name: main_bss_r2 }
+      - { start: 0xF6680, type: .bss, vram: 0x801F65A8, name: code_80110520 }
+      - { start: 0xF6680, type: bss,  vram: 0x801F6866, name: main_bss_r3 }
+      - { start: 0xF6680, type: .bss, vram: 0x801F69D0, name: code_80112830 }
+      - { start: 0xF6680, type: bss,  vram: 0x801F6C8C, name: main_bss_r4 }
+      - { start: 0xF6680, type: .bss, vram: 0x801F6C90, name: code_80114740 }
+      - { start: 0xF6680, type: bss,  vram: 0x801F6DB4, name: main_bss_r5 }
       # src/code_80117020.c's .bss, vram 0x801F6DC0..0x801F7D2C (four ObjB
       # blocks); src/code_80118B70.c's one word at 0x801F7D34 (the four bytes
       # in front of it are not claimed); src/code_8011AB30.c's, vram

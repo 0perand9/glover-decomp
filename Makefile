@@ -392,7 +392,10 @@ build/src/code_8010C920.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # above SN's hand-written host-comms and exception plumbing. -O2, measured:
 # no `addu $fp,$sp,$zero` anywhere in the range.
 build/src/code_8010E0D0.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8010E0D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .bss (notes/code_8010E0D0_DATA.md): -G 0 for gas and
+# COMM_IN_ORDER, as at code_80133E60.
+build/src/code_8010E0D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8010E0D0.c.o: COMM_IN_ORDER := 1
 # Run 16's object in the staged reading, [0x80133900, 0x80133E60) -- the six
 # animation functions that were asm/main2z.s. -O2, measured for this range:
 # `addu $fp,$sp,$zero` (0x03A0F021) does not occur once in it (the nine in
@@ -456,7 +459,8 @@ build/src/code_8013FBC0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # keyword anywhere all 57 functions are byte-identical; with -O2 the same
 # source differs in seven of them. The .c's header has the list.
 build/src/code_80147000.c.o: CC1FLAGS  := -O3 -G0 -quiet
-build/src/code_80147000.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data (notes/code_80147000_DATA.md): -G 0 for gas.
+build/src/code_80147000.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 # The object above the SN record at 0x8015C34C. -O2, verified for this object
 # and not inherited from its neighbour below: func_8015C580 keeps the loop
 # counter and the SceneObj pointer in $s0/$s1 across two calls, builds no $fp
@@ -658,13 +662,16 @@ build/src/code_801BB710.c.o: COMM_IN_ORDER := 1
 # iteration instead of a multiply), every delay slot is filled, and no function
 # keeps a $fp frame -- func_8014D66C's $fp is an ordinary pointer register.
 build/src/code_8014A5C0.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8014A5C0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data (notes/code_8014A5C0_DATA.md): -G 0 for gas.
+build/src/code_8014A5C0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80139D70.c.o: CC1FLAGS  := -O0 -G0 -quiet
 # It defines its own .data (notes/code_80139D70_DATA.md): -G 0 for gas, as at
 # code_80133E60. Measured: without it the object's text grows by two words.
 build/src/code_80139D70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
-build/src/code_80145680.c.o: CC1FLAGS  := -O0 -quiet
-build/src/code_80145680.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80145680.c.o: CC1FLAGS  := -O0 -G0 -quiet
+# It defines its own .data (notes/code_80145680_DATA.md): -G0 for cc1 and
+# -G 0 for gas, or its scalars go to a .sdata the link discards.
+build/src/code_80145680.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 # The two -O0 objects of the carved `main` blob. Measured, not inferred: 28 of
 # code_80132940's functions and 3 of code_8012C2B0's build a real frame with
 # "addu $fp, $sp, $zero" and spill their incoming arguments to it, while every
@@ -723,7 +730,10 @@ build/src/code_8011AB30.c.o: COMM_IN_ORDER := 1
 # calls, delay slots filled). Assembler at -O1 like the rest of the blob, and
 # -G0 so their globals are lui-addressed as in the ROM.
 build/src/code_80110520.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80110520.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .bss (notes/code_80110520_DATA.md): -G 0 for gas and
+# COMM_IN_ORDER, as at code_80133E60.
+build/src/code_80110520.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80110520.c.o: COMM_IN_ORDER := 1
 build/src/code_80117020.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # It defines its own .data and .bss (notes/code_80117020_DATA.md): -G 0 for
 # gas and COMM_IN_ORDER, as at code_80133E60.
@@ -734,11 +744,17 @@ build/src/code_80117020.c.o: COMM_IN_ORDER := 1
 # of a global load into the jal delay slots the ROM leaves unfilled), and
 # func_80115144 is 33/33 at -O1 against 30/33 at -O2.
 build/src/code_80114740.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80114740.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .bss (notes/code_80114740_DATA.md): -G 0 for gas and
+# COMM_IN_ORDER, as at code_80133E60.
+build/src/code_80114740.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80114740.c.o: COMM_IN_ORDER := 1
 # code_80112830, the same flags as the other objects carved out of `main`;
 # its one C function, func_80112F58, is byte-exact under them.
 build/src/code_80112830.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80112830.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .bss (notes/code_80112830_DATA.md): -G 0 for gas and
+# COMM_IN_ORDER, as at code_80133E60.
+build/src/code_80112830.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80112830.c.o: COMM_IN_ORDER := 1
 # code_80118B70, code_8011AB30's lower neighbour. -O2, and the assembler at -O1, measured:
 # func_8011A85C and func_8011A900 leave the delay slot of every jal before the
 # epilogue unfilled; at gas -O2 the store of the fade pair moves into one and

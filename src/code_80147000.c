@@ -136,21 +136,22 @@ extern s32 func_80139CA0(char *arg0);
 extern void func_8014A5C0(ObjB *arg0);
 extern void func_8014AB20(ObjB *node);
 
-/* Data this object reads and writes. All four are defined by splat in the
- * still-asm data/bss blobs (asm/data/main_data.data.s,
- * asm/data/main_bss.bss.s), so these are plain externs: no storage is
- * claimed here and the link resolves them exactly as it resolved the
- * GLOBAL_ASM references before.
- *
- * D_801ED3F0 -- the random-number state. func_80147000 (still asm) is the
- *   generator that steps it (x ^= x << 1, then +1 / wrap-to-0 on the sign
- *   bit, then `% n` via divu); func_8014707C below re-seeds it. Its .data
- *   initialiser is .word 0x0006151F, the very constant func_8014707C stores,
- *   which is what identifies it as "reset to the boot seed". Typed s32: the
- *   generator tests the stepped value with `bltz`, a signed compare, and
- *   s32 % u32 still promotes to unsigned and so still gives its divu. The
- *   type does not affect func_8014707C's code (a 32-bit store is `sw` either
- *   way); it is chosen for the generator that will land next to it.
+/* The object's .data, 0x801ED3C0..0x801ED3F4 (notes/code_80147000_DATA.md):
+ * the maths layer's constants and the random-number state. The block runs
+ * without a seam from code_80145680's last word to the debris at 0x801ED3F8;
+ * the first three are claimed here by position and subject, as nothing in
+ * this object names them. */
+/* UNKNOWN: a word nothing references. */
+s32 D_801ED3C0 = 0x1E6D3457;
+Vec3f D_801ED3C4 = { 0.0f, 0.0f, 0.0f };
+Quat D_801ED3D0 = { { 0.0f, 0.0f, 0.0f }, 1.0f };
+/* The +Y axis; func_8014A040 sets the angle. */
+Quat D_801ED3E0 = { { 0.0f, 1.0f, 0.0f }, 0.0f };
+/* The random-number state. func_80147000 steps it; func_8014707C resets it
+ * to this boot seed. */
+u32 D_801ED3F0 = 0x6151F;
+
+/* Data this object reads, defined elsewhere.
  *
  * D_801DDE20[0] / [1] -- the first two halfwords of the u16 table in .data
  *   (.short 0x3D0A, 0x007D, then entries). Typed u16 because every read is
@@ -163,7 +164,6 @@ extern void func_8014AB20(ObjB *node);
  *
  * D_80284DB4 / D_80284DB6 -- two u16 .bss cells written by func_801473BC
  *   (`sh`) and read by func_801473F8 (`lhu`, then cvt.s.w), so u16. */
-extern u32 D_801ED3F0;
 /* The arc-tangent table, src/code_801DDE20.c: [0] its length, [1] its scale,
  * then the entries. */
 extern u16 D_801DDE20[];

@@ -126,7 +126,7 @@ Not the game's rules (`notes/STITCH_FREE.md`): cc1's objects put commons in
 
 | object | functions in C | still GLOBAL_ASM |
 |---|---|---|
-| code_801BF800 | 92 of 93 | func_801C1C1C |
+| code_801BF800 | 93 of 93 | -- |
 | code_801C2C10 | 7 of 7 | -- |
 | code_801C3710 | 9 of 9 | -- (func_801C3758 landed on the owner's ruling) |
 
@@ -144,6 +144,12 @@ Things found on the way that the C relies on:
   in the variable-length readers.
 * Unsigned u8 -> float conversions carry IDO's 2^32 fix-up (`bgez` +
   0x4F800000); a conversion without it was an int expression in the source.
+* **`if (x != 0)` and `if (x)` are not the same code.** Both compile to the
+  same `beq`, but uopt colours differently: in func_801C1C1C the explicit
+  form moves t->unk0A6 from $v1 to $a1 and changes nothing else (75/75
+  against 71/75; `> 0` gives 74/75). Reproduced on a five-line test
+  (`if (t->b) { if (t->b >= t->h) ... }`: the cse of t->h is $v1 with the
+  bare test, $a1 with `!= 0`). A spurious $v1/$a1 swap is worth this try.
 
 * **IDO's as1 schedules only within a source line.** Two instructions from
   different lines keep their order; from one line, as1 may move a load ahead

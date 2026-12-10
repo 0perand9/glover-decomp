@@ -43,13 +43,9 @@ extern SprSlot  D_8028DCD0[];
 extern Gfx  *D_80202240;
 
 extern Sprite D_801ED34C;
-extern s32 D_801ED628;
-extern s16 D_801ED404[];
 extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
 extern u8 *D_80269F3C;
-extern s32 D_801ED638;
-extern Fog D_801ED400;
 /* The viewport: vscale x/y/z at 0x70/0x72/0x74, vtrans x/y/z at 0x78/0x7A/0x7C. */
 extern s16 D_80202270;
 extern s16 D_80202272;
@@ -61,17 +57,7 @@ extern s16 D_8020227C;
  * as structs, loop-invariant motion hoists the two base addresses into
  * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
  * the lui/%lo symbolic form on every load. */
-extern TextEntry *D_801ED62C;
-extern TextEntry *D_801ED630;
-extern TextEntry *D_801ED634;
 
-extern Gfx D_801ED558[];
-extern Gfx D_801ED578[];
-extern Gfx D_801ED5E8[];
-extern u8  D_801ED430[];
-extern u8  D_801ED4A8[];
-extern u8  D_801ED4C0[];
-extern u8  D_801ED538[];
 extern Mtx4 D_8028DC88;
 
 
@@ -101,16 +87,131 @@ extern f32  sqrtf(f32 arg0);
 /* Returns the squared distance between the two points. */
 extern f32  func_80147460(f32 y, f32 x);
 
-/* func_8014D66C's globals. None of these is referenced anywhere else in this
- * file. */
-extern s32   D_801ED640;
-extern s32   D_801ED644;
-extern s32   D_801ED648;
-extern s32   D_801ED64C;
-extern s16   D_801ED650;
-extern f32   D_801ED654;
-extern s16   D_801ED658;
-extern s16   D_801ED65A;
+/* The object's .data, 0x801ED400..0x801ED66C (notes/code_8014A5C0_DATA.md),
+ * between the debris "DD@Z..?do" and "@?$c". */
+/* The fog colour, enable and range; nine files use it. */
+Fog D_801ED400 = { 0x00, 0x51, 0xB3, 0xFF, 995, 1000 };
+u8 D_801ED408 = 0;
+/* An RGBA per D_801E7530[0].unk01: code_80182090 takes the colour,
+ * code_801B4010 the alpha of [6]. */
+u8 D_801ED40C[8][4] = {
+    { 0xFF, 0xFF, 0xFF, 0xFF },
+    { 0xFF, 0xFF, 0xFF, 0xFF },
+    { 0xFF, 0x3C, 0x00, 0xFF },
+    { 0xFF, 0x80, 0x00, 0xFF },
+    { 0xC8, 0xC8, 0xFF, 0xFF },
+    { 0xE6, 0xFF, 0xFF, 0xFF },
+    { 0xFF, 0xFF, 0xFF, 0x64 },
+    { 0xFF, 0xFF, 0xFF, 0xFF },
+};
+/* UNKNOWN: a zero word. */
+s32 D_801ED42C = 0;
+/* Render-state display lists. The words are written out, each with the
+ * Fast3D macro it encodes beside it (include/PR/gbi.h has no gs* macros);
+ * the two combine modes are not decoded. D_801ED608, the 1-cycle twin of
+ * D_801ED5E8, is referenced by nothing. */
+Gfx D_801ED430[15] = {
+    { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
+    { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
+    { 0xBA001001, 0x00000000 }, /* gsDPSetTextureLOD(G_TL_TILE) */
+    { 0xBA000E02, 0x00000000 }, /* gsDPSetTextureLUT(G_TT_NONE) */
+    { 0xBA001102, 0x00000000 }, /* gsDPSetTextureDetail(G_TD_CLAMP) */
+    { 0xBA001301, 0x00000000 }, /* gsDPSetTexturePersp(G_TP_NONE) */
+    { 0xBA000C02, 0x00002000 }, /* gsDPSetTextureFilter(G_TF_BILERP) */
+    { 0xBA000903, 0x00000C00 }, /* gsDPSetTextureConvert(G_TC_FILT) */
+    { 0xFC127E24, 0xFFFFF9FC }, /* G_SETCOMBINE */
+    { 0xBA000801, 0x00000000 }, /* gsDPSetCombineKey(G_CK_NONE) */
+    { 0xB9000002, 0x00000000 }, /* gsDPSetAlphaCompare(G_AC_NONE) */
+    { 0xB900031D, 0x005041C8 }, /* gsDPSetRenderMode(G_RM_AA_XLU_SURF, G_RM_AA_XLU_SURF2) */
+    { 0xBA000602, 0x00000040 }, /* gsDPSetColorDither(G_CD_BAYER) */
+    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
+    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+};
+Gfx D_801ED4A8[3] = {
+    { 0xB6000000, 0x001F3000 }, /* gsSPClearGeometryMode(G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
+    { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
+    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+};
+Gfx D_801ED4C0[15] = {
+    { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
+    { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
+    { 0xBA001001, 0x00000000 }, /* gsDPSetTextureLOD(G_TL_TILE) */
+    { 0xBA000E02, 0x00008000 }, /* gsDPSetTextureLUT(G_TT_RGBA16) */
+    { 0xBA001102, 0x00000000 }, /* gsDPSetTextureDetail(G_TD_CLAMP) */
+    { 0xBA001301, 0x00000000 }, /* gsDPSetTexturePersp(G_TP_NONE) */
+    { 0xBA000C02, 0x00002000 }, /* gsDPSetTextureFilter(G_TF_BILERP) */
+    { 0xBA000903, 0x00000C00 }, /* gsDPSetTextureConvert(G_TC_FILT) */
+    { 0xFC119623, 0xFF2FFFFF }, /* G_SETCOMBINE */
+    { 0xBA000801, 0x00000000 }, /* gsDPSetCombineKey(G_CK_NONE) */
+    { 0xB9000002, 0x00000000 }, /* gsDPSetAlphaCompare(G_AC_NONE) */
+    { 0xB900031D, 0x005041C8 }, /* gsDPSetRenderMode(G_RM_AA_XLU_SURF, G_RM_AA_XLU_SURF2) */
+    { 0xBA000602, 0x00000040 }, /* gsDPSetColorDither(G_CD_BAYER) */
+    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
+    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+};
+Gfx D_801ED538[4] = {
+    { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
+    { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
+    { 0xB7000000, 0x00000204 }, /* gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH) */
+    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+};
+Gfx D_801ED558[4] = {
+    { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
+    { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
+    { 0xB7000000, 0x00000204 }, /* gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH) */
+    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+};
+Gfx D_801ED578[14] = {
+    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
+    { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
+    { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
+    { 0xED000000, 0x005003C0 }, /* gsDPSetScissor(G_SC_NON_INTERLACE, 0, 0, 320, 240) */
+    { 0xBA001001, 0x00000000 }, /* gsDPSetTextureLOD(G_TL_TILE) */
+    { 0xBA001102, 0x00000000 }, /* gsDPSetTextureDetail(G_TD_CLAMP) */
+    { 0xBA001301, 0x00000000 }, /* gsDPSetTexturePersp(G_TP_NONE) */
+    { 0xBA000C02, 0x00002000 }, /* gsDPSetTextureFilter(G_TF_BILERP) */
+    { 0xBA000903, 0x00000C00 }, /* gsDPSetTextureConvert(G_TC_FILT) */
+    { 0xBA000801, 0x00000000 }, /* gsDPSetCombineKey(G_CK_NONE) */
+    { 0xB9000002, 0x00000000 }, /* gsDPSetAlphaCompare(G_AC_NONE) */
+    { 0xBA000602, 0x000000C0 }, /* gsDPSetColorDither(G_CD_DISABLE) */
+    { 0xB9000201, 0x00000004 }, /* gsDPSetDepthSource(G_ZS_PRIM) */
+    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+};
+Gfx D_801ED5E8[4] = {
+    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
+    { 0xBA001402, 0x00100000 }, /* gsDPSetCycleType(G_CYC_2CYCLE) */
+    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
+    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+};
+Gfx D_801ED608[4] = {
+    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
+    { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
+    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
+    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+};
+
+s32 D_801ED628 = 0;
+TextEntry *D_801ED62C = NULL;
+TextEntry *D_801ED630 = NULL;
+TextEntry *D_801ED634 = NULL;
+s32 D_801ED638 = 0;
+/* UNKNOWN: a word nothing references. */
+s32 D_801ED63C = 0x00FA0000;
+/* func_8014D66C's settings. None of these is referenced anywhere else in
+ * this file. */
+s32 D_801ED640 = 80;
+s32 D_801ED644 = 108;
+s32 D_801ED648 = 29;
+s32 D_801ED64C = 8;
+s16 D_801ED650 = 4;
+f32 D_801ED654 = 20.0f;
+s16 D_801ED658 = 24;
+s16 D_801ED65A = 2;
+/* func_8014ED9C's. */
+f32 D_801ED65C = 2000000.0f;
+f32 D_801ED660 = -3000.0f;
+f32 D_801ED664 = -3.0f;
+f32 D_801ED668 = 1200.0f;
 extern ObjB  D_801F8BD0[];
 extern ObjB  D_80289320;
 extern ObjB  D_8028DA40[];
@@ -807,7 +908,7 @@ Spr *func_8014BB90(void) {
     D_802892D8.unk40 = 0;
     { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
     { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
-    D_8028DCC8 = 0x1F400 / (D_801ED404[1] - D_801ED404[0]);
+    D_8028DCC8 = 0x1F400 / (D_801ED400.max - D_801ED400.min);
     if (D_801ED403 != 0) {
         Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
     }
@@ -847,7 +948,7 @@ void func_8014BE1C(Spr *arg0) {
     D_802892D8.unk40 = 0;
     { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
     { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
-    D_8028DCC8 = 0x1F400 / (D_801ED404[1] - D_801ED404[0]);
+    D_8028DCC8 = 0x1F400 / (D_801ED400.max - D_801ED400.min);
     if (D_801ED403 != 0) {
         Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
     }
@@ -2115,10 +2216,6 @@ void func_8014ED2C(void) {
     }
 }
 
-extern f32 D_801ED65C;
-extern f32 D_801ED660;
-extern f32 D_801ED664;
-extern f32 D_801ED668;
 extern f32  func_801C6000(f32 a);
 
 void func_8014ED9C(SprSlot *p) {
