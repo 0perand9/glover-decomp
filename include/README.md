@@ -72,8 +72,7 @@ header may and may not do"). So:
   them**, and in no other header;
 - where the file's .bss block holds statics (levplat.c, levelcode.c), the
   file includes its own header **below** the block, and nothing it includes
-  above the block may include that header (game.c, whose globals are in no
-  header, does the same);
+  above the block may include that header (game.c does the same);
 - initialised globals are not affected: .data follows the definition.
 
 `python notes/reconcile/var.py check` (on a built tree) verifies both halves:

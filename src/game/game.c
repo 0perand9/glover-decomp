@@ -366,7 +366,6 @@ void levelQuit(void) {
 /* What loadLevel resets and loads. */
 extern char  *D_801F0124;
 static s32    sSecretBankToggle;
-extern ScreenSpr   gPadSprites[];
 extern u8     D_801EF494[];
 extern u8     D_801EF894[];
 void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
@@ -382,7 +381,6 @@ extern ScreenSpr    D_8028F618;
 extern ScreenSpr    D_8028F708;
 extern ScreenSpr    D_8028DA40[];
 extern ScreenSpr    D_8028F3D0[];
-extern ScreenSpr    D_801F92F8;
 static void initLevelSystemsKeepBackdrops(void);
 
 /* Frees a level: stops the sounds, releases the HUD sprites, every bank's
@@ -1577,9 +1575,6 @@ void fadeCreate(void) {
  * settling; a line carries a sprite or turns a pair of the title boxes.
  * gEolSlideX holds the six target x. */
 
-extern Slide  gEolSlides[7];
-extern ScreenSpr   D_801F9280;
-extern ScreenSpr   D_801F9548;
 extern u8     D_801F1CE4[][0x10];
 static s16    sEolSlideX[6];
 static u8     sEolHoldOff;
@@ -1846,7 +1841,6 @@ void nextLevelStart(void) {
 
 
 /* The three sprites selLang puts away. */
-extern ScreenSpr   D_801F9370[];
 /* The language screen's own state: its tick counter (1000 once a choice is
  * made), the stick's repeat delay, and the period and divisor of the selected
  * flag's swing. Each is reached only by selLang, fully symbolically. */
