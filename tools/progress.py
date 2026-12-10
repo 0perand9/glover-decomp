@@ -6,6 +6,7 @@ Classifies every byte of the ROM's code segment by its provenance:
   C        - built from src/*.c   (decompiled)
   asm      - built from asm/*.s   (disassembled, not yet decompiled)
   raw      - built from assets/*.bin (not yet classified at all)
+  assets   - the asset region, packed from assets_dump/rom_files (not code)
 
 Reads the linker .map when present; otherwise falls back to counting the
 sizes of the split output on disk.
@@ -46,6 +47,22 @@ import sys
 
 CODE_SEG_START = 0x1000
 CODE_SEG_END = 0xF6680  # end of the main linked segment (start of assets)
+
+# The asset region, packed from the extracted files (Makefile, "the asset
+# region"). Counted on its own, never as code.
+ASSETS_OBJ = "build/assets.o"
+ASSET_DUMP = os.environ.get("ASSET_DUMP", "assets_dump")
+
+
+def extracted_files():
+    """How many files under rom_files/ the region is packed from, or None."""
+    import json
+    try:
+        with open(os.path.join(ASSET_DUMP, "manifest.json")) as f:
+            entries = json.load(f)["entries"]
+    except (OSError, ValueError, KeyError):
+        return None
+    return sum(len(e["records"]) if "records" in e else 1 for e in entries)
 
 # Objects that were assembly in the original (docstring: the rule).
 ORIG_ASM_PREFIXES = (
@@ -125,7 +142,7 @@ def from_map(path):
     )
     # "orig" is a subset of "asm", not a fourth bucket: the strict figure
     # does not change.
-    buckets = {"C": 0, "asm": 0, "raw": 0, "orig": 0}
+    buckets = {"C": 0, "asm": 0, "raw": 0, "orig": 0, "assets": 0}
     per_file = {}
     seen = set()  # a map can list the same input section more than once
     for m in pat.finditer(text):
@@ -147,6 +164,8 @@ def from_map(path):
         seen.add(key)
         if "/src/" in obj or obj.endswith(".c.o"):
             k = "C"
+        elif obj == ASSETS_OBJ:
+            k = "assets"
         elif "/assets/" in obj:
             k = "raw"
         else:
@@ -167,7 +186,7 @@ def from_map(path):
 
 def from_disk():
     """Fallback: size split output directly."""
-    buckets = {"C": 0, "asm": 0, "raw": 0, "orig": 0}
+    buckets = {"C": 0, "asm": 0, "raw": 0, "orig": 0, "assets": 0}
 
     def walk(root, key, exts):
         n = 0
@@ -209,10 +228,11 @@ def main():
     buckets, per_file = res
 
     # Raw asset blobs (textures, audio, level data) are not decompilation work --
-    # they link verbatim in any matching decomp. Progress is measured against
+    # they link verbatim in any matching decomp, and the asset region is built
+    # from extracted files rather than from code. Progress is measured against
     # code only, which is what there is actually C to write for.
     code_total = buckets["C"] + buckets["asm"]
-    total = buckets["C"] + buckets["asm"] + buckets["raw"]
+    total = buckets["C"] + buckets["asm"] + buckets["raw"] + buckets["assets"]
     if total == 0:
         print("nothing to measure yet - run 'make split' first")
         return 1
@@ -233,9 +253,14 @@ def main():
               f"\n    ({buckets['orig']:,} B of the remaining asm was assembly in the original"
               f"\n     and is kept as source: RSP microcode, libultra's .s objects, SN's"
               f"\n     exception code)")
+    if buckets["assets"]:
+        n = extracted_files()
+        built = f"built from {n} extracted files" if n else "built from extracted files"
+        print(f"\n  assets: {buckets['assets']:,} B, {built}\n"
+              f"   ({ASSET_DUMP}/rom_files; not code, so not in the figures above)")
     if buckets["raw"]:
-        print(f"\n  (excluded: {buckets['raw']:,} B of raw assets -- textures, audio and\n"
-              f"   level data that link verbatim and are not decompilation work.\n"
+        print(f"\n  (excluded: {buckets['raw']:,} B of raw blobs -- the boot code and\n"
+              f"   data no C or asm owns yet, linked verbatim from assets/.\n"
               f"   ROM total {total:,} B)")
     return 0
 

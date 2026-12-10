@@ -3969,8 +3969,15 @@ segments:
       - { start: 0xF6680, type: .bss, vram: 0x802B0CE0, name: libultra/io/piacs }
       - { start: 0xF6680, type: bss,  vram: 0x802B0D08, name: main_bss_hi4 }
 
+  # The asset region, ROM 0xF6680 to the end of the cartridge. Not cut from
+  # the ROM: the Makefile builds it from the extracted asset files
+  # (tools/gloverassets; assets_dump/rom_files) into build/assets.o, and an
+  # `o` segment is how splat places a built object without writing anything
+  # itself. The object's bytes are in .data (objcopy -I binary). The addresses
+  # the code holds into the region come from the pack too (tools/asset_syms.py).
   - name: assets
-    type: bin
+    type: o
     start: 0xF6680
+    section: .data
 
   - [0x800000]
