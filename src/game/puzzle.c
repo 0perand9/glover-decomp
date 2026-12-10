@@ -341,7 +341,7 @@ static void actionDo(Action *a) {
         break;
     case 38:
         D_801EFCFC = 0;
-        gBall.flags |= 0x19;
+        gBall.flags |= ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD;
         break;
     case ACTION_CAM_DIST:
         gCamDist = a->value;
@@ -654,9 +654,9 @@ static void actionDo(Action *a) {
                     break;
                 case ACTION_FALLS:
                     if (a->value != 0.0f) {
-                        p->act.flags |= 1;
+                        p->act.flags |= ACTOR_FLAG_GRAVITY;
                     } else {
-                        p->act.flags &= ~1;
+                        p->act.flags &= ~ACTOR_FLAG_GRAVITY;
                     }
                     break;
                 case ACTION_CAM_SHOT_PLAT:

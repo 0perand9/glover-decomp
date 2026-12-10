@@ -605,7 +605,7 @@ void powerUpStart(s32 kind, s32 time) {
         break;
     case POWERUP_STICKY:
         gPlayer.unk4E8 = 0;
-        gPlayerActor.flags |= 0xC000;
+        gPlayerActor.flags |= ACTOR_FLAG_SPIN | ACTOR_FLAG_CAP_3D;
         *D_8028FBB0[0] = gGloveTex[1]->pixels;
         *D_8028FBB0[1] = gGloveTex[1]->pixels;
         if (D_802902D0[0] != NULL) {
@@ -788,7 +788,7 @@ void powerUpEnd(s32 kind) {
             if (D_802902D0[1] != NULL) {
                 *D_802902D0[1] = gGloveTex[0]->palette;
             }
-            gPlayerActor.flags &= ~0xC000;
+            gPlayerActor.flags &= ~(ACTOR_FLAG_SPIN | ACTOR_FLAG_CAP_3D);
             gPlayer.unk4E4 = 0;
             gPlayerActor.targetRot.z = gPlayerActor.rot.z = 0.0f;
             colourPuffRing(&gPlayerActor.pos);
@@ -826,8 +826,8 @@ void powerUpEnd(s32 kind) {
             gPlayerActor.beh->accel = gPlayerActor.beh->accel / 0.2;
             gPlayer.unk3C0.model = NULL;
             actorUnlink(&gPlayer.unk3C0);
-            gPlayerActor.flags |= 1;
-            gBall.flags |= 1;
+            gPlayerActor.flags |= ACTOR_FLAG_GRAVITY;
+            gBall.flags |= ACTOR_FLAG_GRAVITY;
             gPlayerActor.col->spheres[0].flags |= 0x20;
             col = gPlayerActor.col;
             col->spheres[0].unk00.y = 0.0f;
@@ -869,7 +869,7 @@ void powerUpEnd(s32 kind) {
             gCheatsOn &= ~CHEAT_BIT(CHEAT_BOOMERANG_BALL);
             actorUnlink(&gBallState.unk020);
             gBallState.unk1A = 0;
-            gBall.flags |= 1;
+            gBall.flags |= ACTOR_FLAG_GRAVITY;
             break;
         case POWERUP_VANISH:
             gBallState.unk020.model = NULL;

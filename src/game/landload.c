@@ -557,7 +557,7 @@ void landLoad(s32 level) {
                 actor->planes = jalloc(numPolys * 0x78, 1, "Obj_Planes");
                 actor->radius = polysFromMesh(actor->model->root->mesh, &actor->pos,
                                              actor->planes, &actor->scale, &actor->orient,
-                                             actor->kind == 0x3C && (actor->flags & 4) == 0);
+                                             actor->kind == 0x3C && (actor->flags & ACTOR_FLAG_NO_PLANES) == 0);
                 if (actor->kind == 0x3C) {
                     /* unk24 is an s16 and actorSetSurface's parameter a u8: the
                      * narrowing at the call is the ROM's `lbu 0x25` (0x80182B7C,
@@ -706,9 +706,9 @@ inline void landActorSetup(Actor *actor, s32 modelKey, f32 x, f32 y, f32 z, s32 
         actor->pos.z = z;
         actor->scale.x = actor->scale.y = actor->scale.z = 1.0f;
         actor->orient = gQuatIdentity;
-        if (!(actor->flags & 4)) {
+        if (!(actor->flags & ACTOR_FLAG_NO_PLANES)) {
             if (actor->model->root->mesh->count == 0) {
-                actor->flags |= 4;
+                actor->flags |= ACTOR_FLAG_NO_PLANES;
             }
         }
     }
@@ -1542,7 +1542,7 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
             actorAllocParts(&plat->act, 0);
             objFind(&plat->act.model, modelKey, gLandModelName, 1);
             plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
-            plat->act.flags = 4;
+            plat->act.flags = ACTOR_FLAG_NO_PLANES;
             actorLink(&plat->act);
             plat->act.orient = gQuatIdentity;
             plat->act.damping = 1.0f;
@@ -1614,7 +1614,7 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
             actorAllocParts(&plat->act, 0);
             objFind(&plat->act.model, modelKey, gLandModelName, 1);
             plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
-            plat->act.flags = 4;
+            plat->act.flags = ACTOR_FLAG_NO_PLANES;
             actorLink(&plat->act);
             plat->act.orient = gQuatIdentity;
             plat->act.damping = 1.0f;
@@ -1666,7 +1666,7 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
         actorAllocParts(&plat->act, 0);
         objFind(&plat->act.model, modelKey, gLandModelName, 1);
         plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
-        plat->act.flags = 4;
+        plat->act.flags = ACTOR_FLAG_NO_PLANES;
         actorLink(&plat->act);
         plat->act.orient = gQuatIdentity;
         plat->act.damping = 1.0f;
@@ -1819,9 +1819,9 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
     }
     if (op == LAND_OP_CAMERA_PASSES) {
         if (gLandLastOp == LAND_OP_LAND_ACTOR) {
-            gLandActor->flags |= 0x20000000;
+            gLandActor->flags |= ACTOR_FLAG_CAMERA_PASSES;
         } else if (gLandLastOp == LAND_OP_PLATFORM) {
-            plat->act.flags |= 0x20000000;
+            plat->act.flags |= ACTOR_FLAG_CAMERA_PASSES;
         }
         return 1;
     }
@@ -2212,7 +2212,7 @@ static s32 landOpPlatSpin(s16 op, u8 **pp, Plat *plat) {
         *pp += 4;
         memcpy(&plat->spin->limit, *pp, 4);
         *pp += 4;
-        plat->act.flags |= 0x4000;
+        plat->act.flags |= ACTOR_FLAG_SPIN;
         plat->flags |= PLAT_FLAG_SELF_RIGHTING;
         return 1;
     }
@@ -2631,7 +2631,7 @@ static s32 landOpPlatProps(s16 op, u8 **pp, Plat *plat) {
         return 1;
     }
     if (op == LAND_OP_FALLS) {
-        plat->act.flags |= 1;
+        plat->act.flags |= ACTOR_FLAG_GRAVITY;
         return 1;
     }
     if (op == LAND_OP_PATH_REVERSES) {

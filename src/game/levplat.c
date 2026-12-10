@@ -113,7 +113,7 @@ void carnivalBonusUpdate(void) {
     gun = platFind(1);
     n = 0;
     if (gModeFrames == 0) {
-        gCamEye.flags = gCamEye.flags & ~0x10;
+        gCamEye.flags = gCamEye.flags & ~ACTOR_FLAG_HIT_WORLD;
         gCarnivalHits = 0;
         sCarnivalExitTimer = 0;
         gCarnivalShots = 0;
@@ -169,7 +169,7 @@ void carnivalBonusUpdate(void) {
     }
     gPlayerActor.flags = 0;
     gPlayerActor.stats->state = 0x29;
-    gun->act.flags = gun->act.flags | 0x4000;
+    gun->act.flags = gun->act.flags | ACTOR_FLAG_SPIN;
     gun->spin->prevAngle.y = gun->spin->angle.y;
     gun->spin->prevAngle.x = gun->spin->angle.x;
     if (gWorldFrozen == 0) {
@@ -579,7 +579,7 @@ void spBtweenUpdate(void) {
             gCamEye.pos = gCamera.glideTo;
         }
     }
-    gCamEye.flags = gCamEye.flags & ~0x10;
+    gCamEye.flags = gCamEye.flags & ~ACTOR_FLAG_HIT_WORLD;
     if (gPlayerActor.stats->state == 0x29) {
         sSpBtweenFrames = sSpBtweenFrames + 1;
         if (cannon->act.pos.z > -100.0f) {
@@ -622,7 +622,7 @@ void spBtweenUpdate(void) {
         gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
         gPlayerActor.stats->state = 0x29;
         animPlay(&gPlayerActor, 0x3E, 0, 0, 0.0f);
-        gPlayerActor.flags = gPlayerActor.flags & ~0x11;
+        gPlayerActor.flags = gPlayerActor.flags & ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_WORLD);
     }
     follower->act.pos.z = cannon->act.pos.z;
 }

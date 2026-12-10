@@ -201,7 +201,7 @@ void platsUpdate(void) {
             p->act.pos.x = p->crumb->home.x + (f32)(randInt(0x19) - 0xD) / 10.0;
             p->act.pos.z = p->crumb->home.z + (f32)(randInt(0x19) - 0xD) / 10.0;
         }
-        if (p->spin != NULL && !(p->act.flags & 0x4000)) {
+        if (p->spin != NULL && !(p->act.flags & ACTOR_FLAG_SPIN)) {
             eulerToQuat(&p->act.orient, &p->spin->angle.x);
         }
     }
@@ -661,7 +661,7 @@ static void platSpinUpdate(Plat *o) {
     f32 b;
     f32 d;
 
-    if (o->act.flags & 0x4000) {
+    if (o->act.flags & ACTOR_FLAG_SPIN) {
         axisAngleToQuat(&step, &o->act.spin);
         quatMul(&o->act.orient, &step, &o->act.orient);
         o->act.spin.w *= o->spin->damping;
@@ -908,7 +908,7 @@ static void platMove(Plat *o) {
     f32 lim;
     f32 h;
 
-    if (o->act.flags & 1) {
+    if (o->act.flags & ACTOR_FLAG_GRAVITY) {
         lim = o->halfExt.y + gPlatGroundMargin;
         probe.y = o->act.pos.y;
         probe.x = o->act.pos.x + o->halfExt.x - 0.1;
@@ -1662,7 +1662,7 @@ void platRestSequence(void) {
         if (gBallState.unk104 != 0) {
             gBallState.unk104 = 1;
         }
-        gPlayerActor.flags &= ~0x4000;
+        gPlayerActor.flags &= ~ACTOR_FLAG_SPIN;
         if (D_801EFCF8 != 0) {
             gBall.scale.x = gBall.scale.y = gBall.scale.z = 0.0f;
         }
