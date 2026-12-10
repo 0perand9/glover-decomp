@@ -353,7 +353,7 @@ static s32 func_80176C3C(void);
 static void playerMakeFootprint(void);
 static void playerFootprintUpdate(void);
 static s32 playerCanTakeBall(void);
-static void playerThoughtBubble(void *arg0);
+static void playerThoughtBubble(void *widget);
 static void playerFootsteps(void);
 static void func_80177888(Vec3f *a);
 static void func_80177910(void);
@@ -389,8 +389,8 @@ static void func_80177910(void);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-static u8 playerStateAllowed(s32 arg0, s32 arg1) {
-    return gPlayerStateTable[arg0][arg1];
+static u8 playerStateAllowed(s32 from, s32 to) {
+    return gPlayerStateTable[from][to];
 }
 
 /* playerCanEnterState -- may the player go to state `state` now?
@@ -1878,7 +1878,7 @@ void playerSetState(s32 state) {
  *     never need; private variables give other registers.  It is called
  *     `fv` here.  Likewise case 2's quotient is case 42's `w` ($f14 for the
  *     sqrt temporary comes from w's use as a second argument there), and
- *     `prev`, `dy`, `q48`, `i`, `sp28` and `sp38` are shared between cases.
+ *     `prevGait`, `dy`, `quat`, `i`, `vec` and `vec2` are shared between cases.
  *   - Clamps are MIN(MAX()): three tests, the first repeated, is what the
  *     macro pair expands to.
  *   - Members and scalars compile differently: a member's address is a pseudo (cse relates sibling
@@ -1889,8 +1889,8 @@ void playerSetState(s32 state) {
  *     absolutely, the vector was an operand of one of the shared vector
  *     macros (VSUB, VADD, VDOT, VSCALE in include/maths.h), which take
  *     addresses: four sites, in cases 34, 35, 42 and 44.
- *   - Stack slots follow declaration order (sp28 0x28, sp38 0x38, q48 0x48,
- *     spD8 0x58).
+ *   - Stack slots follow declaration order (vec 0x28, vec2 0x38, quat 0x48,
+ *     quat2 0x58).
  *
  * KNOWN ODDITIES (landed under an owner ruling of 2026-11-26, to be resolved)
  * The ruling, verbatim: "for a function this large, its okay for now to have
@@ -1952,33 +1952,33 @@ void playerSetState(s32 state) {
  */
 static void playerStateUpdate(void) {
     /* One set of locals for the head, all 39 bodies and the tail.  The order
-     * is load-bearing twice over: stack slots follow it (sp28, sp38, q48 at
-     * 0x48, spD8 at 0x58), and so do pseudo numbers, which break ties in
+     * is load-bearing twice over: stack slots follow it (vec, vec2, quat at
+     * 0x48, quat2 at 0x58), and so do pseudo numbers, which break ties in
      * register allocation. */
-    Actor *sc;
-    Vec3f sp28;
-    Vec3f sp38;
+    Actor *body;
+    Vec3f vec;
+    Vec3f vec2;
     f32 fv;
-    Pcl *pc;
-    Plane *pl;
+    Pcl *pcl;
+    Plane *plane;
     s32 i;
-    f32 rb;
+    f32 ballRadius;
     f32 w;
-    s32 ec;
+    s32 mode;
     f32 dy;
-    f32 k;
-    f32 kd;
-    f64 dk;
-    s32 prev;
+    f32 pull;
+    f32 speedScale;
+    f64 slideScale;
+    s32 prevGait;
     s32 chg;
-    Quat q48;
-    f32 m;
-    f32 h;
-    f64 td;
-    Plane **ppl;
-    f32 sq;
-    f32 axb;
-    f32 az;
+    Quat quat;
+    f32 stickScale;
+    f32 reach;
+    f64 ballSize;
+    Plane **planeP;
+    f32 lenSq;
+    f32 nx;
+    f32 nz;
     s32 pick;
     f32 g;
     f32 gc;
@@ -1988,22 +1988,22 @@ static void playerStateUpdate(void) {
     f32 hi;
     f32 lo;
     f64 dv;
-    Quat spD8;
-    Plat *ob;
-    GaribGp *on;
-    Garib *in;
-    Spr *pp;
-    Spr *pq;
-    f32 v2;
+    Quat quat2;
+    Plat *plat;
+    GaribGp *group;
+    Garib *garib;
+    Spr *bubble;
+    Spr *bubble2;
+    f32 nearest;
     f32 v;
-    f32 vf;
-    f32 vq;
-    s16 sva;
-    s16 svb;
+    f32 animSpeed;
+    f32 rate;
+    s16 sprScale;
+    s16 sprScale2;
     s32 dd;
-    Garib *q;
-    Bullet *ac;
-    f32 tc;
+    Garib *member;
+    Bullet *bullet;
+    f32 dist;
     f32 tb;
     f32 ta;
     f32 u;
@@ -2011,7 +2011,7 @@ static void playerStateUpdate(void) {
     /* ODDITY: 24 bytes at sp+0x68 that nothing reads or writes; without them
      * the frame is 0x108 instead of the ROM's 0x120.  Frame map (ROM):
      *   0x10..0x27  outgoing arguments 5..10
-     *   0x28 sp28, 0x38 sp38, 0x48 q48, 0x58 spD8   (every access is here)
+     *   0x28 vec, 0x38 vec2, 0x48 quat, 0x58 quat2   (every access is here)
      *   0x68..0xCF  never touched: 104 bytes
      *   0xD0..0xF3  $s0-$s7, $ra;   0xF8..0x11F  $f20-$f29
      * 80 of the 104 are the compiler's.  Without this array cc1 reports
@@ -2057,28 +2057,28 @@ static void playerStateUpdate(void) {
 
     /* ---- head: 0x8016A058..0x8016A874 ---- */
     if (gPlayerStats[10] >= 0x28) {
-        sp28.y = 0.0f;
-        sp28.z = 0.0f;
-        sp28.x = 8.0f;
-        vec3RotateQuat(&sp38, &sp28, &gPlayerActor.orient);
-        sp28.x = gPlayerActor.pos.x + sp38.x;
-        sp28.y = gPlayerActor.pos.y + sp38.y;
-        sp28.z = gPlayerActor.pos.z + sp38.z;
-        sp38.x = gPlayerActor.pos.x - sp38.x;
-        sp38.y = gPlayerActor.pos.y - sp38.y;
-        sp38.z = gPlayerActor.pos.z - sp38.z;
+        vec.y = 0.0f;
+        vec.z = 0.0f;
+        vec.x = 8.0f;
+        vec3RotateQuat(&vec2, &vec, &gPlayerActor.orient);
+        vec.x = gPlayerActor.pos.x + vec2.x;
+        vec.y = gPlayerActor.pos.y + vec2.y;
+        vec.z = gPlayerActor.pos.z + vec2.z;
+        vec2.x = gPlayerActor.pos.x - vec2.x;
+        vec2.y = gPlayerActor.pos.y - vec2.y;
+        vec2.z = gPlayerActor.pos.z - vec2.z;
         fv = (f32)(randInt(5) - 2);
-        sp28.y = sp28.y + fv;
-        sp38.y = sp38.y - fv;
+        vec.y = vec.y + fv;
+        vec2.y = vec2.y - fv;
         if (gPlayerBlur == NULL) {
             /* "Blur" is a string literal: cc1 emits it into .rodata ahead of
              * this function's float pool, which is the ROM's 0x80107B90
              * "Blur\0" + pad with the first pooled float at 0x80107B98. */
             gPlayerBlur = jalloc(0x578, 1, "Blur");
             blurAdd(gPlayerBlur);
-            blurStart(gPlayerBlur, &sp28, &sp38, 0xFF, 0xFF, 0x1E, 0x1E);
+            blurStart(gPlayerBlur, &vec, &vec2, 0xFF, 0xFF, 0x1E, 0x1E);
         } else {
-            blurAddSeg(gPlayerBlur, &sp28, &sp38);
+            blurAddSeg(gPlayerBlur, &vec, &vec2);
         }
         if (gPlayerActor.anim->seg == 0x3A || gPlayerActor.anim->seg == 1) {
             gPlayer.sfx[1].level = 0x64;
@@ -2164,9 +2164,9 @@ static void playerStateUpdate(void) {
         if ((gPlayerActor.flags & 0x2000) == 0) {
             gBall.flags = gBall.flags & ~0x1000000;
         }
-        sc = &gBall;
+        body = &gBall;
     } else {
-        sc = &gPlayerActor;
+        body = &gPlayerActor;
     }
     if (gPlayer.unk504 != 0) {
         gPlayer.unk504 = gPlayer.unk504 - 1;
@@ -2228,17 +2228,17 @@ static void playerStateUpdate(void) {
         gPlayerActor.col->spheres[0].unk1C = gBall.col->spheres[0].unk1C + 0.05;
         if (gBallState.unk160 != 0 || gPlayer.stateFrames < 11 || gPlayerStats[19] != 0) { break; }
         if (gPlayer.unk508 != NULL && gPlayer.unk508->rest->countdown != 0) { break; }
-        td = gBall.col->spheres[0].unk18 - 9.0;
-        h = td;
-        if (h > 0.0f) {
+        ballSize = gBall.col->spheres[0].unk18 - 9.0;
+        reach = ballSize;
+        if (reach > 0.0f) {
             /* MIN, not an if/else on a local: 0x8016AB34 divides into $f4 with
-             * td's $f2 free, and the 0.5 is in $f2.  fold distributes the add
+             * ballSize's $f2 free, and the 0.5 is in $f2.  fold distributes the add
              * over the conditional and converts h once ahead of the test, so the
              * conversion is live across it in $f0 and the quotient takes $f4. */
-            h = h + MIN(td / 2.0, 0.5);
+            reach = reach + MIN(ballSize / 2.0, 0.5);
         }
         if (D_801E7462 == 0) {
-            if (vecXZDist(&gPlayerActor.pos, &gBall.pos) > h + 13.0 &&
+            if (vecXZDist(&gPlayerActor.pos, &gBall.pos) > reach + 13.0 &&
                 gPlayerStats[10] == 0) {
                 gPlayerActor.vel = gBall.vel;
                 playerSetState(PLAYER_STATE_SKID);
@@ -2306,28 +2306,28 @@ static void playerStateUpdate(void) {
                 break;
             }
         }
-        prev = gPlayer.gait;
+        prevGait = gPlayer.gait;
         if (gPlayerActor.anim->seg == 0x50 || gPlayerActor.anim->seg == 0x34) {
             break;
         }
-        sp28.x = gPlayerActor.pos.x - gPlayerActor.prevPos.x;
-        sp28.y = gPlayerActor.pos.y - gPlayerActor.prevPos.y;
-        sp28.z = gPlayerActor.pos.z - gPlayerActor.prevPos.z;
+        vec.x = gPlayerActor.pos.x - gPlayerActor.prevPos.x;
+        vec.y = gPlayerActor.pos.y - gPlayerActor.prevPos.y;
+        vec.z = gPlayerActor.pos.z - gPlayerActor.prevPos.z;
         if ((gPlayerActor.flags & 0x8000) != 0) {
             gPlayerActor.beh->moveSpeed = 2.3333333f;
-            sq = sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z;
+            lenSq = vec.x * vec.x + vec.y * vec.y + vec.z * vec.z;
         /* 0x8016B0C4 reads 0x188($v0), i.e. ActCol.unk188 -- not unk062 -- and the
          * ROM tests the positive form (`unk188 == 0 && flags & 0x1000`) falling
          * into the x^2+z^2 arm, so the arms go this way round. */
         } else if (gPlayerActor.col->unk188 == 0 &&
                    (gPlayerActor.flags & 0x1000) != 0) {
             gPlayerActor.beh->moveSpeed = 1.4f;
-            sq = sp28.x * sp28.x + sp28.z * sp28.z;
+            lenSq = vec.x * vec.x + vec.z * vec.z;
         } else {
             gPlayerActor.beh->moveSpeed = 7.0f;
-            sq = sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z;
+            lenSq = vec.x * vec.x + vec.y * vec.y + vec.z * vec.z;
         }
-        fv = sqrtf(sq);
+        fv = sqrtf(lenSq);
         if (gPlayerStats[10] != 0) { fv = (f32)(fv * 1.5); }
         /* One if / else-if chain, every arm storing gPlayer.gait itself.
          * The three arms that end with the store share one `sb $v0` at
@@ -2373,24 +2373,24 @@ static void playerStateUpdate(void) {
             fv = 2.0f;
             /* 0x8016B390 advances the cursor by 4 in the loop's delay slot and
              * 0x8016B368 loads through it -- a walking pointer, not arr[i]. */
-            /* Absolute gPlayerActor.unk0D8 here (ROM 0x8016B310 lui/lw), not sc->;
+            /* Absolute gPlayerActor.unk0D8 here (ROM 0x8016B310 lui/lw), not body->;
              * and the assignment below re-reads the cursor (ROM 0x8016B368). */
-            ppl = gPlayerActor.col->planes;
-            for (i = 0; i < 4; i++, ppl++) {
-                pl = *ppl;
-                if (pl != NULL) {
+            planeP = gPlayerActor.col->planes;
+            for (i = 0; i < 4; i++, planeP++) {
+                plane = *planeP;
+                if (plane != NULL) {
                     /* 0x8016B330 tests 0.0f < b ONCE and branches to one of two
                      * compares (neg.s rides the annulled bc1fl slot at 0x8016B338);
                      * `pick = i` is in the bc1t delay slot at 0x8016B37C, so it
                      * lands BEFORE the negation. */
-                    if ((0.0f < pl->n.y) ? (pl->n.y < fv) : (-pl->n.y < fv)) {
-                        fv = (*ppl)->n.y;
+                    if ((0.0f < plane->n.y) ? (plane->n.y < fv) : (-plane->n.y < fv)) {
+                        fv = (*planeP)->n.y;
                         pick = i;
                         if (!(0.0f < fv)) { fv = -fv; }
                     }
                 }
             }
-            /* The ROM re-indexes the plane at each use (0x8016B40C via sc->unk0D8,
+            /* The ROM re-indexes the plane at each use (0x8016B40C via body->unk0D8,
              * 0x8016B45C and 0x8016B4A0 via gPlayerActor.unk0D8) instead of caching
              * it, and passes the plane's normal to vecXZCopy (matched
              * prototype: vecXZCopy(Vec3f *dst, Vec3f *src)). */
@@ -2402,20 +2402,20 @@ static void playerStateUpdate(void) {
                  * test operand (0x8016B3E0 bc1t + mov.s/neg.s into $f0). */
                 if (0.01 < ((0.0f < fv) ? fv : -fv)) {
                     vecXZCopy(&gPlayerActor.vel,
-                                  &sc->col->planes[pick]->n);
+                                  &body->col->planes[pick]->n);
                     gPlayerActor.vel.x = gPlayerActor.vel.x * fv;
                     gPlayerActor.vel.z = gPlayerActor.vel.z * fv;
                     gPlayerActor.targetRot.y = angleWrap(atan2Table(
                         gPlayerActor.vel.x, gPlayerActor.vel.z));
-                    axb = gPlayerActor.col->planes[pick]->n.x;
-                    az = gPlayerActor.col->planes[pick]->n.z;
+                    nx = gPlayerActor.col->planes[pick]->n.x;
+                    nz = gPlayerActor.col->planes[pick]->n.z;
                     gPlayerActor.targetRot.x = atan2Table(
                         gPlayerActor.col->planes[pick]->n.y,
-                        sqrtf(axb * axb + az * az));
+                        sqrtf(nx * nx + nz * nz));
                 }
             }
         } else {
-            if (prev != gPlayer.gait && gPlayerActor.anim->qSeg[0] == -1) {
+            if (prevGait != gPlayer.gait && gPlayerActor.anim->qSeg[0] == -1) {
                 switch (gPlayer.gait) {
                 case 0:
                     animPlay(&gPlayerActor, 0x18, 1, 0, 0.0f);
@@ -2524,17 +2524,17 @@ static void playerStateUpdate(void) {
             break;
         }
         if (gPlayerActor.col->unk188 == 0 && (gModeFrames & 1) == 0) {
-            sp28.x = (f32)(randInt(0xB) - 5);
-            sp28.y = (-22.0f);
-            sp28.z = (f32)(randInt(0xB) - 5);
-            sp28.x = sp28.x + gPlayerActor.pos.x;
-            sp28.y = sp28.y + gPlayerActor.pos.y;
-            sp28.z = sp28.z + gPlayerActor.pos.z;
-            pc = pclSpawn(7, &sp28, &gPlayerActor.vel, 0, 0);
-            if (pc != NULL) {
-                pc->act.flags = pc->act.flags | 0x41;
-                pc->act.beh->damping = 0.6f;
-                pc->act.damping = 0.6f;
+            vec.x = (f32)(randInt(0xB) - 5);
+            vec.y = (-22.0f);
+            vec.z = (f32)(randInt(0xB) - 5);
+            vec.x = vec.x + gPlayerActor.pos.x;
+            vec.y = vec.y + gPlayerActor.pos.y;
+            vec.z = vec.z + gPlayerActor.pos.z;
+            pcl = pclSpawn(7, &vec, &gPlayerActor.vel, 0, 0);
+            if (pcl != NULL) {
+                pcl->act.flags = pcl->act.flags | 0x41;
+                pcl->act.beh->damping = 0.6f;
+                pcl->act.damping = 0.6f;
             }
         }
         gPlayerActor.vel.y = 0.0f;
@@ -2572,10 +2572,10 @@ static void playerStateUpdate(void) {
         break;
     case PLAYER_STATE_SKID:    /* 0x8016BE90 */
         gPlayerActor.damping = 0.85f;
-        sp28 = gPlayerActor.pos;
-        sp28.y = sp28.y - 1.0e1f;
+        vec = gPlayerActor.pos;
+        vec.y = vec.y - 1.0e1f;
         if ((gPlayer.unk55C & 1) == 0 && gPlayer.stateFrames < 4) {
-            pclRing(&sp28, 2, 0);
+            pclRing(&vec, 2, 0);
         }
         /* 0x8016BF0C is `bnez $v0 -> 0x8016CAA4`, case 20's `jal playerSetState`
          * with 3 in the delay slot, not the tail: this arm makes the call too. */
@@ -2672,22 +2672,22 @@ static void playerStateUpdate(void) {
         break;
     case PLAYER_STATE_AIR:    /* 0x8016C508 */
         if (gBall.owner == NULL && gPlayerActor.vel.y < 0.0f) {
-            rb = gBall.col->spheres[0].unk18;
+            ballRadius = gBall.col->spheres[0].unk18;
             /* `<`, not `>`: 0x8016C578 is `c.lt.s diff,limit; bc1f out`, so the
              * arm runs when the height difference is BELOW r1 + 3 * r2; with the
              * next test it lies between r1 + r2 and r1 + 3 * r2. */
             if (gPlayerActor.pos.y - gBall.pos.y <
-                    rb + gPlayerActor.col->spheres[0].unk18 * 3.0f &&
-                rb + gPlayerActor.col->spheres[0].unk18 < gPlayerActor.pos.y - gBall.pos.y &&
+                    ballRadius + gPlayerActor.col->spheres[0].unk18 * 3.0f &&
+                ballRadius + gPlayerActor.col->spheres[0].unk18 < gPlayerActor.pos.y - gBall.pos.y &&
                 gPlayerActor.stats->prevState != PLAYER_STATE_ON_BALL) {
                 if (vecXZDist(&gPlayerActor.pos, &gBall.pos) <
                     gBall.col->spheres[0].unk18 + 1.0e1f) {
-                    vecXZSub(&sp28, &gPlayerActor.pos, &gBall.pos);
+                    vecXZSub(&vec, &gPlayerActor.pos, &gBall.pos);
                     /* 0.15: pool double at 0x80107E2C = 0x3FC3333333333333,
                      * loaded at 0x8016C600 */
-                    sp28.x = (f32)(sp28.x * 0.15);
-                    sp28.z = (f32)(sp28.z * 0.15);
-                    vecXZSub(&gPlayerActor.vel, &gPlayerActor.vel, &sp28);
+                    vec.x = (f32)(vec.x * 0.15);
+                    vec.z = (f32)(vec.z * 0.15);
+                    vecXZSub(&gPlayerActor.vel, &gPlayerActor.vel, &vec);
                 }
             }
         }
@@ -2705,31 +2705,31 @@ static void playerStateUpdate(void) {
              * store at the end of the block (0x8016C8B0 `sw $s1`).  Reading
              * the global again at the store reloads it after the calls and
              * is two instructions longer (measured). */
-            ec = gControlMode;
-            if (ec == 1 && gPlayer.airJumpUsed == 0 && (-13.0f) <= gPlayerActor.vel.y) {
+            mode = gControlMode;
+            if (mode == 1 && gPlayer.airJumpUsed == 0 && (-13.0f) <= gPlayerActor.vel.y) {
                 sfxPlayAt((s16)(randInt(4) + 0xFB), &gPlayerActor.pos,
                               100, 0x80);
                 animPlay(&gPlayerActor, 0x42, 0, 0, 1.4f);
                 /* The quotient is case 42's `w` (its horizontal length), not the
                  * function-wide `fv`.  0x8016C84C divides into $f22 and 0x8016C870
                  * negates it there with no call between, so the variable crosses a
-                 * call somewhere else; fv, hi, v2 and w are the four in $f22.
+                 * call somewhere else; fv, hi, nearest and w are the four in $f22.
                  * What picks w is the sqrt temporary: the ROM has it in $f14
                  * (0x8016C824), and it takes its preferences from the variable it
                  * is divided into (global.c expand_preferences).  Only w prefers
-                 * $f14, from `atan2Table(sp28.y, w)` at 0x80170FB8.  With fv or
-                 * v2 the temporary is in $f2; with hi case 33 moves. */
+                 * $f14, from `atan2Table(vec.y, w)` at 0x80170FB8.  With fv or
+                 * nearest the temporary is in $f2; with hi case 33 moves. */
                 w = sqrtf(gPlayerActor.vel.x * gPlayerActor.vel.x +
                           gPlayerActor.vel.z * gPlayerActor.vel.z) / 4.0f;
                 gPlayerActor.vel.x = gPlayerActor.vel.z = 0.0f;
                 actorAccelForward(&gPlayerActor, -w, gPlayerActor.beh->maxSpeed);
                 gPlayerActor.vel.y = (f32)(gPlayerSizeScale * 8.0 / 0.05);
-                gPlayer.airJumpUsed = ec;
+                gPlayer.airJumpUsed = mode;
             }
         }
         break;
     case PLAYER_STATE_ON_BALL:    /* 0x8016C8C0 */
-        /* the saved gPlayer.gait is case 1's `prev`: the ROM holds both in $s0 */
+        /* the saved gPlayer.gait is case 1's `prevGait`: the ROM holds both in $s0 */
         if (nmeAnimPassed(934.1f, &gPlayerActor) != 0 ||
             nmeAnimPassed(942.0f, &gPlayerActor) != 0 ||
             nmeAnimPassed(9.5e2f, &gPlayerActor) != 0 ||
@@ -2782,9 +2782,9 @@ static void playerStateUpdate(void) {
         }
         gPlayerActor.col->unk188 = 1;
         fv = vecXZDist(&gBall.pos, &gBall.prevPos);
-        prev = gPlayer.gait;
+        prevGait = gPlayer.gait;
         if (fv < 0.1) {
-            if (prev != -1) {
+            if (prevGait != -1) {
                 animPlay(&gPlayerActor, 2, 0, 0, 0.0f);
                 animPlay(&gPlayerActor, 0x2A, 1, 1, 0.0f);
             }
@@ -2796,15 +2796,15 @@ static void playerStateUpdate(void) {
          * 2026-11-26).  0x8016CD74 is `xori $v0,$s0,3; beqz $v0`.  mips.c
          * gen_int_relational emits the XOR only when the comparison's VALUE is
          * wanted; a branch on reg != const is `li; beq`, as at 0x8016CD24 for
-         * -1.  Measured as li/beq, two words off: `if (prev != 3)`,
-         * `!(prev == 3)`, `3 != prev`, `prev - 3`, `prev ^ 3`,
-         * `(s8)prev != 3`, `(prev != 3) != 0`, `(prev != 3) == 1`,
-         * `(prev == 3) == 0`, `!!(prev != 3)`, `(prev != 3) & 1`,
-         * `prev != 3 ? 1 : 0`, `prev != gPlayer.gait`.  Byte-identical to
+         * -1.  Measured as li/beq, two words off: `if (prevGait != 3)`,
+         * `!(prevGait == 3)`, `3 != prevGait`, `prevGait - 3`, `prevGait ^ 3`,
+         * `(s8)prevGait != 3`, `(prevGait != 3) != 0`, `(prevGait != 3) == 1`,
+         * `(prevGait == 3) == 0`, `!!(prevGait != 3)`, `(prevGait != 3) & 1`,
+         * `prevGait != 3 ? 1 : 0`, `prevGait != gPlayer.gait`.  Byte-identical to
          * this: the flag computed before the store, and
-         * `(prev == 3) != (gPlayer.gait == 3)`.  The ROM requires a value;
+         * `(prevGait == 3) != (gPlayer.gait == 3)`.  The ROM requires a value;
          * which of those three spellings it was is not decided. */
-        chg = prev != 3;
+        chg = prevGait != 3;
         if (chg) {
             if (gPlayerActor.anim->seg == 0x2A) {
                 animPlay(&gPlayerActor, 2, 0, 0, (-0.6f));
@@ -2861,8 +2861,8 @@ static void playerStateUpdate(void) {
         break;
     case PLAYER_STATE_EDGE_HANG:    /* 0x8016D0EC */
         gPlayerActor.vel = D_801ED3C4;
-        sp28.x = sp28.y = sp28.z = 0.0f;
-        platCarry(&gPlayerEdgePoint, &sp28, &D_801ED3C4, 0, 0, 0, 0, 0x20,
+        vec.x = vec.y = vec.z = 0.0f;
+        platCarry(&gPlayerEdgePoint, &vec, &D_801ED3C4, 0, 0, 0, 0, 0x20,
                       gPlayer.unk4BC, gPlayer.unk4BC);
         vecXZCombine(&gPlayerActor.pos, &gPlayerActor.pos, 0.5f,
                       &gPlayerEdgePoint, 0.5f);
@@ -2877,27 +2877,27 @@ static void playerStateUpdate(void) {
         if (nmeAnimPassed(825.0f, &gPlayerActor) != 0) {
             sfxPlayAt(0x9A, &gPlayerActor.pos, 0x5A, 0x80);
         }
-        sp28.x = sp28.y = sp28.z = 0.0f;
-        platCarry(&gPlayerEdgePoint, &sp28, &D_801ED3C4, 0, 0, 0, 0, 0x20,
+        vec.x = vec.y = vec.z = 0.0f;
+        platCarry(&gPlayerEdgePoint, &vec, &D_801ED3C4, 0, 0, 0, 0, 0x20,
                       gPlayer.unk4D0, gPlayer.unk4D0);
-        sp28.x = gPlayerEdgePoint.x - gPlayerActor.pos.x;
-        sp28.y = gPlayerEdgePoint.y - gPlayerActor.pos.y;
-        sp28.z = gPlayerEdgePoint.z - gPlayerActor.pos.z;
-        vec3AccScaled(&gPlayerActor.pos, &sp28, 0.4f);
+        vec.x = gPlayerEdgePoint.x - gPlayerActor.pos.x;
+        vec.y = gPlayerEdgePoint.y - gPlayerActor.pos.y;
+        vec.z = gPlayerEdgePoint.z - gPlayerActor.pos.z;
+        vec3AccScaled(&gPlayerActor.pos, &vec, 0.4f);
         if (gPlayerActor.anim->ended == 0x23) { playerToIdle(); }
         break;
     case PLAYER_STATE_LEDGE_GRAB:    /* 0x8016D318 */
-        sp28.x = sp28.y = sp28.z = 0.0f;
-        platCarry(&gPlayerEdgePoint, &sp28, &D_801ED3C4, 0, 0, 0, 0, 0x20,
+        vec.x = vec.y = vec.z = 0.0f;
+        platCarry(&gPlayerEdgePoint, &vec, &D_801ED3C4, 0, 0, 0, 0, 0x20,
                       gPlayer.unk4D0, gPlayer.unk4D0);
         gPlayer.probe.pos.y = gPlayer.probe.pos.y - gPlayer.unk4A4;
         gPlayerActor.vel.y = 0.0f;
         if (gPlayer.stateFrames < 0xB) {
-            vecXZSub(&sp28, &gPlayerEdgePoint, &gPlayerActor.pos);
-            sp28.x = sp28.x * D_801EF43C;
-            sp28.z = sp28.z * D_801EF43C;
-            sp28.y = (gPlayerEdgePoint.y + D_801EF440) - gPlayerActor.pos.y;
-            vec3AccScaled(&gPlayerActor.pos, &sp28, 0.4f);
+            vecXZSub(&vec, &gPlayerEdgePoint, &gPlayerActor.pos);
+            vec.x = vec.x * D_801EF43C;
+            vec.z = vec.z * D_801EF43C;
+            vec.y = (gPlayerEdgePoint.y + D_801EF440) - gPlayerActor.pos.y;
+            vec3AccScaled(&gPlayerActor.pos, &vec, 0.4f);
         }
         break;
     case PLAYER_STATE_LAND:    /* 0x8016D420 */
@@ -2976,9 +2976,9 @@ static void playerStateUpdate(void) {
         break;
     case 31:    /* 0x8016D8C4 */
         if (gPlayerStats[19] != 0 || (gPlayerStats[18] != 0 && gBallState.unk1A > 0x31)) {
-            vecXZSub(&sp28, &gBall.pos, &gPlayerActor.pos);
-            if (1.0e1f < sqrtf(sp28.x * sp28.x + sp28.z * sp28.z)) {
-                gPlayerActor.targetRot.y = angleWrap(atan2Table(sp28.x, sp28.z));
+            vecXZSub(&vec, &gBall.pos, &gPlayerActor.pos);
+            if (1.0e1f < sqrtf(vec.x * vec.x + vec.z * vec.z)) {
+                gPlayerActor.targetRot.y = angleWrap(atan2Table(vec.x, vec.z));
             }
         }
         if (5.9 < gPlayerActor.rot.x || gPlayerActor.rot.x < 4.0f) {
@@ -3019,27 +3019,27 @@ static void playerStateUpdate(void) {
          * $f26 60.0). */
         fv = gBall.pos.y - gPlayerActor.pos.y;
         if (fv < 6.0e1f) {
-            sp28.x = gPlayerActor.pos.x - gBall.pos.x;
-            sp28.y = gPlayerActor.pos.y - gBall.pos.y;
-            sp28.z = gPlayerActor.pos.z - gBall.pos.z;
-            if (sp28.x * sp28.x + sp28.z * sp28.z < 2.5e2f) {
-                k = (6.0e1f - fv) / 1.2e2f;
+            vec.x = gPlayerActor.pos.x - gBall.pos.x;
+            vec.y = gPlayerActor.pos.y - gBall.pos.y;
+            vec.z = gPlayerActor.pos.z - gBall.pos.z;
+            if (vec.x * vec.x + vec.z * vec.z < 2.5e2f) {
+                pull = (6.0e1f - fv) / 1.2e2f;
                 /* Scale, double y, add to one actor, clear y, subtract from the
-                 * other (0x8016DBCC..0x8016DC3C: sp28.y is stored three times).
+                 * other (0x8016DBCC..0x8016DC3C: vec.y is stored three times).
                  * The ROM fixes: z scaled last, the doubling straight after the
                  * scale, x and y added before z, every add before every subtract,
                  * x subtracted before z. */
-                sp28.x = sp28.x * k;
-                sp28.y = sp28.y * k;
-                sp28.z = sp28.z * k;
-                sp28.y = sp28.y + sp28.y;
-                gBall.pos.x = gBall.pos.x + sp28.x;
-                gBall.pos.y = gBall.pos.y + sp28.y;
-                gBall.pos.z = gBall.pos.z + sp28.z;
-                sp28.y = 0.0f;
-                gPlayerActor.pos.x = gPlayerActor.pos.x - sp28.x;
-                gPlayerActor.pos.y = gPlayerActor.pos.y - sp28.y;
-                gPlayerActor.pos.z = gPlayerActor.pos.z - sp28.z;
+                vec.x = vec.x * pull;
+                vec.y = vec.y * pull;
+                vec.z = vec.z * pull;
+                vec.y = vec.y + vec.y;
+                gBall.pos.x = gBall.pos.x + vec.x;
+                gBall.pos.y = gBall.pos.y + vec.y;
+                gBall.pos.z = gBall.pos.z + vec.z;
+                vec.y = 0.0f;
+                gPlayerActor.pos.x = gPlayerActor.pos.x - vec.x;
+                gPlayerActor.pos.y = gPlayerActor.pos.y - vec.y;
+                gPlayerActor.pos.z = gPlayerActor.pos.z - vec.z;
                 if (gPlayer.unk508->act.scale.x <= 0.001) {
                     /* Member stores, and that is why the ROM RELOADS all six coords
                      * below (0x8016DC74..DCA4): a member's address is a pseudo set
@@ -3059,18 +3059,18 @@ static void playerStateUpdate(void) {
                  * register -> 4($a0) instead of the ROM's absolute load; x,y,z and
                  * every other order with y early does that.  x,z,y keeps them
                  * absolute but swaps $f6/$f8 for the x and y differences. */
-                sp28.z = gPlayerActor.pos.z - gBall.pos.z;
-                sp28.x = gPlayerActor.pos.x - gBall.pos.x;
-                sp28.y = gPlayerActor.pos.y - gBall.pos.y;
-                fv = sqrtf(sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z);
+                vec.z = gPlayerActor.pos.z - gBall.pos.z;
+                vec.x = gPlayerActor.pos.x - gBall.pos.x;
+                vec.y = gPlayerActor.pos.y - gBall.pos.y;
+                fv = sqrtf(vec.x * vec.x + vec.y * vec.y + vec.z * vec.z);
                 if (fv < gBall.speed) {
                     /* The quotient is a value of its own: `div.s $f4,$f22,$f0`
                      * (0x8016DCFC) leaves the distance in $f22, and the scale k
                      * above was in $f2. */
-                    kd = fv / gBall.speed;
-                    gBall.vel.x = gBall.vel.x * kd;
-                    gBall.vel.y = gBall.vel.y * kd;
-                    gBall.vel.z = gBall.vel.z * kd;
+                    speedScale = fv / gBall.speed;
+                    gBall.vel.x = gBall.vel.x * speedScale;
+                    gBall.vel.y = gBall.vel.y * speedScale;
+                    gBall.vel.z = gBall.vel.z * speedScale;
                 }
             }
         }
@@ -3170,22 +3170,22 @@ static void playerStateUpdate(void) {
             lo = -gGravity * 6.0f *
                  ((gPlayerActor.beh->mass + gBall.beh->mass / 2.0f) /
                   gPlayerActor.beh->mass);
-            sp28.x = 0.0f;
-            sp28.z = 0.0f;
+            vec.x = 0.0f;
+            vec.z = 0.0f;
             if (gBall.col->unk18A != 0) {
                 gBall.flags = gBall.flags | 1;
                 gBall.vel = gPlayerActor.vel;
-                sp28.y = gBall.col->spheres[0].unk18 + -9.0f;
+                vec.y = gBall.col->spheres[0].unk18 + -9.0f;
                 lo = -gGravity;
-                vec3RotateAxis(&sp28, &sp28,
+                vec3RotateAxis(&vec, &vec,
                               angleWrap(gPlayerActor.rot.x - 3.141592654), 0);
-                vec3RotateY(&sp28, &sp28, gPlayerActor.rot.y);
+                vec3RotateY(&vec, &vec, gPlayerActor.rot.y);
                 /* The two arms are separate copies down to the call; jump2 merges
                  * only the tail from `addu $a1,$a0` (0x8016E680), which is where
                  * arm 1's `j` lands.  One assignment per member, in x, y, z order:
                  * the ROM has a single `swc1 ,0x3C($sp)` on each path (0x8016E6A4),
                  * and flow.c drops a first store only when no MEM is read before
-                 * the second (last_mem_set), so `sp38.y = a; sp38.y = sp38.y + b`
+                 * the second (last_mem_set), so `vec2.y = a; vec2.y = vec2.y + b`
                  * leaves two.  The other five orders differ in registers.
                  * blend / blendb: `mtc1 $v0,$f8; cvt.s.w $f8,$f8; div.s $f8,$f8,$f0`
                  * in both arms is local-alloc tying the conversion to its
@@ -3194,23 +3194,23 @@ static void playerStateUpdate(void) {
                  * all (the quotient written twice in the call) give the same
                  * bytes. */
                 blend = (f32)gPlayer.unk504 / (f32)D_801EF45C;
-                sp38.x = gBall.pos.x + sp28.x;
-                sp38.y = gBall.pos.y + sp28.y;
-                sp38.z = gBall.pos.z + sp28.z;
-                vec3Combine(&gPlayerActor.pos, &gPlayerActor.pos, blend, &sp38,
+                vec2.x = gBall.pos.x + vec.x;
+                vec2.y = gBall.pos.y + vec.y;
+                vec2.z = gBall.pos.z + vec.z;
+                vec3Combine(&gPlayerActor.pos, &gPlayerActor.pos, blend, &vec2,
                               1.0f - blend);
             } else {
                 gBall.flags = gBall.flags & ~1;
                 gBall.vel = gPlayerActor.vel;
-                sp28.y = -(gBall.col->spheres[0].unk18 + -9.0f);
-                vec3RotateAxis(&sp28, &sp28,
+                vec.y = -(gBall.col->spheres[0].unk18 + -9.0f);
+                vec3RotateAxis(&vec, &vec,
                               angleWrap(gPlayerActor.rot.x - 3.141592654), 0);
-                vec3RotateY(&sp28, &sp28, gPlayerActor.rot.y);
+                vec3RotateY(&vec, &vec, gPlayerActor.rot.y);
                 blendb = (f32)gPlayer.unk504 / (f32)D_801EF45C;
-                sp38.x = gPlayerActor.pos.x + sp28.x;
-                sp38.y = gPlayerActor.pos.y + sp28.y;
-                sp38.z = gPlayerActor.pos.z + sp28.z;
-                vec3Combine(&gBall.pos, &gBall.pos, blendb, &sp38,
+                vec2.x = gPlayerActor.pos.x + vec.x;
+                vec2.y = gPlayerActor.pos.y + vec.y;
+                vec2.z = gPlayerActor.pos.z + vec.z;
+                vec3Combine(&gBall.pos, &gBall.pos, blendb, &vec2,
                               1.0f - blendb);
             }
             if (gPads[gPadPort].down[PAD_Z] != 0 &&
@@ -3240,10 +3240,10 @@ static void playerStateUpdate(void) {
              * constant addresses in find_best_addr.  Direct members would read
              * 0/4/8 off one hoisted register.  (This site had two block-local
              * pointers until the shared macros existed; the bytes are the same.) */
-            pl = gPlayerActor.col->planes[i];
-            if (pl != NULL) {
-                if ((VDOT(&gPlayerActor.pos, &pl->n) + pl->d) *
-                    (VDOT(&gBall.pos, &pl->n) + pl->d) < 0.0f) {
+            plane = gPlayerActor.col->planes[i];
+            if (plane != NULL) {
+                if ((VDOT(&gPlayerActor.pos, &plane->n) + plane->d) *
+                    (VDOT(&gBall.pos, &plane->n) + plane->d) < 0.0f) {
                     playerToIdle();
                     if (gBall.owner == &gPlayerActor) { gBall.owner = NULL; }
                     break;
@@ -3253,7 +3253,7 @@ static void playerStateUpdate(void) {
         if (gPlayerActor.stats->state != PLAYER_STATE_TAKE_BALL) { break; }
         actorSteerAngle(&gPlayerActor, 1);
         gPlayerActor.col->spheres[0].unk1C = (f32)(gBall.col->spheres[0].unk1C + 0.05);
-        platCarry(&gPlayerEdgePoint, &sp28, &D_801ED3C4, 0, 0, 0, 0, 0x20,
+        platCarry(&gPlayerEdgePoint, &vec, &D_801ED3C4, 0, 0, 0, 0, 0x20,
                       gPlayer.unk4BC, gPlayer.unk4BC);
         if (gPlayerActor.anim->ended != 0) {
             gBall.pos = gPlayerEdgePoint;
@@ -3262,20 +3262,20 @@ static void playerStateUpdate(void) {
             playerSetState(PLAYER_STATE_BALL);
             break;
         }
-        sp28.x = D_802901F0.x - gPlayerEdgePoint.x;
-        sp28.y = D_802901F0.y - gPlayerEdgePoint.y;
-        sp28.z = D_802901F0.z - gPlayerEdgePoint.z;
+        vec.x = D_802901F0.x - gPlayerEdgePoint.x;
+        vec.y = D_802901F0.y - gPlayerEdgePoint.y;
+        vec.z = D_802901F0.z - gPlayerEdgePoint.z;
         if ((f32)(gPlayerActor.anim->segs[8].first +
                   (gPlayerActor.anim->segs[8].last -
                    gPlayerActor.anim->segs[8].first) / 2) < gPlayerActor.anim->frame) {
-            vec3AccScaled(&gPlayerActor.pos, &sp28, -0.15f);
+            vec3AccScaled(&gPlayerActor.pos, &vec, -0.15f);
             gPlayerActor.pos.y = (gBall.pos.y + gPlayerActor.pos.y) / 2.0f;
             if (9.0 < gBall.radius) {
                 gPlayerActor.pos.y = (f32)(gPlayerActor.pos.y + (gBall.radius - 9.0));
             }
             vecXZCopy(&gBall.pos, &gPlayerActor.pos);
         } else {
-            vec3AccScaled(&gPlayerActor.pos, &sp28, (f32)(0.4 / gPlayer.stateFrames));
+            vec3AccScaled(&gPlayerActor.pos, &vec, (f32)(0.4 / gPlayer.stateFrames));
         }
         D_8028FBC0.y = gPlayerActor.pos.y;
         break;
@@ -3303,7 +3303,7 @@ static void playerStateUpdate(void) {
                      * stores it from $f14; the old `0.1` 2nd arg emitted a spurious extra pool
                      * literal (0.1f) and broke the pool order from 0x801080A0 on. */
                     if (angleDist(gPlayerActor.rot.y, gPlayerActor.targetRot.y) < 0.1) {
-                        dk = (gPlayerActor.speed + 1.5) / gPlayerActor.speed;
+                        slideScale = (gPlayerActor.speed + 1.5) / gPlayerActor.speed;
                         /* VSCALE, with the vector's address as its operand: plain
                          * members cannot give the ROM's 0($s0) / absolute /
                          * absolute here (measured: the function changes length).
@@ -3313,7 +3313,7 @@ static void playerStateUpdate(void) {
                          * (measured; z-first orders keep it absolute but emit z
                          * first).  Through the taken address no member address
                          * pseudo is created, so y and z fold to constants. */
-                        VSCALE(&gPlayerActor.vel, dk);
+                        VSCALE(&gPlayerActor.vel, slideScale);
                     }
                 }
             } else {
@@ -3323,14 +3323,14 @@ static void playerStateUpdate(void) {
             /* inside the speed test: ROM 0x8016EBA0 `bc1f` goes to the tail,
              * not to the unk000 test at 0x8016ECDC */
             if (gPlayerActor.col->planes[0] != NULL) {
-                vec3AddScaled(&sp28, &gPlayerActor.pos, gPlayerActor.col->planes[0],
+                vec3AddScaled(&vec, &gPlayerActor.pos, gPlayerActor.col->planes[0],
                               (f32)(-gPlayerActor.radius * 0.88));
-                sp28.x = sp28.x + (f32)(randInt(7) - 3);
-                sp28.z = sp28.z + (f32)(randInt(7) - 3);
-                sp38.x = (f32)(gPlayerActor.vel.x / 1.4);
-                sp38.y = 2.0f;
-                sp38.z = (f32)(gPlayerActor.vel.z / 1.4);
-                pclSpawn(0, &sp28, &sp38, 0, 0);
+                vec.x = vec.x + (f32)(randInt(7) - 3);
+                vec.z = vec.z + (f32)(randInt(7) - 3);
+                vec2.x = (f32)(gPlayerActor.vel.x / 1.4);
+                vec2.y = 2.0f;
+                vec2.z = (f32)(gPlayerActor.vel.z / 1.4);
+                pclSpawn(0, &vec, &vec2, 0, 0);
             }
         }
         break;
@@ -3430,7 +3430,7 @@ static void playerStateUpdate(void) {
                  * the first thing in a loop whose test is at the bottom. */
                 for (j = 0; (f32)j < D_801EEC00; j++) {
                     u = (f32)j / D_801EEC00;
-                    vec3Combine(&sp28, &D_8029F398[i], u,
+                    vec3Combine(&vec, &D_8029F398[i], u,
                                   &D_8029F398[i + 1], 1.0f - u);
                     /* VADD with the player's position as an address, as in
                      * case 34 (the else arm below matches with plain members).
@@ -3441,17 +3441,17 @@ static void playerStateUpdate(void) {
                      * calls only) folds the one remaining use of the address
                      * into x.  Direct members would hoist the anchor and read
                      * 0/4/8 off it. */
-                    VADD(&sp28, &sp28, &gPlayerActor.pos);
-                    func_80177888(&sp28);
+                    VADD(&vec, &vec, &gPlayerActor.pos);
+                    func_80177888(&vec);
                 }
             } else {
                 /* ROM 0x8016F308 walks the element address in $s3 (+0xC).  The
                  * element through its address, as above; indexed in place the
                  * function changes length (measured). */
-                sp28.x = (&D_8029F398[i])->x + gPlayerActor.pos.x;
-                sp28.y = (&D_8029F398[i])->y + gPlayerActor.pos.y;
-                sp28.z = (&D_8029F398[i])->z + gPlayerActor.pos.z;
-                func_80177888(&sp28);
+                vec.x = (&D_8029F398[i])->x + gPlayerActor.pos.x;
+                vec.y = (&D_8029F398[i])->y + gPlayerActor.pos.y;
+                vec.z = (&D_8029F398[i])->z + gPlayerActor.pos.z;
+                func_80177888(&vec);
             }
         }
         /* 0x8016F368/374 go to 0x8016F79C, the first of the two closing tests,
@@ -3483,38 +3483,38 @@ static void playerStateUpdate(void) {
                                   &gNmes[i].actor.pos, 1.0f - ta);
                 }
             }
-            for (on = gGaribGpList.sentinel.next; on != &gGaribGpList.sentinel; on = on->next) {
-                for (in = on->list.sentinel.next; in != &on->list.sentinel; in = in->next) {
+            for (group = gGaribGpList.sentinel.next; group != &gGaribGpList.sentinel; group = group->next) {
+                for (garib = group->list.sentinel.next; garib != &group->list.sentinel; garib = garib->next) {
                     /* 0x8016F544/550 go to the `== 10` test at 0x8016F5C8, so that
                      * test is not inside this one. */
-                    if (D_802901FC == 0 && in->state != 0 && in->unk0F != 10) {
-                        if (vec3DistSq(&in->spr.pos, &D_8029020C->act.pos) <
+                    if (D_802901FC == 0 && garib->state != 0 && garib->unk0F != 10) {
+                        if (vec3DistSq(&garib->spr.pos, &D_8029020C->act.pos) <
                             256.0f) {
-                            in->unk0F = 10;
+                            garib->unk0F = 10;
                             if (D_801EEC04 >= (f32)gPlayer.stateFrames) {
                                 D_801EEC04 = (f32)gPlayer.stateFrames;
                             }
                             D_802901FC = 1;
                         }
                     }
-                    if (in->unk0F == 10) {
+                    if (garib->unk0F == 10) {
                         tb = (f32)gPlayer.stateFrames / (D_801EEC04 + D_801EEC04);
-                        vec3Combine(&in->spr.pos, &D_8029020C->act.pos, tb, &in->spr.pos,
+                        vec3Combine(&garib->spr.pos, &D_8029020C->act.pos, tb, &garib->spr.pos,
                                       1.0f - tb);
-                        on->centre.x = on->centre.y = on->centre.z = 0.0f;
-                        for (q = on->list.sentinel.next; q != &on->list.sentinel; q = q->next) {
-                            on->centre.x = on->centre.x + q->spr.pos.x;
-                            on->centre.y = on->centre.y + q->spr.pos.y;
-                            on->centre.z = on->centre.z + q->spr.pos.z;
+                        group->centre.x = group->centre.y = group->centre.z = 0.0f;
+                        for (member = group->list.sentinel.next; member != &group->list.sentinel; member = member->next) {
+                            group->centre.x = group->centre.x + member->spr.pos.x;
+                            group->centre.y = group->centre.y + member->spr.pos.y;
+                            group->centre.z = group->centre.z + member->spr.pos.z;
                         }
-                        on->centre.x = on->centre.x * (1.0f / (f32)on->list.count);
-                        on->centre.y = on->centre.y * (1.0f / (f32)on->list.count);
-                        on->centre.z = on->centre.z * (1.0f / (f32)on->list.count);
-                        for (q = on->list.sentinel.next; q != &on->list.sentinel; q = q->next) {
-                            tc = vec3Dist(&on->centre, &q->spr.pos);
-                            if (on->radius < tc) { on->radius = tc; }
+                        group->centre.x = group->centre.x * (1.0f / (f32)group->list.count);
+                        group->centre.y = group->centre.y * (1.0f / (f32)group->list.count);
+                        group->centre.z = group->centre.z * (1.0f / (f32)group->list.count);
+                        for (member = group->list.sentinel.next; member != &group->list.sentinel; member = member->next) {
+                            dist = vec3Dist(&group->centre, &member->spr.pos);
+                            if (group->radius < dist) { group->radius = dist; }
                         }
-                        on->radius = on->radius + 3.0e1f;
+                        group->radius = group->radius + 3.0e1f;
                     }
                 }
             }
@@ -3539,9 +3539,9 @@ static void playerStateUpdate(void) {
             }
         }
         if (D_801EEC04 + D_801EEC04 + 2.0f <= (f32)gPlayer.stateFrames) {
-            ac = D_8029020C;
+            bullet = D_8029020C;
             D_8029020C = NULL;
-            ac->act.timer = 1;
+            bullet->act.timer = 1;
             playerSetState(0x25);
         }
         break;
@@ -3601,49 +3601,49 @@ static void playerStateUpdate(void) {
                       gPlayer.ridden->anim->segs[gPlayer.ridden->anim->seg].first,
                       gPlayer.ridden->anim->segs[gPlayer.ridden->anim->seg].last,
                       gPlayer.ridden->anim->speed);
-        sp28.x = 0.0f;
-        sp28.y = 9.0f;
-        sp28.z = sqrtf(gPlayer.ridden->vel.x * gPlayer.ridden->vel.x +
+        vec.x = 0.0f;
+        vec.y = 9.0f;
+        vec.z = sqrtf(gPlayer.ridden->vel.x * gPlayer.ridden->vel.x +
                        gPlayer.ridden->vel.z * gPlayer.ridden->vel.z) - 8.0f;
-        quatToAxisAngle(&q48, &gPlayerActor.orient);
-        vec3RotateAxisAngle(&gPlayer.rideOffset, &sp28, &q48);
+        quatToAxisAngle(&quat, &gPlayerActor.orient);
+        vec3RotateAxisAngle(&gPlayer.rideOffset, &vec, &quat);
         /* 0x8016FCAC..0x8016FCE4: the index is loaded first, scaled, the ActCol
          * pointer added to it, and three words copied from +0x58 off the sum.
          * That is the element reached through its address, as case 44 reaches
          * D_8029F398's; `unk058[gPlayer.rideSphere].unk00` adds the other way round and
          * ten instructions differ (measured). */
         gPlayerActor.pos = (&gPlayer.ridden->col->spheres[gPlayer.rideSphere])->unk00;
-        vec3RotateQuat(&sp28, &gPlayer.rideOffset, &gPlayer.ridden->orient);
-        gPlayerActor.pos.x = gPlayerActor.pos.x + sp28.x;
-        gPlayerActor.pos.y = gPlayerActor.pos.y + sp28.y;
-        gPlayerActor.pos.z = gPlayerActor.pos.z + sp28.z;
+        vec3RotateQuat(&vec, &gPlayer.rideOffset, &gPlayer.ridden->orient);
+        gPlayerActor.pos.x = gPlayerActor.pos.x + vec.x;
+        gPlayerActor.pos.y = gPlayerActor.pos.y + vec.y;
+        gPlayerActor.pos.z = gPlayerActor.pos.z + vec.z;
         gPlayer.ridden->targetRot.y = gPlayerActor.targetRot.y;
         gPlayerActor.targetRot.y = gPlayerActor.rot.y = gPlayer.ridden->rot.y;
         /* The macro clamp, with the lower bound added on the right: written
          * `D_801EF448 + MIN(..)` the add.s at 0x8016FE3C and 0x8016FE64 come
          * out with their operands exchanged (measured). */
-        m = MIN(MAX(gPads[gPadPort].stickMag / 24.0f, 0.0f),
+        stickScale = MIN(MAX(gPads[gPadPort].stickMag / 24.0f, 0.0f),
                    D_801EF44C - D_801EF448) + D_801EF448;
-        D_801EF444 = m;
+        D_801EF444 = stickScale;
         if (gPlayer.ridden->anim->seg == 0xF) {
             /* 0x8016FEB0..0x8016FEFC: the flag is the ENT's unk28, not the Actor's,
              * and it is cleared around the call and set again after it. */
             gPlayer.ridden->anim->speed =
-                (f32)(gPlayer.ridden->anim->segs[0xF].speed * m);
+                (f32)(gPlayer.ridden->anim->segs[0xF].speed * stickScale);
             gPlayer.ridden->flags = gPlayer.ridden->flags & ~0x1000000;
             actorAccelForward(gPlayer.ridden, gPlayer.ridden->beh->accel,
-                          (f32)(gPlayer.ridden->beh->moveSpeed * m));
+                          (f32)(gPlayer.ridden->beh->moveSpeed * stickScale));
             gPlayer.ridden->flags = gPlayer.ridden->flags | 0x1000000;
         } else {
             gPlayerActor.flags &= ~8;
             if (131.0f <= gPlayer.ridden->anim->frame &&
                 gPlayer.ridden->anim->frame <= 172.0f) {
-                sp28.x = gPlayer.ridden->col->spheres[1].unk00.x - gPlayer.ridden->pos.x;
-                sp28.y = gPlayer.ridden->col->spheres[1].unk00.y - gPlayer.ridden->pos.y;
-                sp28.z = gPlayer.ridden->col->spheres[1].unk00.z - gPlayer.ridden->pos.z;
-                vec3Normalize(&sp28);
-                vec3AddScaled(&sp38, &gPlayer.ridden->pos, &sp28, 13.0f);
-                vec3AddScaled(&sp28, &gPlayer.ridden->col->spheres[1].unk00, &sp28, 13.0f);
+                vec.x = gPlayer.ridden->col->spheres[1].unk00.x - gPlayer.ridden->pos.x;
+                vec.y = gPlayer.ridden->col->spheres[1].unk00.y - gPlayer.ridden->pos.y;
+                vec.z = gPlayer.ridden->col->spheres[1].unk00.z - gPlayer.ridden->pos.z;
+                vec3Normalize(&vec);
+                vec3AddScaled(&vec2, &gPlayer.ridden->pos, &vec, 13.0f);
+                vec3AddScaled(&vec, &gPlayer.ridden->col->spheres[1].unk00, &vec, 13.0f);
                 if (gPlayer.ridden->anim->frame <
                     gPlayer.ridden->anim->segs[gPlayer.ridden->anim->seg].speed + 131.0f) {
                     if (gRideBlur != NULL) {
@@ -3654,9 +3654,9 @@ static void playerStateUpdate(void) {
                         gRideBlur = jalloc(0x578, 1, "Blur");
                     }
                     blurAdd(gRideBlur);
-                    blurStart(gRideBlur, &sp28, &sp38, 0xFF, 0, 0x1E, 0x1E);
+                    blurStart(gRideBlur, &vec, &vec2, 0xFF, 0, 0x1E, 0x1E);
                 }
-                blurAddSeg(gRideBlur, &sp28, &sp38);
+                blurAddSeg(gRideBlur, &vec, &vec2);
             }
             for (i = 0; i < gNmeCount; i++) {
                 if (gNmes[i].actor.unk22 == 1 &&
@@ -3671,8 +3671,8 @@ static void playerStateUpdate(void) {
             }
         }
         D_801ED3E0.w = gPlayerActor.rot.y;
-        axisAngleToQuat(&q48, &D_801ED3E0);
-        quatMul(&gPlayerActor.orient, &q48, &gPlayerActor.orient);
+        axisAngleToQuat(&quat, &D_801ED3E0);
+        quatMul(&gPlayerActor.orient, &quat, &gPlayerActor.orient);
         /* unk036 (ROM 0x801701C0 lbu +0x36), not unk03A. */
         if (gPads[gPadPort].pressed[PAD_A] != 0 &&
             gPlayer.ridden->col->unk188 != 0) {
@@ -3702,26 +3702,26 @@ static void playerStateUpdate(void) {
         }
         break;
     case PLAYER_STATE_LOCATE:    /* 0x8017035C */
-        /* sp28 = the platform's position - the player's, by VSUB with both as
+        /* vec = the platform's position - the player's, by VSUB with both as
          * addresses: in the object loop the ROM hoists the ADDRESS of the
          * player's .x ($a3, `lwc1 0($a3)`) and the VALUES of .y/.z ($f4/$f6),
          * which a taken address gives and direct members do not.  It is
          * written out at every site of the loop (fifteen): the ROM's single
          * copies at 0x801709E4 / 0x80170D4C / 0x80170D98 are what
          * cross-jumping leaves of them. */
-        sp28.x = (-12.0f);
-        sp28.z = 0.0f;
-        vec3RotateY(&sp28, &sp28, gCamEye.rot.y);
+        vec.x = (-12.0f);
+        vec.z = 0.0f;
+        vec3RotateY(&vec, &vec, gCamEye.rot.y);
         for (i = 0; i < 2; i++) {
             if (gPlayer.thought[i] != NULL) {
-                vecXZAdd(&gPlayer.thought[i]->pos, &gPlayerActor.pos, &sp28);
+                vecXZAdd(&gPlayer.thought[i]->pos, &gPlayerActor.pos, &vec);
                 gPlayer.thought[i]->pos.y = gPlayerActor.pos.y + 20.0f;
             }
         }
         if (gPlayerActor.anim->seg >= 0x30 && gPlayerActor.anim->seg <= 0x31) {
             for (i = 0; i < 2; i++) {
-                pp = gPlayer.thought[i];
-                if (pp != NULL) {
+                bubble = gPlayer.thought[i];
+                if (bubble != NULL) {
                     /* 0x80170418..28: `lh unk18` after the multiply has
                      * started, `addiu -0x30` on it, then the subtraction.  The
                      * difference has to be a value of its own, made inside the
@@ -3731,12 +3731,12 @@ static void playerStateUpdate(void) {
                      * not read again; what the original had here (a variable
                      * used in code that was since removed, an inline) the ROM
                      * does not say. */
-                    sva = pp->anim.desc.scaleEnd +
-                         (s16)(((1 - i) * 0x28 - (dd = pp->scaleX - 0x30)) / 2);
-                    pp->anim.desc.scaleEnd = sva;
-                    pp->anim.desc.scaleStart = sva;
-                    pp->scaleY = sva;
-                    pp->scaleX = sva;
+                    sprScale = bubble->anim.desc.scaleEnd +
+                         (s16)(((1 - i) * 0x28 - (dd = bubble->scaleX - 0x30)) / 2);
+                    bubble->anim.desc.scaleEnd = sprScale;
+                    bubble->anim.desc.scaleStart = sprScale;
+                    bubble->scaleY = sprScale;
+                    bubble->scaleX = sprScale;
                 }
             }
             if (gPlayer.unk564 == 0 && gBallState.lostTimer != 0) {
@@ -3775,14 +3775,14 @@ static void playerStateUpdate(void) {
                 }
             }
             if (gPlayer.unk564 == 1) {
-                v2 = 1.0e7f;
-                for (on = gGaribGpList.sentinel.next; on != &gGaribGpList.sentinel; on = on->next) {
-                    for (in = on->list.sentinel.next; in != &on->list.sentinel; in = in->next) {
-                        if (in->state != 0 && in->kind != 2) {
-                            v = vec3Dist(&in->spr.pos, &gPlayerActor.pos);
-                            if (v < v2) {
-                                sp28 = in->spr.pos;
-                                v2 = v;
+                nearest = 1.0e7f;
+                for (group = gGaribGpList.sentinel.next; group != &gGaribGpList.sentinel; group = group->next) {
+                    for (garib = group->list.sentinel.next; garib != &group->list.sentinel; garib = garib->next) {
+                        if (garib->state != 0 && garib->kind != 2) {
+                            v = vec3Dist(&garib->spr.pos, &gPlayerActor.pos);
+                            if (v < nearest) {
+                                vec = garib->spr.pos;
+                                nearest = v;
                             }
                         }
                     }
@@ -3792,25 +3792,25 @@ static void playerStateUpdate(void) {
                         (gNmes[i].ai.flags & 0x80) == 0) {
                         v = vec3Dist(&gNmes[i].actor.pos,
                                           &gPlayerActor.pos);
-                        if (v < v2) {
-                            sp28 = gNmes[i].actor.pos;
-                            v2 = v;
+                        if (v < nearest) {
+                            vec = gNmes[i].actor.pos;
+                            nearest = v;
                         }
                     }
                 }
-                if (v2 < 1.0e7f) {
-                    sp28.x = sp28.x - gPlayerActor.pos.x;
-                    sp28.y = sp28.y - gPlayerActor.pos.y;
-                    sp28.z = sp28.z - gPlayerActor.pos.z;
+                if (nearest < 1.0e7f) {
+                    vec.x = vec.x - gPlayerActor.pos.x;
+                    vec.y = vec.y - gPlayerActor.pos.y;
+                    vec.z = vec.z - gPlayerActor.pos.z;
                 } else {
-                    sp28.x = (f32)(randInt(20000) - 10000);
-                    sp28.y = (f32)(randInt(20000) - 10000);
-                    sp28.z = (f32)(randInt(20000) - 10000);
+                    vec.x = (f32)(randInt(20000) - 10000);
+                    vec.y = (f32)(randInt(20000) - 10000);
+                    vec.z = (f32)(randInt(20000) - 10000);
                 }
             } else if (D_801EFCFC < 2) {
-                sp28.x = gBall.pos.x - gPlayerActor.pos.x;
-                sp28.y = gBall.pos.y - gPlayerActor.pos.y;
-                sp28.z = gBall.pos.z - gPlayerActor.pos.z;
+                vec.x = gBall.pos.x - gPlayerActor.pos.x;
+                vec.y = gBall.pos.y - gPlayerActor.pos.y;
+                vec.z = gBall.pos.z - gPlayerActor.pos.z;
                 if ((gCheatsOn & 0x80) == 0 &&
                     gPads[gPadPort].pressed[PAD_R] != 0 &&
                     gBallState.growth <= 0.9 &&
@@ -3830,7 +3830,7 @@ static void playerStateUpdate(void) {
                 /* 0x80170A24..0x80170DD4.  An if / else-if chain on
                  * gGameState[0].level, the subtraction written out in every arm:
                  *  - the `else` label after `unk018 == 6 && unk01 == 1` has two uses,
-                 *    so cse1 starts a new block at 0x80170BC0: unk01 and ob->unk018
+                 *    so cse1 starts a new block at 0x80170BC0: unk01 and plat->unk018
                  *    are re-read there, and the two 6s stay separate constants;
                  *  - `unk01 >= 2 && unk01 <= 3` is a range test on the s8 itself
                  *    (fold's range_test): QImode load `lbu $a0`, `addiu -2 / sltiu`,
@@ -3844,134 +3844,134 @@ static void playerStateUpdate(void) {
                  *  - the slot word is the shift operand itself, not a local: it is
                  *    loaded after the shift count is computed, which is the order
                  *    sched1 needs for 0x80170AE4..B00. */
-                for (ob = D_802904D4.unk00; ob != &D_802904D4; ob = ob->unk00) {
-                    if (gSavedBallLevel == 8 && ob->unk18 == 0xC) {
-                        VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos);
+                for (plat = D_802904D4.unk00; plat != &D_802904D4; plat = plat->unk00) {
+                    if (gSavedBallLevel == 8 && plat->unk18 == 0xC) {
+                        VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                         break;
                     }
-                    if (gSavedBallLevel == ob->unk18 + 0x24) {
-                        VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos);
+                    if (gSavedBallLevel == plat->unk18 + 0x24) {
+                        VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                         break;
                     }
                     if (gGameState[0].level == 8) {
-                        if (ob->unk18 != 0) { VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos); }
+                        if (plat->unk18 != 0) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
                     } else if (gGameState[0].level == 0x2A) {
-                        if (gSavedBallLevel >= 1 && gSavedBallLevel <= 6 && ob->unk18 == 0xD) {
-                            VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos);
+                        if (gSavedBallLevel >= 1 && gSavedBallLevel <= 6 && plat->unk18 == 0xD) {
+                            VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
                         if (((gSaveSlots[gSaveSlotIndex].unk04 >>
                               ((gGameState[0].world - 1) * 5)) & 1) == 0) {
-                            if (ob->unk18 == 0x10) { VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos); }
+                            if (plat->unk18 == 0x10) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
                         } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
                                      ((gGameState[0].world - 1) * 5 + 1)) & 1) == 0) {
-                            if (ob->unk18 == 0x11) { VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos); }
+                            if (plat->unk18 == 0x11) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
                         } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
                                      ((gGameState[0].world - 1) * 5 + 2)) & 1) == 0) {
-                            if (ob->unk18 == 0x12) { VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos); }
+                            if (plat->unk18 == 0x12) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
                         } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
                                      ((gGameState[0].world - 1) * 5 + 3)) & 1) == 0) {
-                            if (ob->unk18 == 0x13) { VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos); }
-                        } else if (ob->unk18 == 0x14) {
-                            VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos);
+                            if (plat->unk18 == 0x13) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
+                        } else if (plat->unk18 == 0x14) {
+                            VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                         }
-                    } else if (ob->unk18 == 6 && gGameState[0].level == 1) {
-                        VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos);
+                    } else if (plat->unk18 == 6 && gGameState[0].level == 1) {
+                        VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                     } else if (gGameState[0].level >= 2 && gGameState[0].level <= 3) {
-                        if (ob->unk18 == 8 &&
+                        if (plat->unk18 == 8 &&
                             (gGameState[0].worldDone[2] != 0 ||
                              (gGameState[0].worldDone[3] == 0 &&
                               gPlayer.stateFrames % 0x3C > 0x1D))) {
-                            VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos);
+                            VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
-                        if (ob->unk18 == 7 &&
+                        if (plat->unk18 == 7 &&
                             (gGameState[0].worldDone[3] != 0 ||
                              (gGameState[0].worldDone[2] == 0 &&
                               gPlayer.stateFrames % 0x3C < 0x1E))) {
-                            VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos);
+                            VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
                     } else if (gGameState[0].level >= 4 && gGameState[0].level <= 5) {
-                        if (ob->unk18 == 10 &&
+                        if (plat->unk18 == 10 &&
                             (gGameState[0].worldDone[4] != 0 ||
                              (gGameState[0].worldDone[5] == 0 &&
                               gPlayer.stateFrames % 0x3C > 0x1D))) {
-                            VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos);
+                            VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
-                        if (ob->unk18 == 9 &&
+                        if (plat->unk18 == 9 &&
                             (gGameState[0].worldDone[5] != 0 ||
                              (gGameState[0].worldDone[4] == 0 &&
                               gPlayer.stateFrames % 0x3C < 0x1E))) {
-                            VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos);
+                            VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
-                    } else if (ob->unk18 == 0xB && gGameState[0].level == 6) {
-                        VSUB(&sp28, &ob->act.pos, &gPlayerActor.pos);
+                    } else if (plat->unk18 == 0xB && gGameState[0].level == 6) {
+                        VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                     }
                 }
             }
-            w = sqrtf(sp28.x * sp28.x + sp28.z * sp28.z);
+            w = sqrtf(vec.x * vec.x + vec.z * vec.z);
             if (gPlayerActor.anim->seg == 0x31) {
                 if ((gPlayer.unk564 == 1 && gPads[gPadPort].down[PAD_R] != 0) ||
                     ((gPads[gPadPort].down[PAD_B] != 0 || gBallState.state == 2) &&
                      gPlayer.unk564 == 0)) {
-                    vq = 3.0e2f / sqrtf(sp28.x * sp28.x + sp28.y * sp28.y +
-                                           sp28.z * sp28.z);
+                    rate = 3.0e2f / sqrtf(vec.x * vec.x + vec.y * vec.y +
+                                           vec.z * vec.z);
                     /* The macro clamp, stored through the member (0x80170F04..F60):
                      * unk0DC is loaded once ahead of the tests and each arm
-                     * stores through it; the tests are vq<0.2, vq<3.0, vq<0.2
+                     * stores through it; the tests are rate<0.2, rate<3.0, rate<0.2
                      * again, in double, and the stored 0.2f and 3.0f follow the
                      * two doubles in the pool (0x80108168..0x8010817C).
-                     * MAX(vq, 0.2) compares the other way round and does not
+                     * MAX(rate, 0.2) compares the other way round and does not
                      * match (measured). */
-                    gPlayerActor.anim->speed = MIN(MAX(0.2, vq), 3.0);
+                    gPlayerActor.anim->speed = MIN(MAX(0.2, rate), 3.0);
                 } else {
-                    vf = gPlayerActor.anim->segs[0x31].speed;
-                    if (vf < gPlayerActor.anim->speed) { vf = gPlayerActor.anim->speed; }
-                    gPlayerActor.anim->speed = vf;
+                    animSpeed = gPlayerActor.anim->segs[0x31].speed;
+                    if (animSpeed < gPlayerActor.anim->speed) { animSpeed = gPlayerActor.anim->speed; }
+                    gPlayerActor.anim->speed = animSpeed;
                 }
             }
             /* 0x80170FA0 puts the div.s/atan2Table block FIRST and the constant
              * quaternion build second (0x80170FF4), so the test is `w != 0`. */
             if (w != 0.0f) {
                 /* chained assignment: ROM stores unk084.y (0x80170FC0) BEFORE unk07C
-                 * (0x80170FC8) and then sp38.y -- right-to-left evaluation of one chain,
-                 * not `unk07C = f(); unk084.y = unk07C; sp38.y = unk07C;`. */
-                sp38.y = gPlayerActor.rot.y = gPlayerActor.targetRot.y =
-                    atan2Table(sp28.x / w, sp28.z / w);
-                sp38.x = -atan2Table(sp28.y, w);
-                sp38.z = 0.0f;
-                eulerToQuat(&spD8, &sp38.x);
+                 * (0x80170FC8) and then vec2.y -- right-to-left evaluation of one chain,
+                 * not `unk07C = f(); unk084.y = unk07C; vec2.y = unk07C;`. */
+                vec2.y = gPlayerActor.rot.y = gPlayerActor.targetRot.y =
+                    atan2Table(vec.x / w, vec.z / w);
+                vec2.x = -atan2Table(vec.y, w);
+                vec2.z = 0.0f;
+                eulerToQuat(&quat2, &vec2.x);
             } else {
-                q48.xyz.x = 1.0f;
-                q48.xyz.z = q48.xyz.y = 0.0f;
-                if (sp28.y > 0.0f) {
-                    q48.w = (-1.5707964f);
+                quat.xyz.x = 1.0f;
+                quat.xyz.z = quat.xyz.y = 0.0f;
+                if (vec.y > 0.0f) {
+                    quat.w = (-1.5707964f);
                 } else {
-                    q48.w = 1.5707964f;
+                    quat.w = 1.5707964f;
                 }
-                axisAngleToQuat(&spD8, &q48);
+                axisAngleToQuat(&quat2, &quat);
             }
         } else {
             /* 0x8017103C: the pointer is $v1 and the halved value $v0 here, $a1
              * and $v1 in the first loop above -- one pseudo cannot be in two hard
              * registers, so these are not that loop's variables. */
             for (i = 0; i < 2; i++) {
-                pq = gPlayer.thought[i];
-                if (pq != NULL) {
-                    svb = (s16)((u16)pq->anim.desc.scaleEnd >> 1);
-                    pq->anim.desc.scaleEnd = svb;
-                    pq->anim.desc.scaleStart = svb;
-                    pq->scaleY = svb;
-                    pq->scaleX = svb;
+                bubble2 = gPlayer.thought[i];
+                if (bubble2 != NULL) {
+                    sprScale2 = (s16)((u16)bubble2->anim.desc.scaleEnd >> 1);
+                    bubble2->anim.desc.scaleEnd = sprScale2;
+                    bubble2->anim.desc.scaleStart = sprScale2;
+                    bubble2->scaleY = sprScale2;
+                    bubble2->scaleX = sprScale2;
                 }
             }
             D_801ED3E0.w = gPlayerActor.rot.y;
-            axisAngleToQuat(&spD8, &D_801ED3E0);
+            axisAngleToQuat(&quat2, &D_801ED3E0);
         }
-        quatTurnToward(&gPlayerActor.orient, &spD8, 0.15f, &gPlayerActor.orient);
+        quatTurnToward(&gPlayerActor.orient, &quat2, 0.15f, &gPlayerActor.orient);
         /* 0x801710C4 -- cases 6/16 and 26 are cross-jumped into this test */
         if (gPlayerActor.anim->ended == 0x33) {
             playerToIdle();
@@ -4035,7 +4035,7 @@ static void playerStateUpdate(void) {
 
     /* ---- shared tail: 0x80171480..0x80171924 ---- */
     if (gPlayer.unk16 == 2) {
-        sp28 = gPlayerActor.pos;
+        vec = gPlayerActor.pos;
         /* The jitter goes through the function-wide float: 0x801714CC..D4 is
          * mtc1/cvt.s.w/div.s all into $f22, a callee-saved register the value
          * never needs (no call between its set and its use), as the head's
@@ -4043,14 +4043,14 @@ static void playerStateUpdate(void) {
          * `(f32)(..) / t` in one expression the conversion lands in $f0. */
         fv = (f32)(randInt(0x1E) - 0xF);
         fv = fv / 1.0e1f;
-        sp28.x = sp28.x + fv;
+        vec.x = vec.x + fv;
         fv = (f32)(randInt(0x1E) - 0xF);
         fv = fv / 1.0e1f;
-        sp28.y = sp28.y + fv;
+        vec.y = vec.y + fv;
         fv = (f32)(randInt(0x1E) - 0xF);
         fv = fv / 1.0e1f;
-        sp28.z = sp28.z + fv;
-        pclSpawn(6, &sp28, &D_801ED3C4, 0, 0);
+        vec.z = vec.z + fv;
+        pclSpawn(6, &vec, &D_801ED3C4, 0, 0);
         gPlayerActor.timer = gPlayerActor.timer - 1;
         if (gPlayerActor.timer == 0) {
             gPlayer.unk16 = 0;
@@ -4083,10 +4083,10 @@ static void playerStateUpdate(void) {
                 animPlay(&gPlayerActor, 0x2A, 1, 1, 0.0f);
                 gPlayer.stateLock = 0x438;
             }
-            sp28 = gPlayerActor.pos;
-            sp28.y = sp28.y - 1.0e1f;
+            vec = gPlayerActor.pos;
+            vec.y = vec.y - 1.0e1f;
             if ((gPlayer.unk55C & 1) == 0) {
-                pclRing(&sp28, 4, 0);
+                pclRing(&vec, 4, 0);
             }
         }
         /* The macro clamp as the argument (0x80171790..0x801717E8): three
@@ -4097,10 +4097,10 @@ static void playerStateUpdate(void) {
     }
     if (gBall.col->unk188 == 1 && gBallState.unk1C == 0 &&
         gBall.col->planes[0] != NULL && gBall.col->planes[0]->surf != 5) {
-        sp28 = gBall.pos;
-        sp28.y = sp28.y - gBall.col->spheres[0].unk18 * 0.8;
+        vec = gBall.pos;
+        vec.y = vec.y - gBall.col->spheres[0].unk18 * 0.8;
         if (gBall.prevVel.y < (-1.0e1f)) {
-            pclSpawn(0, &sp28, &D_801ED3C4, 0, 0);
+            pclSpawn(0, &vec, &D_801ED3C4, 0, 0);
         }
     }
 }
@@ -4135,7 +4135,7 @@ static void playerStateUpdate(void) {
  *
  * WHAT THE ROM DECIDED
  *  - `i` is the loop counter of seven loops and lives in the frame (0x4C):
- *    its address is actorTopPlane's third argument.  `sp48` likewise.  The
+ *    its address is actorTopPlane's third argument.  `plane` likewise.  The
  *    0x30 bytes between them and the saved registers are slots reload
  *    allocates and abandons; no unused local is needed.
  *  - the squash value is stored by a chained assignment written in each arm
@@ -4149,7 +4149,7 @@ static void playerStateUpdate(void) {
  *    copies it to $s0 in the branch's slot and overwrites it (0x801722C4).
  *    `a = unk2C; if (a == NULL)` and the conditional expression both load
  *    straight into $s0 with a `beql` (1840 words).
- *  - the landing test's inner loop is one condition, `p == sp48 || (p != NULL
+ *  - the landing test's inner loop is one condition, `p == plane || (p != NULL
  *    && dot > 0.95)`: the `found = 1` block stands once behind the second
  *    half (`j` with the store in its slot, 0x80172F04) and the first half's
  *    `beql` carries a copy.  Two ifs with a break each are 1840 words and
@@ -4161,7 +4161,7 @@ static void playerStateUpdate(void) {
  *    which is jump threading through the second.
  *  - D_801EEC14 is an array (indexed by unk510 at 0x8017204C); playerStateUpdate
  *    reads its [0].
- *  - ActShad.unk04 is assigned to sp48, compared with the ActCol plane
+ *  - ActShad.unk04 is assigned to plane, compared with the ActCol plane
  *    pointers and passed to playerCheckSlide: the same record as this file's
  *    `Plane`, which completes `struct ObjPlane` since that was seen.
  *  - bulletFire returns what it makes (0x80171E8C), the 8-byte-header
@@ -4169,10 +4169,10 @@ static void playerStateUpdate(void) {
  *  - randInt is called once, with an integer (0x23).
  */
 void playerUpdate(void) {
-    Quat sp18;
-    Quat sp28;
-    Vec3f sp38;
-    Plane *sp48;
+    Quat target;
+    Quat turn;
+    Vec3f dir;
+    Plane *plane;
     s32 i;
     /* The number of headings the turn at the foot is snapped to on level
      * 0xE.  A variable: the ROM loads 8 into $s2 in the first call's slot
@@ -4280,13 +4280,13 @@ void playerUpdate(void) {
             p = bulletFire(&gPlayerActor, 0x11, 0);
             if (p != NULL) {
                 p->act.vel.y = p->act.vel.y + 2.0f;
-                /* sp38.y is not set here: the ROM stores 0x38 and 0x40 only
+                /* dir.y is not set here: the ROM stores 0x38 and 0x40 only
                  * (0x80171EC8, 0x80171ED0) and hands the vector on.  With a
                  * store to y the function is one word long (1842). */
-                sp38.x = 0.0f;
-                sp38.z = -4.0f;
-                vec3RotateY(&sp38, &sp38, gPlayerActor.rot.y);
-                vecXZAddTo(&p->act.pos, &sp38);
+                dir.x = 0.0f;
+                dir.z = -4.0f;
+                vec3RotateY(&dir, &dir, gPlayerActor.rot.y);
+                vecXZAddTo(&p->act.pos, &dir);
             }
         }
     }
@@ -4328,10 +4328,10 @@ void playerUpdate(void) {
         }
         playerCompanionsUpdate();
         if (gPlayerActor.col->planes[0] != NULL && gPlayer.deathTimer < 0x46) {
-            actorTopPlane(&gPlayerActor, &sp48, &i);
+            actorTopPlane(&gPlayerActor, &plane, &i);
             gPlayerActor.flags |= 0x4000;
-            quatFromYawAndNormal(&gPlayerActor, &sp18, sp48);
-            quatSlerp(&gPlayerActor.orient, &sp18, 0.1f, &gPlayerActor.orient);
+            quatFromYawAndNormal(&gPlayerActor, &target, plane);
+            quatSlerp(&gPlayerActor.orient, &target, 0.1f, &gPlayerActor.orient);
         }
     }
     if (gPlayerStats[PSTAT_HURT_FRAMES] != 0) {
@@ -4443,22 +4443,22 @@ void playerUpdate(void) {
                                                gPlayerActor.col->plats[0]->spin->prevAngle.y);
         }
         if (gPlayerActor.stats->state == PLAYER_STATE_CROUCH || gPlayerActor.stats->state == PLAYER_STATE_CRAWL) {
-            actorTopPlane(&gPlayerActor, &sp48, &i);
+            actorTopPlane(&gPlayerActor, &plane, &i);
             k = gPlayerActor.col->unk044[i];
         } else {
-            actorTopPlane(&gBall, &sp48, &i);
+            actorTopPlane(&gBall, &plane, &i);
             k = gBall.col->unk044[i];
         }
-        if (sp48 != NULL && sp48->n.y > 0.0f) {
-            sp38.x = 0.0f;
-            sp38.y = 0.0f;
-            sp38.z = 1.0f;
-            vec3RotateY(&sp38, &sp38, gPlayerActor.rot.y);
+        if (plane != NULL && plane->n.y > 0.0f) {
+            dir.x = 0.0f;
+            dir.y = 0.0f;
+            dir.z = 1.0f;
+            vec3RotateY(&dir, &dir, gPlayerActor.rot.y);
             if (k >= 2) {
                 gPlayerActor.targetRot.x =
-                    angleWrap(1.570796327 - acosTable(sp38.x * sp48->n.x + sp38.z * sp48->n.z));
+                    angleWrap(1.570796327 - acosTable(dir.x * plane->n.x + dir.z * plane->n.z));
                 actorSteerAngle(&gPlayerActor, 0);
-                quatFromYawAndNormal(&gPlayerActor, &D_801EEBD8, sp48);
+                quatFromYawAndNormal(&gPlayerActor, &D_801EEBD8, plane);
             }
         } else {
             D_801ED3E0.w = gPlayerActor.rot.y;
@@ -4470,8 +4470,8 @@ void playerUpdate(void) {
         }
         if (gPlayerActor.col->plats[0] != NULL && gPlayerActor.col->plats[0]->spin != NULL) {
             D_801ED3E0.w = gPlayerActor.col->plats[0]->spin->angle.y - gPlayerActor.col->plats[0]->spin->prevAngle.y;
-            axisAngleToQuat(&sp28, &D_801ED3E0);
-            quatMul(&D_801EEBD8, &sp28, &D_801EEBD8);
+            axisAngleToQuat(&turn, &D_801ED3E0);
+            quatMul(&D_801EEBD8, &turn, &D_801EEBD8);
         }
         quatTurnTowardLong(&gPlayerActor.orient, &D_801EEBD8, gPlayerActor.beh->turnSpeed * 1.5, &gPlayerActor.orient);
     } else {
@@ -4509,12 +4509,12 @@ void playerUpdate(void) {
             gPlayer.unk4E8 = 0;
         }
         if (gPlayer.unk4E4 != NULL) {
-            quatFromYawAndNormal(&gPlayerActor, &sp18, gPlayer.unk4E4);
+            quatFromYawAndNormal(&gPlayerActor, &target, gPlayer.unk4E4);
         } else {
             D_801ED3E0.w = gPlayerActor.rot.y;
-            axisAngleToQuat(&sp18, &D_801ED3E0);
+            axisAngleToQuat(&target, &D_801ED3E0);
         }
-        quatSlerp(&gPlayerActor.orient, &sp18, MIN(gPlayer.unk4E8 * 0.16, 1.0), &gPlayerActor.orient);
+        quatSlerp(&gPlayerActor.orient, &target, MIN(gPlayer.unk4E8 * 0.16, 1.0), &gPlayerActor.orient);
         if (gPads[gPadPort].pressed[PAD_Z] != 0) {
             powerUpEnd(3);
             gPads[gPadPort].sincePressed[PAD_Z] = 6;
@@ -4525,9 +4525,9 @@ void playerUpdate(void) {
                (gBall.owner != &gPlayerActor || gPlayer.unk23 != 0) && gPlayerActor.col->planes[0] != NULL) {
         if (gPlayerActor.shadow->ground != NULL && gPlayerActor.shadow->ground->n.y > 0.0f) {
             found = 0;
-            sp48 = gPlayerActor.shadow->ground;
+            plane = gPlayerActor.shadow->ground;
             for (i = 0; i < 4; i++) {
-                if (gPlayerActor.col->planes[i] == sp48 ||
+                if (gPlayerActor.col->planes[i] == plane ||
                     (gPlayerActor.col->planes[i] != NULL &&
                      VDOT(&gPlayerActor.shadow->ground->n, &gPlayerActor.col->planes[i]->n) > 0.95)) {
                     found = 1;
@@ -4535,14 +4535,14 @@ void playerUpdate(void) {
                 }
             }
             if (found) {
-                playerCheckSlide(sp48);
+                playerCheckSlide(plane);
             }
         }
         if (gPlayerActor.stats->state == PLAYER_STATE_AIR && gPlayerActor.col->unk188 == 0 && gPlayer.contactFrames >= 3) {
             for (i = 0; i < 4; i++) {
-                sp48 = gPlayerActor.col->planes[i];
-                if (sp48 != NULL && sp48->n.y > 0.0f && VDOT(&gPlayerActor.vel, &sp48->n) < 0.0f) {
-                    playerCheckSlide(sp48);
+                plane = gPlayerActor.col->planes[i];
+                if (plane != NULL && plane->n.y > 0.0f && VDOT(&gPlayerActor.vel, &plane->n) < 0.0f) {
+                    playerCheckSlide(plane);
                 }
             }
         }
@@ -4663,7 +4663,7 @@ void playerUpdate(void) {
  *    state and compares it with the register the first read left ($s1,
  *    which cse knows to hold 3 on that path, 0x80173B74). */
 static void playerCatapultUpdate(void) {
-    Vec3f sp18;
+    Vec3f cup;
     Plat *o;
 
     if (gPlayerActor.flags & 0x2000) {
@@ -4683,15 +4683,15 @@ static void playerCatapultUpdate(void) {
         o = gPlayer.catapult;
         gPlayerActor.damping = D_8028FBCC;
         if (o->cat->unk18 > 0) {
-            sp18 = o->cat->unk00;
+            cup = o->cat->unk00;
             if (o->spin != NULL) {
-                vec3RotateY(&sp18, &sp18, o->spin->angle.y);
+                vec3RotateY(&cup, &cup, o->spin->angle.y);
             }
-            VADD(&sp18, &o->act.pos, &sp18);
+            VADD(&cup, &o->act.pos, &cup);
             if (gPlayerActor.stats->state == PLAYER_STATE_BALL) {
-                vecXZCombine(&gBall.pos, &gBall.pos, 0.8f, &sp18, 0.2f);
+                vecXZCombine(&gBall.pos, &gBall.pos, 0.8f, &cup, 0.2f);
             } else {
-                vecXZCombine(&gPlayerActor.pos, &gPlayerActor.pos, 0.8f, &sp18, 0.2f);
+                vecXZCombine(&gPlayerActor.pos, &gPlayerActor.pos, 0.8f, &cup, 0.2f);
             }
             o->cat->unk18--;
             if (o->cat->unk18 == 0 && gPlayerActor.col->plats[0] == o && o->cat->unk1A == 0) {
@@ -4739,13 +4739,13 @@ static void playerCatapultUpdate(void) {
     if (gPlayerActor.col->plats[0] != NULL && gPlayerActor.col->plats[0]->cat != NULL &&
         gPlayerActor.col->plats[0]->cat->unk14 != 0 &&
         gPlayerActor.col->plats[0]->cat->unk18 == 0 && gPlayerActor.col->plats[0]->cat->unk1A == 0) {
-        sp18 = gPlayerActor.col->plats[0]->cat->unk00;
+        cup = gPlayerActor.col->plats[0]->cat->unk00;
         if (gPlayerActor.col->plats[0]->spin != NULL) {
-            vec3RotateY(&sp18, &sp18, gPlayerActor.col->plats[0]->spin->angle.y);
+            vec3RotateY(&cup, &cup, gPlayerActor.col->plats[0]->spin->angle.y);
         }
-        VADD(&sp18, &gPlayerActor.col->plats[0]->act.pos, &sp18);
-        if ((gPlayerActor.stats->state == PLAYER_STATE_BALL && vec3DistSq(&gBall.col->unk010[0], &sp18) < 100.0f) ||
-            (gPlayerActor.stats->state != PLAYER_STATE_BALL && vec3Dist(&gPlayerActor.col->unk010[0], &sp18) < 10.0f)) {
+        VADD(&cup, &gPlayerActor.col->plats[0]->act.pos, &cup);
+        if ((gPlayerActor.stats->state == PLAYER_STATE_BALL && vec3DistSq(&gBall.col->unk010[0], &cup) < 100.0f) ||
+            (gPlayerActor.stats->state != PLAYER_STATE_BALL && vec3Dist(&gPlayerActor.col->unk010[0], &cup) < 10.0f)) {
             if (gPlayerActor.stats->state == PLAYER_STATE_BALL) {
                 vecXZCopy(&gBall.vel, &D_801ED3C4);
                 func_801B1E48();
@@ -4765,17 +4765,17 @@ static void playerCatapultUpdate(void) {
     }
 }
 
-/* Raises gPlayer.inputLock to at least arg0, in game modes 4 and 5 only.
+/* Raises gPlayer.inputLock to at least `frames`, in game modes 4 and 5 only.
  * The parameter is s16: the compare narrows it (sll/sra 16) and the store
  * writes the register as it came.  unk1C is a member: the ROM forms its
  * address once and reads and writes 0($a1); as a global of its own both
  * references are absolute (notes/nearmiss had this at 4/16 for want of the
  * object, which playerInit gives).
  * Non-static __inline: func_80173F6C has a copy with 0x14 substituted. */
-__inline void playerLockInput(s16 arg0) {
+__inline void playerLockInput(s16 frames) {
     if (gGameState[0].mode == 4 || gGameState[0].mode == 5) {
-        if (gPlayer.inputLock < arg0) {
-            gPlayer.inputLock = arg0;
+        if (gPlayer.inputLock < frames) {
+            gPlayer.inputLock = frames;
         }
     }
 }
@@ -4785,15 +4785,15 @@ __inline void playerLockInput(s16 arg0) {
  * the first edge that separates them the player is turned to face along it,
  * gPlayerEdgePoint gets the point of the edge between its two corners in the ratio
  * of the player's distances to them, and the answer is 1.
- * sp18 is the edge turned a quarter (x = -dz, z = dx); sp28 is used three
+ * edge is the edge turned a quarter (x = -dz, z = dx); rel is used three
  * times.  The skipped edge is a `continue`: with the body inside
  * `if (pl->unk58[i] != -1.0f)` the first branch is a plain `bc1t` with an
  * empty slot where the ROM has `bc1tl` and the loop's first increment in it
  * (144 words for 145).  d1 and d2 serve both the dot products and the two
  * lengths ($f20 and $f6 throughout). */
 static s32 playerFindEdge(Actor *a, Plane *pl) {
-    Vec3f sp18;
-    Vec3f sp28;
+    Vec3f edge;
+    Vec3f rel;
     f32 d1;
     f32 d2;
     s32 i;
@@ -4804,20 +4804,20 @@ static s32 playerFindEdge(Actor *a, Plane *pl) {
             continue;
         }
         j = (i + 1) % 3;
-        sp18.x = -pl->v[i].z + pl->v[j].z;
-        sp18.z = pl->v[i].x - pl->v[j].x;
-        sp28.x = gPlayerActor.pos.x - pl->v[j].x;
-        sp28.z = gPlayerActor.pos.z - pl->v[j].z;
-        d1 = sp28.x * sp18.x + sp28.z * sp18.z;
-        sp28.x = a->pos.x - pl->v[j].x;
-        sp28.z = a->pos.z - pl->v[j].z;
-        d2 = sp28.x * sp18.x + sp28.z * sp18.z;
+        edge.x = -pl->v[i].z + pl->v[j].z;
+        edge.z = pl->v[i].x - pl->v[j].x;
+        rel.x = gPlayerActor.pos.x - pl->v[j].x;
+        rel.z = gPlayerActor.pos.z - pl->v[j].z;
+        d1 = rel.x * edge.x + rel.z * edge.z;
+        rel.x = a->pos.x - pl->v[j].x;
+        rel.z = a->pos.z - pl->v[j].z;
+        d2 = rel.x * edge.x + rel.z * edge.z;
         if (d1 * d2 < 0.0f) {
-            gPlayerActor.rot.y = gPlayerActor.targetRot.y = angleWrap(atan2Table(sp18.x, sp18.z));
-            vecXZSub(&sp18, &gPlayerActor.pos, &pl->v[i]);
-            vecXZSub(&sp28, &gPlayerActor.pos, &pl->v[j]);
-            d1 = VEC_LEN_XZ(&sp18);
-            d2 = VEC_LEN_XZ(&sp28);
+            gPlayerActor.rot.y = gPlayerActor.targetRot.y = angleWrap(atan2Table(edge.x, edge.z));
+            vecXZSub(&edge, &gPlayerActor.pos, &pl->v[i]);
+            vecXZSub(&rel, &gPlayerActor.pos, &pl->v[j]);
+            d1 = VEC_LEN_XZ(&edge);
+            d2 = VEC_LEN_XZ(&rel);
             vec3Combine(&gPlayerEdgePoint, &pl->v[i], d2 / (d1 + d2), &pl->v[j], d1 / (d1 + d2));
             return 1;
         }
@@ -4833,32 +4833,32 @@ static s32 playerFindEdge(Actor *a, Plane *pl) {
  * of the test (0x80173FF0) and unk1C is addressed absolutely at both
  * references, where the same two statements written out here give
  * `slti`/`li` in place and are 56/59. */
-void func_80173F6C(s16 arg0) {
+void func_80173F6C(s16 frames) {
     gPlayerActor.vel = D_801ED3C4;
     gPlayer.unk16 = 0;
     gPlayer.ridden = NULL;
     gPlayer.rideOffset = D_801ED3C4;
     playerSetState(PLAYER_STATE_AIR);
     playerLockInput(0x14);
-    gPlayer.unk502 = arg0;
+    gPlayer.unk502 = frames;
     if (gCamera.shotTimer == 0) {
         gCamera.follow = &gPlayerActor.pos;
         gCamera.lead = &gPlayerActor.vel;
     }
 }
 
-/* The player is hurt (arg0 says how: 2 knocked back, 3 burnt, anything else
+/* The player is hurt (`kind` says how: 2 knocked back, 3 burnt, anything else
  * plain).  Holding is cancelled, state 0x1C, the fifteen counters from
  * gPlayerStats[5] capped at 0x28; then, unless already invulnerable
  * (gPlayer.deathTimer), level 0x28 goes to the continue screen and every other
- * level gets the hurt animation and sound for arg0 and 0x50 frames of
+ * level gets the hurt animation and sound for `kind` and 0x50 frames of
  * invulnerability.
- * arg0 is s16 (sll/sra 16 at 0x80174188; src/game/worldobj.c declares it
+ * `kind` is s16 (sll/sra 16 at 0x80174188; src/game/worldobj.c declares it
  * s32 and passes a constant).  The max-update of unk1C in modes 4 and 5 is
  * playerLockInput(0x3C) open-coded, as in func_80173F6C.  The three ways are a
  * switch with the sound's call written in each: the ROM has the three
  * `jal sfxPlayAt` apart and the first arm's play-or-stop ahead of it. */
-void playerDie(s16 arg0) {
+void playerDie(s16 kind) {
     s32 i;
 
     gPlayerStats[PSTAT_HEALTH] = 0;
@@ -4883,7 +4883,7 @@ void playerDie(s16 arg0) {
             playerSetState(PLAYER_STATE_HURT);
             playerScaleSize(&gPlayerActor.col->spheres[0].unk1C, 13.0f);
             playerLockInput(0x3C);
-            switch (arg0) {
+            switch (kind) {
             case 2:
                 if (gPlayerActor.col->unk18A != 0) {
                     if (gPlayer.sfx[0].handle != 0) {
@@ -4925,21 +4925,21 @@ void playerDie(s16 arg0) {
     }
 }
 
-/* The player takes arg1 points of damage (1 if 0 is passed; a negative
- * amount empties the meter) from a hit of kind arg0.  Nothing happens while
+/* The player takes `amount` points of damage (1 if 0 is passed; a negative
+ * amount empties the meter) from a hit of kind `kind`.  Nothing happens while
  * paused (gControlMode == 2), invulnerable (gPlayer.deathTimer) or still in the
  * last hit's pause (gPlayerStats[PSTAT_HURT_FRAMES]).  The other glove is lost in place of
  * health.  Whatever is held is let go; with nothing left it is
- * playerDie(arg0); otherwise a sound, 0x3C frames of pause, state 0x1C,
+ * playerDie(kind); otherwise a sound, 0x3C frames of pause, state 0x1C,
  * an upward speed of 9 and a push of 13: kind 1 away from gPlayer.unk4C0
  * (taken relative to the platform unk4CC if there is one), kind 0 straight
  * back.
  * What the ROM decided:
- *  - arg0 is s32 and arg1 s16: arg0 is compared as it comes and narrowed
- *    only where it is passed on (0x8017443C), arg1 is narrowed at each use.
+ *  - `kind` is s32 and `amount` s16: `kind` is compared as it comes and narrowed
+ *    only where it is passed on (0x8017443C), `amount` is narrowed at each use.
  *    src/game/bullet.c and src/game/worldobj.c declare both s32 and pass
  *    constants;
- *  - `dmg` is a copy of arg1 ($s1 beside $s0) and `push` a variable set to
+ *  - `dmg` is a copy of amount ($s1 beside $s0) and `push` a variable set to
  *    13 at the top ($f20, loaded at 0x801743E4 ahead of the first test) and
  *    negated in each arm;
  *  - the switch has a third case with no code of its own, at 2 or above:
@@ -4949,9 +4949,9 @@ void playerDie(s16 arg0) {
  *    the third case names the ROM cannot say; 2 is the next kind
  *    playerDie knows;
  *  - the max-update of unk1C is playerLockInput(0x14) open-coded once more. */
-void playerDamage(s32 arg0, s16 arg1) {
-    Vec3f sp10;
-    s16 dmg = arg1;
+void playerDamage(s32 kind, s16 amount) {
+    Vec3f away;
+    s16 dmg = amount;
     f32 push = 13.0f;
 
     powerUpEnd(6);
@@ -4964,12 +4964,12 @@ void playerDamage(s32 arg0, s16 arg1) {
     if (gPlayerStats[PSTAT_HURT_FRAMES] != 0) {
         return;
     }
-    if (arg1 == 0) {
+    if (amount == 0) {
         dmg = 1;
     }
     if (gPlayer.otherGlove != 0) {
         playerRestoreGlove();
-        playerDie(arg0);
+        playerDie(kind);
         gPlayer.deathTimer = 1;
         gBallState.lostTimer = 0;
         return;
@@ -4999,7 +4999,7 @@ void playerDamage(s32 arg0, s16 arg1) {
         if (gGameState[0].level == 0x28) {
             gPlayerStats[PSTAT_HURT_FRAMES] = 5;
         }
-        playerDie(arg0);
+        playerDie(kind);
         return;
     }
     D_80284DF0 = 0x800;
@@ -5011,20 +5011,20 @@ void playerDamage(s32 arg0, s16 arg1) {
     gPlayerStats[PSTAT_HURT_FRAMES] = 0x3C;
     playerSetState(PLAYER_STATE_HURT);
     gPlayerActor.vel.y = 9.0f;
-    switch (arg0) {
+    switch (kind) {
     case 1:
         if (gPlayer.unk4CC == NULL) {
-            vecXZSub(&sp10, &gPlayerActor.pos, &gPlayer.unk4C0);
+            vecXZSub(&away, &gPlayerActor.pos, &gPlayer.unk4C0);
         } else {
-            vecXZSub(&sp10, &gPlayerActor.pos, &gPlayer.unk4CC->act.pos);
-            vecXZAdd(&sp10, &sp10, &gPlayer.unk4C0);
+            vecXZSub(&away, &gPlayerActor.pos, &gPlayer.unk4CC->act.pos);
+            vecXZAdd(&away, &away, &gPlayer.unk4C0);
         }
-        vecXZNormalize(&sp10);
+        vecXZNormalize(&away);
         push = -push;
-        sp10.x *= push;
-        sp10.z *= push;
-        if (VEC_LEN_XZ(&sp10) != 0.0f) {
-            vecXZSub(&gPlayerActor.vel, &gPlayerActor.vel, &sp10);
+        away.x *= push;
+        away.z *= push;
+        if (VEC_LEN_XZ(&away) != 0.0f) {
+            vecXZSub(&gPlayerActor.vel, &gPlayerActor.vel, &away);
         } else {
             actorAccelForward(&gPlayerActor, push, gPlayerActor.beh->maxSpeed);
         }
@@ -5189,7 +5189,7 @@ static s32 playerBallInReach(void) {
  * something carried differently), spinning by gPlayer.unk50C, its
  * orientation composed from that actor's turn and tilt.
  * What the ROM decided:
- *  - sp40 is set x, y, z with the call in y's right-hand side: x is stored
+ *  - off is set x, y, z with the call in y's right-hand side: x is stored
  *    in the call's slot, and the 0.0f passed as the phase and the z stored
  *    behind the call are one register ($f20).  With z ahead of the call cc1
  *    stores it and passes the slot's value back (391/399 LCS);
@@ -5199,21 +5199,21 @@ static s32 playerBallInReach(void) {
  *  - func_801AE2E8 is called with FOUR arguments here: `addiu $a3,$a3,-0x3E8`
  *    (unk20 - 1000) at 0x80174FB4 and 0x80175178, as its definition in
  *    src/game/bullet.c declares (include/bullet.h);
- *  - sp10's vector part is copied from sp40 a float at a time
+ *  - axis's vector part is copied from off a float at a time
  *    (0x8017530C..0x80175328): a Quat's members from a Vec3f's. */
 static void playerCompanionsUpdate(void) {
-    Quat sp10;
-    Quat sp20;
-    Quat sp30;
-    Vec3f sp40;
+    Quat axis;
+    Quat turn;
+    Quat base;
+    Vec3f off;
     Actor *t;
 
     if (gPlayer.unk1F8.model != NULL) {
-        sp40.x = 20.0f;
-        sp40.y = sineWave(D_801EF464, 0.0f, gModeFrames) * 5.0f + 3.0f;
-        sp40.z = 0.0f;
-        vec3RotateY(&sp40, &sp40, -gPlayer.unk1F8.rot.y);
-        VADD(&gPlayer.unk1F8.pos, &gPlayerActor.pos, &sp40);
+        off.x = 20.0f;
+        off.y = sineWave(D_801EF464, 0.0f, gModeFrames) * 5.0f + 3.0f;
+        off.z = 0.0f;
+        vec3RotateY(&off, &off, -gPlayer.unk1F8.rot.y);
+        VADD(&gPlayer.unk1F8.pos, &gPlayerActor.pos, &off);
         gPlayer.unk1F8.rot.y = angleWrap(gPlayer.unk1F8.rot.y + 0.3);
         eulerToQuat(&gPlayer.unk1F8.orient, &gPlayer.unk1F8.rot.x);
         if (D_8028F1FC[gPlayer.unk1F8.kind] < 0x19) {
@@ -5222,17 +5222,17 @@ static void playerCompanionsUpdate(void) {
             gPlayer.unk1F8.scale.z = MAX(0.0, gPlayer.unk1F8.scale.z - 0.008);
         }
         if (D_8028F1FC[gPlayer.unk1F8.kind] >= 0x10 && !(gModeFrames & 1)) {
-            sp40.x = sp40.z = 0.0f;
-            sp40.y = 5.0f;
-            func_801AE2E8(6, &gPlayer.unk1F8.pos, &sp40, gPlayer.unk1F8.kind - 0x3E8);
+            off.x = off.z = 0.0f;
+            off.y = 5.0f;
+            func_801AE2E8(6, &gPlayer.unk1F8.pos, &off, gPlayer.unk1F8.kind - 0x3E8);
         }
     }
     if (gPlayer.unk2DC.model != NULL) {
-        sp40.x = 20.0f;
-        sp40.y = sineWave(D_801EF464, 0.0f, gModeFrames) * 5.0f + 3.0f;
-        sp40.z = 0.0f;
-        vec3RotateY(&sp40, &sp40, -gPlayer.unk2DC.rot.y);
-        VADD(&gPlayer.unk2DC.pos, &gPlayerActor.pos, &sp40);
+        off.x = 20.0f;
+        off.y = sineWave(D_801EF464, 0.0f, gModeFrames) * 5.0f + 3.0f;
+        off.z = 0.0f;
+        vec3RotateY(&off, &off, -gPlayer.unk2DC.rot.y);
+        VADD(&gPlayer.unk2DC.pos, &gPlayerActor.pos, &off);
         gPlayer.unk2DC.rot.y = angleWrap(gPlayer.unk2DC.rot.y - 0.3);
         eulerToQuat(&gPlayer.unk2DC.orient, &gPlayer.unk2DC.rot.x);
         if (D_8028F1FC[gPlayer.unk2DC.kind] < 0x1E) {
@@ -5241,48 +5241,48 @@ static void playerCompanionsUpdate(void) {
             gPlayer.unk2DC.scale.z = gPlayer.unk2DC.scale.z - 0.01;
         }
         if (D_8028F1FC[gPlayer.unk2DC.kind] >= 0x10 && !(gModeFrames & 1)) {
-            sp40.x = sp40.z = 0.0f;
-            sp40.y = 5.0f;
-            func_801AE2E8(6, &gPlayer.unk2DC.pos, &sp40, gPlayer.unk2DC.kind - 0x3E8);
+            off.x = off.z = 0.0f;
+            off.y = 5.0f;
+            func_801AE2E8(6, &gPlayer.unk2DC.pos, &off, gPlayer.unk2DC.kind - 0x3E8);
         }
     }
     if (gPlayer.unk3C0.model != NULL) {
         t = gPlayer.unk3C0.owner;
-        sp40.x = 0.0f;
+        off.x = 0.0f;
         if (t == &gPlayerActor) {
-            sp40.y = 1.0f;
-            sp40.z = -0.13636364f;
+            off.y = 1.0f;
+            off.z = -0.13636364f;
         } else {
-            sp40.y = -0.9f;
-            sp40.z = -0.45f;
+            off.y = -0.9f;
+            off.z = -0.45f;
         }
-        vec3RotateAxis(&sp40, &sp40, t->rot.x, 0);
-        vec3RotateY(&sp40, &sp40, t->rot.y);
-        vec3AddScaled(&gPlayer.unk3C0.pos, &t->pos, &sp40, -22.0f);
+        vec3RotateAxis(&off, &off, t->rot.x, 0);
+        vec3RotateY(&off, &off, t->rot.y);
+        vec3AddScaled(&gPlayer.unk3C0.pos, &t->pos, &off, -22.0f);
         gPlayer.unk3C0.rot.y = angleWrap(gPlayer.unk3C0.rot.y - gPlayer.unk50C);
-        sp10.xyz.x = 1.0f;
-        sp10.xyz.y = 0.0f;
-        sp10.xyz.z = 0.0f;
+        axis.xyz.x = 1.0f;
+        axis.xyz.y = 0.0f;
+        axis.xyz.z = 0.0f;
         if (t == &gPlayerActor) {
-            sp10.w = gPlayerActor.rot.x + 3.141592654;
+            axis.w = gPlayerActor.rot.x + 3.141592654;
         } else {
-            sp10.w = t->rot.x;
+            axis.w = t->rot.x;
         }
-        axisAngleToQuat(&sp20, &sp10);
+        axisAngleToQuat(&turn, &axis);
         D_801ED3E0.w = t->rot.y;
-        axisAngleToQuat(&sp10, &D_801ED3E0);
-        quatMul(&sp30, &sp10, &sp20);
-        sp40.x = 0.0f;
-        sp40.z = 0.0f;
-        sp40.y = 1.0f;
-        vec3RotateAxis(&sp40, &sp40, t->rot.x, 0);
-        vec3RotateY(&sp40, &sp40, t->rot.y);
-        sp10.xyz.x = sp40.x;
-        sp10.xyz.y = sp40.y;
-        sp10.xyz.z = sp40.z;
-        sp10.w = gPlayer.unk3C0.rot.y - t->rot.y;
-        axisAngleToQuat(&sp20, &sp10);
-        quatMul(&gPlayer.unk3C0.orient, &sp20, &sp30);
+        axisAngleToQuat(&axis, &D_801ED3E0);
+        quatMul(&base, &axis, &turn);
+        off.x = 0.0f;
+        off.z = 0.0f;
+        off.y = 1.0f;
+        vec3RotateAxis(&off, &off, t->rot.x, 0);
+        vec3RotateY(&off, &off, t->rot.y);
+        axis.xyz.x = off.x;
+        axis.xyz.y = off.y;
+        axis.xyz.z = off.z;
+        axis.w = gPlayer.unk3C0.rot.y - t->rot.y;
+        axisAngleToQuat(&turn, &axis);
+        quatMul(&gPlayer.unk3C0.orient, &turn, &base);
     }
 }
 
@@ -5379,18 +5379,18 @@ static void func_80175560(void) {
  * (unk10 >= 1) and a slope flatter than 1 - 0.25 / unk18, either state 0x23
  * is confirmed (gPlayer.stateLock = 1) or it is entered, with unk570 and
  * unk530 recording how steep the plane is.
- * sp10 (position minus the position before, 0x801757A0..0x801757CC) is
+ * moved (position minus the position before, 0x801757A0..0x801757CC) is
  * computed and stored and nothing reads it; the three stores are the ROM's.
  * The last test is written `y > D_801EF474`: the plane's y is loaded first
  * (0x80175884); with the operands the other way round the two loads swap
  * (93/97). */
 static void playerCheckSlide(Plane *pl) {
-    Vec3f sp10;
+    Vec3f moved;
 
     if (gSurfTypes[pl->surf].grip < 1.0f) {
         return;
     }
-    VSUB(&sp10, &gPlayerActor.pos, &gPlayerActor.prevPos);
+    VSUB(&moved, &gPlayerActor.pos, &gPlayerActor.prevPos);
     if (pl->n.y <= (f32)(1.0 - 0.25 / gSurfTypes[pl->surf].unk18)) {
         if (gPlayerActor.stats->state == PLAYER_STATE_SLIDE) {
             gPlayer.stateLock = 1;
@@ -5412,14 +5412,14 @@ static void playerCheckSlide(Plane *pl) {
 
 /* Sets the player up as the plain glove: the two "white" textures, a fresh
  * ActBeh with the glove's constants, radius 13 at gPlayerSizeScale's scale (halved
- * on level 0x13), shadow, flags.  With arg0 set the object at gPlayer is
+ * on level 0x13), shadow, flags.  With `reset` set the object at gPlayer is
  * started over as well: the whole of it zeroed (0x5AC bytes; this call is
  * what gives the object its base and size, see Player) and its two embedded
  * actors made again.  On level 0x28 the player is the robot instead: the
  * behaviour D_801EE4D0, radius 180, state 0x29, and four of its model's
  * parts ("bot_foot_R" ...) tied to collision records 1..4.
  * What the ROM decided:
- *  - `sp10` is the sprintf buffer, sixteen bytes by the frame (0x10..0x1F
+ *  - `name` is the sprintf buffer, sixteen bytes by the frame (0x10..0x1F
  *    under $s0; a BLK local's size is only known to the next multiple of 8);
  *  - gGloveTex is an array of two: the second texture goes to
  *    `addiu $a0,$s0,4` off the first (0x80175980);
@@ -5430,18 +5430,18 @@ static void playerCheckSlide(Plane *pl) {
  *    constant's load and the pointer's swap (376/380).  The other pairs and
  *    triples are chains by their store order (last named first);
  *  - one 10.0 serves unkD0->unk00 and the three stores behind the calls, in
- *    $f20: cse carries the register down the fall-through of `arg0 != 0`. */
-void playerInit(s32 arg0) {
-    char sp10[16];
+ *    $f20: cse carries the register down the fall-through of `reset != 0`. */
+void playerInit(s32 reset) {
+    char name[16];
 
     D_801EEBD8 = D_801ED3D0;
     gPlayerActor.kind = 1;
     gPlayerBlur = NULL;
     gRideBlur = NULL;
-    sprintf(sp10, "white.bmp");
-    texFind((void **)&gGloveTex[0], crcString(sp10), 1);
-    sprintf(sp10, "whitered.bmp");
-    texFind((void **)&gGloveTex[1], crcString(sp10), 1);
+    sprintf(name, "white.bmp");
+    texFind((void **)&gGloveTex[0], crcString(name), 1);
+    sprintf(name, "whitered.bmp");
+    texFind((void **)&gGloveTex[1], crcString(name), 1);
     memZero((u8 *)gPlayerActor.beh, 0x50);
     gPlayerActor.damping = 0.6f;
     gPlayerActor.beh->unk2C = 1.0f;
@@ -5469,7 +5469,7 @@ void playerInit(s32 arg0) {
     gPlayerActor.beh->slopeLimit = 0.5f;
     gPlayerActor.unk22 = 1;
     gPlayerActor.beh->mass = 10.0f;
-    if (arg0 != 0) {
+    if (reset != 0) {
         gPlayer.thought[0] = NULL;
         gPlayer.thought[1] = NULL;
         gPlayerActor.stats->state = PLAYER_STATE_IDLE;
@@ -5535,14 +5535,14 @@ void playerInit(s32 arg0) {
  *    (tools/fixup_asm.py pass 0b; this function is that rule's measured
  *    site and is 377 words without it);
  *  - VADD / VSUB / VSCALE with addresses.  The else arm is
- *    VSCALE(&sp20, 1.0f): the ROM stores the three unscaled values to sp20
+ *    VSCALE(&step, 1.0f): the ROM stores the three unscaled values to step
  *    a second time there (0x8017640C..0x80176414), which is `x = x * 1.0f`
  *    after fold.  A tuning constant that was 1 in the shipped build, by the
  *    look of it. */
 static void playerRideUpdate(void) {
-    Vec3f sp10;
-    Vec3f sp20;
-    Quat sp30;
+    Vec3f seat;
+    Vec3f step;
+    Quat trackRot;
     MdlNode *o;
     f32 time;
     f32 frac;
@@ -5636,9 +5636,9 @@ static void playerRideUpdate(void) {
             i1 = i0;
             frac = 1.0f;
         }
-        quatSlerp((Quat *)o->rot[i1].v, (Quat *)o->rot[i0].v, frac, &sp30);
+        quatSlerp((Quat *)o->rot[i1].v, (Quat *)o->rot[i0].v, frac, &trackRot);
     }
-    /* sp30 IS READ UNASSIGNED when the rotation track has fewer than two keys
+    /* trackRot IS READ UNASSIGNED when the rotation track has fewer than two keys
      * (the ROM's own; landed under the standing ruling on uninitialised reads
      * the ROM performs).  The path: `bnez $v0,0x801762B0` at 0x8017611C, taken
      * for unk12 < 2, lands behind the `jal quatSlerp` at 0x801762A8, the
@@ -5647,28 +5647,28 @@ static void playerRideUpdate(void) {
      * (src/game/draw.c), the same search, has an else arm there that
      * uses the track's first key; this function has none.  Placements of an
      * assignment that were built, each against the ROM's 378 words:
-     *   else { sp30 = <the first key's four floats>; }      389 words
-     *   else { sp30 = D_801ED3D0; }  (the identity)         390
-     *   sp30 = D_801ED3D0; at the top of the function       388
-     *   sp30.x = sp30.y = sp30.z = 0.0f; sp30.w = 1.0f; at the top   384
+     *   else { trackRot = <the first key's four floats>; }      389 words
+     *   else { trackRot = D_801ED3D0; }  (the identity)         390
+     *   trackRot = D_801ED3D0; at the top of the function       388
+     *   trackRot.x = trackRot.y = trackRot.z = 0.0f; trackRot.w = 1.0f; at the top   384
      * Every one adds its own loads and stores; none can be free. */
     if (gNmes[gPlayerActor.owner->stats->enemyIndex].ai.flags & 0x10) {
-        sp10.y = sy * 4.0f + py * 0.05;
+        seat.y = sy * 4.0f + py * 0.05;
     } else {
-        sp10.y = sy * 21.0f + py * 0.05;
+        seat.y = sy * 21.0f + py * 0.05;
     }
-    sp10.x = 0.0f;
-    sp10.z = -5.0f;
-    vec3RotateQuat(&sp10, &sp10, &sp30);
-    vec3RotateY(&sp10, &sp10, gPlayerActor.rot.y);
-    VADD(&sp10, &sp10, &gPlayerActor.owner->pos);
-    VSUB(&sp20, &sp10, &gPlayerActor.pos);
+    seat.x = 0.0f;
+    seat.z = -5.0f;
+    vec3RotateQuat(&seat, &seat, &trackRot);
+    vec3RotateY(&seat, &seat, gPlayerActor.rot.y);
+    VADD(&seat, &seat, &gPlayerActor.owner->pos);
+    VSUB(&step, &seat, &gPlayerActor.pos);
     if (gPlayer.stateFrames < 5) {
-        VSCALE(&sp20, 0.5);
+        VSCALE(&step, 0.5);
     } else {
-        VSCALE(&sp20, 1.0f);
+        VSCALE(&step, 1.0f);
     }
-    VADD(&gPlayerActor.pos, &gPlayerActor.pos, &sp20);
+    VADD(&gPlayerActor.pos, &gPlayerActor.pos, &step);
     gPlayerActor.vel = gPlayerActor.owner->vel;
 }
 
@@ -5844,16 +5844,16 @@ static s32 func_80176C3C(void) {
  * (`sb` then `lbu`, 0x80176D5C), and the quotient goes to a u8 through the
  * unsigned conversion. */
 static void playerMakeFootprint(void) {
-    Plane *sp20;
-    s32 sp24;
+    Plane *plane;
+    s32 planeIdx;
     Footprint *p;
     s32 n;
 
-    actorTopPlane(&gPlayerActor, &sp20, &sp24);
+    actorTopPlane(&gPlayerActor, &plane, &planeIdx);
     p = jalloc(0x90, 1, "Footprnt");
     p->plat = gPlayerActor.col->plats[0];
     n = gPlayerStats[9] != 0 ? 15 : 10;
-    if (footprintInit(p, &gPlayerActor.pos, &sp20->n, n / 2 + 1, n, gTexBlastRing, 6, 0x800) != 0) {
+    if (footprintInit(p, &gPlayerActor.pos, &plane->n, n / 2 + 1, n, gTexBlastRing, 6, 0x800) != 0) {
         p->pos.y = p->pos.y - gPlayerActor.radius / 1.1;
         p->alpha = 0x96;
         p->alphaTo = 0;
@@ -5882,7 +5882,7 @@ static void playerMakeFootprint(void) {
  *    behind it: three branches reach the `jal vecXZDist` at 0x801771C0,
  *    each with its own `addu $a0,$s2`.  Written as two ifs with the call in
  *    each it is not merged (239 words);
- *  - `y > sp10.y`, not `sp10.y < y`: the enemy's y is loaded first
+ *  - `y > centre.y`, not `centre.y < y`: the enemy's y is loaded first
  *    (0x80177110); the other way round the two loads swap (228/232);
  *  - both ABS are the macro on the whole expression.  fold distributes the
  *    comparison over it, which is the two `c.le.s` of D and of the ball's
@@ -5893,35 +5893,35 @@ static void playerMakeFootprint(void) {
  *  - `* 10.0f / 10.0f`: the ROM multiplies and divides by one loaded 10.0
  *    (0x80177074..0x8017707C). */
 static void playerFootprintUpdate(void) {
-    Vec3f sp10;
+    Vec3f centre;
     f32 r2;
     f32 r1;
     s32 i;
 
     if (gPlayer.footprintFrames > 0 && gPlayer.footprint != NULL) {
         if (gPlayer.footprint->plat != NULL) {
-            sp10.x = gPlayer.footprintPos.x + gPlayer.footprint->plat->act.pos.x;
-            sp10.y = gPlayer.footprintPos.y + gPlayer.footprint->plat->act.pos.y;
-            sp10.z = gPlayer.footprintPos.z + gPlayer.footprint->plat->act.pos.z;
+            centre.x = gPlayer.footprintPos.x + gPlayer.footprint->plat->act.pos.x;
+            centre.y = gPlayer.footprintPos.y + gPlayer.footprint->plat->act.pos.y;
+            centre.z = gPlayer.footprintPos.z + gPlayer.footprint->plat->act.pos.z;
         } else {
-            sp10 = gPlayer.footprintPos;
+            centre = gPlayer.footprintPos;
         }
         r2 = gPlayer.footprint->sizeTo * D_801EF478;
         r1 = gPlayer.footprint->size * D_801EF478;
         gPlayer.footprintFrames--;
         if (gBall.col->unk188 != 0 && gBall.col->planes[0] != NULL && gBall.col->unk054[0] != 0) {
-            if (ABS(gBall.pos.y - sp10.y - gBall.shadow->groundDist) <= 10.0f) {
-                if (vecXZDist(&gBall.pos, &sp10) <= r1) {
+            if (ABS(gBall.pos.y - centre.y - gBall.shadow->groundDist) <= 10.0f) {
+                if (vecXZDist(&gBall.pos, &centre) <= r1) {
                     gBall.vel.y = ((r2 - r1) / 8.0f + 1.0f) * 10.0f / 10.0f;
                 }
             }
         }
         for (i = 0; i < gNmeCount; i++) {
             if (!(gNmes[i].ai.flags & 0x20) && gNmes[i].actor.unk22 == 1) {
-                if ((!(gNmes[i].actor.flags & 0x100) && gNmes[i].actor.pos.y > sp10.y &&
-                     ABS(gNmes[i].actor.pos.y - sp10.y - gNmes[i].actor.radius) <= 25.0f) ||
-                    ABS(gNmes[i].actor.pos.y - sp10.y - gNmes[i].actor.shadow->groundDist) <= 10.0f) {
-                    if (vecXZDist(&gNmes[i].actor.pos, &sp10) <= r1) {
+                if ((!(gNmes[i].actor.flags & 0x100) && gNmes[i].actor.pos.y > centre.y &&
+                     ABS(gNmes[i].actor.pos.y - centre.y - gNmes[i].actor.radius) <= 25.0f) ||
+                    ABS(gNmes[i].actor.pos.y - centre.y - gNmes[i].actor.shadow->groundDist) <= 10.0f) {
+                    if (vecXZDist(&gNmes[i].actor.pos, &centre) <= r1) {
                         nmeHit(&gNmes[i]);
                     }
                 }
@@ -5970,7 +5970,7 @@ static s32 playerCanTakeBall(void) {
 
 /* (Re)makes the two sprites of the thought bubble, gPlayer.thought[]: [0]
  * is "thought.bmp", centred on its own size; [1] is the widget described by
- * `arg0`, offset (-14, -21).  Both white, opaque, zero-sized; [0] goes to
+ * `widget`, offset (-14, -21).  Both white, opaque, zero-sized; [0] goes to
  * the head of the sprite list and [1] behind it.
  * The second sprite is written with the loop index although the arm is
  * `i == 1`: the ROM reaches it as 0x4($s1), off the array's hoisted address,
@@ -5978,7 +5978,7 @@ static s32 playerCanTakeBall(void) {
  * third reference are absolute (109 words for 107).  The `sll`/`addu` ahead
  * of the test is loop.c replacing `i == 1` by a compare of the reduced
  * pointer, with the 1 it shares with the store to unk21. */
-static void playerThoughtBubble(void *arg0) {
+static void playerThoughtBubble(void *widget) {
     s32 i;
 
     for (i = 0; i < 2; i++) {
@@ -5988,7 +5988,7 @@ static void playerThoughtBubble(void *arg0) {
         }
         gPlayer.thought[i] = jalloc(0x38, 1, "Spr");
         if (i == 1) {
-            sprAnimStart(gPlayer.thought[i], arg0, 0);
+            sprAnimStart(gPlayer.thought[i], widget, 0);
             gPlayer.thought[i]->offsetX = -0xE;
             gPlayer.thought[i]->offsetY = -0x15;
         } else {
