@@ -599,3 +599,8 @@ D_801E58B8 -> gMenuKeepBanks, D_801F6CB0 -> gCreditsLine, and messages.c's
 tables (gMsgPressStart .. gMsgGo, gBuildTag, gCreditsList, gTipsEnglish/
 French/German). Applied across every user by rename.py (worldobj.c's
 included); include/menu.h, records.h, messages.h, game.h, worldobj.h follow.
+
+Follow-up round, group A (notes/names/audio.tsv, render.tsv): D_801EF494 ->
+gIntroCues, D_801EF894 -> gOutroCues (sound.c; no header declares them yet:
+game.c's local u8[] view stands), D_801EC860 -> gFgObjCount (draw.c;
+include/draw.h follows). Applied across every user by rename.py.

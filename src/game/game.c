@@ -1769,7 +1769,7 @@ void eolScn(void) {
         }
         gFgObjs[i]->rot.z = sineWave(15.0f, sEolTick, (i / 2) * 60) / 9.0f;
     }
-    for (j = 0; j < D_801EC860; j++) {
+    for (j = 0; j < gFgObjCount; j++) {
         eulerToQuat(&gFgObjs[j]->orient, &gFgObjs[j]->rot.x);
     }
     slide = &gEolSlides[6];
@@ -2025,7 +2025,7 @@ void eowScn(void) {
             sEowWaveSpeed *= 0.0f;
         }
     }
-    for (j = 0; j < D_801EC860; j++) {
+    for (j = 0; j < gFgObjCount; j++) {
         eulerToQuat(&gFgObjs[j]->orient, &gFgObjs[j]->rot.x);
     }
     if (sEowHoldOff == 0 && sEowTick > 500) {
@@ -3682,7 +3682,7 @@ void selLang(void) {
             }
         }
     }
-    for (j = 0; j < D_801EC860; j++) {
+    for (j = 0; j < gFgObjCount; j++) {
         eulerToQuat(&gFgObjs[j]->orient, &gFgObjs[j]->rot.x);
     }
     gModeFrames++;

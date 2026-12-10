@@ -162,7 +162,7 @@ s32 optionsUpdate(MenuInput *input, State *state) {
         }
     }
     pauseMenuUpdate();
-    for (i = 0; i < D_801EC860; i++) {
+    for (i = 0; i < gFgObjCount; i++) {
         eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
     if (state->cur == 1) {

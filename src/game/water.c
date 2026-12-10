@@ -306,7 +306,7 @@ void meshAnimateAll(void) {
             meshWaveUv(a->model->root);
         }
     }
-    for (i = 0; i < D_801EC860; i++) {
+    for (i = 0; i < gFgObjCount; i++) {
         a = gFgObjs[i];
         if (a->model->root->flags.h.h32 & MDL_FLAG_UV_ANIM) {
             meshWaveUv(a->model->root);

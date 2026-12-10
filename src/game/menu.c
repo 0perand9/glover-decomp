@@ -449,25 +449,25 @@ void killTitle(void) {
 /* Creates one foreground actor from model `name`: position, Euler rotation,
  * scale, and an alpha that also sets flag 2 on the model unless it is 0xFF.
  * Every actor's quaternion is then rebuilt from its rotation. Each access
- * goes back through gFgObjs[D_801EC860], as the ROM reloads it. */
+ * goes back through gFgObjs[gFgObjCount], as the ROM reloads it. */
 void fgObjCreate(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
                    f32 sx, f32 sy, f32 sz, s32 alpha) {
     s32 i;
 
-    gFgObjs[D_801EC860] = jalloc(0xE4, 1, "FGObj");
-    actorLoadModel(gFgObjs[D_801EC860], name, x, y, z, 0);
-    gFgObjs[D_801EC860]->scale.x = sx;
-    gFgObjs[D_801EC860]->scale.y = sy;
-    gFgObjs[D_801EC860]->scale.z = sz;
-    gFgObjs[D_801EC860]->rot.x = rx;
-    gFgObjs[D_801EC860]->rot.y = ry;
-    gFgObjs[D_801EC860]->rot.z = rz;
+    gFgObjs[gFgObjCount] = jalloc(0xE4, 1, "FGObj");
+    actorLoadModel(gFgObjs[gFgObjCount], name, x, y, z, 0);
+    gFgObjs[gFgObjCount]->scale.x = sx;
+    gFgObjs[gFgObjCount]->scale.y = sy;
+    gFgObjs[gFgObjCount]->scale.z = sz;
+    gFgObjs[gFgObjCount]->rot.x = rx;
+    gFgObjs[gFgObjCount]->rot.y = ry;
+    gFgObjs[gFgObjCount]->rot.z = rz;
     if (alpha != 0xFF) {
-        gFgObjs[D_801EC860]->model->root->flags.h.h32 |= 2;
+        gFgObjs[gFgObjCount]->model->root->flags.h.h32 |= 2;
     }
-    gFgObjs[D_801EC860]->alpha = alpha;
-    D_801EC860++;
-    for (i = 0; i < D_801EC860; i++) {
+    gFgObjs[gFgObjCount]->alpha = alpha;
+    gFgObjCount++;
+    for (i = 0; i < gFgObjCount; i++) {
         eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
 }
@@ -549,7 +549,7 @@ void fgSwingLeave(s32 n) {
             sFgSwingSpeed[i] += 0.8;
         }
     }
-    for (i = 0; i < D_801EC860; i++) {
+    for (i = 0; i < gFgObjCount; i++) {
         eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
 }
@@ -617,7 +617,7 @@ void fgSwingArrive(s32 n) {
         }
     }
     sFgSwingTick++;
-    for (i = 0; i < D_801EC860; i++) {
+    for (i = 0; i < gFgObjCount; i++) {
         eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
 }
@@ -626,11 +626,11 @@ void fgSwingArrive(s32 n) {
 void fgObjsFree(void) {
     s32 i;
 
-    for (i = 0; i < D_801EC860; i++) {
+    for (i = 0; i < gFgObjCount; i++) {
         actorFreeBlocks(gFgObjs[i], -1);
         jfree(&gFgObjs[i]);
     }
-    D_801EC860 = 0;
+    gFgObjCount = 0;
 }
 
 /* One tick of the front-end state machine: gMenuState picks the State,

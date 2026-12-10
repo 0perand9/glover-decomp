@@ -258,7 +258,7 @@ void meshWaveUv(MdlNode *m);
  * either way. */
 extern s16 gDrawAlpha;
 extern s32 D_801EC818;
-extern s32 D_801EC860;
+extern s32 gFgObjCount;
 extern s32 gFrameMtxCount;
 
 /* The three lists of actors (ActorList in include/actor.h has the evidence

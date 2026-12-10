@@ -1406,7 +1406,7 @@ static void spaceBoss2Update(void) {
     }
     gPlayerActor.anim->speed = 0.0f;
     gPlayerActor.anim->frame = 0.0f;
-    for (i = 0; i < D_801EC860; i++) {
+    for (i = 0; i < gFgObjCount; i++) {
         eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
     gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;

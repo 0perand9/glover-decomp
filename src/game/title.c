@@ -127,7 +127,7 @@ s32 initTitleWait(MenuInput *input, State *state) {
     gFgObjs[3]->model->root->flags.h.h32 |= 2;
     actorAllocParts(gFgObjs[3], 4);
     animPlay(gFgObjs[3], 0, 1, 1, 1.1f);
-    D_801EC860 = 4;
+    gFgObjCount = 4;
     fgObjCreate("newglove.ndo", 325.0f, 396.0f, 550.0f, 0.0f, 3.5f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
     actorAllocParts(gFgObjs[4], 4);
     animPlay(gFgObjs[4], 0, 0, 0, 1.0f);
@@ -308,7 +308,7 @@ s32 titleUpdate(MenuInput *input, State *state) {
             gFgObjs[3]->rot.y = sinf(gMenuTimer * 0.18) * 0.1 + 3.14;
             gFgObjs[3]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
         }
-        for (j = 0; j < D_801EC860; j++) {
+        for (j = 0; j < gFgObjCount; j++) {
             eulerToQuat(&gFgObjs[j]->orient, &gFgObjs[j]->rot.x);
         }
     }

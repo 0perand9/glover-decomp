@@ -56,7 +56,7 @@ static s32 gActBehCount = 0;
 s32 D_801EC818 = 0;
 /* UNKNOWN: 0x44 zero bytes. */
 static s32 D_801EC81C[17] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-s32 D_801EC860 = 0;
+s32 gFgObjCount = 0;
 /* UNKNOWN: two zero bytes; the u8 behind them would otherwise sit at
  * 0x801EC864. */
 static s16 D_801EC864 = 0;
@@ -622,7 +622,7 @@ void drawScene(void) {
     gfxSetupViewOrigin();
     D_801EC866 = 1;
     gfxSetRenderMode();
-    for (i = 0; i < D_801EC860; i++) {
+    for (i = 0; i < gFgObjCount; i++) {
         gFgObjs[i]->eyeDistSq = 0;
         if ((gFgObjs[i]->model->root->flags.h.h32 & MDL_FLAG_UNLIT) == 0) {
             lightsEmit(gFgObjs[i]);

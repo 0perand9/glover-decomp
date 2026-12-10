@@ -334,3 +334,4 @@ var	D_802988C0	gLightsB	-	a second lighting set (Lights, the type of gLights), e
 func	func_80188FB4	lightsBInit	-	lightsInit's body over gLightsB: points the sentinel at itself, count 0
 func	func_80189098	lightBAdd	-	lightAdd's body over gLightsB, without the cap of seven
 func	func_80153588	meshDrawColour2	-	meshDraw's body over the mesh's second colour set (+0x18), with a pipe sync after each vertex load and at the end; mdlDrawNode calls it for nodes with MdlNode flag 1 (MDL_FLAG_COLOUR2)
+var	D_801EC860	gFgObjCount	-	the number of gFgObjs: fgObjCreate (menu.c) allocates gFgObjs[it] ("FGObj") and increments it; draw.c, game.c and levelcode.c loop over gFgObjs up to it

@@ -247,7 +247,7 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
     gFgObjs[2]->rot.x = gBannerSpin[0];
     gFgObjs[2]->rot.y = sinf(gMenuTimer * 0.1) * 0.1 + 3.14;
     gFgObjs[2]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
-    for (j = 0; j < D_801EC860; j++) {
+    for (j = 0; j < gFgObjCount; j++) {
         eulerToQuat(&gFgObjs[j]->orient, &gFgObjs[j]->rot.x);
     }
     if (sSlotCopying == 0) {
@@ -272,7 +272,7 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
         gMenuCursor.y -= (gMenuCursor.y - 60.0f) / 3.0f;
     }
     if (sSlotPrompt == 0) {
-        for (m = 0; m < D_801EC860; m++) {
+        for (m = 0; m < gFgObjCount; m++) {
             gFgObjs[m]->alpha = 0xFF;
         }
         saved = state->cur;
