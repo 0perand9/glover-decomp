@@ -1576,42 +1576,42 @@ static void hudDrawStatus(void) {
         /* Each tint is written out rather than shared through a helper: with a
          * single `u8 c` holding the result, jump.c collapses the inner test
          * into a branchless xori/negu/ori the ROM does not have. */
-        if (gPads[gPadPort].down[0] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[0]) {
+        if (gPads[gPadPort].down[PAD_A] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_A]) {
             gPadSprites[2].r = gPadSprites[2].g = gPadSprites[2].b = 0x64;
         } else {
             gPadSprites[2].r = gPadSprites[2].g = gPadSprites[2].b = 0xFF;
         }
-        if (gPads[gPadPort].down[1] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[1]) {
+        if (gPads[gPadPort].down[PAD_B] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_B]) {
             gPadSprites[3].r = gPadSprites[3].g = gPadSprites[3].b = 0x64;
         } else {
             gPadSprites[3].r = gPadSprites[3].g = gPadSprites[3].b = 0xFF;
         }
-        if (gPads[gPadPort].down[2] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[2]) {
+        if (gPads[gPadPort].down[PAD_Z] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_Z]) {
             gPadSprites[4].r = gPadSprites[4].g = gPadSprites[4].b = 0x64;
         } else {
             gPadSprites[4].r = gPadSprites[4].g = gPadSprites[4].b = 0xFF;
         }
-        if (gPads[gPadPort].down[12] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[12]) {
+        if (gPads[gPadPort].down[PAD_CUP] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_CUP]) {
             gPadSprites[5].r = gPadSprites[5].g = gPadSprites[5].b = 0x64;
         } else {
             gPadSprites[5].r = gPadSprites[5].g = gPadSprites[5].b = 0xFF;
         }
-        if (gPads[gPadPort].down[13] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[13]) {
+        if (gPads[gPadPort].down[PAD_CDOWN] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_CDOWN]) {
             gPadSprites[6].r = gPadSprites[6].g = gPadSprites[6].b = 0x64;
         } else {
             gPadSprites[6].r = gPadSprites[6].g = gPadSprites[6].b = 0xFF;
         }
-        if (gPads[gPadPort].down[10] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[10]) {
+        if (gPads[gPadPort].down[PAD_CLEFT] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_CLEFT]) {
             gPadSprites[7].r = gPadSprites[7].g = gPadSprites[7].b = 0x64;
         } else {
             gPadSprites[7].r = gPadSprites[7].g = gPadSprites[7].b = 0xFF;
         }
-        if (gPads[gPadPort].down[11] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[11]) {
+        if (gPads[gPadPort].down[PAD_CRIGHT] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_CRIGHT]) {
             gPadSprites[8].r = gPadSprites[8].g = gPadSprites[8].b = 0x64;
         } else {
             gPadSprites[8].r = gPadSprites[8].g = gPadSprites[8].b = 0xFF;
         }
-        if (gPads[gPadPort].down[5] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[5]) {
+        if (gPads[gPadPort].down[PAD_R] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_R]) {
             gPadSprites[10].r = gPadSprites[10].g = gPadSprites[10].b = 0x64;
         } else {
             gPadSprites[10].r = gPadSprites[10].g = gPadSprites[10].b = 0xFF;
@@ -1893,7 +1893,7 @@ void debrisBurst(s32 x, s32 y, s32 count, s32 kind) {
         v.z = 3.0f;
         v.x = 0.0f;
         vec3RotateY(&v, &v, ang);
-        if (kind == 0) {
+        if (kind == DEBRIS_SPARK) {
             v.z = v.z + 1.2;
         }
         debrisSpawn(x, y, v.x, v.z, kind, 0);
