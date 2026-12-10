@@ -186,7 +186,6 @@ extern void  ventAdd(Vent *vent);
 extern s32   crcString(char *name);
 extern f32   polysFromMesh(MdlMesh *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 extern f32 findFloor(void *arg0, void *arg1, void *arg2, void *arg3);
-extern void  garibGpRemove(GaribGp *g);
 
 static s32 landOpScenery(s16 arg0, u8 **pp);
 static s32 landOpPuzzle(s16 arg0, u8 **pp);
@@ -779,11 +778,9 @@ extern Hit  D_801F95F0;
 
 extern void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
                           s16 arg8, f32 arg9);
-extern void tipAdd(Tip *tip);
 extern void lightSet(LightNode *l, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 extern void lightAdd(LightNode *l);
 extern MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
-extern void windAdd(Wind *w);
 extern void waterAdd(Water *w);
 extern void backdropLink(Backdrop *node);
 extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
@@ -1118,8 +1115,6 @@ typedef struct CamCond {
 
 
 
-extern s32     condHasCamCond(s16 arg0);
-extern s32     actionHasCamAction(s16 arg0);
 
 static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
     s16 sp10[12];
@@ -1349,8 +1344,6 @@ static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
  * ------------------------------------------------------------------------- */
 
 /* Globals and callees only landOpGarib (so far) uses from this file. */
-extern void garibGpAdd(GaribGp *g);
-extern void collectNew(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
 extern s32 gGaribGpCount;
 
 static s32 landOpGarib(s16 arg0, u8 **arg1) {

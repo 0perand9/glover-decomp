@@ -92,8 +92,6 @@ GaribList gGaribGpList;
 
 static void garibsUpdate(void);
 static void collectsUpdate(void);
-void powerUpEnd(s32 arg0);
-void scoreAdd(s32 points);
 s32  crcString(u8 *name);
 
 extern u8 *gPowerUpModels[];
@@ -137,8 +135,6 @@ extern s16 gComboPitchStep;
 extern Spr D_80289320;
 int abs(int x);
 void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3);
-void gainLife(void);
-void garibCollected(Vec3f *pos, s16 arg1, s16 arg2);
 void powerUpStart(s32 arg0, s32 arg1);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 

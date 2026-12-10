@@ -145,22 +145,14 @@ extern Fog gFog;
 extern NmeType gNmeTypes[];
 /* Where the camera was last sent by action 19, and the frame it was. */
 
-s32 actionHasCamAction(s16 a);
 Plat *platFind(s32 id);
-VentNode *ventFindNext(VentNode *n, s32 id);
-BuzzerNode *buzzerFindNext(BuzzerNode *n, s32 id);
-AmbSnd *ambSndFindNext(AmbSnd *n, s32 id);
 void ambSndUnlink(AmbSnd *n);
 void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8,
                    f32 arg9);
-void scoreAdd(s32 points);
-Collect *collectNew(s16 type, Vec3f *pos, s16 arg2, s16 arg3);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 void cameoStart(s32 arg0);
 Water *waterFind(s32 id);
 void nmeLoadType(Nme *o, s32 type);
-Wind *windFindNext(Wind *n, s32 id);
-void garibGpRelease(s16 id, f32 height);
 f32 atan2Table(f32 y, f32 x);
 
 static void actionDo(Action *a);

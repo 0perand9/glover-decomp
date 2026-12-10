@@ -196,16 +196,25 @@ struct BlurList {
 };
 
 void tipListInit(void);
+void tipAdd(Tip *n);
 void tipsUpdate(void);
 void buzzerListInit(void);
 void buzzersUpdate(void);
 void ventListInit(void);
 void ventsUpdate(void);
+VentNode *ventFindNext(VentNode *n, s32 id);
+AmbSnd *ambSndFindNext(AmbSnd *n, s32 id);
+BuzzerNode *buzzerFindNext(BuzzerNode *n, s32 id);
 void quakeStart(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags);
 void quakeStartAt(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags);
 void quakeUpdate(void);
 void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 arg4, f32 force);
+/* ventAdd, ventUpdate and buzzerAdd (called by landload.c only) and blurAdd,
+ * blurStart and blurAddSeg (landload.c, platform.c, player.c) are not
+ * declared here: their callers declare them with their own views of the
+ * records (landload.c's Vent and Buzzer, the 0x580-byte Blur, void *). */
 void blurListInit(void);
+void blurRemove(BlurTrail *n);
 void blursDraw(void);
 void blursUpdate(void);
 void weatherUpdate(void);

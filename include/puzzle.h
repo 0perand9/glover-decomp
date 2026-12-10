@@ -104,6 +104,9 @@ void condListAdd(DLink *n, CondList *l);
 void actionListAdd(DLink *n, ActionList *l);
 void puzzleListInit(void);
 Puzzle *puzzleNew(void);
+void puzzlesUpdate(void);
+s32 actionHasCamAction(s16 a);
+s32 condHasCamCond(s16 a);
 
 /* puzzle.c's .bss, in its order: a position, a word, the puzzles and
  * a hundred words. */
