@@ -4498,7 +4498,7 @@ void playerDamage(s32 kind, s16 amount) {
 
 /* The end of a death: playerUpdate calls it when gPlayer.deathTimer runs out
  * (playerDie at once on level 0x28).  If levelIsBonus() says so the health
- * is refilled and the level left with exit reason 5; otherwise a life is
+ * is refilled and the level left with EXIT_DONE_TO_WAYROOM; otherwise a life is
  * taken (the HUD call, then the decrement, unless gCheatsOn & CHEAT_BIT(CHEAT_INFINITE_LIVES)), at -1
  * lives gGameOverTick and gWorldFrozen are set, and the health is refilled.
  * Off level 0x28 a zero unk508->unk54->unk02 is set to 0x41.
@@ -4506,7 +4506,7 @@ void playerDamage(s32 kind, s16 amount) {
 void playerLoseLife(void) {
     if (levelIsBonus() != 0) {
         gPlayerStats[PSTAT_HEALTH] = 3;
-        levelExitRequest(5, 1, 0);
+        levelExitRequest(EXIT_DONE_TO_WAYROOM, 1, 0);
         return;
     }
     if (!(gCheatsOn & CHEAT_BIT(CHEAT_INFINITE_LIVES))) {

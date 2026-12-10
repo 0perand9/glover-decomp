@@ -107,7 +107,8 @@ enum ExitReason {
     EXIT_NEXT_LEVEL = 2,        /* the next level */
     EXIT_WORLD_DONE = 3,        /* the warp: the world's boss is beaten */
     EXIT_DONE_TO_BONUS = 4,     /* the score screen, then the world's bonus level */
-    EXIT_TIME_UP = 5,           /* the clock ran out: the score screen, then the wayroom */
+    EXIT_DONE_TO_WAYROOM = 5,   /* the score screen, then the wayroom: the clock ran out (levelcode.c),
+                                 * a bonus level ended or a life was lost in one (levplat.c, player.c) */
     EXIT_PORTAL_ATLANTIS = 6,   /* 6..11: a hub portal, to that world's wayroom */
     EXIT_PORTAL_CARNIVAL = 7,
     EXIT_PORTAL_PIRATES = 8,

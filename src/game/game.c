@@ -2361,7 +2361,7 @@ void levelTransition(void) {
             gGameState[0].prevLevel = gGameState[0].level;
             gGameState[0].level = sWorlds[gGameState[0].world].levels[4];
             break;
-        case EXIT_TIME_UP:
+        case EXIT_DONE_TO_WAYROOM:
             gSavedBallLevel = -1;
             gGameState[0].mode = GAME_MODE_END_OF_LEVEL;
             gGameState[0].prevLevel = gGameState[0].level;

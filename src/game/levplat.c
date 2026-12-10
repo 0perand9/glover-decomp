@@ -157,7 +157,7 @@ void carnivalBonusUpdate(void) {
         } else {
             sCarnivalExitTimer = sCarnivalExitTimer - 1;
             if (sCarnivalExitTimer == 0) {
-                levelExitRequest(5, 1, 1);
+                levelExitRequest(EXIT_DONE_TO_WAYROOM, 1, 1);
             }
         }
     } else {
@@ -402,7 +402,7 @@ void prehistBonusUpdate(void) {
     }
     ballCamModeEnter();
     if (gBall.pos.z > 3750.0f) {
-        levelExitRequest(5, 1, 1);
+        levelExitRequest(EXIT_DONE_TO_WAYROOM, 1, 1);
     }
 }
 
@@ -455,7 +455,7 @@ void atBonus(void) {
     if (gPlayerActor.stats->waterState == WATER_UNDER && (gGameState[0].exitFlags & 1) == 0) {
         sAtBonusFallFrames = sAtBonusFallFrames + 1;
         if (sAtBonusFallFrames >= 0x15) {
-            levelExitRequest(5, 0, 0);
+            levelExitRequest(EXIT_DONE_TO_WAYROOM, 0, 0);
         }
     }
     if (gCamEye.pos.z >= (f32)sAtBonusEyeMaxZ) {
@@ -475,7 +475,7 @@ void atBonus(void) {
     }
     if (gPlayerActor.pos.z > (f32)sAtBonusPlayerMaxZ ||
         gPlayerActor.pos.z < (f32)sAtBonusPlayerMinZ) {
-        levelExitRequest(5, 0, 0);
+        levelExitRequest(EXIT_DONE_TO_WAYROOM, 0, 0);
     }
     if (gPlayer.otherGlove != 0) {
         gPlayer.unk540[2] = gPlayer.unk540[2] + 1;
