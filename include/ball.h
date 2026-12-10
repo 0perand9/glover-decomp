@@ -85,6 +85,15 @@ struct BallState {
                                      * hits (ballHit) */
 };
 
+/* BallState.state. */
+enum BallStateKind {
+    BALL_STATE_FREE      = 0,
+    BALL_STATE_HELD      = 1, /* by an enemy, BallState.holder (nme.c sets it) */
+    BALL_STATE_DESTROYED = 2, /* ballDestroy, ballShatter: the burst ballUpdate plays */
+    BALL_STATE_INSIDE    = 5  /* inside its holder: physicsLateUpdate puts it there, actorCollideAndFall
+                               * confines it (actorConfineToSphere) */
+};
+
 void ballInit(void);
 void func_801AEB0C(void *arg0);
 void ballHit(void);

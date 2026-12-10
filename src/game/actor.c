@@ -76,6 +76,16 @@ typedef struct StatsTrig {
     /* 0x14 */ Plat *plat;
 } Trig;
 
+/* Trig.flags: which actors it applies to (actorTouchWarp) and what it does
+ * with them (actorWarpUpdate). */
+#define TRIG_BALL         0x01
+#define TRIG_GLOVER       0x02
+#define TRIG_OTHERS       0x04 /* any actor of a kind other than 3 and 4 */
+#define TRIG_BALL_IN_PLAY 0x08 /* the ball while Glover is in PLAYER_STATE_BALL */
+#define TRIG_STOP         0x10 /* the velocity is zeroed at the move */
+#define TRIG_ONTO_PLAT    0x20 /* stood on the destination platform */
+#define TRIG_SWAP         0x40 /* Glover and the ball change places */
+
 typedef struct Surf {
     /* 0x00 */ u8    pad00[0x4C];
     /* 0x4C */ Trig *unk4C;
@@ -105,181 +115,181 @@ typedef struct Surf {
  * include/cameo.h declares it. */
 ActBeh gActBeh[59] = {
     /*  0 */ { 10.0f, 0.5f, 26.0f, 13.0f, 0.1f, 0.99f, 0.94f, 0.95f, 0.8f,
-             { 0, 0, 0 }, 0, 1.0f, 1.5f, 0.4f, 0.9f, 0.1f, 10.0f, 0.88f,
+             { STEER_OFF, STEER_OFF, STEER_OFF }, 0, 1.0f, 1.5f, 0.4f, 0.9f, 0.1f, 10.0f, 0.88f,
              0x60493D, 9.0f, 4.0f },
     /*  1 */ { 14.0f, 0.26455027f, 26.0f, 13.0f, 0.1f, 0.99f, 0.97f, 0.97f, -1.0f,
-             { 0, 0, 0 }, 0, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_OFF, STEER_OFF }, 0, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x40493D, 14.0f, 4.0f },
     /*  2 */ { 7.0f, 0.75f, 26.0f, 13.0f, 0.1f, 0.99f, 0.9f, 0.95f, 0.99f,
-             { 0, 0, 0 }, 0, 1.0f, 1.2f, 0.45f, 1.2f, 0.12f, 8.0f, 0.88f,
+             { STEER_OFF, STEER_OFF, STEER_OFF }, 0, 1.0f, 1.2f, 0.45f, 1.2f, 0.12f, 8.0f, 0.88f,
              0x60493D, 6.0f, 4.0f },
     /*  3 */ { 10.0f, 0.5f, 36.4f, 18.2f, 0.1f, 0.99f, 0.95f, 0.95f, 0.6f,
-             { 0, 0, 0 }, 0, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_OFF, STEER_OFF }, 0, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x404D3D, 6.0f, 4.0f },
     /*  4 */ { 3.0f, 0.5f, 26.0f, 13.0f, 0.1f, 0.99f, 0.7f, 0.9f, 0.7f,
-             { 0, 0, 0 }, 0, 1.0f, 1.4f, 0.3f, 0.7f, 0.01f, -30.0f, 0.9f,
+             { STEER_OFF, STEER_OFF, STEER_OFF }, 0, 1.0f, 1.4f, 0.3f, 0.7f, 0.01f, -30.0f, 0.9f,
              0x60497D, 25.0f, 4.0f },
     /*  5 */ { 12.0f, 0.5f, 26.0f, 13.0f, 0.1f, 0.99f, 0.94f, 0.9f, 0.6f,
-             { 0, 0, 0 }, 0, 1.0f, 1.0f, 0.1f, 0.7f, 0.01f, 10.0f, 0.88f,
+             { STEER_OFF, STEER_OFF, STEER_OFF }, 0, 1.0f, 1.0f, 0.1f, 0.7f, 0.01f, 10.0f, 0.88f,
              0x60493D, 9.0f, 4.0f },
     /*  6 */ { 9.0f, 0.5f, 36.4f, 18.2f, 0.1f, 0.99f, 0.94f, 0.95f, 0.6f,
-             { 0, 0, 0 }, 0, 1.0f, 1.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_OFF, STEER_OFF }, 0, 1.0f, 1.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x60493D, 9.0f, 4.0f },
     /*  7 */ { 100.0f, 1.0f, 20.0f, 3.0f, 0.0f, 0.0f, 0.6f, 0.8f, 0.1f,
-             { 1, 1, 1 }, 0, 0.08f, 2.5f, 0.3f, 3.0f, 0.01f, -30.0f, 0.95f,
+             { STEER_HALF, STEER_HALF, STEER_HALF }, 0, 0.08f, 2.5f, 0.3f, 3.0f, 0.01f, -30.0f, 0.95f,
              0x840091C, 17.0f, 4.0f },
     /*  8 */ { 16.0f, 1.2f, 20.0f, 12.0f, 0.0f, 0.0f, 0.92f, 0.95f, 0.8f,
-             { 0, 1, 0 }, 0, 0.2f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.2f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x840493D, 12.0f, 4.0f },
     /*  9 */ { 10.0f, 5.0f, 20.0f, 20.0f, 0.0f, 0.0f, 0.9f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.2f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.2f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x40091D, 10.0f, 4.0f },
     /* 10 */ { 100.0f, 1.2f, 30.0f, 18.0f, 0.0f, 0.0f, 0.85f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x46091D, 12.0f, 4.0f },
     /* 11 */ { 1000.0f, 0.8f, 10.0f, 4.0f, 0.0f, 0.0f, 0.8f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x42081D, 15.0f, 4.0f },
     /* 12 */ { 999999.0f, 0.2f, 20.0f, 4.0f, 0.0f, 0.0f, 0.85f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.1f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.1f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x1066090D, 15.0f, 4.0f },
     /* 13 */ { 10000.0f, 0.7f, 20.0f, 4.0f, 0.5f, 0.99f, 0.7f, 0.8f, 0.1f,
-             { 1, 1, 1 }, 0, 0.6f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_HALF, STEER_HALF, STEER_HALF }, 0, 0.6f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x40091D, 12.0f, 4.0f },
     /* 14 */ { 200.0f, 5.0f, 20.0f, 4.0f, 0.2f, 0.99f, 0.9f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x42091D, 12.0f, 4.0f },
     /* 15 */ { 10.0f, 1.5f, 20.0f, 3.0f, 0.1f, 0.99f, 0.3f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.25f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.25f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x46081D, 5.0f, 4.0f },
     /* 16 */ { 10.0f, 1.0f, 20.0f, 1.3f, 0.5f, 0.99f, 0.85f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.25f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.25f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x46091D, 14.0f, 4.0f },
     /* 17 */ { 10000.0f, 5.0f, 20.0f, 4.0f, 0.0f, 0.0f, 0.3f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x52080C, 10.0f, 4.0f },
     /* 18 */ { 10.0f, 0.1f, 20.0f, 3.0f, 0.0f, 0.0f, 0.9f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.05f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.05f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x400104, 12.0f, 4.0f },
     /* 19 */ { 10.0f, 1.0f, 20.0f, 1.0f, 0.5f, 0.99f, 0.8f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x42091D, 8.0f, 4.0f },
     /* 20 */ { 500.0f, 8.0f, 20.0f, 1.8f, 0.5f, 0.99f, 0.6f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x52011D, 12.0f, 4.0f },
     /* 21 */ { 10.0f, 2.3f, 20.0f, 1.0f, 0.5f, 0.99f, 0.7f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x46091D, 15.0f, 4.0f },
     /* 22 */ { 10000.0f, 16.0f, 20.0f, 20.0f, 0.0f, 0.0f, 0.1f, 0.8f, 0.1f,
-             { 2, 2, 0 }, 0, 0.9f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_FULL, STEER_FULL, STEER_OFF }, 0, 0.9f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x40090C, 10.0f, 4.0f },
     /* 23 */ { 1000.0f, 1.0f, 20.0f, 7.0f, 0.5f, 0.99f, 0.85f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x8040091D, 30.0f, 4.0f },
     /* 24 */ { 10000.0f, 1.0f, 10.0f, 6.0f, 0.0f, 0.0f, 0.5f, 0.8f, 0.1f,
-             { 1, 1, 1 }, 0, 0.3f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_HALF, STEER_HALF, STEER_HALF }, 0, 0.3f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x400D0C, 14.0f, 4.0f },
     /* 25 */ { 100.0f, 1.0f, 20.0f, 5.0f, 0.0f, 0.99f, 0.8f, 0.8f, 0.1f,
-             { 0, 1, 1 }, 0, 0.25f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_HALF }, 0, 0.25f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x400D1C, 15.0f, 4.0f },
     /* 26 */ { 10.0f, 1.0f, 20.0f, 12.0f, 0.5f, 0.99f, 0.8f, 0.8f, 0.1f,
-             { 0, 1, 1 }, 0, 0.25f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_HALF }, 0, 0.25f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x400D1D, 9.0f, 4.0f },
     /* 27 */ { 10.0f, 1.0f, 20.0f, 2.0f, 0.5f, 0.99f, 0.8f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x40091D, 12.0f, 4.0f },
     /* 28 */ { 100.0f, 0.08f, 20.0f, 3.0f, 0.0f, 0.0f, 0.93f, 0.8f, 0.99f,
-             { 1, 1, 1 }, 0, 0.1f, 2.5f, 0.3f, 3.0f, 0.01f, -30.0f, 0.95f,
+             { STEER_HALF, STEER_HALF, STEER_HALF }, 0, 0.1f, 2.5f, 0.3f, 3.0f, 0.01f, -30.0f, 0.95f,
              0x40491C, 27.0f, 4.0f },
     /* 29 */ { 100.0f, 5.0f, 20.0f, 4.0f, 0.0f, 0.0f, 0.9f, 0.8f, 0.4f,
-             { 0, 1, 0 }, 0, 0.4f, 2.5f, 0.3f, 1.0f, 0.02f, 10.0f, 0.88f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.4f, 2.5f, 0.3f, 1.0f, 0.02f, 10.0f, 0.88f,
              0xA40091D, 16.0f, 4.0f },
     /* 30 */ { 10.0f, 0.5f, 20.0f, 1.0f, 0.2f, 0.99f, 0.6f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.4f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.4f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x40091D, 12.0f, 4.0f },
     /* 31 */ { 999999.0f, 0.5f, 20.0f, 1.0f, 0.2f, 0.99f, -3.0f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.4f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.4f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x10C, 12.0f, 4.0f },
     /* 32 */ { 10000.0f, 2.2f, 20.0f, 1.2f, 0.0f, 0.0f, 0.9f, 0.8f, 0.0f,
-             { 0, 1, 0 }, 0, 0.05f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.05f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x2001D, 15.0f, 4.0f },
     /* 33 */ { 10000.0f, 0.9f, 20.0f, 1.6f, 0.0f, 0.0f, 0.7f, 0.8f, 0.0f,
-             { 0, 1, 0 }, 0, 0.08f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.08f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x2011D, 45.0f, 4.0f },
     /* 34 */ { 10000.0f, 4.6f, 40.0f, 2.0f, 0.0f, 0.0f, 0.7f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x8091D, 75.0f, 4.0f },
     /* 35 */ { 10000.0f, 0.8f, 20.0f, 4.0f, 0.0f, 0.0f, 0.8f, 0.95f, 0.0f,
-             { 0, 1, 0 }, 0, 0.07f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.07f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x8002011D, 38.0f, 4.0f },
     /* 36 */ { 10000.0f, 1.8f, 20.0f, 1.8f, 0.0f, 0.0f, 0.9f, 0.8f, 0.0f,
-             { 1, 1, 1 }, 0, 0.08f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_HALF, STEER_HALF, STEER_HALF }, 0, 0.08f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x6000C, 13.0f, 4.0f },
     /* 37 */ { 10.0f, 1.0f, 20.0f, 6.0f, 0.0f, 0.0f, 0.9f, 0.8f, 0.0f,
-             { 1, 1, 1 }, 0, 0.15f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_HALF, STEER_HALF, STEER_HALF }, 0, 0.15f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0xC, 25.0f, 4.0f },
     /* 38 */ { 10000.0f, 3.4f, 20.0f, 3.4f, 0.0f, 0.0f, -3.0f, 0.95f, 0.0f,
-             { 0, 1, 0 }, 0, 0.07f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.07f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0xC, 250.0f, 4.0f },
     /* 39 */ { 10000.0f, 5.0f, 40.0f, 15.0f, 0.0f, 0.0f, 0.8f, 0.8f, 0.0f,
-             { 0, 1, 0 }, 0, 0.12f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.12f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0xC, 250.0f, 4.0f },
     /* 40 */ { 10000.0f, 0.95f, 20.0f, 3.0f, 0.0f, 0.0f, 0.8f, 0.95f, 0.0f,
-             { 0, 1, 0 }, 0, 0.11f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.11f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x2011D, 32.0f, 4.0f },
     /* 41 */ { 10.0f, 0.95f, 20.0f, 2.0f, 0.0f, 0.0f, 0.8f, 0.95f, 0.0f,
-             { 0, 1, 0 }, 0, 0.2f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.2f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x11D, 20.0f, 4.0f },
     /* 42 */ { 10000.0f, 1.0f, 20.0f, 20.0f, 0.0f, 0.0f, 0.5f, 0.995f, 0.0f,
-             { 0, 1, 0 }, 0, 0.3f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.3f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x104, 18.8f, 4.0f },
     /* 43 */ { 10000.0f, 1.0f, 20.0f, 6.0f, 0.0f, 0.0f, 0.5f, 0.8f, 0.0f,
-             { 0, 1, 0 }, 0, 0.3f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.3f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x6010C, 7.0f, 4.0f },
     /* 44 */ { 10.0f, 4.0f, 20.0f, 8.0f, 0.0f, 0.0f, 0.6f, 0.8f, 0.1f,
-             { 0, 1, 1 }, 0, 0.6f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_HALF }, 0, 0.6f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x4, 6.0f, 4.0f },
     /* 45 */ { 10.0f, 0.1f, 20.0f, 0.3f, 0.0f, 0.0f, 0.8f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.02f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.02f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x15, 5.0f, 4.0f },
     /* 46 */ { 10.0f, 0.2f, 20.0f, 3.0f, 0.0f, 0.0f, 0.9f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.02f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.02f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x4, 6.0f, 4.0f },
     /* 47 */ { 10.0f, 0.2f, 20.0f, 2.5f, 0.0f, 0.0f, 0.9f, 0.8f, 0.3f,
-             { 0, 1, 0 }, 0, 0.04f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.04f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x4, 6.0f, 4.0f },
     /* 48 */ { 10.0f, 3.0f, 20.0f, 6.0f, 0.0f, 0.0f, 0.8f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.2f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.2f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x15, 3.0f, 4.0f },
     /* 49 */ { 10.0f, 3.0f, 20.0f, 6.0f, 0.0f, 0.0f, 0.8f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.2f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.2f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x15, 3.0f, 4.0f },
     /* 50 */ { 10.0f, 0.2f, 20.0f, 0.4f, 0.0f, 0.0f, 0.5f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.05f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.05f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x15, 1.5f, 4.0f },
     /* 51 */ { 10.0f, 1.0f, 20.0f, 3.0f, 0.0f, 0.0f, 0.8f, 0.8f, 0.1f,
-             { 0, 1, 1 }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_HALF }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x104, 8.0f, 4.0f },
     /* 52 */ { 10.0f, 0.05f, 20.0f, 0.5f, 0.0f, 0.0f, 0.8f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.2f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.2f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x15, 3.0f, 4.0f },
     /* 53 */ { 10.0f, 1.0f, 20.0f, 3.0f, 0.0f, 0.0f, 0.8f, 0.8f, 0.1f,
-             { 0, 1, 1 }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_HALF }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x4, 8.0f, 4.0f },
     /* 54 */ { 10.0f, 0.05f, 20.0f, 0.5f, 0.0f, 0.0f, 0.9f, 0.8f, 0.0f,
-             { 0, 1, 0 }, 0, 0.2f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.2f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x115, 5.0f, 4.0f },
     /* 55 */ { 10.0f, 10.0f, 20.0f, 10.0f, 0.0f, 0.0f, -1.0f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 2.0f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 2.0f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x4, 8.0f, 4.0f },
     /* 56 */ { 10.0f, 0.8f, 20.0f, 5.0f, 0.0f, 0.0f, 0.85f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.4f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.4f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x15, 3.0f, 4.0f },
     /* 57 */ { 10.0f, 0.8f, 20.0f, 1.0f, 0.0f, 0.0f, 0.85f, 0.8f, 0.1f,
-             { 0, 1, 0 }, 0, 0.4f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.4f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x15, 3.0f, 4.0f },
     /* 58 */ { 10.0f, 0.05f, 20.0f, 0.5f, 0.0f, 0.0f, 0.9f, 0.8f, 0.0f,
-             { 0, 1, 0 }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+             { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x11D, 7.0f, 4.0f },
 };
 /* The three words this object alone reads (D_801EEB64; the other two are
@@ -370,7 +380,7 @@ __inline s32 func_8015C4C8(void) {
 
     if (gPlayer.unk23 == 0 && gBall.owner == &gPlayerActor) {
         var = gPlayerActor.stats->state;
-        if (var == 3 || var == 5) {
+        if (var == PLAYER_STATE_BALL || var == 5) {
             return 1;
         }
         if (var == 11 || var == 12) {
@@ -466,7 +476,7 @@ void actorLink(Actor *arg0) {
 
     p = gActors.sentinel.next;
     if (arg0->next == 0) {
-        if ((arg0->flags & 4) == 0) {
+        if ((arg0->flags & ACTOR_FLAG_NO_PLANES) == 0) {
             q = gPlaneActorList.sentinel.planeNext;
             gPlaneActorList.count += 1;
             arg0->planeNext = q;
@@ -735,14 +745,14 @@ void actorUpdate(Actor *arg0) {
         }
     }
     arg0->prevVel = arg0->vel;
-    if ((arg0->flags & 0x8000) || (!(arg0->flags & 0x01000000) && arg0->kind == 4)) {
+    if ((arg0->flags & ACTOR_FLAG_CAP_3D) || (!(arg0->flags & ACTOR_FLAG_NO_SPEED_CAP) && arg0->kind == ACTOR_KIND_PROJECTILE)) {
         len = sqrtf(arg0->vel.x * arg0->vel.x + arg0->vel.y * arg0->vel.y + arg0->vel.z * arg0->vel.z);
         if (arg0->beh->maxSpeed < len) {
             arg0->vel.x *= arg0->beh->maxSpeed / len;
             arg0->vel.y *= arg0->beh->maxSpeed / len;
             arg0->vel.z *= arg0->beh->maxSpeed / len;
         }
-    } else if (!(arg0->flags & 0x01000000)) {
+    } else if (!(arg0->flags & ACTOR_FLAG_NO_SPEED_CAP)) {
         len = sqrtf(arg0->vel.x * arg0->vel.x + arg0->vel.z * arg0->vel.z);
         if (arg0->beh->maxSpeed < len) {
             arg0->vel.x *= arg0->beh->maxSpeed / len;
@@ -761,11 +771,11 @@ void actorUpdate(Actor *arg0) {
                       arg0->beh->steer[1], arg0->flags, arg0->col->plats[0], arg0->col->plats[1]);
         arg0->col->unk18A = 0;
     }
-    if (arg0->stats != NULL && arg0->stats->warp != NULL && arg0->kind != 4 && actorWarpUpdate(arg0)) {
+    if (arg0->stats != NULL && arg0->stats->warp != NULL && arg0->kind != ACTOR_KIND_PROJECTILE && actorWarpUpdate(arg0)) {
         return;
     }
     if (arg0 == &gPlayerActor && gPlayer.catapult != NULL && gPlayer.catapult->cat->unk1A > 0) {
-        if (gPlayerActor.stats->state == 3) {
+        if (gPlayerActor.stats->state == PLAYER_STATE_BALL) {
             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
         } else {
             gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
@@ -773,21 +783,21 @@ void actorUpdate(Actor *arg0) {
     }
     actorMove(arg0);
     actorCollideAndFall(arg0);
-    if ((arg0->flags & 0x8000) || arg0->kind == 4) {
+    if ((arg0->flags & ACTOR_FLAG_CAP_3D) || arg0->kind == ACTOR_KIND_PROJECTILE) {
         len = sqrtf(arg0->vel.x * arg0->vel.x + arg0->vel.y * arg0->vel.y + arg0->vel.z * arg0->vel.z);
-        if (!(arg0->flags & 0x01000000) && arg0->beh->maxSpeed < len) {
+        if (!(arg0->flags & ACTOR_FLAG_NO_SPEED_CAP) && arg0->beh->maxSpeed < len) {
             arg0->vel.x *= arg0->beh->maxSpeed / len;
             arg0->vel.y *= arg0->beh->maxSpeed / len;
             arg0->vel.z *= arg0->beh->maxSpeed / len;
         }
     } else {
         len = sqrtf(arg0->vel.x * arg0->vel.x + arg0->vel.z * arg0->vel.z);
-        if (!(arg0->flags & 0x01000000) && arg0->beh->maxSpeed < len) {
+        if (!(arg0->flags & ACTOR_FLAG_NO_SPEED_CAP) && arg0->beh->maxSpeed < len) {
             arg0->vel.x *= arg0->beh->maxSpeed / len;
             arg0->vel.z *= arg0->beh->maxSpeed / len;
         }
     }
-    if ((arg0 != &gPlayerActor || gPlayerActor.stats->state != 0x23) && (arg0->flags & 0x10)) {
+    if ((arg0 != &gPlayerActor || gPlayerActor.stats->state != PLAYER_STATE_SLIDE) && (arg0->flags & ACTOR_FLAG_HIT_WORLD)) {
         if (len < arg0->beh->minSpeed * 1.5 &&
             (len == 0.0f || arg0->damping < arg0->beh->damping ||
              (arg0->col->planes[0] != NULL && gSurfTypes[arg0->col->planes[0]->surf].slopeDiv != 1.0f &&
@@ -808,15 +818,15 @@ void actorUpdate(Actor *arg0) {
             }
         }
     }
-    if (!(arg0->flags & 0x01000000) && 15.0 < arg0->vel.y) {
+    if (!(arg0->flags & ACTOR_FLAG_NO_SPEED_CAP) && 15.0 < arg0->vel.y) {
         arg0->vel.y = 15.0f;
     }
     arg0->speed = sqrtf(arg0->vel.x * arg0->vel.x + arg0->vel.y * arg0->vel.y + arg0->vel.z * arg0->vel.z);
-    if (arg0 == &gPlayerActor && (gPlayerActor.flags & 0x8000) && gPlayerActor.col->planes[0] != NULL) {
+    if (arg0 == &gPlayerActor && (gPlayerActor.flags & ACTOR_FLAG_CAP_3D) && gPlayerActor.col->planes[0] != NULL) {
         gPlayerActor.col->unk188 = 1;
     } else if (arg0->col != NULL) {
         arg0->col->unk189 = arg0->col->unk188;
-        if (arg0->flags & 0x10) {
+        if (arg0->flags & ACTOR_FLAG_HIT_WORLD) {
             arg0->col->unk188 = 0;
             i = 0;
             if (arg0->col->planes[0] == NULL && (arg0->col->unk18A & 2)) {
@@ -833,7 +843,7 @@ void actorUpdate(Actor *arg0) {
                 }
             }
             if (arg0 == &gPlayerActor) {
-                if (((gPlayerActor.stats->state != 0x23) & (gPlayerActor.stats->state != 7)) && gPlayer.otherGlove == 0 &&
+                if (((gPlayerActor.stats->state != PLAYER_STATE_SLIDE) & (gPlayerActor.stats->state != PLAYER_STATE_SKID)) && gPlayer.otherGlove == 0 &&
                     (gPlayerActor.col->planes[0] == NULL ||
                      gSurfTypes[gPlayerActor.col->planes[0]->surf].slip <= 1.0f)) {
                     gPlayerActor.damping *= 0.99;
@@ -851,14 +861,14 @@ void actorUpdate(Actor *arg0) {
         arg0->col->unk188 = 0;
         arg0->col->unk18A = 0;
     }
-    if (arg0 == &gPlayerActor && gPlayerActor.stats->state != 0x23 && gPlayerActor.col->unk188 != 0) {
+    if (arg0 == &gPlayerActor && gPlayerActor.stats->state != PLAYER_STATE_SLIDE && gPlayerActor.col->unk188 != 0) {
         if (gPlayerActor.col->planes[0] != NULL &&
             gPlayer.unk4A8.x * gPlayerActor.col->planes[0]->n.x +
                     gPlayer.unk4A8.z * gPlayerActor.col->planes[0]->n.z <
                 0.0f) {
             vecXZAccScaled(&arg0->vel, &gPlayerActor.col->planes[0]->n, -gGravity);
         }
-        if (gPlayerActor.stats->state != 0x1C && gPlayer.stateFrames >= 3 && gPlayerActor.stats->unk0B == 0) {
+        if (gPlayerActor.stats->state != PLAYER_STATE_HURT && gPlayer.stateFrames >= 3 && gPlayerActor.stats->unk0B == 0) {
             gPlayer.unk4CC = gPlayerActor.col->plats[0];
             if (gPlayerActor.col->plats[0] != NULL) {
                 VSUB(&gPlayer.unk4C0, &gPlayerActor.pos, &gPlayerActor.col->plats[0]->act.pos);
@@ -871,7 +881,7 @@ void actorUpdate(Actor *arg0) {
         arg0->vel.x = arg0->vel.y = arg0->vel.z = 0.0f;
         arg0->speed = 0.0f;
     }
-    if (!(arg0->flags & 0x4000)) {
+    if (!(arg0->flags & ACTOR_FLAG_SPIN)) {
         eulerToQuat(&arg0->orient, &arg0->rot.x);
     }
 }
@@ -904,7 +914,7 @@ static s32 actorCollideAndFall(Actor *arg0) {
     f32 minY;
     f32 d;
 
-    if (arg0->flags & 0x18) {
+    if (arg0->flags & (ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD)) {
         arg0->speed = sqrtf(arg0->vel.x * arg0->vel.x + arg0->vel.y * arg0->vel.y + arg0->vel.z * arg0->vel.z);
         arg0->col->plats[1] = arg0->col->plats[0];
         arg0->col->plats[0] = NULL;
@@ -916,16 +926,16 @@ static s32 actorCollideAndFall(Actor *arg0) {
         arg0->col->unk18A = 0;
         actorPlaceSpheres(arg0);
         actorUpdateRadius(arg0);
-        if (arg0->flags & 0x10) {
+        if (arg0->flags & ACTOR_FLAG_HIT_WORLD) {
             actorCollideWorld(arg0);
         }
-        if (arg0->flags & 8) {
+        if (arg0->flags & ACTOR_FLAG_HIT_ACTORS) {
             actorCollideActors(arg0);
         }
-        if (arg0->flags & 0x20) {
-            if (arg0->kind == 2) {
+        if (arg0->flags & ACTOR_FLAG_ROLL) {
+            if (arg0->kind == ACTOR_KIND_BALL) {
                 if (gPlayer.catapult == NULL) {
-                    if ((gPlayerActor.stats->state != 0xB) & (gPlayerActor.stats->state != 0x14)) {
+                    if ((gPlayerActor.stats->state != 0xB) & (gPlayerActor.stats->state != PLAYER_STATE_ON_BALL)) {
                         if (arg0->col->planes[0] != NULL) {
                             actorRoll(arg0, 0.0f, 0.0f);
                         } else if (arg0->col->unk18A != 0) {
@@ -939,7 +949,7 @@ static s32 actorCollideAndFall(Actor *arg0) {
         }
         if (arg0 == &gPlayerActor) {
             if (gPlayer.catapult != NULL && gPlayer.catapult->cat->unk1A > 0) {
-                if (gPlayerActor.stats->state == 3) {
+                if (gPlayerActor.stats->state == PLAYER_STATE_BALL) {
                     gBall.col->plats[0] = gPlayerActor.col->plats[0] = gPlayer.catapult;
                 } else {
                     gPlayerActor.col->plats[0] = gPlayer.catapult;
@@ -953,16 +963,16 @@ static s32 actorCollideAndFall(Actor *arg0) {
             }
         }
     }
-    if (arg0->flags & 1) {
+    if (arg0->flags & ACTOR_FLAG_GRAVITY) {
         if (gPhysicsOn != 1) {
             return ret;
         }
-        if (arg0->flags & 0x40) {
+        if (arg0->flags & ACTOR_FLAG_HALF_GRAVITY) {
             grav = gGravity / 2.0f;
         } else {
             grav = gGravity;
         }
-        if (arg0->flags & 0x01000000) {
+        if (arg0->flags & ACTOR_FLAG_NO_SPEED_CAP) {
             minY = -100000.0f;
         } else if (!(arg0->flags & 0x200000) && arg0->stats != NULL && arg0->stats->unk09 != 0) {
             minY = -3.75f;
@@ -971,7 +981,7 @@ static s32 actorCollideAndFall(Actor *arg0) {
             minY = -15.0f;
         }
         if (arg0 == &gBall) {
-            if (gBallState.state == 5) {
+            if (gBallState.state == BALL_STATE_INSIDE) {
                 actorUpdateRadius(arg0);
                 arg0->pos.x += arg0->owner->pos.x;
                 arg0->pos.y += arg0->owner->pos.y;
@@ -1016,13 +1026,13 @@ static s32 actorCollideAndFall(Actor *arg0) {
                 break;
             }
         }
-        if (arg0 == &gPlayerActor && (gPlayerActor.flags & 0x10) && gPlayer.unk4E4 != NULL) {
+        if (arg0 == &gPlayerActor && (gPlayerActor.flags & ACTOR_FLAG_HIT_WORLD) && gPlayer.unk4E4 != NULL) {
             if (gPads[gPadPort].stickMag == 0.0f && gPlayerActor.col->planes[0] != NULL) {
                 vec3AddScaled(&arg0->vel, &D_801ED3C4, (Vec3f *)gPlayer.unk4E4, -gGravity);
                 return ret;
             }
             vec3AccScaled(&gPlayerActor.vel, (Vec3f *)gPlayer.unk4E4, -gGravity);
-        } else if (i == 4 || !(arg0->flags & 0x10)) {
+        } else if (i == 4 || !(arg0->flags & ACTOR_FLAG_HIT_WORLD)) {
             d = MAX(arg0->vel.y - grav, minY);
             arg0->vel.y = d;
         } else {
@@ -1035,7 +1045,7 @@ static s32 actorCollideAndFall(Actor *arg0) {
                     ret = 1;
                     if ((arg0 == &gPlayerActor && gPads[gPadPort].stickMag != 0.0f) ||
                         (arg0 == &gBall &&
-                         ((gPlayerActor.stats->state == 3) | (gPlayerActor.stats->state == 0x14)) &&
+                         ((gPlayerActor.stats->state == PLAYER_STATE_BALL) | (gPlayerActor.stats->state == PLAYER_STATE_ON_BALL)) &&
                          gPads[gPadPort].stickMag != 0.0f)) {
                     } else {
                         arg0->vel.y = MAX(arg0->vel.y - grav / 2.0f, minY);
@@ -1049,7 +1059,7 @@ static s32 actorCollideAndFall(Actor *arg0) {
                 if (arg0->col->planes[i] != NULL && arg0->col->planes[i]->n.y > 0.0f &&
                     (arg0->col->unk054[i] == 1 || arg0->beh->bounce == 0.0f)) {
                     if (gSurfTypes[arg0->col->planes[i]->surf].grip < 1.0f ||
-                        (arg0 == &gPlayerActor && gPlayerActor.stats->state == 0x23) ||
+                        (arg0 == &gPlayerActor && gPlayerActor.stats->state == PLAYER_STATE_SLIDE) ||
                         arg0->col->planes[i]->n.y <=
                             1.0f - (1.0f - arg0->beh->slopeLimit) / gSurfTypes[arg0->col->planes[i]->surf].slopeDiv) {
                         ok = 1;
@@ -1065,9 +1075,9 @@ static s32 actorCollideAndFall(Actor *arg0) {
                               sp30.z * arg0->col->planes[i]->n.z + arg0->col->planes[i]->d);
                         sp10.x = sp30.x + d * arg0->col->planes[i]->n.x;
                         if ((arg0 == &gPlayerActor && gPads[gPadPort].stickMag != 0.0f &&
-                             gPlayerActor.stats->state != 0x23) ||
+                             gPlayerActor.stats->state != PLAYER_STATE_SLIDE) ||
                             (arg0 == &gBall &&
-                             ((gPlayerActor.stats->state == 3) | (gPlayerActor.stats->state == 0x14)) &&
+                             ((gPlayerActor.stats->state == PLAYER_STATE_BALL) | (gPlayerActor.stats->state == PLAYER_STATE_ON_BALL)) &&
                              gPads[gPadPort].stickMag != 0.0f)) {
                             sp10.y = sp30.y - grav * 0.65 * gSurfTypes[arg0->col->planes[i]->surf].grip +
                                      d * arg0->col->planes[i]->n.y;
@@ -1117,9 +1127,9 @@ static void actorMove(Actor *arg0) {
         (&arg0->prevPos.x)[i] = (&arg0->pos.x)[i];
         (&arg0->pos.x)[i] += (&arg0->vel.x)[i];
         if (arg0->col != 0 && arg0->col->planes[0] == 0 &&
-            (arg0->kind != 4 || (arg0->flags & 0x200000)) && arg0->kind != 0) {
+            (arg0->kind != ACTOR_KIND_PROJECTILE || (arg0->flags & 0x200000)) && arg0->kind != 0) {
             (&arg0->vel.x)[i] *= 1.0f - (1.0f - arg0->beh->damping) / 4.0f;
-        } else if (i == 1 && !(arg0->flags & 0x8000)) {
+        } else if (i == 1 && !(arg0->flags & ACTOR_FLAG_CAP_3D)) {
             (&arg0->vel.x)[i] *= arg0->beh->damping;
         } else if (arg0->col != 0 && arg0->col->planes[0] != 0) {
             (&arg0->vel.x)[i] *=
@@ -1130,7 +1140,7 @@ static void actorMove(Actor *arg0) {
             (&arg0->vel.x)[i] *= arg0->damping;
         }
     }
-    if (arg0->flags & 0x4000) {
+    if (arg0->flags & ACTOR_FLAG_SPIN) {
         axisAngleToQuat(&q, &arg0->spin);
         quatMul(&arg0->orient, &q, &arg0->orient);
         arg0->spin.w *= arg0->beh->spinDamping;
@@ -1138,7 +1148,7 @@ static void actorMove(Actor *arg0) {
         for (i = 0; i < 3; i++) {
             (&arg0->rot.x)[i] += arg0->rotVel[i];
             (&arg0->rot.x)[i] = angleWrap((&arg0->rot.x)[i]);
-            if (arg0->beh->steer[i] != 0) {
+            if (arg0->beh->steer[i] != STEER_OFF) {
                 actorSteerAngle(arg0, i);
             }
             arg0->rotVel[i] *= arg0->beh->spinDamping;
@@ -1229,7 +1239,7 @@ static s32 actorWarpUpdate(Actor *arg0) {
                     arg0->pos.y = t->pos.y + t->plat->act.pos.y;
                     arg0->pos.z = t->pos.z + t->plat->act.pos.z;
                 }
-                if (t->flags & 0x20) {
+                if (t->flags & TRIG_ONTO_PLAT) {
                     arg0->col->plats[1] = arg0->col->plats[0] = t->plat;
                     if (t->plat->str != 0) {
                         arg0->pos.y = t->plat->act.pos.y +
@@ -1238,7 +1248,7 @@ static s32 actorWarpUpdate(Actor *arg0) {
                         arg0->pos.y = t->plat->act.pos.y + t->plat->halfExt.y;
                     }
                 }
-            } else if (t->flags & 0x40) {
+            } else if (t->flags & TRIG_SWAP) {
                 if (arg0 == &gPlayerActor) {
                     sp18 = gBall.pos;
                     gBall.pos = gPlayerActor.pos;
@@ -1271,7 +1281,7 @@ static s32 actorWarpUpdate(Actor *arg0) {
                 gCamera.lookAt.pos.y -= arg0->prevPos.y;
                 gCamera.lookAt.pos.z -= arg0->prevPos.z;
             }
-            if (t->flags & 0x10) {
+            if (t->flags & TRIG_STOP) {
                 arg0->vel.x = arg0->vel.y = arg0->vel.z = 0.0f;
             }
             arg0->pos.y += arg0->radius;
@@ -1501,7 +1511,7 @@ void actorSteerAngle(Actor *arg0, s32 arg1) {
     f32 cur;
 
     div = 1.0f;
-    if (arg0->beh->steer[arg1] == 1) {
+    if (arg0->beh->steer[arg1] == STEER_HALF) {
         div = 2.0f;
     }
     (&arg0->targetRot.x)[arg1] = angleWrap((&arg0->targetRot.x)[arg1]);
@@ -1553,7 +1563,7 @@ void actorAccelForward(Actor *arg0, f32 arg1, f32 arg2) {
     arg0->vel.z += arg1 * cosf(ang);
     arg0->speed = sqrtf(arg0->vel.x * arg0->vel.x + arg0->vel.y * arg0->vel.y +
                         arg0->vel.z * arg0->vel.z);
-    if (!(arg0->flags & 0x1000000)) {
+    if (!(arg0->flags & ACTOR_FLAG_NO_SPEED_CAP)) {
         arg1 = sqrtf(arg0->vel.x * arg0->vel.x + arg0->vel.z * arg0->vel.z);
         if (arg2 < arg1) {
             arg0->vel.x *= arg2 / arg1;
@@ -1578,7 +1588,7 @@ void actorAccelFacing(Actor *arg0, f32 arg1, f32 arg2) {
 
     v.y = v.x = 0.0f;
     v.z = 1.0f;
-    if (arg0->flags & 0x4000) {
+    if (arg0->flags & ACTOR_FLAG_SPIN) {
         vec3RotateQuat(&v, &v, &arg0->orient);
     } else {
         ang = arg0->rot.y;
@@ -1604,7 +1614,7 @@ void actorAccelFacing(Actor *arg0, f32 arg1, f32 arg2) {
 __inline void actorCapSpeed(Actor *arg0, f32 arg1) {
     arg0->speed = sqrtf(arg0->vel.x * arg0->vel.x + arg0->vel.y * arg0->vel.y +
                         arg0->vel.z * arg0->vel.z);
-    if (!(arg0->flags & 0x1000000) && arg1 < arg0->speed) {
+    if (!(arg0->flags & ACTOR_FLAG_NO_SPEED_CAP) && arg1 < arg0->speed) {
         arg0->vel.x *= arg1 / arg0->speed;
         arg0->vel.y *= arg1 / arg0->speed;
         arg0->vel.z *= arg1 / arg0->speed;
@@ -1616,7 +1626,7 @@ __inline void actorCapSpeed(Actor *arg0, f32 arg1) {
 /* The ground-plane form: only the XZ speed is tested and only x and z are
  * scaled, by arg1 over the 3D speed already in unk74. */
 __inline void actorCapGroundSpeed(Actor *arg0, f32 arg1) {
-    if (!(arg0->flags & 0x1000000) &&
+    if (!(arg0->flags & ACTOR_FLAG_NO_SPEED_CAP) &&
         arg1 < sqrtf(arg0->vel.x * arg0->vel.x + arg0->vel.z * arg0->vel.z)) {
         arg0->vel.x *= arg1 / arg0->speed;
         arg0->vel.z *= arg1 / arg0->speed;
@@ -1735,7 +1745,7 @@ void physicsLateUpdate(void) {
     sp10.y = D_801EEB68;
     vec3RotateY(&sp10, &sp10, gPlayerActor.rot.y);
     VADD(&gPlayer.probe.pos, &gPlayerActor.pos, &sp10);
-    if (gPlayerActor.stats->state == 0x19) {
+    if (gPlayerActor.stats->state == PLAYER_STATE_LEDGE_GRAB) {
         if (gPlayer.stateFrames < 0xC) {
             for (i = 0; i < 4; i++) {
                 gPlayer.unk4D4[i] = gPlayerActor.col->planes[i];
@@ -1743,14 +1753,14 @@ void physicsLateUpdate(void) {
         } else {
             for (i = 0; i < 4; i++) {
                 if (gPlayerActor.col->planes[i] != NULL && gPlayerActor.col->planes[i] != gPlayer.unk4D4[i]) {
-                    playerSetState(0x1B);
+                    playerSetState(PLAYER_STATE_LEDGE_DROP);
                     break;
                 }
             }
         }
         gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
     }
-    if (gPlayerActor.stats->state == 0x14) {
+    if (gPlayerActor.stats->state == PLAYER_STATE_ON_BALL) {
         vecXZCopy(&gPlayerActor.pos, &gBall.pos);
         f = gBall.col->spheres[0].unk18 + gPlayerActor.col->spheres[0].unk18 + 2.0;
         if (gPlayerActor.pos.y - gBall.pos.y < f) {
@@ -1762,7 +1772,7 @@ void physicsLateUpdate(void) {
             }
         }
     }
-    if (gBallState.state == 1) {
+    if (gBallState.state == BALL_STATE_HELD) {
         gBallState.unk18 = 0;
         if (gBallState.holdSphere == -1) {
             if (gBallState.holder->actor.kind == 0x1E) {
@@ -1790,10 +1800,10 @@ void physicsLateUpdate(void) {
             actorSquash(&gBall, &sp20, -3.0f, 0.5f);
             if (vec3Dist(&gBall.pos, &gBallState.holder->actor.pos) <
                 gBallState.holder->actor.radius - 4.0f) {
-                gBallState.state = 5;
-                gBall.flags |= 1;
+                gBallState.state = BALL_STATE_INSIDE;
+                gBall.flags |= ACTOR_FLAG_GRAVITY;
                 VSUB(&gBall.vel, &gBall.pos, &gBall.prevPos);
-                gBall.flags &= ~0x18;
+                gBall.flags &= ~(ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD);
             }
         } else {
             D_801ED3E0.w = gBallState.holder->actor.rot.y - gBallState.holderRot.y;
@@ -1808,7 +1818,7 @@ void physicsLateUpdate(void) {
             gPlayerActor.targetRot.y = gPlayer.ridden->rot.y;
         }
         if (gPlayer.rideSphere == -1) {
-            if (gPlayer.ridden->flags & 0x4000) {
+            if (gPlayer.ridden->flags & ACTOR_FLAG_SPIN) {
                 vec3RotateQuat(&sp20, &gPlayer.rideOffset, &gPlayer.ridden->orient);
             } else {
                 vec3RotateY(&sp20, &gPlayer.rideOffset, gPlayer.ridden->rot.y);
@@ -1826,7 +1836,7 @@ void physicsLateUpdate(void) {
         }
         gPlayerActor.vel = gPlayer.ridden->vel;
     }
-    if (((gPlayerActor.stats->state == 3) | (gPlayerActor.stats->state == 0xC)) || gPlayerActor.stats->state == 0xF) {
+    if (((gPlayerActor.stats->state == PLAYER_STATE_BALL) | (gPlayerActor.stats->state == 0xC)) || gPlayerActor.stats->state == 0xF) {
         func_801B182C();
     }
     if ((gPlayerActor.stats->state == 0xB) | (gPlayerActor.stats->state == 0x2B)) {
@@ -1851,7 +1861,7 @@ void physicsLateUpdate(void) {
         vec3AccScaled(&gCamera.lookAt.pos, gCamera.lead, 0.4f);
     }
     if (gBall.speed != 0.0f && gBall.col->unk189 == 0 &&
-        ((gPlayerActor.stats->state != 3) & (gPlayerActor.stats->state != 0xE)) && gBall.col->unk188 != 0 &&
+        ((gPlayerActor.stats->state != PLAYER_STATE_BALL) & (gPlayerActor.stats->state != 0xE)) && gBall.col->unk188 != 0 &&
         gBall.col->planes[0] != NULL && gBall.col->planes[0]->n.y > 0.9) {
         d = ABS(VDOT(&gBall.vel, &gBall.col->planes[0]->n));
         d /= gBall.speed;
@@ -1889,7 +1899,7 @@ void physicsLateUpdate(void) {
             }
             gCamEye.vel.y *= 0.8;
             if (gCamera.unk1B4 != 0 && gGameState[0].cameoActive == 0) {
-                if (gPlayerActor.stats->state != 0x14) {
+                if (gPlayerActor.stats->state != PLAYER_STATE_ON_BALL) {
                     d = angleDiff(gCamEye.rot.y, angleWrap(gPlayerActor.rot.y + 3.141592654));
                 } else {
                     d = angleDiff(gCamEye.rot.y, gPlayerActor.rot.y);
@@ -1949,7 +1959,7 @@ void physicsLateUpdate(void) {
  *
  * Glover is gPlayerActor and the ball gBall, both actor records, and the
  * ROM says the words this function reaches are their members rather than
- * free-standing globals: `gPlayerActor.flags &= ~0x40` forms the address once
+ * free-standing globals: `gPlayerActor.flags &= ~ACTOR_FLAG_HALF_GRAVITY` forms the address once
  * and uses 0($v0) twice, and gPlayerActor.stats is re-read after the word
  * store through it at 0x801624F0, which a bare scalar pointer would survive.
  * func_8015C4C8 is open-coded at 0x801622A4. */
@@ -1961,28 +1971,28 @@ s32 actorTouchWarp(Actor *arg0, Surf *arg1) {
             return 0;
         }
         t = arg1->unk4C;
-        if ((arg0->kind == 1 && (t->flags & 2) && !func_8015C4C8() &&
-             gPlayerActor.stats->state != 0x14 && gPlayerActor.stats->state != 6) ||
-            (arg0->kind == 2 &&
-             (((t->flags & 1) && gPlayerActor.stats->state != 5 && gPlayerActor.stats->state != 3) ||
-              (gPlayerActor.stats->state == 3 && (t->flags & 8)))) ||
-            ((t->flags & 4) && arg0->kind != 3 && arg0->kind != 4)) {
+        if ((arg0->kind == ACTOR_KIND_GLOVER && (t->flags & TRIG_GLOVER) && !func_8015C4C8() &&
+             gPlayerActor.stats->state != PLAYER_STATE_ON_BALL && gPlayerActor.stats->state != 6) ||
+            (arg0->kind == ACTOR_KIND_BALL &&
+             (((t->flags & TRIG_BALL) && gPlayerActor.stats->state != 5 && gPlayerActor.stats->state != PLAYER_STATE_BALL) ||
+              (gPlayerActor.stats->state == PLAYER_STATE_BALL && (t->flags & TRIG_BALL_IN_PLAY)))) ||
+            ((t->flags & TRIG_OTHERS) && arg0->kind != 3 && arg0->kind != ACTOR_KIND_PROJECTILE)) {
             if (arg0 == &gBall) {
                 switch (gPlayerActor.stats->state) {
                 case 0xE:
                     playerSetState(9);
-                    gPlayerActor.flags &= ~0x40;
+                    gPlayerActor.flags &= ~ACTOR_FLAG_HALF_GRAVITY;
                     break;
-                case 0x14:
-                    playerSetState(1);
+                case PLAYER_STATE_ON_BALL:
+                    playerSetState(PLAYER_STATE_WALK);
                     gBall.owner = 0;
                     break;
                 }
             } else if (arg0 == &gPlayerActor) {
-                gPlayerStats[21] = 0;
+                gPlayerStats[PSTAT_HURT_FRAMES] = 0;
                 gPlayerActor.alpha = 100;
             }
-            if (gPlayerActor.stats->state == 3 && (arg0 == &gPlayerActor || arg0 == &gBall)) {
+            if (gPlayerActor.stats->state == PLAYER_STATE_BALL && (arg0 == &gPlayerActor || arg0 == &gBall)) {
                 if (gPlayerActor.stats->warp != 0) {
                     return 0;
                 }
@@ -1994,7 +2004,7 @@ s32 actorTouchWarp(Actor *arg0, Surf *arg1) {
                 gBall.stats->warp = t;
                 gBall.stats->warpTimer = t->shrinkFrames;
             } else {
-                if (t->flags & 0x40) {
+                if (t->flags & TRIG_SWAP) {
                     gPlayer.unk504 = t->shrinkFrames + t->growFrames;
                     if (arg0 == &gPlayerActor) {
                         gBall.stats->warp = t;

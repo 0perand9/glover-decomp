@@ -243,6 +243,50 @@ struct Actor {
     /* 0xE0 */ struct ObjPlane *planes; /* "Obj_Planes" / "Plat_Plane". 80155B90, 8015C350, 80182090 */
 }; /* 0xE4 */
 
+/* Actor.kind. An enemy's kind is its type's index (nmeChangeType points
+ * Actor.beh at gActBeh[kind]); these three are the ones physics tests. */
+enum ActorKind {
+    ACTOR_KIND_GLOVER     = 1, /* playerInit sets it on gPlayerActor */
+    ACTOR_KIND_BALL       = 2, /* ballInit sets it on gBall */
+    ACTOR_KIND_PROJECTILE = 4  /* bulletSetup gives every bullet's actor 4; actorUpdate caps its
+                                * speed in 3D, actorCollideActors doubles its impulse, and
+                                * actorCollidePoly makes an actor 4 when it knocks a path platform */
+};
+
+/* Actor.flags (ActBeh.flags is an actor's default word: ballInit stores
+ * gActBeh[0]'s 0x60493D in the ball's). The bits named here are the ones
+ * physics reads, each named for what the code does with it
+ * (notes/subsystems/physics.md has the readers); the rest stay numbers. */
+#define ACTOR_FLAG_GRAVITY          0x00000001 /* actorCollideAndFall applies gravity */
+#define ACTOR_FLAG_NO_HEALTH        0x00000002 /* actorCollideActors sets it when health goes negative */
+#define ACTOR_FLAG_NO_PLANES        0x00000004 /* actorLink keeps it off gPlaneActorList: its planes are not collided with */
+#define ACTOR_FLAG_HIT_ACTORS       0x00000008 /* actorCollideAndFall runs actorCollideActors */
+#define ACTOR_FLAG_HIT_WORLD        0x00000010 /* actorCollideAndFall runs actorCollideWorld; actorUpdate's ground test */
+#define ACTOR_FLAG_ROLL             0x00000020 /* actorCollideAndFall rolls it from its motion (actorRoll) */
+#define ACTOR_FLAG_HALF_GRAVITY     0x00000040 /* gravity halved */
+#define ACTOR_FLAG_ONE_HIT          0x00000080 /* ends on contact (timer = 1): actorCollideActors, actorCollidePoly */
+#define ACTOR_FLAG_SPIN             0x00004000 /* turned by spin/orient, not by rot (actorMove, actorRoll) */
+#define ACTOR_FLAG_CAP_3D           0x00008000 /* speed capped in 3D and no vertical damping (actorUpdate, actorMove) */
+#define ACTOR_FLAG_HURTS_PLAYER     0x00020000 /* touching Glover: playerDamage(0, 1) */
+#define ACTOR_FLAG_HITS_BALL        0x00040000 /* touching the ball: ballHit */
+#define ACTOR_FLAG_KILLS_PLAYER     0x00080000 /* touching Glover: playerDamage(0, -1), health to 0 */
+#define ACTOR_FLAG_BURSTS_BALL      0x00100000 /* touching the ball: ballDestroy */
+#define ACTOR_FLAG_DIES_ON_DEADLY   0x00400000 /* SURF_DEADLY ends it (actorCollidePoly) */
+#define ACTOR_FLAG_NO_SPEED_CAP     0x01000000 /* no speed cap, no 15 cap on vel.y (actorCapSpeed, actorUpdate) */
+#define ACTOR_FLAG_NO_BOUNCE_SQUASH 0x02000000 /* actorCollidePoly does not squash it on a bounce */
+#define ACTOR_FLAG_TOUCHED_BALL     0x04000000 /* set by actorCollideActors on contact with the ball */
+#define ACTOR_FLAG_CAMERA_PASSES    0x20000000 /* the camera's eye is not collided with it (actorCollideWorld) */
+#define ACTOR_FLAG_TOUCHED_PLAYER   0x40000000 /* set by actorCollideActors on contact with Glover */
+#define ACTOR_FLAG_CRUSHES          0x80000000 /* with KILLS_PLAYER: falling onto Glover is playerDamage(3, -1) */
+
+/* ActBeh.steer[axis]: whether actorMove steers that Euler angle toward
+ * Actor.targetRot (actorSteerAngle), and at what rate. */
+enum ActSteer {
+    STEER_OFF  = 0,
+    STEER_HALF = 1, /* actorSteerAngle halves the step */
+    STEER_FULL = 2
+};
+
 /* A list of actors: a sentinel actor and the number of actors linked to it.
  * There are three, each chained through a different pair of the link members
  * above: 0x8026A148 through next/prev, 0x8026A058 (gPlaneActorList) through

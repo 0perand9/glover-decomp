@@ -321,7 +321,7 @@ void actorCollideActors(Actor *a) {
     }
     for (o = gActors.sentinel.next; o != &gActors.sentinel; o = o->next) {
         ok = 0;
-        if ((o->flags & 8) && o->beh->mass != 0.0f && o->kind != 0 && o != a) {
+        if ((o->flags & ACTOR_FLAG_HIT_ACTORS) && o->beh->mass != 0.0f && o->kind != 0 && o != a) {
             ok = 1;
             if (o->stats != NULL && o->stats->warp != NULL) {
                 if ((a == &gPlayerActor && o == &gBall) || (a == &gBall && o == &gPlayerActor)) {
@@ -400,13 +400,13 @@ void actorCollideActors(Actor *a) {
                         o->stats->health -= a->stats->damage;
                         a->col->unk18A |= 8;
                         o->col->unk18A |= 8;
-                        if (a->flags & 0x80) {
+                        if (a->flags & ACTOR_FLAG_ONE_HIT) {
                             a->timer = 1;
                         }
-                        if (o->flags & 0x80) {
+                        if (o->flags & ACTOR_FLAG_ONE_HIT) {
                             o->timer = 1;
                         }
-                        if (gPlayerActor.stats->state == 0x12) {
+                        if (gPlayerActor.stats->state == PLAYER_STATE_POUND) {
                             n = -1;
                             if (a == &gPlayerActor) {
                                 if (o->stats->enemyIndex != -1) {
@@ -441,11 +441,11 @@ void actorCollideActors(Actor *a) {
                             }
                         }
                         if (!soft) {
-                            if (a == &gPlayerActor && (o->flags & 0x80000) &&
+                            if (a == &gPlayerActor && (o->flags & ACTOR_FLAG_KILLS_PLAYER) &&
                                 (o->stats == NULL || o->stats->enemyIndex == -1 ||
                                  (!(gNmes[o->stats->enemyIndex].ai.flags & 0x400) &&
                                   gNmes[o->stats->enemyIndex].ai.effectTime[0] == 0))) {
-                                if ((o->flags & 0x80000000) && gPlayerActor.col->unk188 != 0 &&
+                                if ((o->flags & ACTOR_FLAG_CRUSHES) && gPlayerActor.col->unk188 != 0 &&
                                     o->vel.y < -gGravity) {
                                     playerDamage(3, -1);
                                 } else {
@@ -453,11 +453,11 @@ void actorCollideActors(Actor *a) {
                                 }
                                 return;
                             }
-                            if (o == &gPlayerActor && (a->flags & 0x80000) &&
+                            if (o == &gPlayerActor && (a->flags & ACTOR_FLAG_KILLS_PLAYER) &&
                                 (a->stats == NULL || a->stats->enemyIndex == -1 ||
                                  (!(gNmes[a->stats->enemyIndex].ai.flags & 0x400) &&
                                   gNmes[a->stats->enemyIndex].ai.effectTime[0] == 0))) {
-                                if ((a->flags & 0x80000000) && gPlayerActor.col->unk188 != 0 &&
+                                if ((a->flags & ACTOR_FLAG_CRUSHES) && gPlayerActor.col->unk188 != 0 &&
                                     a->vel.y < -gGravity) {
                                     playerDamage(3, -1);
                                 } else {
@@ -465,16 +465,16 @@ void actorCollideActors(Actor *a) {
                                 }
                                 return;
                             }
-                            if (gPlayerActor.stats->state != 0x12 &&
-                                !(gPlayerActor.stats->prevState == 0x12 && gPlayer.stateFrames < 6)) {
-                                if (a == &gPlayerActor && (o->flags & 0x20000) &&
+                            if (gPlayerActor.stats->state != PLAYER_STATE_POUND &&
+                                !(gPlayerActor.stats->prevState == PLAYER_STATE_POUND && gPlayer.stateFrames < 6)) {
+                                if (a == &gPlayerActor && (o->flags & ACTOR_FLAG_HURTS_PLAYER) &&
                                     (o->stats == NULL || o->stats->enemyIndex == -1 ||
                                      (!(gNmes[o->stats->enemyIndex].ai.flags & 0x400) &&
                                       gNmes[o->stats->enemyIndex].ai.effectTime[0] == 0))) {
                                     playerDamage(0, 1);
                                     return;
                                 }
-                                if (o == &gPlayerActor && (a->flags & 0x20000) &&
+                                if (o == &gPlayerActor && (a->flags & ACTOR_FLAG_HURTS_PLAYER) &&
                                     (a->stats == NULL || a->stats->enemyIndex == -1 ||
                                      (!(gNmes[a->stats->enemyIndex].ai.flags & 0x400) &&
                                       gNmes[a->stats->enemyIndex].ai.effectTime[0] == 0))) {
@@ -483,8 +483,8 @@ void actorCollideActors(Actor *a) {
                                 }
                             }
                         }
-                        if (a->kind == 2) {
-                            o->flags |= 0x4000000;
+                        if (a->kind == ACTOR_KIND_BALL) {
+                            o->flags |= ACTOR_FLAG_TOUCHED_BALL;
                             if (!soft) {
                                 if (gGameState[0].level == 0x28 && o->stats->health == 1) {
                                     a->timer = 1;
@@ -492,18 +492,18 @@ void actorCollideActors(Actor *a) {
                                 }
                                 if (o->stats == NULL || o->stats->enemyIndex == -1 ||
                                     gNmes[o->stats->enemyIndex].ai.effectTime[0] == 0) {
-                                    if (o->flags & 0x100000) {
+                                    if (o->flags & ACTOR_FLAG_BURSTS_BALL) {
                                         ballDestroy();
                                         return;
                                     }
-                                    if (o->flags & 0x40000) {
+                                    if (o->flags & ACTOR_FLAG_HITS_BALL) {
                                         ballHit();
                                     }
-                                    if (o->flags & 0x80A0000) {
+                                    if (o->flags & (ACTOR_FLAG_KILLS_PLAYER | ACTOR_FLAG_HURTS_PLAYER | 0x8000000)) {
                                         if (func_8015C4C8() != 0) {
-                                            if (o->flags & 0x80000) {
+                                            if (o->flags & ACTOR_FLAG_KILLS_PLAYER) {
                                                 playerDamage(0, -1);
-                                            } else if (o->flags & 0x20000) {
+                                            } else if (o->flags & ACTOR_FLAG_HURTS_PLAYER) {
                                                 playerDamage(0, 1);
                                             } else {
                                                 playerSetState(9);
@@ -515,8 +515,8 @@ void actorCollideActors(Actor *a) {
                                     }
                                 }
                             }
-                        } else if (o->kind == 2) {
-                            a->flags |= 0x4000000;
+                        } else if (o->kind == ACTOR_KIND_BALL) {
+                            a->flags |= ACTOR_FLAG_TOUCHED_BALL;
                             if (!soft) {
                                 if (gGameState[0].level == 0x28 && a->stats->health == 1) {
                                     o->timer = 1;
@@ -524,18 +524,18 @@ void actorCollideActors(Actor *a) {
                                 }
                                 if (a->stats == NULL || a->stats->enemyIndex == -1 ||
                                     gNmes[a->stats->enemyIndex].ai.effectTime[0] == 0) {
-                                    if (a->flags & 0x100000) {
+                                    if (a->flags & ACTOR_FLAG_BURSTS_BALL) {
                                         ballDestroy();
                                         return;
                                     }
-                                    if (a->flags & 0x40000) {
+                                    if (a->flags & ACTOR_FLAG_HITS_BALL) {
                                         ballHit();
                                     }
-                                    if (a->flags & 0x80A0000) {
+                                    if (a->flags & (ACTOR_FLAG_KILLS_PLAYER | ACTOR_FLAG_HURTS_PLAYER | 0x8000000)) {
                                         if (func_8015C4C8() != 0) {
-                                            if (a->flags & 0x80000) {
+                                            if (a->flags & ACTOR_FLAG_KILLS_PLAYER) {
                                                 playerDamage(0, -1);
-                                            } else if (a->flags & 0x20000) {
+                                            } else if (a->flags & ACTOR_FLAG_HURTS_PLAYER) {
                                                 playerDamage(0, 1);
                                             } else {
                                                 playerSetState(9);
@@ -549,9 +549,9 @@ void actorCollideActors(Actor *a) {
                             }
                         }
                         if (a == &gPlayerActor) {
-                            o->flags |= 0x40000000;
+                            o->flags |= ACTOR_FLAG_TOUCHED_PLAYER;
                         } else if (o == &gPlayerActor) {
-                            a->flags |= 0x40000000;
+                            a->flags |= ACTOR_FLAG_TOUCHED_PLAYER;
                         }
                         if (push) {
                             if (o->kind == 0x1D && (a == &gBall || a == &gPlayerActor)) {
@@ -598,19 +598,19 @@ void actorCollideActors(Actor *a) {
                             n2.y *= s;
                             n2.z *= s;
                             vec3AddScaled(&r, &rv, &n2, -o->beh->mass / a->beh->mass);
-                            if (o->kind == 4) {
+                            if (o->kind == ACTOR_KIND_PROJECTILE) {
                                 r.x *= 2.0f;
                                 r.y *= 2.0f;
                                 r.z *= 2.0f;
-                                if (o->flags & 0x80) {
+                                if (o->flags & ACTOR_FLAG_ONE_HIT) {
                                     o->owner = a;
                                 }
                             }
-                            if (a->kind == 4) {
+                            if (a->kind == ACTOR_KIND_PROJECTILE) {
                                 n2.x *= 2.0f;
                                 n2.y *= 2.0f;
                                 n2.z *= 2.0f;
-                                if (a->flags & 0x80) {
+                                if (a->flags & ACTOR_FLAG_ONE_HIT) {
                                     a->owner = o;
                                 }
                             }
@@ -626,7 +626,7 @@ void actorCollideActors(Actor *a) {
                             if (o->col->unk188 != 0 && o->vel.y < 0.0f) {
                                 o->vel.y *= 0.25;
                             }
-                            if (!(a->flags & 0x80) && !(o->flags & 0x80)) {
+                            if (!(a->flags & ACTOR_FLAG_ONE_HIT) && !(o->flags & ACTOR_FLAG_ONE_HIT)) {
                                 if (a->beh->mass != 999999.0f) {
                                     t = (rsum - dist) * o->beh->mass / e;
                                     if (t > 0.0f) {
@@ -648,7 +648,7 @@ void actorCollideActors(Actor *a) {
                             }
                         }
                         if (o->stats->health < 0) {
-                            o->flags |= 2;
+                            o->flags |= ACTOR_FLAG_NO_HEALTH;
                         }
                     }
                 }
@@ -920,7 +920,7 @@ void actorCollideWorld(Actor *a) {
         }
         r = a->radius + o->radius;
         r = r * r;
-        if (a == &gCamEye && (o->flags & 0x20000000)) {
+        if (a == &gCamEye && (o->flags & ACTOR_FLAG_CAMERA_PASSES)) {
             continue;
         }
         if (vec3DistSq(&a->pos, &o->pos) > r) {
@@ -943,7 +943,7 @@ void actorCollideWorld(Actor *a) {
         if (p->flags & 0x84) {
             continue;
         }
-        if (a == &gCamEye && (p->act.flags & 0x20000000)) {
+        if (a == &gCamEye && (p->act.flags & ACTOR_FLAG_CAMERA_PASSES)) {
             continue;
         }
         tmp.x = a->pos.x - p->act.pos.x;
@@ -973,7 +973,7 @@ void actorCollideWorld(Actor *a) {
         return;
     }
 done:
-    if (a->kind == 2 || gGameState[0].level == 0x13) {
+    if (a->kind == ACTOR_KIND_BALL || gGameState[0].level == 0x13) {
         if (gImpactCount != 0 || (a->col->planes[0] != NULL && gPrevContacts[0] == NULL)) {
             vol = 0.0f;
             for (j = 0; j < gContactCount; j++) {
@@ -1020,12 +1020,12 @@ done:
         gBounceSum.z *= a->speed * a->beh->bounce / gBounceCount;
         a->vel = gBounceSum;
     } else {
-        if (a->flags & 1) {
+        if (a->flags & ACTOR_FLAG_GRAVITY) {
             VSUB(&a->vel, &a->pos, &a->prevPos);
         } else {
             vecXZSub(&a->vel, &a->pos, &a->prevPos);
         }
-        if (gPhysicsOn != 0 && (a->flags & 1) && ABS(a->vel.y) < 0.1) {
+        if (gPhysicsOn != 0 && (a->flags & ACTOR_FLAG_GRAVITY) && ABS(a->vel.y) < 0.1) {
             a->vel.y = a->vel.y - gGravity / 7.0f;
         }
         len = sqrtf(a->vel.x * a->vel.x + a->vel.z * a->vel.z);
@@ -1414,7 +1414,7 @@ static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
             gEdgePoly = p;
             D_8028F89C = NULL;
             gEdgeSphere = i;
-            if (plat != NULL && plat->path != NULL && plat->path->wait == -3 && a->kind == 2) {
+            if (plat != NULL && plat->path != NULL && plat->path->wait == -3 && a->kind == ACTOR_KIND_BALL) {
                 if (gGameState[0].level == 0x13) {
                     sfxPlayAt(0x6E, &a->pos, 100, 0x80);
                 } else if (gGameState[0].level == 0x28) {
@@ -1422,12 +1422,12 @@ static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                     a->timer = 1;
                 }
                 if (a != &gBall) {
-                    a->kind = 4;
+                    a->kind = ACTOR_KIND_PROJECTILE;
                 }
                 plat->path->wait = 1;
                 plat->pathStop = 2;
             }
-            if (a->flags & 0x80) {
+            if (a->flags & ACTOR_FLAG_ONE_HIT) {
                 a->timer = 1;
                 res |= 1;
             }
@@ -1462,7 +1462,7 @@ static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
             }
             vec3AddScaled(&a->pos, &proj, n, r);
             VSUB(&a->pos, &a->pos, &gSphereOffset[i]);
-            if (a->flags & 0x80) {
+            if (a->flags & ACTOR_FLAG_ONE_HIT) {
                 a->timer = 1;
                 bounced = 0;
                 res |= 1;
@@ -1476,7 +1476,7 @@ static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                     refl[gBounceCount].y = 0.0f;
                 }
                 bounced = 1;
-                if ((a->flags & 1) && ABS(a->vel.y) < gGravity && a->speed < gGravity * 2) {
+                if ((a->flags & ACTOR_FLAG_GRAVITY) && ABS(a->vel.y) < gGravity && a->speed < gGravity * 2) {
                     bounced = 0;
                 } else {
                     if (gPrevContacts[0] != NULL) {
@@ -1496,16 +1496,16 @@ static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                     }
                 }
                 if (bounced == 1) {
-                    if (p->surf == 5) {
+                    if (p->surf == SURF_WATER) {
                         waterSplash(pos.y + d + 2.0f, a, (Vec3f *)p, 1);
                     }
-                    if (p->surf == 0xC) {
+                    if (p->surf == SURF_RIPPLE) {
                         waterRipples(proj.x + p->n.x, proj.y + p->n.y, proj.z + p->n.z,
                                       MIN(MAX(ABS(PDOT(&a->vel, p)) / 4.0f, 1.0f), 5.0f), 2, (Vec3f *)p,
                                       gTexBlastRing, 0x800);
                         res |= 4;
                     }
-                    if (a->beh->squashMax != 0.0f && !(a->flags & 0x2000000)) {
+                    if (a->beh->squashMax != 0.0f && !(a->flags & ACTOR_FLAG_NO_BOUNCE_SQUASH)) {
                         actorSquash(a, n, -(a->vel.x * n->x + a->vel.y * n->y + a->vel.z * n->z) / 25.0f,
                                       a->beh->squashMax);
                     }
@@ -1538,10 +1538,10 @@ static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                     }
                 }
                 if (bounced == 0 || a->beh->bounce <= 0.0f) {
-                    if (p->surf == 5) {
+                    if (p->surf == SURF_WATER) {
                         waterWake(&pos, &a->vel, plat, pos.y + d + 2.0f, gEntrySpeedXZ, (Quat *)p);
                     }
-                    if (p->surf == 0xC) {
+                    if (p->surf == SURF_RIPPLE) {
                         vn = PDOT(&a->vel, p);
                         if (vn < -0.5) {
                             waterRipples(proj.x + p->n.x, proj.y + p->n.y, proj.z + p->n.z,
@@ -1549,7 +1549,7 @@ static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                             res |= 4;
                         }
                     }
-                    if (p->n.y > 0.3 || (a->flags & 0x8000)) {
+                    if (p->n.y > 0.3 || (a->flags & ACTOR_FLAG_CAP_3D)) {
                         a->col->plats[0] = plat;
                     }
                 }
@@ -1567,8 +1567,8 @@ static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
             }
         }
         actorPlaceSpheres(a);
-        if (p->surf == 6) {
-            if (a->flags & 0x400000) {
+        if (p->surf == SURF_DEADLY) {
+            if (a->flags & ACTOR_FLAG_DIES_ON_DEADLY) {
                 a->timer = 1;
                 if (a == &gBall) {
                     ballDestroy();
@@ -1586,7 +1586,7 @@ static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                 goto plat_part;
             }
         }
-        if (p->surf == 9) {
+        if (p->surf == SURF_HURT) {
             if (a == &gPlayerActor ||
                 (a == &gBall && gBall.owner == &gPlayerActor && gPlayer.unk23 == 0)) {
                 playerDamage(0, 1);
@@ -1632,10 +1632,10 @@ static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
             break;
         }
         if (plat->crumb != NULL && plat->crumb->breakAt > 0 && plat->crumb->timer == 0 &&
-            !(a->flags & 0x40000000)) {
+            !(a->flags & ACTOR_FLAG_TOUCHED_PLAYER)) {
             plat->crumb->timer = 1;
         }
-        if (plat != NULL && plat->path != NULL && plat->path->wait == -3 && a->kind == 2) {
+        if (plat != NULL && plat->path != NULL && plat->path->wait == -3 && a->kind == ACTOR_KIND_BALL) {
             if (gGameState[0].level == 0x13) {
                 sfxPlayAt(0x6E, &a->pos, 100, 0x80);
             } else if (gGameState[0].level == 0x28) {
@@ -1643,7 +1643,7 @@ static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                 a->timer = 1;
             }
             if (a != &gBall) {
-                a->kind = 4;
+                a->kind = ACTOR_KIND_PROJECTILE;
             }
             plat->path->wait = 1;
             plat->pathStop = 2;
@@ -1661,9 +1661,9 @@ static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
             }
         }
         if (a->beh->mass != 0.0f) {
-            if (plat->push == NULL || plat->push->unk04 == 0.0f || (a->flags & 0x40000000) ||
+            if (plat->push == NULL || plat->push->unk04 == 0.0f || (a->flags & ACTOR_FLAG_TOUCHED_PLAYER) ||
                 (a == &gPlayerActor &&
-                 (gPlayerActor.stats->state == 3 || gPlayerActor.stats->state == 5 || gPlayerActor.stats->state == 0xB))) {
+                 (gPlayerActor.stats->state == PLAYER_STATE_BALL || gPlayerActor.stats->state == 5 || gPlayerActor.stats->state == 0xB))) {
             } else {
                 VSUB(&spF8, &a->vel, &plat->act.vel);
                 onTop = 0;
@@ -1727,9 +1727,9 @@ static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                     quatToAxisAngle(&plat->act.spin, &sp148);
                 }
             }
-            if ((plat->flags & 0x10) && !(a->flags & 0x40000000)) {
+            if ((plat->flags & 0x10) && !(a->flags & ACTOR_FLAG_TOUCHED_PLAYER)) {
                 VSUB(&sp50, &a->vel, &plat->act.vel);
-                if (a->flags & 1) {
+                if (a->flags & ACTOR_FLAG_GRAVITY) {
                     sp50.y -= gGravity;
                 }
                 fa = sqrtf((&sp50.x)[others[0]] * (&sp50.x)[others[0]] + (&sp50.x)[others[1]] * (&sp50.x)[others[1]]);
