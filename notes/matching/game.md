@@ -1314,3 +1314,63 @@ in front of gPadSprites. D_801E750C..: three zero words, the halfwords 8, 8,
 4, 4, then 0x80, 2, the ADDRESS of sFadeTexels (0x80 is its size) and a
 zero; the pointer is written as the address it is, which the ROM held as a
 raw word.
+
+## GameState (was include/game.h's comment)
+
+0x60 bytes of global game state, declared as an array because five files
+write it `gGameState[0].member`; nothing matched indexes past element 0, so
+the element count and whether it was an array at all are NOT established.
+The name is the address: nothing in the ROM names it.
+
+Five files had this struct (as `Sub`, and `Sub7530` in player.c);
+eight more reach its bytes as globals of their own (gGameState as a scalar,
+D_801E7531, D_801E753C/3E, D_801E7541/42, D_801E7584/86/8C).
+
+THAT THESE ARE MEMBERS OF ONE OBJECT is shown three times over:
+ - levelEndSave (game.c) reloads the level byte and redoes the
+   index arithmetic after every store into gBestTimes[]; a bare `s8`
+   survives those stores and is cse'd (167/168 and the wrong addressing),
+   a member is not (sched.c's true_dependence exempts only loads that are
+   !MEM_IN_STRUCT_P).
+ - playerStateUpdate (player.c): the ROM holds &gGameState[0].unk01 in
+   $t1 and reads +2, +6, +7, +8 and +9 off it.
+ - tipsUpdate (worldobj.c) reads unk01 and unk56 off one hoisted
+   register.
+
+THE ALIGNMENT IS 4, and that is load-bearing: hudDraw
+(screen.c) tests `unk00 == 4 && unk01 == 0x2C`, fold_truthop merges
+the two into one adjacent-field compare and get_best_mode widens the access
+to the struct's alignment. At alignment 2 that is an `lhu` against 0x42C;
+at 4 it is the ROM's `lw` + `and 0xFFFF0000` against 0x042C0000. The s32
+padding is what gives it; no member the code reaches is 4 bytes wide.
+
+worldDone (unk05) starts at 0x801E7535, not 0x801E7534: gameInitFromSlot reduces it to a
+giv starting at 0x801E7536 with the counter at 1 and the bound `slti 0x7`.
+It is s8 because playerStateUpdate reads elements 2..5 with `lb`;
+game.c, which only stores to it, had it u8.
+fade/fadeTarget (unk0C/unk0E) and starFade/starFadeTarget (unk5C/unk5E) are two (current, target) pairs that step
+toward each other (screenFadeIsIn tests the first pair for zero by reading
+both halfwords as one word, the same alignment-4 widening as above); two
+files declared each pair as a struct of its own
+(`Fade D_801E753C`, `Fade D_801E758C`). Whether the original had a
+two-member type inside this record is not something the ROM shows; they
+are plain members here, which is the smaller claim. That each pair is two
+members of something, and not a lone s16, IS shown: screenFadeUpdate
+(game.c) materialises 0x801E753C once and reaches +0 three times
+and +2 twice through the register, which a bare scalar cannot produce
+(18/67). That function is byte-identical with the pair as fade/fadeTarget of
+this record.
+
+## gBestTimesDefault (was include/game.h's comment)
+
+The default best times, gBestTimes's backup: six-byte records at alignment
+2, the layout four files call LevelBest (game.c's comment has it).
+A complete type and not `u8[]`, because code decides it: recordsUpdate
+(records.c, -O2) copies five records at a time with inline
+lwl/lwr words and an `lh`/`sh` tail (0x80116B08..0x80116B7C), which cc1
+emits for memcpy only when BOTH declarations are known to be 2-aligned; a
+cast does not carry alignment into memcpy and an incomplete tag fixes the
+declaration's at 1 (both measured: lb/sb tails). LevelBest is in
+include/records.h now; game.c defines the table. The two -O0
+objects that pass it to memcpy as bytes (savegame.c,
+main.c) emit calls either way.
