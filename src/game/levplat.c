@@ -503,7 +503,7 @@ void atBonus(void) {
                         n->maxSpeed = 1000.0f;
                     } else if (kind == 2) {
                         p = jalloc(0x180, 1, "Plat");
-                        p->act.kind = 0x3B;
+                        p->act.kind = ACTOR_KIND_PLAT;
                         p->flags = p->flags | PLAT_FLAG_NO_MODEL;
                         actorAllocParts(&p->act, 0);
                         p->act.damping = 1.0f;

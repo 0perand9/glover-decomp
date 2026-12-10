@@ -496,7 +496,7 @@ void landLoad(s32 level) {
             numPolys = plat->act.model->root->mesh->count;
             plat->act.planes = jalloc(numPolys * 0x78, 1, "Plat_Plane");
             plat->act.flags = 0x10004;
-            plat->act.kind = 0x3B;
+            plat->act.kind = ACTOR_KIND_PLAT;
             actorLink(&plat->act);
             plat->act.orient = gQuatIdentity;
             plat->act.damping = 1.0f;
@@ -504,7 +504,7 @@ void landLoad(s32 level) {
             plat = jalloc(0x180, 1, "Platform");
             plat->act.orient = gQuatIdentity;
             platAdd(plat);
-            plat->act.kind = 0x3B;
+            plat->act.kind = ACTOR_KIND_PLAT;
             plat->flags |= PLAT_FLAG_NO_MODEL;
             actorAllocParts(&plat->act, 0);
             plat->act.damping = 1.0f;
@@ -544,14 +544,14 @@ void landLoad(s32 level) {
 
     for (actor = gActors.sentinel.next; actor != &gActors.sentinel; actor = nextActor) {
         nextActor = actor->next;
-        if (actor->kind == 0x3C || actor->kind == 0x3E) {
+        if (actor->kind == ACTOR_KIND_LAND || actor->kind == ACTOR_KIND_WATER) {
             numPolys = actor->model->root->mesh->count;
             if (numPolys > 0) {
                 actor->planes = jalloc(numPolys * 0x78, 1, "Obj_Planes");
                 actor->radius = polysFromMesh(actor->model->root->mesh, &actor->pos,
                                              actor->planes, &actor->scale, &actor->orient,
-                                             actor->kind == 0x3C && (actor->flags & ACTOR_FLAG_NO_PLANES) == 0);
-                if (actor->kind == 0x3C) {
+                                             actor->kind == ACTOR_KIND_LAND && (actor->flags & ACTOR_FLAG_NO_PLANES) == 0);
+                if (actor->kind == ACTOR_KIND_LAND) {
                     /* unk24 is an s16 and actorSetSurface's parameter a u8: the
                      * narrowing at the call is the ROM's `lbu 0x25` (0x80182B7C,
                      * the low byte of the halfword, read directly). This file
@@ -969,7 +969,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         landRead(&y, pp, 4);
         landRead(&z, pp, 4);
         if (op == LAND_OP_BKG_ACTOR_ANIM) {
-            act->kind = 0x3F;
+            act->kind = ACTOR_KIND_BKG_ANIM;
             landActorSetup(act, word, x, y, z, 4);
             if (gGameState[0].level < LEVEL_INTRO && gGameState[0].level != LEVEL_CARNIVAL_BOSS) {
                 animPlay(act, 0, 1, 0, 1.0f);
@@ -977,7 +977,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
                 animPlay(act, 0, 0, 0, 1.0f);
             }
         } else {
-            act->kind = 0x3C;
+            act->kind = ACTOR_KIND_LAND;
             landActorSetup(act, word, x, y, z, 0);
         }
         actorLink(act);
@@ -1021,7 +1021,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
             water->box.size.y = (water->level + 25.0f) - water->box.pos.y;
         }
         act = jalloc(sizeof(Actor), 1, "Wtr_Actor");
-        act->kind = 0x3E;
+        act->kind = ACTOR_KIND_WATER;
         act->flags |= 0x10004;
         landRead(&word, pp, 4);
         landRead(gLandModelName, pp, 8);
@@ -1521,7 +1521,7 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
         for (i = 0; i < counts[0]; i++) {
             plat = jalloc(0x180, 1, "Rope_Plat");
             platAdd(plat);
-            plat->act.kind = 0x3B;
+            plat->act.kind = ACTOR_KIND_PLAT;
             actorAllocParts(&plat->act, 0);
             objFind(&plat->act.model, modelKey, gLandModelName, 1);
             plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
@@ -1593,7 +1593,7 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
         for (i = 0; i < counts[0]; i++) {
             plat = jalloc(0x180, 1, "Sine_Plat");
             platAdd(plat);
-            plat->act.kind = 0x3B;
+            plat->act.kind = ACTOR_KIND_PLAT;
             actorAllocParts(&plat->act, 0);
             objFind(&plat->act.model, modelKey, gLandModelName, 1);
             plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
@@ -1645,7 +1645,7 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
     for (i = 0; i < counts[0]; i++) {
         plat = jalloc(0x180, 1, "Orbit_Plat");
         platAdd(plat);
-        plat->act.kind = 0x3B;
+        plat->act.kind = ACTOR_KIND_PLAT;
         actorAllocParts(&plat->act, 0);
         objFind(&plat->act.model, modelKey, gLandModelName, 1);
         plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
