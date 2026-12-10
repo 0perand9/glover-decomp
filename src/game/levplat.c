@@ -619,7 +619,7 @@ void atBonus(void) {
         if (n != &gPlatList.sentinel) {
             do {
                 if (n->id == 1 || n->id == 2) {
-                    n->flags = n->flags & ~0x20000;
+                    n->flags = n->flags & ~PLAT_FLAG_STATIC;
                     sp18 = n->act.pos;
                     pushKind = 1;
                     kind = n->id;
@@ -631,7 +631,7 @@ void atBonus(void) {
                     } else if (kind == 2) {
                         p = jalloc(0x180, 1, "Plat");
                         p->act.kind = 0x3B;
-                        p->flags = p->flags | 0x80;
+                        p->flags = p->flags | PLAT_FLAG_NO_MODEL;
                         actorAllocParts(&p->act, 0);
                         p->act.damping = 1.0f;
                         platAdd(p);

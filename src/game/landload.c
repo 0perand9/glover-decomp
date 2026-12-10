@@ -478,7 +478,7 @@ void landLoad(s32 arg0) {
             plat->act.orient = D_801ED3D0;
             platAdd(plat);
             plat->act.kind = 0x3B;
-            plat->flags |= 0x80;
+            plat->flags |= PLAT_FLAG_NO_MODEL;
             actorAllocParts(&plat->act, 0);
             plat->act.damping = 1.0f;
         } else if (op == 0x83) {
@@ -542,12 +542,12 @@ void landLoad(s32 arg0) {
     }
 
     for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
-        if (plat->flags & 0x20000) {
-            plat->flags &= ~0x20000;
+        if (plat->flags & PLAT_FLAG_STATIC) {
+            plat->flags &= ~PLAT_FLAG_STATIC;
         } else if (plat->path == 0 && plat->spin == 0 && plat->orbit == 0 &&
                    plat->push == 0 && plat->str == 0 && plat->mvSpn == 0 &&
                    plat->crumb == 0 && plat->parent == 0) {
-            plat->flags |= 0x20000;
+            plat->flags |= PLAT_FLAG_STATIC;
         }
     }
 
@@ -1491,7 +1491,7 @@ static s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x7B) {
-        arg2->flags |= 0x40;
+        arg2->flags |= PLAT_FLAG_TURNS_WITH_PARENT;
         if (arg2->spin == NULL) {
             arg2->spin = jalloc(0x98, 1, "Plat_Spin");
         }
@@ -1655,7 +1655,7 @@ static s32 landOpPlatRow(s16 arg0, u8 **pp) {
                     plat->spin->seek[sp50] = 1;
                 }
             }
-            plat->flags |= 0x10;
+            plat->flags |= PLAT_FLAG_TURN_CAPPED;
             plat->id = gLandRowId;
             plat->spin->damping = sp18[1];
             gLandRowId = gLandRowId + 1;
@@ -1845,7 +1845,7 @@ static s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
     s8 idx;
 
     if (arg0 == 0xB8) {
-        arg2->flags |= 0x20000;
+        arg2->flags |= PLAT_FLAG_STATIC;
         return 1;
     }
     if (arg0 == 0xB3) {
@@ -1959,7 +1959,7 @@ static s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
         arg2->unk18 = sp18[0];
         if (sp18[1] == 0) {
             arg2->act.alpha = 0;
-            arg2->flags |= 4;
+            arg2->flags |= PLAT_FLAG_INTANGIBLE;
             jfree(&arg2->act.planes);
         }
         return 1;
@@ -1988,13 +1988,13 @@ static s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x68) {
-        arg2->flags |= 0x200;
+        arg2->flags |= PLAT_FLAG_CARRIES;
         memcpy(&arg2->unk5C, *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
     if (arg0 == 0x9E) {
-        arg2->flags |= 0x200;
+        arg2->flags |= PLAT_FLAG_CARRIES;
         memcpy(&arg2->unk5C, *arg1, 0xC);
         *arg1 += 0xC;
         memcpy(&arg2->unk68, *arg1, 4);
@@ -2177,7 +2177,7 @@ static s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] != 0) {
-            arg2->flags |= 0x4000;
+            arg2->flags |= PLAT_FLAG_HARMFUL;
         }
         arg2->flags |= 8;
         return 1;
@@ -2339,7 +2339,7 @@ static s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
         memcpy(&arg2->spin->limit, *arg1, 4);
         *arg1 += 4;
         arg2->act.flags |= 0x4000;
-        arg2->flags |= 0x10000;
+        arg2->flags |= PLAT_FLAG_SELF_RIGHTING;
         return 1;
     }
     if (arg0 == 0x7C) {
@@ -2415,7 +2415,7 @@ static s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
         if (sp78 > 0.0f) {
             arg2->spin->seek[(s16)sp48[0]] = 1;
         }
-        arg2->flags |= 0x10;
+        arg2->flags |= PLAT_FLAG_TURN_CAPPED;
         arg2->spin->damping = sp20[0];
         arg2->spin->accel = sp78;
         arg2->spin->limit = sp7C;
@@ -2451,7 +2451,7 @@ static s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
         if (sp78 > 0.0f) {
             arg2->spin->seek[(s16)sp48[0]] = 1;
         }
-        arg2->flags |= 0x10;
+        arg2->flags |= PLAT_FLAG_TURN_CAPPED;
         arg2->spin->accel = sp78;
         return 1;
     }
@@ -2466,7 +2466,7 @@ static s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
             arg2->spin->axes.b[1] = 1;
             memcpy(&arg2->spin->damping, *arg1, 4);
             *arg1 += 4;
-            arg2->flags |= 0x400;
+            arg2->flags |= PLAT_FLAG_LOOK_AT_HAND;
             memcpy(&arg2->spin->accel, *arg1, 4);
             *arg1 += 4;
             arg2->spin->seek[1] = 1;
@@ -2486,7 +2486,7 @@ static s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
             arg2->spin->axes.b[1] = 1;
             memcpy(&arg2->spin->damping, *arg1, 4);
             *arg1 += 4;
-            arg2->flags |= 0x800;
+            arg2->flags |= PLAT_FLAG_LOOK_AT_BALL;
             memcpy(&arg2->spin->accel, *arg1, 4);
             *arg1 += 4;
             arg2->spin->seek[1] = 1;
@@ -2596,7 +2596,7 @@ static s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor) {
             *arg1 += 4;
             memcpy(&arg2->spin->accel, *arg1, 4);
             *arg1 += 4;
-            arg2->flags |= 0x1000;
+            arg2->flags |= PLAT_FLAG_LOOK_AT_POINT;
             arg2->spin->seek[1] = 1;
             arg2->spin->axes.b[1] = 1;
             arg2->spin->goal.y = arg2->spin->angle.y =
@@ -2626,7 +2626,7 @@ static s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor) {
             if (arg2->spin->bank != 0.0f) {
                 arg2->spin->seek[2] = 1;
             }
-            arg2->flags |= 0x3000;
+            arg2->flags |= PLAT_FLAG_LOOK_AT_POINT | PLAT_FLAG_GO_FORWARDS;
             arg2->spin->seek[1] = 1;
             arg2->spin->seek[0] = 1;
             arg2->spin->axes.b[1] = 1;
@@ -2722,7 +2722,7 @@ static s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x64) {
-        arg2->flags |= 4;
+        arg2->flags |= PLAT_FLAG_INTANGIBLE;
         jfree(&arg2->act.planes);
         return 1;
     }
@@ -2731,13 +2731,13 @@ static s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2) {
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] & 1) {
-            arg2->flags |= 0x100;
+            arg2->flags |= PLAT_FLAG_BREAKABLE;
         }
         if (sp18[0] & 2) {
-            arg2->flags |= 0x40000;
+            arg2->flags |= PLAT_FLAG_BOWLING_BREAKS;
         }
         if (sp18[0] & 4) {
-            arg2->flags |= 0x80000;
+            arg2->flags |= PLAT_FLAG_QUIET_DESTROY;
         }
         memcpy(arg2->dest, *arg1, 4);
         *arg1 += 4;
@@ -2761,7 +2761,7 @@ static s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x66) {
-        arg2->flags |= 0x20;
+        arg2->flags |= PLAT_FLAG_PATH_REVERSES;
         return 1;
     }
     if (arg0 == 0x6A) {
@@ -2789,7 +2789,7 @@ static s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0x82) {
         p = jalloc(0xC, 1, "spike");
         p->plat = arg2;
-        arg2->flags |= 4;
+        arg2->flags |= PLAT_FLAG_INTANGIBLE;
         p->prev = NULL;
         jfree(&arg2->act.planes);
         spikeAdd(p);

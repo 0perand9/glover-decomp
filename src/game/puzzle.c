@@ -655,9 +655,9 @@ static void actionDo(Action *a) {
                 case 8:
                     p->unk5C = a->args.vec;
                     if (sqrtf(p->unk5C.x * p->unk5C.x + p->unk5C.y * p->unk5C.y + p->unk5C.z * p->unk5C.z) != 0.0f) {
-                        p->flags |= 0x200;
+                        p->flags |= PLAT_FLAG_CARRIES;
                     } else {
-                        p->flags &= ~0x200;
+                        p->flags &= ~PLAT_FLAG_CARRIES;
                     }
                     break;
                 case 16:
@@ -741,25 +741,25 @@ static void actionDo(Action *a) {
                     }
                     if (a->flags & 0x40) {
                         if (a->value != 0.0f) {
-                            p->flags |= 0x4000;
+                            p->flags |= PLAT_FLAG_HARMFUL;
                         } else {
-                            p->flags &= ~0x4000;
+                            p->flags &= ~PLAT_FLAG_HARMFUL;
                         }
                     }
                     break;
                 case 9:
                     if (a->value != 0.0f) {
                         p->act.alpha = 100;
-                        p->flags &= ~4;
+                        p->flags &= ~PLAT_FLAG_INTANGIBLE;
                     } else {
                         if (p->sfx.handle != 0) {
                             sfxSlotStop(&p->sfx);
                         }
                         if (p->dest != NULL) {
-                            p->flags |= 2;
+                            p->flags |= PLAT_FLAG_DESTROY;
                         } else {
                             p->act.alpha = 0;
-                            p->flags |= 4;
+                            p->flags |= PLAT_FLAG_INTANGIBLE;
                         }
                     }
                     break;

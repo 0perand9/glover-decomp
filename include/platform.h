@@ -115,6 +115,27 @@ struct Plat {
     /* 0x164 */ SfxSlot sfx;      /* lw at 0x80179F78, 0x8012A8D8 */
 }; /* 0x180 */
 
+/* Plat.flags. Each is named for what the code does with it; 8 (set with
+ * HARMFUL by script op 0x8E; collide.c marks the toucher's stats with it)
+ * stays a number. */
+#define PLAT_FLAG_DESTROY           0x00002 /* platsUpdate destroys it this frame, with its Plat_Dest burst */
+#define PLAT_FLAG_INTANGIBLE        0x00004 /* no collision planes: crumbled, hidden by a puzzle, a spike, script ops 0x64/0xA8 */
+#define PLAT_FLAG_TURN_CAPPED       0x00010 /* platTurn holds the turn within +-PlatSpin.maxTurn */
+#define PLAT_FLAG_PATH_REVERSES     0x00020 /* platPathUpdate turns back at either end of the path */
+#define PLAT_FLAG_TURNS_WITH_PARENT 0x00040 /* platFollowParent adds the parent's turn to its angles (op 0x7B) */
+#define PLAT_FLAG_NO_MODEL          0x00080 /* made without a model (op 0x5D, atBonus): no planes built */
+#define PLAT_FLAG_BREAKABLE         0x00100 /* collide.c destroys it when a fast actor (actor flag 0x200) hits it */
+#define PLAT_FLAG_CARRIES           0x00200 /* moves what touches it at Plat.carry, or pulls it (Plat.pull): platVelocityAt */
+#define PLAT_FLAG_LOOK_AT_HAND      0x00400 /* platTurn turns it to face Glover (script keyword LOOKATHAND) */
+#define PLAT_FLAG_LOOK_AT_BALL      0x00800 /* ... to face the ball (LOOKATBALL) */
+#define PLAT_FLAG_LOOK_AT_POINT     0x01000 /* ... to face its path's next stop (LOOKATPOINT) */
+#define PLAT_FLAG_GO_FORWARDS       0x02000 /* flies along its own heading, banking into turns (GOFORWARDS) */
+#define PLAT_FLAG_HARMFUL           0x04000 /* touching it hurts Glover and bursts the ball (collide.c) */
+#define PLAT_FLAG_SELF_RIGHTING     0x10000 /* platSpinUpdate eases its orientation back to upright (op 0x9F) */
+#define PLAT_FLAG_STATIC            0x20000 /* nothing moves it, so its planes are never rebuilt (landLoad sets it) */
+#define PLAT_FLAG_BOWLING_BREAKS    0x40000 /* the ball as a bowling ball (kind 1) moving fast destroys it (collide.c) */
+#define PLAT_FLAG_QUIET_DESTROY     0x80000 /* destroyed without the puff and the second kind of piece */
+
 /* The list of platforms at 0x802904D0: the number linked, then a sentinel.
  *
  * THAT THE COUNT AND THE SENTINEL ARE ONE OBJECT is the ROM's: platListInit

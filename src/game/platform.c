@@ -189,7 +189,7 @@ void platsUpdate(void) {
     n = 0;
     for (o = gPlatList.sentinel.unk00; n < gPlatList.count; o = next) {
         n++;
-        if (o->flags & 2) {
+        if (o->flags & PLAT_FLAG_DESTROY) {
             if (o->dest != NULL) {
                 if (o->id == 0x74 && gGameState[0].level == 0x23) {
                     screenFadeSet(0xDC, 0x64, 0x64, 0xFF, -0x1E);
@@ -233,7 +233,7 @@ void platsUpdate(void) {
                         a->act.rotVel[0] = randInt(0xA) / 5.0f;
                         a->act.rotVel[1] = randInt(0xA) / 5.0f;
                     }
-                    if (!(o->flags & 0x80000)) {
+                    if (!(o->flags & PLAT_FLAG_QUIET_DESTROY)) {
                         sp18.x = (randInt(0x65) - 0x32) / 10.0f;
                         sp18.z = (randInt(0x65) - 0x32) / 10.0f;
                         sp18.y = randInt(0x65) / 10.0f;
@@ -241,7 +241,7 @@ void platsUpdate(void) {
                     }
                 }
             }
-            if (!(o->flags & 0x80000)) {
+            if (!(o->flags & PLAT_FLAG_QUIET_DESTROY)) {
                 pclRingScaled(&o->act.pos, 5, 8.0f, 2.0f);
             }
             platDestroy(o, 1);
@@ -509,13 +509,13 @@ static void platCrumbUpdate(Plat *o) {
         o->act.pos = t->home;
         o->act.alpha = 0x64;
         o->act.vel.x = o->act.vel.y = o->act.vel.z = 0.0f;
-        o->flags &= ~4;
+        o->flags &= ~PLAT_FLAG_INTANGIBLE;
         o->crumb->timer = 0;
         return;
     }
     if (t->timer++ > o->crumb->breakAt) {
         o->act.alpha = 0;
-        o->flags |= 4;
+        o->flags |= PLAT_FLAG_INTANGIBLE;
         if (o->crumb->sfx.handle != 0) {
             sfxSlotStop(&o->crumb->sfx);
         }
@@ -596,7 +596,7 @@ static void platPathUpdate(Plat *o, Vec3f *arg1) {
             if (--o->path->wait == 0) {
                 o->path->target = (o->path->target + o->path->numPoints + o->path->dir) % o->path->numPoints;
             }
-        } else if (o->path->wait == 0 && (!(o->flags & 0x1000) || o->spin->angle.y == o->spin->goal.y || (o->flags & 0x2000))) {
+        } else if (o->path->wait == 0 && (!(o->flags & PLAT_FLAG_LOOK_AT_POINT) || o->spin->angle.y == o->spin->goal.y || (o->flags & PLAT_FLAG_GO_FORWARDS))) {
             if (o->parent != NULL) {
                 sp10.x = o->act.pos.x - o->parent->act.pos.x;
                 sp10.y = o->act.pos.y - o->parent->act.pos.y;
@@ -609,7 +609,7 @@ static void platPathUpdate(Plat *o, Vec3f *arg1) {
             sp20.z = arg1->z - sp10.z;
             dsq = sp20.x * sp20.x + sp20.y * sp20.y + sp20.z * sp20.z;
             if (dsq <= o->act.speed * o->act.speed) {
-                if (!(o->flags & 0x2000)) {
+                if (!(o->flags & PLAT_FLAG_GO_FORWARDS)) {
                     moving = 0;
                     if (o->parent != NULL) {
                         o->act.pos.x = arg1->x + o->parent->act.pos.x;
@@ -626,10 +626,10 @@ static void platPathUpdate(Plat *o, Vec3f *arg1) {
                 if (o->path->stops[o->path->reached]->arriveSfx != 0) {
                     sfxPlayAt(o->path->stops[o->path->reached]->arriveSfx, &o->act.pos, o->path->stops[o->path->reached]->unk10, o->path->stops[o->path->reached]->unk14);
                 }
-                if (o->flags & 0x1000) {
+                if (o->flags & PLAT_FLAG_LOOK_AT_POINT) {
                     o->spin->goal.y = angleWrap(atan2Table(o->act.pos.x - o->path->stops[(o->path->target + o->path->numPoints + o->path->dir) % o->path->numPoints]->pos.x, o->act.pos.z - o->path->stops[(o->path->target + o->path->numPoints + o->path->dir) % o->path->numPoints]->pos.z));
                 }
-                if (o->flags & 0x20) {
+                if (o->flags & PLAT_FLAG_PATH_REVERSES) {
                     if (o->path->reached == 0 || o->path->reached == o->path->numPoints - 1) {
                         o->path->dir = -o->path->dir;
                     }
@@ -643,7 +643,7 @@ static void platPathUpdate(Plat *o, Vec3f *arg1) {
                     o->act.speed = 0.0f;
                     o->act.vel.x = o->act.vel.y = o->act.vel.z = o->act.speed;
                 } else {
-                    if (o->flags & 0x2000) {
+                    if (o->flags & PLAT_FLAG_GO_FORWARDS) {
                         o->act.vel.x -= o->path->accel * sinf(o->spin->angle.y);
                         o->act.vel.y += o->path->accel * sinf(o->spin->angle.x);
                         o->act.vel.z -= o->path->accel * cosf(o->spin->angle.y);
@@ -726,7 +726,7 @@ static void platFollowParent(Plat *o, Vec3f *arg1) {
     }
     axis = 10;
     for (i = 0; i < 3; i++) {
-        if ((o->flags & 0x40) && par->spin != NULL && (&par->spin->angle.x)[i] != (&par->spin->prevAngle.x)[i]) {
+        if ((o->flags & PLAT_FLAG_TURNS_WITH_PARENT) && par->spin != NULL && (&par->spin->angle.x)[i] != (&par->spin->prevAngle.x)[i]) {
             (&o->spin->angle.x)[i] = angleWrap((&o->spin->angle.x)[i] + (&par->spin->angle.x)[i] - (&par->spin->prevAngle.x)[i]);
             (&o->spin->goal.x)[i] = angleWrap((&o->spin->angle.x)[i] + (&par->spin->angle.x)[i] - (&par->spin->prevAngle.x)[i]);
         }
@@ -786,7 +786,7 @@ static void platSpinUpdate(Plat *o) {
         quatMul(&o->act.orient, &sp10, &o->act.orient);
         o->act.spin.w *= o->spin->damping;
     }
-    if (o->flags & 0x10000) {
+    if (o->flags & PLAT_FLAG_SELF_RIGHTING) {
         quatToAxisAngle(&sp20, &o->act.orient);
         if (o->act.orient.w > 0.99995) {
             o->act.orient = D_801ED3D0;
@@ -1159,9 +1159,9 @@ static void platTurn(Plat *o) {
         return;
     }
     moving = 0.0f;
-    if (o->flags & 0x800) {
+    if (o->flags & PLAT_FLAG_LOOK_AT_BALL) {
         tgt = &gBall;
-    } else if (o->flags & 0x400) {
+    } else if (o->flags & PLAT_FLAG_LOOK_AT_HAND) {
         tgt = &gPlayerActor;
     }
     if (tgt != NULL) {
@@ -1171,7 +1171,7 @@ static void platTurn(Plat *o) {
         if ((&o->spin->turn.x)[i] != 0.0f) {
             moving = (&o->spin->turn.x)[i];
         }
-        if (o->flags & 0x10) {
+        if (o->flags & PLAT_FLAG_TURN_CAPPED) {
             if ((&o->spin->turn.x)[i] > o->spin->maxTurn) {
                 (&o->spin->turn.x)[i] = o->spin->maxTurn;
             }
@@ -1185,7 +1185,7 @@ static void platTurn(Plat *o) {
                 (&o->spin->goal.x)[i] = angleWrap((s32)(o->spin->snaps * a / 6.283185308) * 3.141592654 * 2.0 / o->spin->snaps + o->spin->unk30);
             }
             d = angleDist((&o->spin->angle.x)[i], (&o->spin->goal.x)[i]);
-            if (i == 2 && (o->flags & 0x2000)) {
+            if (i == 2 && (o->flags & PLAT_FLAG_GO_FORWARDS)) {
                 acc = o->spin->bank * 0.002;
             } else {
                 acc = o->spin->accel;
@@ -1206,7 +1206,7 @@ static void platTurn(Plat *o) {
                     } else {
                         (&o->spin->turn.x)[i] -= MIN(d, acc);
                     }
-                } else if (!(o->flags & 0x10)) {
+                } else if (!(o->flags & PLAT_FLAG_TURN_CAPPED)) {
                     if (o->spin->damping == 1.0f || ABS((&o->spin->turn.x)[i]) <= acc) {
                         (&o->spin->angle.x)[i] = (&o->spin->goal.x)[i];
                         (&o->spin->turn.x)[i] = 0.0f;
@@ -1259,7 +1259,7 @@ static void platTurn(Plat *o) {
                 (&o->spin->angle.x)[i] = o->spin->unk30 + lim;
                 (&o->spin->turn.x)[i] = 0.0f;
                 if (o->spin->unk24 != 0.0f && lim == o->spin->limit) {
-                    o->flags &= ~0x10;
+                    o->flags &= ~PLAT_FLAG_TURN_CAPPED;
                     o->spin->seek[i] = 0;
                     if (o->spin->sfx.sound == 0 && o->spin->stopSfx != 0) {
                         sfxPlayAt(o->spin->stopSfx, &o->act.pos, o->spin->unk90, o->spin->unk94);
@@ -1275,7 +1275,7 @@ static void platTurn(Plat *o) {
                 (&o->spin->angle.x)[i] = o->spin->unk30 - lim;
                 (&o->spin->turn.x)[i] = 0.0f;
                 if (o->spin->unk24 != 0.0f && lim == o->spin->limit) {
-                    o->flags &= ~0x10;
+                    o->flags &= ~PLAT_FLAG_TURN_CAPPED;
                     o->spin->seek[i] = 0;
                     if (o->spin->sfx.sound == 0 && o->spin->stopSfx != 0) {
                         sfxPlayAt(o->spin->stopSfx, &o->act.pos, o->spin->unk90, o->spin->unk94);
@@ -1283,7 +1283,7 @@ static void platTurn(Plat *o) {
                 }
             }
         }
-        if (i == 2 && (o->flags & 0x2000)) {
+        if (i == 2 && (o->flags & PLAT_FLAG_GO_FORWARDS)) {
             (&o->spin->turn.x)[i] = 0.0f;
         } else {
             (&o->spin->turn.x)[i] *= o->spin->damping;
@@ -1310,7 +1310,7 @@ static void platTurn(Plat *o) {
             }
         }
     }
-    if (o->flags & 0x2000) {
+    if (o->flags & PLAT_FLAG_GO_FORWARDS) {
         n = o->path->target;
         if (n != o->path->reached && o->maxSpeed != 0.0f) {
             sp18.x = o->act.pos.x - o->path->stops[n]->pos.x;
@@ -1463,7 +1463,7 @@ void platSetupPlanes(Plat *o, f32 arg1) {
     s32 j;
     f32 len;
 
-    if (o->flags & 0x84) {
+    if (o->flags & (PLAT_FLAG_NO_MODEL | PLAT_FLAG_INTANGIBLE)) {
         return;
     }
     platBuildPlanes(o, arg1);
@@ -1522,7 +1522,7 @@ static void platBuildPlanes(Plat *o, f32 arg1) {
     f32 z;
 
     mesh = o->act.model->root->mesh;
-    if (o->flags & 0x84) {
+    if (o->flags & (PLAT_FLAG_NO_MODEL | PLAT_FLAG_INTANGIBLE)) {
         return;
     }
     o->planesFrame = gModeFrames;
@@ -1578,7 +1578,7 @@ void platUpdatePlanes(Plat *o) {
     f32 z;
 
     mesh = o->act.model->root->mesh;
-    if (o->flags & 0x20084) {
+    if (o->flags & (PLAT_FLAG_STATIC | PLAT_FLAG_NO_MODEL | PLAT_FLAG_INTANGIBLE)) {
         return;
     }
     o->planesFrame = gModeFrames;
