@@ -1259,7 +1259,7 @@ static void prehistBossUpdate(void) {
             }
             sfxPlayAt(0xC6, &gBall.pos, 0x64, 0x80);
             actorThrowPieces(&gBall, D_8029F460, 8, 5.0f);
-            powerUpEnd(0xB);
+            powerUpEnd(POWERUP_SNOW);
             gBall.pos = gPlayerActor.pos;
             gBall.pos.y += 100.0f;
             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;

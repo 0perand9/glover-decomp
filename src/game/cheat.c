@@ -282,8 +282,8 @@ void cheatThrow(u8 id, u8 show) {
                 gCheatEnemyBall = 8;
                 break;
             }
-            powerUpEnd(0xC);
-            powerUpEnd(0xB);
+            powerUpEnd(POWERUP_CBALL);
+            powerUpEnd(POWERUP_SNOW);
             objFind(&gBall.model, crcString(gNmeModelNames[gCheatEnemyBall]), gNmeModelNames[gCheatEnemyBall], 1);
             modelAllocSprites(gBall.model->root);
             gBall.scale.x = gBall.scale.y = gBall.scale.z =
