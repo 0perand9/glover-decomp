@@ -37,7 +37,9 @@ OBJCOPY := $(CROSS)objcopy
 OBJDUMP := $(CROSS)objdump
 NM      := $(CROSS)nm
 
-PYTHON  ?= ../.venv/bin/python
+# The build needs only the standard library (the nix shell's python3 will
+# do); the development tools want the venv beside the checkout (splat etc.).
+PYTHON  ?= $(if $(wildcard ../.venv/bin/python),../.venv/bin/python,python3)
 
 # Period compiler. GCC 2.7.2.3 (1997) is what actually built this game; modern
 # GCC does not come close. Only cc1 is needed -- it emits .s and binutils takes
@@ -265,7 +267,7 @@ C_FILES   := $(shell find -L src -name '*.c' 2>/dev/null)
 # files as it meets them, so no object goes on the command line).
 O_FILES   := $(shell grep -oE 'build/[^ ()]+\.o' $(LDSCRIPT) | awk '!seen[$$0]++')
 
-.PHONY: all split verify progress clean distclean check-tools objcheck symcheck \
+.PHONY: all split verify progress clean distclean check-tools objcheck symcheck layout-check \
         assets-extract assets-pack assets-verify assets-views
 
 all: $(TARGET)
@@ -1303,6 +1305,11 @@ verify: $(TARGET)
 # changes, which must not move a byte of any object.
 objcheck: $(foreach f,$(C_FILES),build/$(f).o)
 	@$(PYTHON) notes/reconcile/objcheck.py check
+
+# After a glover.yaml change: does the layout still list the objects in the
+# order the yaml (through splat's script, build/splat/glover.ld) does?
+layout-check:
+	@$(PYTHON) tools/layout_check.py --layout $(LDSCRIPT) --splat build/splat/$(BASENAME).ld
 
 # Compare the linked ELF's symbol table with a trusted build's: every symbol
 # at the same address, .bss included, which `make verify` (ROM bytes) cannot

@@ -450,6 +450,70 @@ stamp/pair, and `.align 3` resolution — `pair − 0xC` and `pair + 0x24` are
 always 4 mod 8 while the pair itself is always 16-aligned. Do not re-cut the
 existing files; the churn buys nothing.
 
+## The layout: `linker_scripts/rom.ld` (2026-12-10)
+
+`make` links **one hand-kept file**, `linker_scripts/rom.ld`: the whole
+cartridge in ROM order (header, IPL3, crt0, the main segment's `.rodata`,
+`.text`, `.data` and `.bss` object by object, the assets), with the original
+linker's rules written out and commented at its top. It is also the input
+list: ld opens each file it names and the Makefile builds exactly those
+(`O_FILES` is read from it). splat no longer writes the link: `make split`
+puts splat's own script in `build/splat/glover.ld`, for comparison only, and
+its `undefined_*_auto.txt` are not read by the link at all.
+
+What the build uses, and nothing else (README.md, "Building"):
+
+- tracked source: `src/**/*.c`; the hand-written assembly `src/header.s`
+  (the cartridge header, CRCs filled by `gloverassets checksum`),
+  `src/entry.s` (crt0), `src/libultra/**/*.s` (libultra's assembly objects,
+  each with its own `.data`/`.rodata`, generated once from the disassembly
+  and maintained by hand), `src/sn/*.s`, `src/rsp/*.s`, and
+  `src/bss_unowned.s`; the layout; `linker_scripts/hardcoded_syms.txt`;
+- extracted once from `baserom.z64` on the first `make`, gitignored, never
+  overwritten: `assets_dump/` (the asset files) and `boot_dump/ipl3_6102.bin`
+  (Nintendo's CIC-6102 boot code; it cannot be source).
+
+**`src/bss_unowned.s`** holds the `.bss` ranges whose variables the C does
+not define yet (still `extern` there): one section per range, named for its
+start address, defining the variables by name, placed in the layout behind
+the object it follows and checked by `link_fill.py --check` like the debris.
+When a variable becomes a definition in its `.c`, delete it there (rename the
+section if it was the first of its range; drop the section and its layout
+line if it was the whole range).
+
+**Every symbol an object references is defined by an object**, by the asset
+pack (`build/assets_syms.ld`), or by a commented line in `hardcoded_syms.txt`
+(addresses outside every object: the boot area, the RAM below 0x80100000 the
+game lays out by address, the heap above `.bss` as offsets from
+`main_BSS_END`; and second names for things objects define). A link error
+for an undefined symbol now means exactly that; it is no longer papered over
+by splat's assignments.
+
+**`make symcheck REF=<trusted glover.elf>`**: `make verify` compares ROM
+bytes and cannot see `.bss`; this compares symbol tables (every name at the
+same address). Run it for any layout or `.bss` change.
+
+### Carving or moving a boundary now
+
+`glover.yaml` and `rom.ld` describe the same objects in two places, kept by
+hand. A carve changes both:
+
+1. `glover.yaml`, as before, so `make split` disassembles by the new
+   boundaries (for the agents' `asm/`).
+2. `rom.ld`: the new object's statements in each list it has sections in
+   (`. = ALIGN(16); build/src/<x>.c.o(.rodata);` / `(.text)` / `(.data)`,
+   and `build/src/<x>.c.o(.bss COMMON .scommon);` in `.main_bss`), at its
+   place in the ROM order; move any debris piece of `src/sn/linker_debris.s`
+   to behind the object it now follows; shrink `src/bss_unowned.s` for
+   `.bss` the new object defines.
+3. The Makefile's per-file flags, as before.
+4. `make split && make layout-check` (the object order of the two agrees),
+   then `make verify` and `make symcheck`.
+
+A file the layout does not name is not linked and its sections are discarded
+(`/DISCARD/`), exactly as with splat's script; the debris and bss checks catch
+a piece left behind, `verify` the rest.
+
 ## Carving a TU: the traps, all already paid for
 
 - splat **drops the unreferenced rcsid pair** wherever its own ordering falls,
@@ -464,18 +528,19 @@ existing files; the churn buys nothing.
   function's `.s` and stops being emitted once that function becomes C,
   shifting the ROM by 4. Extend the neighbouring `asm` segment over the
   padding word (see `main1b2` at `0x046674`).~~ **Superseded 2026-12-10
-  (notes/LINKER_FILL.md).** The link now applies the original linker's rule
-  itself: `tools/link_fill.py` puts `. = ALIGN(16);` in front of every input
-  statement of `.main`'s loaded sections and places the non-zero gap
-  contents from `src/sn/linker_debris.s`, so no gap needs a subsegment and
-  no padding rides in anything. When you carve or move a boundary: a gap
-  needs nothing in the yaml unless the subsegment in front of it is an
-  `asm`/`data` blob (then end it with `- [0x...]`); if the gap holds
+  (notes/LINKER_FILL.md).** The link applies the original linker's rule
+  itself: the layout, `linker_scripts/rom.ld`, has `. = ALIGN(16);` in front
+  of every input statement of `.main`'s loaded sections and places the
+  non-zero gap contents from `src/sn/linker_debris.s`, so no gap needs a
+  subsegment and no padding rides in anything. When you carve or move a
+  boundary: a gap needs nothing in the yaml unless the subsegment in front of
+  it is an `asm`/`data` blob (then end it with `- [0x...]`); if the gap holds
   non-zero bytes, give them a piece in that file, named for its address,
-  starting where the object in front ends. `link_fill.py --check` fails the
-  link if a piece does not land at its address. SUBALIGN(1) itself stays
-  (linker_debris pieces start off the line, and splat writes the same
-  SUBALIGN for `.main_bss`).
+  starting where the object in front ends, and a line in the layout behind
+  that object. `link_fill.py --check` fails the link if a piece is not in the
+  layout or does not land at its address. SUBALIGN(1) itself stays
+  (linker_debris pieces start off the line, and `.main_bss`'s statics are
+  8/4/2-aligned).
 - **The SDK library objects were assembled by a DIFFERENT assembler, and
   nothing in them can match without `--sdk`.** Measured across `.text`, with a
   clean split at `0x801BB69C`/`0x801BF918` and no mixing: a coprocessor move
@@ -610,9 +675,9 @@ The method generalises to `main1d` and `main1f` and is written up in
 6. **Seven variables placed as `.objdata` pieces** of `src/sn/linker_debris.s`
    (notes/LINKER_FILL.md): each can now be defined in its `.c` (a gap piece
    may start on any byte, which the old word-aligned fillers could not), and
-   its piece deleted. The 64-byte ROM header (`asm/header.s`) is the only
-   other non-C byte of the code segment that is neither original assembly
-   nor linker output.
+   its piece deleted. (The 64-byte ROM header is source now,
+   `src/header.s`.) The same goes for the 303 `.bss` variables of
+   `src/bss_unowned.s`: each can be defined in its object's `.c`.
 7. **`tools/MATCHING_GUIDE.md`** has a new closing section with the mechanisms
    found this round; the per-agent notes (`notes/ALLC_MID_NOTES.md`,
    `notes/ALLC_MID2_NOTES.md`, `notes/allc-8018_NOTES.md`,
@@ -780,10 +845,12 @@ functions", has the mechanisms.
 
 ## Things that will bite you
 
-- **A failed `make split` can still produce a green `make verify`**, because
-  verify reuses stale artifacts. Always check the split's exit status
-  separately. Anything touching `glover.yaml` must be verified from
-  `rm -rf asm && make split && make verify`. It cuts the other way too: `main`
+- **`make verify` does not read `asm/` any more** (2026-12-10): the link is
+  `linker_scripts/rom.ld` over tracked source. A `glover.yaml` change only
+  changes what `make split` disassembles; mirror it in the layout and run
+  `make split && make layout-check`. (Before that change: a failed
+  `make split` could still produce a green `make verify`, because verify
+  reused stale artifacts; the history below is from then.) It cuts the other way too: `main`
   at `d441829` was found with an `asm/` missing
   `code_8014A5C0/func_8014B8F8.s`, so `make verify` failed on a commit that is
   in fact byte-exact. **Before believing a red verify, re-split from scratch.**
@@ -794,11 +861,12 @@ functions", has the mechanisms.
 - **`try_match.sh` assembles but never links.** It now reports undefined
   symbols, but a construct can still relocate to the right address for the
   wrong reason — the successful link is the evidence, not the harness score.
-- **Agents must generate their own split** inside their worktree (`ln -s`
-  `baserom.z64` and `tools/sn272`, then `make split`). Sharing the primary
-  `asm/` means one agent re-splitting destroys it under the others. The
-  Makefile's `PYTHON` default is relative and resolves wrongly in a worktree —
-  pass it absolutely.
+- **Agents that read `asm/` must generate their own split** inside their
+  worktree (`ln -s` `baserom.z64` and `tools/sn272`, then `make split`).
+  Sharing the primary `asm/` means one agent re-splitting destroys it under
+  the others. The build itself needs no split. The Makefile's `PYTHON`
+  default is the venv beside the checkout (`../.venv/bin/python`, else
+  `python3`), which resolves wrongly in a worktree — pass it absolutely.
 - **Making a function C can cost its object a few bytes of `.rodata`, which
   shifts the whole ROM.** A run's trailing alignment pad may be bytes that
   `cc1` + `fixup_asm.py` do not reproduce — run 34's is `4F000000 00000000` in
@@ -868,38 +936,40 @@ is what the `feat/*` branches and `.claude/worktrees/` are.
 
 ## Repo layout
 
-Tracked: `src/`, `include/`, `tools/` (the Python and shell tooling only),
-`Makefile`, `glover.yaml`, `linker_scripts/hardcoded_syms.txt`,
+Tracked: `src/` (C and assembly source), `include/`, `tools/` (the Python
+and shell tooling only), `Makefile`, `glover.yaml`, `linker_scripts/rom.ld`
+(the layout: the link), `linker_scripts/hardcoded_syms.txt`,
 `linker_scripts/symbol_addrs.txt`, `shell.nix`.
 
 Gitignored, and must stay that way: `baserom.z64` (the user's own dumped
-cartridge), `asm/` `assets/` `linker_scripts/glover.ld`
-`linker_scripts/undefined_*_auto.txt` (all generated by `make split`),
-`assets_dump/` (the extracted asset files the asset region is built from;
-copyrighted content, NEVER commit any of it), `build/`, the vendored period
-toolchains under `tools/` (~62 MB of binaries), and `.claude/` (agent
-worktrees — they are checkouts of this same repo, not content belonging to
-it).
+cartridge), `asm/` `assets/` `linker_scripts/undefined_*_auto.txt` (all
+generated by `make split`, none read by the build; splat's linker script goes
+to `build/splat/`), `assets_dump/` (the extracted asset files the asset
+region is built from; copyrighted content, NEVER commit any of it),
+`boot_dump/` (the extracted CIC-6102 IPL3; Nintendo's, NEVER commit it),
+`build/`, the vendored period toolchains under `tools/` (~62 MB of
+binaries), and `.claude/` (agent worktrees — they are checkouts of this same
+repo, not content belonging to it).
 
 ### The asset region (ROM 0xF6680 to the end)
 
 Built from files since 2026-12-10, not cut from the ROM (README.md, "The asset
-region is built from files"). `glover.yaml`'s last segment is an `o` segment,
-`assets`, which places `build/assets.o`; splat writes nothing for it. The
-Makefile extracts `assets_dump/` with `tools/gloverassets` when its
-`manifest.json` is missing (clean tree, `make split`), packs it on every make
+region is built from files"). The layout's last segment, `.assets`, places
+`build/assets.o` (in `glover.yaml` it is an `o` segment, for which splat
+writes nothing). The Makefile extracts `assets_dump/` with
+`tools/gloverassets` when its `manifest.json` is missing (the first `make` of
+a clean tree, or `make split`), packs it on every make
 into `build/assets.bin` + `build/assets_syms.ld`, and runs
 `gloverassets checksum` on the ROM after objcopy. Things to know:
 
-- **Every `D_B0xxxxxx` comes from the pack.** splat still lists them in
-  `undefined_syms_auto.txt`; `tools/asset_syms.py` copies that file to
-  `build/undefined_syms_auto.ld` without them and fails the link if any
-  linker script assigns a number inside the region. So a new asset address
+- **Every `D_B0xxxxxx` comes from the pack.** `tools/asset_syms.py` fails
+  the link if `hardcoded_syms.txt` or the layout assigns one of the pack's
+  names or a number inside the region. So a new asset address
   must be a name the pack defines (a file start, or a records block's end),
   or an alias of one in `hardcoded_syms.txt` (as `_B04D58A0SegmentRomEnd =
   D_B04DA9A0;`), never a number.
 - **The region must start at ROM 0xF6680** (`catalog.REGION_START`); an
-  `ASSERT` in `build/undefined_syms_auto.ld` stops the link otherwise. Code
+  `ASSERT` in `build/assets_check.ld` stops the link otherwise. Code
   that grows the main segment hits this, by design.
 - **A worktree extracts its own `assets_dump/`** (about 15 s, 40 s with the
   views); do not symlink the primary's. `make distclean` leaves it alone,
@@ -922,13 +992,17 @@ checkout and cannot disturb the others. The brief must contain:
    ln -sfn "$PRIMARY/tools/ido"    tools/ido      # the three IDO audio objects
    ls -l baserom.z64 tools/sn272 tools/ido   # ALL must resolve -- see below
    nix-shell "$PRIMARY/shell.nix" --run \
+       'make PYTHON=/path/to/venv/bin/python verify'
+   # only for agents that read the disassembly (asm/, rename.py, diff_func):
+   nix-shell "$PRIMARY/shell.nix" --run \
        'make PYTHON=/path/to/venv/bin/python split'
    ```
 
-   **Tell the agent to verify both symlinks.** `make split` succeeds without
-   `tools/sn272`, so a missing toolchain link does not surface until the first
-   `try_match`, by which point the agent is debugging the wrong thing. This
-   has happened.
+   The first `make` extracts the worktree's own `assets_dump/` and
+   `boot_dump/`. **Tell the agent to verify the symlinks.** `make split`
+   succeeds without `tools/sn272`, so a missing toolchain link does not
+   surface until the first `try_match`, by which point the agent is debugging
+   the wrong thing. This has happened.
 
    with `PRIMARY=/path/to/glover`. `shell.nix` is tracked —
    leave it alone. **Every agent generates its own split.** Symlinking the
@@ -936,12 +1010,14 @@ checkout and cannot disturb the others. The brief must contain:
    others; generating locally also caught a reproducibility bug that a shared
    stale tree had been hiding.
 
-2. **The absolute `PYTHON`.** The Makefile default is `../.venv/bin/python`,
-   which resolves to `/tmp/.venv` inside a worktree. Pass it explicitly.
+2. **The absolute `PYTHON`.** The Makefile default is the venv beside the
+   checkout (`../.venv/bin/python`), which resolves to the wrong place inside
+   a worktree. Pass it explicitly.
 
-3. **`git add` prohibitions.** Commits contain only `src/*.c`, `glover.yaml`,
-   `Makefile`, `linker_scripts/hardcoded_syms.txt`,
-   `linker_scripts/symbol_addrs.txt`.
+3. **`git add` prohibitions.** Commits contain only `src/**` source,
+   `glover.yaml`, `Makefile`, `linker_scripts/rom.ld`,
+   `linker_scripts/hardcoded_syms.txt`, `linker_scripts/symbol_addrs.txt`.
+   Never `assets_dump/`, `boot_dump/`, `asm/`, `build/`.
 
 4. **Both rules from the contract above**, stated in full. Agents have reached
    byte-exact output by disallowed means more than once; they stop when told
@@ -997,17 +1073,20 @@ verify` still reported OK from stale artifacts.
 Then resolve, and verify:
 
 ```
+rm -rf build
+nix-shell shell.nix --run 'make verify && make objcheck'
+nix-shell shell.nix --run 'make symcheck REF=<the glover.elf of the last verified main>'
+# anything touching glover.yaml or the layout, additionally:
 ../.venv/bin/python -c "import yaml; yaml.safe_load(open('glover.yaml'))"
-rm -rf asm assets linker_scripts/glover.ld linker_scripts/undefined_*_auto.txt build
-../.venv/bin/python -m splat split glover.yaml   # CHECK THE EXIT STATUS
-nix-shell shell.nix --run 'make verify'
+rm -rf asm assets linker_scripts/undefined_*_auto.txt
+nix-shell shell.nix --run 'make split'          # CHECK THE EXIT STATUS
+nix-shell shell.nix --run 'make layout-check'
 ```
 
-(`make verify` extracts `assets_dump/` first if it is missing; add it to the
-`rm -rf` for a fully fresh check.)
-
-A clean split is mandatory for anything touching `glover.yaml`, and the
-split's exit status must be tested separately from verify's.
+(`make verify` extracts `assets_dump/` and `boot_dump/` first if they are
+missing; add them to the `rm -rf` for a fully fresh check. The fully fresh
+check is a clone: `git clone`, link `baserom.z64` and the two toolchains,
+`make verify` -- no split. README.md, "Building".)
 
 ## Conflicts, in practice
 

@@ -6,6 +6,14 @@ Until this change it was ~225 splat blobs (`pad_*`, `main_seam_*`, `main1*`,
 `pad` subsegments) emitted from `asm/` and `assets/`. Now it is one rule and
 one file.
 
+**Update (later on 2026-12-10).** The link is now the hand-kept
+`linker_scripts/rom.ld`, not splat's script rewritten by `link_fill.py`: the
+`. = ALIGN(16);` statements and the debris placements described below are
+written in that file, and `link_fill.py` only keeps `--check` (which also
+checks `src/bss_unowned.s`, the `.bss` ranges no C defines yet). Where this
+note says link_fill "rewrites" or "places", read "the layout has". The rule
+and the measurements are unchanged.
+
 ## The rule
 
 Every input section of every object in `.main` -- C, SN, microcode,
