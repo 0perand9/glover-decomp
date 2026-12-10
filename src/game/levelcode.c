@@ -15,6 +15,7 @@
  */
 #include "common.h"
 #include "types.h"
+#include "PR/os_system.h"
 #include "PR/os_cont.h"
 #include "actor.h"
 #include "anim.h"
@@ -247,7 +248,7 @@ void levelCodeUpdate(void) {
     if (gModeFrames == 0) {
         gTimeUpTimer = 0;
         gClock = gLevels[gGameState[0].level].timeLimit;
-        if (D_80000300 == 0) {
+        if (D_80000300 == OS_TV_PAL) {
             sClockFrames = 17;
         } else {
             sClockFrames = 20;
@@ -1137,7 +1138,7 @@ static void piratesBonusUpdate(void) {
 
     if (gModeFrames == 0) {
         for (o = gPlatList.sentinel.unk00; o != &gPlatList.sentinel; o = o->unk00) {
-            actorAllocParts(&o->act, 8);
+            actorAllocParts(&o->act, ACTOR_PART_SHADOW);
             o->act.shadow->groundDist = findFloor(&o->act.pos, &o->act.shadow->ground, &floorObj, NULL);
         }
     }
