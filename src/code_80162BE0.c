@@ -20,7 +20,7 @@ s32 D_8028FB98;
 /* A surface an actor touches; it opens with the plane's normal (src/
  * code_80165340.c has the rest of it). */
 typedef struct ObjPlane {
-    /* 0x00 */ Vec3f unk00;
+    /* 0x00 */ Vec3f n;
 } Plane;
 
 #ifndef MIN
@@ -335,9 +335,9 @@ void camUpdate(void) {
                     sp30.y = who->pos.y + sp40.y;
                     sp30.z = who->pos.z + sp40.z;
                     d = vec3Dist(&sp30, &gCamEye.pos);
-                    sp30.x = p->unk00.x + who->pos.x;
-                    sp30.y = p->unk00.y + who->pos.y;
-                    sp30.z = p->unk00.z + who->pos.z;
+                    sp30.x = p->n.x + who->pos.x;
+                    sp30.y = p->n.y + who->pos.y;
+                    sp30.z = p->n.z + who->pos.z;
                     gCamSlopeRise = (vec3Dist(&sp30, &gCamEye.pos) - d) * 15.0f;
                     if (gCamSlopeRise >= 0.0f) {
                         gCamSlopeRise = MIN(9.0f, gCamSlopeRise);
@@ -556,7 +556,7 @@ s32 camPushOffWalls(void) {
         if (p == NULL) {
             break;
         }
-        sp10 = p->unk00;
+        sp10 = p->n;
         sp10.x *= 2.0f - gCamera.wallDepth[i] / m;
         sp10.y *= 2.0f - gCamera.wallDepth[i] / m;
         sp10.z *= 2.0f - gCamera.wallDepth[i] / m;
@@ -746,9 +746,9 @@ void camSwing(void) {
         if (gCamEye.col->planes[i] == NULL) {
             break;
         }
-        sp20.x += gCamEye.col->planes[i]->unk00.x;
-        sp20.y += gCamEye.col->planes[i]->unk00.y;
-        sp20.z += gCamEye.col->planes[i]->unk00.z;
+        sp20.x += gCamEye.col->planes[i]->n.x;
+        sp20.y += gCamEye.col->planes[i]->n.y;
+        sp20.z += gCamEye.col->planes[i]->n.z;
         n++;
     }
     if (n != 0) {

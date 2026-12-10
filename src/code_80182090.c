@@ -10,7 +10,7 @@
  * ActSkel for the model); the members are the union, at the offsets those
  * had. */
 
-typedef struct ObjPlane { f32 unk00; f32 unk04; u8 pad08[0x6C]; u8 unk74; u8 pad75[3]; } PolyInfo;
+typedef struct ObjPlane { Vec3f n; f32 d; u8 pad10[0x64]; u8 surf; u8 pad75[3]; } PolyInfo;
 
 
 /* The motion-blur trail func_801877C0 hangs off a platform. Only the two
@@ -566,7 +566,7 @@ void func_80182EB4(Plat *actor, u8 arg1) {
 
     for (i = 0; i < actor->act.model->root->mesh->count; i++) {
         p = &actor->act.planes[i];
-        p->unk74 = arg1;
+        p->surf = arg1;
     }
 }
 
@@ -576,7 +576,7 @@ void func_80182F0C(Actor *actor, u8 arg1) {
 
     for (i = 0; i < actor->model->root->mesh->count; i++) {
         p = &actor->planes[i];
-        p->unk74 = arg1;
+        p->surf = arg1;
     }
 }
 
@@ -2762,7 +2762,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
                  * fold() canonicalises PLUS_EXPR(ptr, MULT_EXPR) by swapping the
                  * multiply to the front, which emits "addu $v0,$a0,$v0"; the ROM
                  * has "addu $v0,$v0,$a0". */
-                ((PolyInfo *)((u8 *)arg2->act.planes + ((j << 7) - (j << 3))))->unk74 = v;
+                ((PolyInfo *)((u8 *)arg2->act.planes + ((j << 7) - (j << 3))))->surf = v;
             }
         } else {
             D_801EFCF0->timer = sp18[0];

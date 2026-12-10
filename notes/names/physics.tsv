@@ -221,3 +221,25 @@ func	func_8015CD4C	velRemovePush	-	the inverse of func_8015CC70: subtracts push 
 func	func_801B101C	ballSetLost	-	gBallState.lostTimer (and D_8028FBD8.unk504) = arg0, the ball taken from the player (owner = 0) and from an enemy holder (func_801963AC); func_801B0DDC calls it with 60, func_801B3408 has it open-coded with 30
 func	func_801B3D60	ballPlaceHitMarks	-	puts the first gBallState.hits of D_8029F5D8 on the ball: its position, its scale + D_801F1A90, its orientation times their own (spin), its stats copied; called by the render pass func_801431AC
 var	D_8029F5D8	gBallHitMarks	-	four actors: func_801AEC14 links D_8029F5D8[hits++] on each hit, func_801B3D60 places the first `hits` of them on the ball, func_801AE510 unlinks them and gives each a fixed turn
+#
+# ==== after the merge: ObjPlane, one name per offset in all twelve local definitions ====
+# Ruling 2026-12-10: the definitions stay per file (Plane, Poly, Floor,
+# PolyInfo and two bare tags), each keeping its own type for the corners,
+# but the same offset gets the same name. These rows rename the accesses
+# (scope: the tag, which every definition shares); the definitions were
+# edited by hand in the same commit (rename.py's definition step looks for
+# `} ObjPlane;`, which none of them is). code_80155B90.c's three f32 normal
+# components became the `Vec3f n` the other files have (objcheck: the same
+# bytes); its accesses are spelled `n.x`/`n.y`/`n.z`, done outside this
+# table. code_80179810.c and code_801A6820.c had already named n, d and v.
+member	unk00	n	ObjPlane	the unit normal: polysFromMesh fills it with vec3Cross/vec3Normalize, every plane test dots a point with it; code_80179810.c's and code_801A6820.c's own name for it
+member	unk0C	d	ObjPlane	the plane constant: polyInit sets it to -(n . corner 0), every distance is n.p + d; code_80179810.c's name
+member	unk10	v	ObjPlane	the corners (Vec3f[3] in three files; f32[21] in code_80155B90.c / code_801B4010.c, where the edge directions [9..17] and lengths [18..20] follow them): polysFromMesh writes them; code_80179810.c's name
+member	unk58	edgeLen	ObjPlane	code_80165340.c's view of the three edge lengths (+0x58 = v[18..20] of the f32[21] view): -1 for an edge not tested (polyDropSharedEdges)
+member	unk64	e1u	ObjPlane	polyInit: corner 1 minus corner 0 along axis unk75; actorCollidePoly and polyFloorDist solve the point-in-triangle test with the four
+member	unk68	e2u	ObjPlane	polyInit: corner 2 minus corner 0 along axis unk75
+member	unk6C	e1v	ObjPlane	polyInit: corner 1 minus corner 0 along axis unk76
+member	unk70	e2v	ObjPlane	polyInit: corner 2 minus corner 0 along axis unk76
+member	unk74	surf	ObjPlane	the surface material, the index into gSurfTypes (actorUpdate, actorCollideAndFall, actorCollidePoly, actorRoll; code_80182090.c sets it from the level file)
+member	unk75	axisU	ObjPlane	polyInit: the first of the two axes the triangle is projected on (the normal's largest component dropped); actorCollidePoly indexes points with it
+member	unk76	axisV	ObjPlane	polyInit: the second projection axis

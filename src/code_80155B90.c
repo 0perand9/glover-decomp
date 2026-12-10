@@ -131,19 +131,17 @@ s32 gImpactCount = 0;
 
 
 typedef struct ObjPlane {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10[21];
-    /* 0x64 */ f32 unk64;
-    /* 0x68 */ f32 unk68;
-    /* 0x6C */ f32 unk6C;
-    /* 0x70 */ f32 unk70;
-    /* 0x74 */ u8  unk74;
-    /* 0x75 */ u8  unk75;
-    /* 0x76 */ u8  unk76;
-    /* 0x77 */ u8  unk77;
+    /* 0x00 */ Vec3f n;
+    /* 0x0C */ f32 d;
+    /* 0x10 */ f32 v[21];
+    /* 0x64 */ f32 e1u;
+    /* 0x68 */ f32 e2u;
+    /* 0x6C */ f32 e1v;
+    /* 0x70 */ f32 e2v;
+    /* 0x74 */ u8  surf;
+    /* 0x75 */ u8  axisU;
+    /* 0x76 */ u8  axisV;
+    /* 0x77 */ u8  pad77;
 } Poly;
 
 typedef struct Ctx {
@@ -666,29 +664,29 @@ f32 polysFromMesh(MdlMesh *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *ro
             x = scale->x * mesh->verts[mesh->tris[i].v[j]].x;
             y = scale->y * mesh->verts[mesh->tris[i].v[j]].y;
             z = scale->z * mesh->verts[mesh->tris[i].v[j]].z;
-            *(p->unk10 + j * 3) = m[0] * x + m[4] * y + m[8] * z;
-            *(p->unk10 + j * 3 + 1) = m[1] * x + m[5] * y + m[9] * z;
-            *(p->unk10 + j * 3 + 2) = m[2] * x + m[6] * y + m[10] * z;
-            len = sqrtf(*(p->unk10 + j * 3) * *(p->unk10 + j * 3) +
-                        *(p->unk10 + j * 3 + 1) * *(p->unk10 + j * 3 + 1) +
-                        *(p->unk10 + j * 3 + 2) * *(p->unk10 + j * 3 + 2));
+            *(p->v + j * 3) = m[0] * x + m[4] * y + m[8] * z;
+            *(p->v + j * 3 + 1) = m[1] * x + m[5] * y + m[9] * z;
+            *(p->v + j * 3 + 2) = m[2] * x + m[6] * y + m[10] * z;
+            len = sqrtf(*(p->v + j * 3) * *(p->v + j * 3) +
+                        *(p->v + j * 3 + 1) * *(p->v + j * 3 + 1) +
+                        *(p->v + j * 3 + 2) * *(p->v + j * 3 + 2));
             if (max < len) {
                 max = len;
             }
         }
         if (arg5 != 0) {
-            sp10.x = *(p->unk10 + 3) - *(p->unk10 + 0);
-            sp10.y = *(p->unk10 + 4) - *(p->unk10 + 1);
-            sp10.z = *(p->unk10 + 5) - *(p->unk10 + 2);
-            sp20.x = *(p->unk10 + 6) - *(p->unk10 + 0);
-            sp20.y = *(p->unk10 + 7) - *(p->unk10 + 1);
-            sp20.z = *(p->unk10 + 8) - *(p->unk10 + 2);
-            vec3Cross((Vec3f *)&p->unk00, &sp10, &sp20);
-            vec3Normalize((Vec3f *)&p->unk00);
+            sp10.x = *(p->v + 3) - *(p->v + 0);
+            sp10.y = *(p->v + 4) - *(p->v + 1);
+            sp10.z = *(p->v + 5) - *(p->v + 2);
+            sp20.x = *(p->v + 6) - *(p->v + 0);
+            sp20.y = *(p->v + 7) - *(p->v + 1);
+            sp20.z = *(p->v + 8) - *(p->v + 2);
+            vec3Cross((Vec3f *)&p->n.x, &sp10, &sp20);
+            vec3Normalize((Vec3f *)&p->n.x);
             for (j = 0; j < 3; j++) {
-                *(p->unk10 + j * 3) += pos->x;
-                *(p->unk10 + j * 3 + 1) += pos->y;
-                *(p->unk10 + j * 3 + 2) += pos->z;
+                *(p->v + j * 3) += pos->x;
+                *(p->v + j * 3 + 1) += pos->y;
+                *(p->v + j * 3 + 2) += pos->z;
             }
             polyInit(p);
         }
@@ -739,17 +737,17 @@ void polyDropSharedEdges(s32 n, Poly *polys, s32 i) {
     f32 d;
 
     p = &polys[i];
-    if (vec3Dist((Vec3f *)(p->unk10 + 0), (Vec3f *)(p->unk10 + 3)) < 0.001 ||
-        vec3Dist((Vec3f *)(p->unk10 + 0), (Vec3f *)(p->unk10 + 6)) < 0.001 ||
-        vec3Dist((Vec3f *)(p->unk10 + 6), (Vec3f *)(p->unk10 + 3)) < 0.001) {
-        *(p->unk10 + 18) = *(p->unk10 + 19) = *(p->unk10 + 20) = -1.0f;
+    if (vec3Dist((Vec3f *)(p->v + 0), (Vec3f *)(p->v + 3)) < 0.001 ||
+        vec3Dist((Vec3f *)(p->v + 0), (Vec3f *)(p->v + 6)) < 0.001 ||
+        vec3Dist((Vec3f *)(p->v + 6), (Vec3f *)(p->v + 3)) < 0.001) {
+        *(p->v + 18) = *(p->v + 19) = *(p->v + 20) = -1.0f;
         return;
     }
     for (j = i + 1; j < n; j++) {
         far = 0;
         for (k = 0; k < 3; k++) {
-            d = *(polys[j].unk10 + k * 3) * p->unk00 + *(polys[j].unk10 + k * 3 + 1) * p->unk04 +
-                *(polys[j].unk10 + k * 3 + 2) * p->unk08 + p->unk0C;
+            d = *(polys[j].v + k * 3) * p->n.x + *(polys[j].v + k * 3 + 1) * p->n.y +
+                *(polys[j].v + k * 3 + 2) * p->n.z + p->d;
             if (ABS(d) > 0.01) {
                 far = 1;
             }
@@ -759,12 +757,12 @@ void polyDropSharedEdges(s32 n, Poly *polys, s32 i) {
         }
         for (k = 0; k < 3; k++) {
             for (l = 0; l < 3; l++) {
-                if (vec3Dist((Vec3f *)(p->unk10 + k * 3), (Vec3f *)(polys[j].unk10 + l * 3)) < 0.01) {
+                if (vec3Dist((Vec3f *)(p->v + k * 3), (Vec3f *)(polys[j].v + l * 3)) < 0.01) {
                     next = (k + 1) % 3;
                     for (m = 0; m < 3; m++) {
-                        if (vec3Dist((Vec3f *)(p->unk10 + next * 3), (Vec3f *)(polys[j].unk10 + m * 3)) < 0.01) {
-                            *(p->unk10 + k + 18) = -1.0f;
-                            *(polys[j].unk10 + edge[l + m - 1] + 18) = -1.0f;
+                        if (vec3Dist((Vec3f *)(p->v + next * 3), (Vec3f *)(polys[j].v + m * 3)) < 0.01) {
+                            *(p->v + k + 18) = -1.0f;
+                            *(polys[j].v + edge[l + m - 1] + 18) = -1.0f;
                         }
                     }
                 }
@@ -799,9 +797,9 @@ Vec3f gPlatPush;
 s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat);
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
-#define IMPACT(a, n) \
-    (ABS((a)->vel.x * (a)->col->planes[n]->unk00 + (a)->vel.y * (a)->col->planes[n]->unk04 + \
-         (a)->vel.z * (a)->col->planes[n]->unk08) * 15.0f)
+#define IMPACT(a, k) \
+    (ABS((a)->vel.x * (a)->col->planes[k]->n.x + (a)->vel.y * (a)->col->planes[k]->n.y + \
+         (a)->vel.z * (a)->col->planes[k]->n.z) * 15.0f)
 
 /* The actor-against-the-world pass: calls actorCollidePoly for every triangle
  * in reach and resolves what it recorded.
@@ -1048,9 +1046,9 @@ done:
         }
         for (j = 0; j < 4; j++) {
             if (a->col->planes[j] != NULL && gEdgePoly != a->col->planes[j]) {
-                if (gEdgePoly->unk00 * a->col->planes[j]->unk00 + gEdgePoly->unk04 * a->col->planes[j]->unk04 +
-                    gEdgePoly->unk08 * a->col->planes[j]->unk08 > 0.95) {
-                    if (ABS(gEdgePoly->unk0C - a->col->planes[j]->unk0C) <= 0.5) {
+                if (gEdgePoly->n.x * a->col->planes[j]->n.x + gEdgePoly->n.y * a->col->planes[j]->n.y +
+                    gEdgePoly->n.z * a->col->planes[j]->n.z > 0.95) {
+                    if (ABS(gEdgePoly->d - a->col->planes[j]->d) <= 0.5) {
                         skip = 1;
                     }
                 }
@@ -1063,9 +1061,9 @@ done:
             mv2.z = a->pos.z - gEdgeHit.z;
             if (a == &gBall) {
                 if (gContactCount == 0 && mv2.y < 0.0f && a->vel.y < 0.0f) {
-                    c = *(Vec3f *)&gEdgePoly->unk10[0];
-                    VADD(&c, &c, (Vec3f *)&gEdgePoly->unk10[3]);
-                    VADD(&c, &c, (Vec3f *)&gEdgePoly->unk10[6]);
+                    c = *(Vec3f *)&gEdgePoly->v[0];
+                    VADD(&c, &c, (Vec3f *)&gEdgePoly->v[3]);
+                    VADD(&c, &c, (Vec3f *)&gEdgePoly->v[6]);
                     VSCALE(&c, 1.0 / 3.0);
                     VSUB(&c, &c, &a->pos);
                     if (VDOT(&mv2, &c) > 0.0f && VDOT(&a->vel, &c) > 0.0f) {
@@ -1128,9 +1126,9 @@ done:
     }
     skip = 1;
     for (i = 0; i < gContactCount; i++) {
-        len = (&gSpherePos[a->col->unk040[i]])->x * a->col->planes[i]->unk00 +
-              (&gSpherePos[a->col->unk040[i]])->y * a->col->planes[i]->unk04 +
-              (&gSpherePos[a->col->unk040[i]])->z * a->col->planes[i]->unk08 + a->col->planes[i]->unk0C;
+        len = (&gSpherePos[a->col->unk040[i]])->x * a->col->planes[i]->n.x +
+              (&gSpherePos[a->col->unk040[i]])->y * a->col->planes[i]->n.y +
+              (&gSpherePos[a->col->unk040[i]])->z * a->col->planes[i]->n.z + a->col->planes[i]->d;
         if (len < a->col->spheres[a->col->unk040[i]].unk18 - 0.1) {
             len = a->col->spheres[a->col->unk040[i]].unk18 - len - 0.1 + 1.0;
             skip = 0;
@@ -1142,9 +1140,9 @@ done:
     }
     tmp.x = tmp.y = tmp.z = 0.0f;
     for (i = 0; i < gContactCount; i++) {
-        tmp.x += a->col->planes[i]->unk00;
-        tmp.y += a->col->planes[i]->unk04;
-        tmp.z += a->col->planes[i]->unk08;
+        tmp.x += a->col->planes[i]->n.x;
+        tmp.y += a->col->planes[i]->n.y;
+        tmp.z += a->col->planes[i]->n.z;
     }
     vec3Normalize(&tmp);
     vec3AccScaled(&a->pos, &tmp, len);
@@ -1171,16 +1169,16 @@ f32 polyEdgeDist(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
     s16 i;
 
     for (i = 0; i < 3; i++) {
-        if (*(arg1->unk10 + i + 18) == -1.0f) {
+        if (*(arg1->v + i + 18) == -1.0f) {
             continue;
         }
-        t = *(arg1->unk10 + i * 3 + 9) * arg0->x + *(arg1->unk10 + i * 3 + 10) * arg0->y + *(arg1->unk10 + i * 3 + 11) * arg0->z -
-            (*(arg1->unk10 + i * 3) * *(arg1->unk10 + i * 3 + 9) + *(arg1->unk10 + i * 3 + 1) * *(arg1->unk10 + i * 3 + 10) +
-             *(arg1->unk10 + i * 3 + 2) * *(arg1->unk10 + i * 3 + 11));
-        if (t < 0.0f || t > *(arg1->unk10 + i + 18)) {
+        t = *(arg1->v + i * 3 + 9) * arg0->x + *(arg1->v + i * 3 + 10) * arg0->y + *(arg1->v + i * 3 + 11) * arg0->z -
+            (*(arg1->v + i * 3) * *(arg1->v + i * 3 + 9) + *(arg1->v + i * 3 + 1) * *(arg1->v + i * 3 + 10) +
+             *(arg1->v + i * 3 + 2) * *(arg1->v + i * 3 + 11));
+        if (t < 0.0f || t > *(arg1->v + i + 18)) {
             continue;
         }
-        vec3AddScaled(arg3, (Vec3f *)&arg1->unk10[i * 3], (Vec3f *)&arg1->unk10[i * 3 + 9], t);
+        vec3AddScaled(arg3, (Vec3f *)&arg1->v[i * 3], (Vec3f *)&arg1->v[i * 3 + 9], t);
         d.x = arg0->x - arg3->x;
         d.y = arg0->y - arg3->y;
         d.z = arg0->z - arg3->z;
@@ -1206,7 +1204,7 @@ void quatToAxisAngle(Quat *dst, Quat *src);
 f32 atan2Table(f32 y, f32 x);
 
 /* A vector against a plane's normal. */
-#define PDOT(v, p) ((v)->x * (p)->unk00 + (v)->y * (p)->unk04 + (v)->z * (p)->unk08)
+#define PDOT(v, p) ((v)->x * (p)->n.x + (v)->y * (p)->n.y + (v)->z * (p)->n.z)
 
 /* One actor against one triangle (p; plat is the platform it belongs to, or
  * NULL for the level's own).  Returns bit 0: stop testing this actor; bit 1:
@@ -1335,7 +1333,7 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
 
     bounced = 0;
     res = 0;
-    if ((p->unk6C == 0.0f && p->unk70 == 0.0f) || (p->unk64 == 0.0f && p->unk68 == 0.0f)) {
+    if ((p->e1v == 0.0f && p->e2v == 0.0f) || (p->e1u == 0.0f && p->e2u == 0.0f)) {
         return 0;
     }
     n = (Vec3f *)p;
@@ -1350,19 +1348,19 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
             a->vel = sp118;
         }
         pos = gSpherePos[i];
-        d = -(pos.x * n->x + pos.y * n->y + pos.z * n->z + p->unk0C);
+        d = -(pos.x * n->x + pos.y * n->y + pos.z * n->z + p->d);
         r = a->col->spheres[i].unk18;
         if (d > 0.0f) {
-            if (!(-(a->prevPos.x * n->x + a->prevPos.y * n->y + a->prevPos.z * n->z + p->unk0C) <= 0.0f)) {
+            if (!(-(a->prevPos.x * n->x + a->prevPos.y * n->y + a->prevPos.z * n->z + p->d) <= 0.0f)) {
                 continue;
             }
             axis = 0;
             while (d > 0.0f) {
                 vec3Combine(&pos, &pos, 0.9f, &a->prevPos, 0.1f);
-                d = -(pos.x * n->x + pos.y * n->y + pos.z * n->z + p->unk0C);
+                d = -(pos.x * n->x + pos.y * n->y + pos.z * n->z + p->d);
                 if (++axis == 20) {
                     pos = a->prevPos;
-                    d = -(pos.x * n->x + pos.y * n->y + pos.z * n->z + p->unk0C);
+                    d = -(pos.x * n->x + pos.y * n->y + pos.z * n->z + p->d);
                     break;
                 }
             }
@@ -1371,18 +1369,18 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
             continue;
         }
         vec3AddScaled(&proj, &pos, n, d);
-        u = (&proj.x)[p->unk75] - p->unk10[p->unk75];
-        v = (&proj.x)[p->unk76] - p->unk10[p->unk76];
+        u = (&proj.x)[p->axisU] - p->v[p->axisU];
+        v = (&proj.x)[p->axisV] - p->v[p->axisV];
         t = -1.0f;
-        if (p->unk64 == 0.0f) {
-            s = u / p->unk68;
+        if (p->e1u == 0.0f) {
+            s = u / p->e2u;
             if (s >= -0.001 && s <= 1.001) {
-                t = (v - s * p->unk70) / p->unk6C;
+                t = (v - s * p->e2v) / p->e1v;
             }
         } else {
-            s = (v * p->unk64 - u * p->unk6C) / (p->unk70 * p->unk64 - p->unk68 * p->unk6C);
+            s = (v * p->e1u - u * p->e1v) / (p->e2v * p->e1u - p->e2u * p->e1v);
             if (s >= -0.001 && s <= 1.001) {
-                t = (u - s * p->unk68) / p->unk64;
+                t = (u - s * p->e2u) / p->e1u;
             }
         }
         if (t < -0.001 || t + s > 1.001) {
@@ -1425,7 +1423,7 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                 gEdgeDist = dist;
                 gEdgePoly = p;
                 gEdgeSphere = i;
-                if (D_8028F89C == NULL || D_8028F89C->unk04 > p->unk04) {
+                if (D_8028F89C == NULL || D_8028F89C->n.y > p->n.y) {
                     D_8028F89C = p;
                 }
             }
@@ -1482,11 +1480,11 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                     }
                 }
                 if (bounced == 1) {
-                    if (p->unk74 == 5) {
+                    if (p->surf == 5) {
                         waterSplash(pos.y + d + 2.0f, a, (Vec3f *)p, 1);
                     }
-                    if (p->unk74 == 0xC) {
-                        waterRipples(proj.x + p->unk00, proj.y + p->unk04, proj.z + p->unk08,
+                    if (p->surf == 0xC) {
+                        waterRipples(proj.x + p->n.x, proj.y + p->n.y, proj.z + p->n.z,
                                       MIN(MAX(ABS(PDOT(&a->vel, p)) / 4.0f, 1.0f), 5.0f), 2, (Vec3f *)p,
                                       D_80297910, 0x800);
                         res |= 4;
@@ -1511,11 +1509,11 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                     }
                     if (a->beh->bounce >= 0.0f) {
                         sp118 = refl[gBounceCount];
-                        sp118.x *= a->speed * gSurfTypes[p->unk74].bounce;
-                        sp118.y *= a->speed * gSurfTypes[p->unk74].bounce;
-                        sp118.z *= a->speed * gSurfTypes[p->unk74].bounce;
+                        sp118.x *= a->speed * gSurfTypes[p->surf].bounce;
+                        sp118.y *= a->speed * gSurfTypes[p->surf].bounce;
+                        sp118.z *= a->speed * gSurfTypes[p->surf].bounce;
                         a->col->unk054[gContactCount - 1] = 0;
-                        vec3AccScaled(&gBounceSum, &refl[gBounceCount], gSurfTypes[p->unk74].bounce);
+                        vec3AccScaled(&gBounceSum, &refl[gBounceCount], gSurfTypes[p->surf].bounce);
                         gBounceCount++;
                         gImpactCount++;
                     } else {
@@ -1524,18 +1522,18 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                     }
                 }
                 if (bounced == 0 || a->beh->bounce <= 0.0f) {
-                    if (p->unk74 == 5) {
+                    if (p->surf == 5) {
                         waterWake(&pos, &a->vel, plat, pos.y + d + 2.0f, gEntrySpeedXZ, (Quat *)p);
                     }
-                    if (p->unk74 == 0xC) {
+                    if (p->surf == 0xC) {
                         vn = PDOT(&a->vel, p);
                         if (vn < -0.5) {
-                            waterRipples(proj.x + p->unk00, proj.y + p->unk04, proj.z + p->unk08,
+                            waterRipples(proj.x + p->n.x, proj.y + p->n.y, proj.z + p->n.z,
                                           MIN(MAX(ABS(vn) / 4.0f, 1.0f), 5.0f), 1, (Vec3f *)p, D_80297910, 0x800);
                             res |= 4;
                         }
                     }
-                    if (p->unk04 > 0.3 || (a->flags & 0x8000)) {
+                    if (p->n.y > 0.3 || (a->flags & 0x8000)) {
                         a->col->plats[0] = plat;
                     }
                 }
@@ -1545,15 +1543,15 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
             VSUB(&sp128, &gBall.pos, &gBall.prevPos);
             fa = ABS(PDOT(&sp128, p));
             fa = MAX(fa, ABS(PDOT(&gBall.vel, p)));
-            if (gSurfTypes[p->unk74].breakSpeed < fa ||
-                (gSurfTypes[p->unk74].breakSpeed < gBall.speed && gSurfTypes[p->unk74].breakSpeed / 1.5 < fa)) {
+            if (gSurfTypes[p->surf].breakSpeed < fa ||
+                (gSurfTypes[p->surf].breakSpeed < gBall.speed && gSurfTypes[p->surf].breakSpeed / 1.5 < fa)) {
                 ballShatter();
                 res |= 1;
                 break;
             }
         }
         actorPlaceSpheres(a);
-        if (p->unk74 == 6) {
+        if (p->surf == 6) {
             if (a->flags & 0x400000) {
                 a->timer = 1;
                 if (a == &gBall) {
@@ -1572,7 +1570,7 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                 goto plat_part;
             }
         }
-        if (p->unk74 == 9) {
+        if (p->surf == 9) {
             if (a == &gPlayerActor ||
                 (a == &gBall && gBall.owner == &gPlayerActor && gPlayer.unk23 == 0)) {
                 playerDamage(0, 1);
@@ -1723,7 +1721,7 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                     (&sp50.x)[others[0]] /= fa;
                     (&sp50.x)[others[1]] /= fa;
                 }
-                fb = (&sp50.x)[others[0]] * (&p->unk00)[others[0]] + (&sp50.x)[others[1]] * (&p->unk00)[others[1]];
+                fb = (&sp50.x)[others[0]] * (&p->n.x)[others[0]] + (&sp50.x)[others[1]] * (&p->n.x)[others[1]];
                 if (!(fb >= 0.0f)) {
                     VSUB(&spD8, &proj, &plat->act.pos);
                     if (plat->unk2C->unk38.y != 0.0f) {
@@ -1828,7 +1826,7 @@ f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
     *arg2 = NULL;
     if (arg3 != NULL) {
         poly = arg3->unk000;
-        if (poly != NULL && poly->unk04 >= 0.95 && arg0->y >= arg3->unk014) {
+        if (poly != NULL && poly->n.y >= 0.95 && arg0->y >= arg3->unk014) {
             *arg1 = poly;
             *arg2 = arg3->unk178;
             return arg0->y - arg3->unk014;
@@ -1890,26 +1888,26 @@ f32 polyFloorDist(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3) {
     f32 dx;
     f32 dy;
 
-    if (arg1->unk04 <= 0.0f) {
+    if (arg1->n.y <= 0.0f) {
         return 1000000.0f;
     }
     {
-        t = arg0->x * arg1->unk00 + arg0->y * arg1->unk04 + arg0->z * arg1->unk08 + arg1->unk0C;
-        t = t / arg1->unk04;
+        t = arg0->x * arg1->n.x + arg0->y * arg1->n.y + arg0->z * arg1->n.z + arg1->d;
+        t = t / arg1->n.y;
         if (t > 0.0f && t < arg3) {
             arg2[1] = arg0->y - t;
-            dx = arg2[arg1->unk75] - arg1->unk10[arg1->unk75];
-            dy = arg2[arg1->unk76] - arg1->unk10[arg1->unk76];
+            dx = arg2[arg1->axisU] - arg1->v[arg1->axisU];
+            dy = arg2[arg1->axisV] - arg1->v[arg1->axisV];
             v = -1.0f;
-            if (arg1->unk64 == 0.0f) {
-                u = dx / arg1->unk68;
+            if (arg1->e1u == 0.0f) {
+                u = dx / arg1->e2u;
                 if (u >= -0.001 && u <= 1.001) {
-                    v = (dy - u * arg1->unk70) / arg1->unk6C;
+                    v = (dy - u * arg1->e2v) / arg1->e1v;
                 }
             } else {
-                u = (dy * arg1->unk64 - dx * arg1->unk6C) / (arg1->unk70 * arg1->unk64 - arg1->unk68 * arg1->unk6C);
+                u = (dy * arg1->e1u - dx * arg1->e1v) / (arg1->e2v * arg1->e1u - arg1->e2u * arg1->e1v);
                 if (u >= -0.001 && u <= 1.001) {
-                    v = (dx - u * arg1->unk68) / arg1->unk64;
+                    v = (dx - u * arg1->e2u) / arg1->e1u;
                 }
             }
             if (v < -0.001) {
@@ -1928,36 +1926,36 @@ void polyInit(Poly *arg0) {
     u32 i;
     f32 m;
 
-    arg0->unk0C = -(*(arg0->unk10 + 0) * arg0->unk00 + *(arg0->unk10 + 1) * arg0->unk04 + *(arg0->unk10 + 2) * arg0->unk08);
+    arg0->d = -(*(arg0->v + 0) * arg0->n.x + *(arg0->v + 1) * arg0->n.y + *(arg0->v + 2) * arg0->n.z);
 
-    m = MAX(ABS(arg0->unk00), MAX(ABS(arg0->unk04), ABS(arg0->unk08)));
-    if (m == ABS(arg0->unk00)) {
-        arg0->unk75 = 1;
-        arg0->unk76 = 2;
-    } else if (m == ABS(arg0->unk04)) {
-        arg0->unk75 = 2;
-        arg0->unk76 = 0;
+    m = MAX(ABS(arg0->n.x), MAX(ABS(arg0->n.y), ABS(arg0->n.z)));
+    if (m == ABS(arg0->n.x)) {
+        arg0->axisU = 1;
+        arg0->axisV = 2;
+    } else if (m == ABS(arg0->n.y)) {
+        arg0->axisU = 2;
+        arg0->axisV = 0;
     } else {
-        arg0->unk75 = 0;
-        arg0->unk76 = 1;
+        arg0->axisU = 0;
+        arg0->axisV = 1;
     }
 
-    arg0->unk64 = *(arg0->unk10 + 3 + arg0->unk75) - *(arg0->unk10 + arg0->unk75);
-    arg0->unk68 = *(arg0->unk10 + 6 + arg0->unk75) - *(arg0->unk10 + arg0->unk75);
-    arg0->unk6C = *(arg0->unk10 + 3 + arg0->unk76) - *(arg0->unk10 + arg0->unk76);
-    arg0->unk70 = *(arg0->unk10 + 6 + arg0->unk76) - *(arg0->unk10 + arg0->unk76);
+    arg0->e1u = *(arg0->v + 3 + arg0->axisU) - *(arg0->v + arg0->axisU);
+    arg0->e2u = *(arg0->v + 6 + arg0->axisU) - *(arg0->v + arg0->axisU);
+    arg0->e1v = *(arg0->v + 3 + arg0->axisV) - *(arg0->v + arg0->axisV);
+    arg0->e2v = *(arg0->v + 6 + arg0->axisV) - *(arg0->v + arg0->axisV);
 
     for (i = 0; i < 3; i++) {
-        *(arg0->unk10 + i * 3 + 9) = *(arg0->unk10 + (i + 1) % 3 * 3) - *(arg0->unk10 + i * 3);
-        *(arg0->unk10 + i * 3 + 10) = *(arg0->unk10 + (i + 1) % 3 * 3 + 1) - *(arg0->unk10 + i * 3 + 1);
-        *(arg0->unk10 + i * 3 + 11) = *(arg0->unk10 + (i + 1) % 3 * 3 + 2) - *(arg0->unk10 + i * 3 + 2);
-        *(arg0->unk10 + i + 18) = sqrtf(*(arg0->unk10 + i * 3 + 9) * *(arg0->unk10 + i * 3 + 9) +
-                                    *(arg0->unk10 + i * 3 + 10) * *(arg0->unk10 + i * 3 + 10) +
-                                    *(arg0->unk10 + i * 3 + 11) * *(arg0->unk10 + i * 3 + 11));
-        if (*(arg0->unk10 + i + 18) != 0.0f) {
-            *(arg0->unk10 + i * 3 + 9) = *(arg0->unk10 + i * 3 + 9) / *(arg0->unk10 + i + 18);
-            *(arg0->unk10 + i * 3 + 10) = *(arg0->unk10 + i * 3 + 10) / *(arg0->unk10 + i + 18);
-            *(arg0->unk10 + i * 3 + 11) = *(arg0->unk10 + i * 3 + 11) / *(arg0->unk10 + i + 18);
+        *(arg0->v + i * 3 + 9) = *(arg0->v + (i + 1) % 3 * 3) - *(arg0->v + i * 3);
+        *(arg0->v + i * 3 + 10) = *(arg0->v + (i + 1) % 3 * 3 + 1) - *(arg0->v + i * 3 + 1);
+        *(arg0->v + i * 3 + 11) = *(arg0->v + (i + 1) % 3 * 3 + 2) - *(arg0->v + i * 3 + 2);
+        *(arg0->v + i + 18) = sqrtf(*(arg0->v + i * 3 + 9) * *(arg0->v + i * 3 + 9) +
+                                    *(arg0->v + i * 3 + 10) * *(arg0->v + i * 3 + 10) +
+                                    *(arg0->v + i * 3 + 11) * *(arg0->v + i * 3 + 11));
+        if (*(arg0->v + i + 18) != 0.0f) {
+            *(arg0->v + i * 3 + 9) = *(arg0->v + i * 3 + 9) / *(arg0->v + i + 18);
+            *(arg0->v + i * 3 + 10) = *(arg0->v + i * 3 + 10) / *(arg0->v + i + 18);
+            *(arg0->v + i * 3 + 11) = *(arg0->v + i * 3 + 11) / *(arg0->v + i + 18);
         }
     }
 }
@@ -1966,34 +1964,34 @@ void polyUpdate(Poly *arg0) {
     u32 i;
     f32 m;
 
-    arg0->unk0C = -(*(arg0->unk10 + 0) * arg0->unk00 + *(arg0->unk10 + 1) * arg0->unk04 + *(arg0->unk10 + 2) * arg0->unk08);
+    arg0->d = -(*(arg0->v + 0) * arg0->n.x + *(arg0->v + 1) * arg0->n.y + *(arg0->v + 2) * arg0->n.z);
 
-    m = MAX(ABS(arg0->unk00), MAX(ABS(arg0->unk04), ABS(arg0->unk08)));
+    m = MAX(ABS(arg0->n.x), MAX(ABS(arg0->n.y), ABS(arg0->n.z)));
 
-    if (m == ABS(arg0->unk00)) {
-        arg0->unk75 = 1;
-        arg0->unk76 = 2;
-    } else if (m == ABS(arg0->unk04)) {
-        arg0->unk75 = 2;
-        arg0->unk76 = 0;
+    if (m == ABS(arg0->n.x)) {
+        arg0->axisU = 1;
+        arg0->axisV = 2;
+    } else if (m == ABS(arg0->n.y)) {
+        arg0->axisU = 2;
+        arg0->axisV = 0;
     } else {
-        arg0->unk75 = 0;
-        arg0->unk76 = 1;
+        arg0->axisU = 0;
+        arg0->axisV = 1;
     }
 
-    arg0->unk64 = *(arg0->unk10 + 3 + arg0->unk75) - *(arg0->unk10 + arg0->unk75);
-    arg0->unk68 = *(arg0->unk10 + 6 + arg0->unk75) - *(arg0->unk10 + arg0->unk75);
-    arg0->unk6C = *(arg0->unk10 + 3 + arg0->unk76) - *(arg0->unk10 + arg0->unk76);
-    arg0->unk70 = *(arg0->unk10 + 6 + arg0->unk76) - *(arg0->unk10 + arg0->unk76);
+    arg0->e1u = *(arg0->v + 3 + arg0->axisU) - *(arg0->v + arg0->axisU);
+    arg0->e2u = *(arg0->v + 6 + arg0->axisU) - *(arg0->v + arg0->axisU);
+    arg0->e1v = *(arg0->v + 3 + arg0->axisV) - *(arg0->v + arg0->axisV);
+    arg0->e2v = *(arg0->v + 6 + arg0->axisV) - *(arg0->v + arg0->axisV);
 
     for (i = 0; i < 3; i++) {
-        *(arg0->unk10 + i * 3 + 9) = *(arg0->unk10 + (i + 1) % 3 * 3) - *(arg0->unk10 + i * 3);
-        *(arg0->unk10 + i * 3 + 10) = *(arg0->unk10 + (i + 1) % 3 * 3 + 1) - *(arg0->unk10 + i * 3 + 1);
-        *(arg0->unk10 + i * 3 + 11) = *(arg0->unk10 + (i + 1) % 3 * 3 + 2) - *(arg0->unk10 + i * 3 + 2);
-        if (*(arg0->unk10 + i + 18) != 0.0f) {
-            *(arg0->unk10 + i * 3 + 9) = *(arg0->unk10 + i * 3 + 9) / *(arg0->unk10 + i + 18);
-            *(arg0->unk10 + i * 3 + 10) = *(arg0->unk10 + i * 3 + 10) / *(arg0->unk10 + i + 18);
-            *(arg0->unk10 + i * 3 + 11) = *(arg0->unk10 + i * 3 + 11) / *(arg0->unk10 + i + 18);
+        *(arg0->v + i * 3 + 9) = *(arg0->v + (i + 1) % 3 * 3) - *(arg0->v + i * 3);
+        *(arg0->v + i * 3 + 10) = *(arg0->v + (i + 1) % 3 * 3 + 1) - *(arg0->v + i * 3 + 1);
+        *(arg0->v + i * 3 + 11) = *(arg0->v + (i + 1) % 3 * 3 + 2) - *(arg0->v + i * 3 + 2);
+        if (*(arg0->v + i + 18) != 0.0f) {
+            *(arg0->v + i * 3 + 9) = *(arg0->v + i * 3 + 9) / *(arg0->v + i + 18);
+            *(arg0->v + i * 3 + 10) = *(arg0->v + i * 3 + 10) / *(arg0->v + i + 18);
+            *(arg0->v + i * 3 + 11) = *(arg0->v + i * 3 + 11) / *(arg0->v + i + 18);
         }
     }
 }

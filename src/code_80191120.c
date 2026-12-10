@@ -55,7 +55,7 @@
 /* A surface an actor is touching: its normal first (src/code_80165340.c
  * has more of it). */
 typedef struct ObjPlane {
-    /* 0x00 */ Vec3f unk00;
+    /* 0x00 */ Vec3f n;
 } Plane;
 
 /* The record an enemy's unkDC points to; only its
@@ -1098,16 +1098,16 @@ s32 nmeCheckBlocked(Nme *o) {
     }
     for (i = 0; i < 4; i++) {
         pl = o->actor.col->planes[i];
-        if (pl != NULL && pl->unk00.y < 0.8) {
+        if (pl != NULL && pl->n.y < 0.8) {
             VEC_ZERO(&o->actor.vel);
             if (o->actor.kind == 0x1C) {
-                v = pl->unk00;
+                v = pl->n;
                 v.x *= 2.0f;
                 v.y *= 2.0f;
                 v.z *= 2.0f;
                 o->actor.vel = v;
             } else {
-                vecXZAddTo(&o->actor.vel, &pl->unk00);
+                vecXZAddTo(&o->actor.vel, &pl->n);
             }
             hit = 1;
             break;

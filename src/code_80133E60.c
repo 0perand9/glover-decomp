@@ -99,10 +99,10 @@
  * src/code_80165340.c has it) its constant and a material byte that indexes
  * gSurfTypes. */
 typedef struct ObjPlane {
-    /* 0x00 */ Vec3f unk00;    /* lwc1 0x0 / 0x4 / 0x8 at 0x801373B8.. */
-    /* 0x0C */ f32   unk0C;
+    /* 0x00 */ Vec3f n;    /* lwc1 0x0 / 0x4 / 0x8 at 0x801373B8.. */
+    /* 0x0C */ f32   d;
     /* 0x10 */ u8    pad10[0x64];
-    /* 0x74 */ u8    unk74;    /* lbu 0x74($v1) at 0x80138280 */
+    /* 0x74 */ u8    surf;    /* lbu 0x74($v1) at 0x80138280 */
 } Plane;
 
 /* The 0x5AC-byte object at 0x8028FBD8, as src/code_80165340.c establishes it
@@ -813,7 +813,7 @@ void playerControls(void) {
     if (gPlayer.inputLock != 0) {
         return;
     }
-    if (gPlayerActor.stats->state != 0x28 && (gPlayer.unk4E4 == NULL || gPlayer.unk4E4->unk00.y > 0.0f) &&
+    if (gPlayerActor.stats->state != 0x28 && (gPlayer.unk4E4 == NULL || gPlayer.unk4E4->n.y > 0.0f) &&
         gGameState[0].level != 0x28 &&
         (gPlayerActor.col->unk188 || gPlayerActor.stats->state == PLAYER_STATE_EDGE_HANG || gPlayerActor.stats->state == PLAYER_STATE_LEDGE_GRAB ||
          (gBall.owner == &gPlayerActor &&
@@ -902,8 +902,8 @@ void playerControls(void) {
                     sp24 = VEC_LEN(&sp28);
                     for (sp50 = 0; sp50 < 4; sp50++) {
                         if (gCamEye.col->planes[sp50] != NULL) {
-                            if (sp28.x * gCamEye.col->planes[sp50]->unk00.x + sp28.y * gCamEye.col->planes[sp50]->unk00.y +
-                                sp28.z * gCamEye.col->planes[sp50]->unk00.z < -0.1) {
+                            if (sp28.x * gCamEye.col->planes[sp50]->n.x + sp28.y * gCamEye.col->planes[sp50]->n.y +
+                                sp28.z * gCamEye.col->planes[sp50]->n.z < -0.1) {
                                 gCamEye.targetRot.x = gCamEye.rot.x;
                                 gCamEye.targetRot.y = gCamEye.rot.y;
                                 return;
@@ -944,7 +944,7 @@ void playerControls(void) {
         return;
     }
     if (gPads[D_80202218].stickMag >= 5.0f) {
-        if (gPlayer.unk4E4 != NULL && gPlayer.unk4E4->unk00.y == -1.0f) {
+        if (gPlayer.unk4E4 != NULL && gPlayer.unk4E4->n.y == -1.0f) {
             gPads[D_80202218].stickX = -gPads[D_80202218].stickX;
             gPads[D_80202218].stickAngle = atan2Table(gPads[D_80202218].stickX, gPads[D_80202218].stickY);
             gPads[D_80202218].stickAngle = angleWrap(gPads[D_80202218].stickAngle);
@@ -985,7 +985,7 @@ void playerControls(void) {
             sp28.z *= D_801EC798;
         } else if (gPlayerActor.stats->state == PLAYER_STATE_SLIDE) {
             if ((gPlayer.unk530 != 0 || gPlayer.unk570 != 0) && gPlayerActor.col->planes[0] != NULL) {
-                vecXZCopy(&sp38, &gPlayerActor.col->planes[0]->unk00);
+                vecXZCopy(&sp38, &gPlayerActor.col->planes[0]->n);
             } else {
                 vecXZCopy(&sp38, &gPlayerActor.vel);
             }
@@ -1015,12 +1015,12 @@ void playerControls(void) {
             }
         }
         if (gPlayerActor.col->planes[0] != NULL) {
-            if (gSurfTypes[gPlayerActor.col->planes[0]->unk74].slip > 1.0f) {
-                sp28.x /= gSurfTypes[gPlayerActor.col->planes[0]->unk74].slip / 2.0f;
-                sp28.z /= gSurfTypes[gPlayerActor.col->planes[0]->unk74].slip / 2.0f;
-                sp1C = gPlayerActor.beh->moveSpeed * gSurfTypes[gPlayerActor.col->planes[0]->unk74].slip / 3.0f;
+            if (gSurfTypes[gPlayerActor.col->planes[0]->surf].slip > 1.0f) {
+                sp28.x /= gSurfTypes[gPlayerActor.col->planes[0]->surf].slip / 2.0f;
+                sp28.z /= gSurfTypes[gPlayerActor.col->planes[0]->surf].slip / 2.0f;
+                sp1C = gPlayerActor.beh->moveSpeed * gSurfTypes[gPlayerActor.col->planes[0]->surf].slip / 3.0f;
             } else {
-                sp1C = gPlayerActor.beh->moveSpeed * gSurfTypes[gPlayerActor.col->planes[0]->unk74].slip;
+                sp1C = gPlayerActor.beh->moveSpeed * gSurfTypes[gPlayerActor.col->planes[0]->surf].slip;
             }
         } else {
             if (gPlayerActor.stats->state == PLAYER_STATE_RIDE) {
@@ -1044,7 +1044,7 @@ void playerControls(void) {
         } else {
             if (gPlayerActor.col->planes[0] != NULL) {
                 actorTopPlane(&gPlayerActor, &sp48, &sp4C);
-                if (sp48 != NULL && sp48->unk00.y <= D_801EF474) {
+                if (sp48 != NULL && sp48->n.y <= D_801EF474) {
                     sp48 = NULL;
                 }
             } else {
@@ -1056,19 +1056,19 @@ void playerControls(void) {
             if (sp18 != 0.0f) {
                 sp38 = gPlayerActor.vel;
                 if (gPlayerActor.flags & 0x8000) {
-                    actorAccelOnSurface(&gPlayerActor, &sp48->unk00, sp18, gPlayerActor.beh->moveSpeed, gPlayerActor.targetRot.y, 1);
+                    actorAccelOnSurface(&gPlayerActor, &sp48->n, sp18, gPlayerActor.beh->moveSpeed, gPlayerActor.targetRot.y, 1);
                 } else {
-                    if (gSurfTypes[sp48->unk74].grip == 1.0f) {
-                        actorAccelOnSurface(&gPlayerActor, &sp48->unk00,
-                                      ((sp28.x * sp48->unk00.x + sp28.z * sp48->unk00.z) / (sp18 * 3.0f) + 1.0f) * sp18,
+                    if (gSurfTypes[sp48->surf].grip == 1.0f) {
+                        actorAccelOnSurface(&gPlayerActor, &sp48->n,
+                                      ((sp28.x * sp48->n.x + sp28.z * sp48->n.z) / (sp18 * 3.0f) + 1.0f) * sp18,
                                       gPlayerActor.beh->moveSpeed,
                                       angleWrap(-gPads[D_80202218].stickAngle + gCamEye.rot.y), 0);
                     } else {
-                        actorAccelOnSurface(&gPlayerActor, &sp48->unk00,
-                                      ((sp28.x * sp48->unk00.x + sp28.z * sp48->unk00.z) / (sp18 * 2.0f) + 1.0f) * sp18,
+                        actorAccelOnSurface(&gPlayerActor, &sp48->n,
+                                      ((sp28.x * sp48->n.x + sp28.z * sp48->n.z) / (sp18 * 2.0f) + 1.0f) * sp18,
                                       gPlayerActor.beh->moveSpeed,
                                       angleWrap(-gPads[D_80202218].stickAngle + gCamEye.rot.y), 0);
-                        vec3AccScaled(&gPlayerActor.vel, &sp48->unk00, -gGravity);
+                        vec3AccScaled(&gPlayerActor.vel, &sp48->n, -gGravity);
                     }
                 }
                 gPlayer.unk4A8.x = gPlayerActor.vel.x - sp38.x;
@@ -1103,12 +1103,12 @@ void playerControls(void) {
             sp28.z *= 1.25;
         }
         if (gBall.col->planes[0] != NULL) {
-            if (gSurfTypes[gBall.col->planes[0]->unk74].slip > 1.0f) {
-                sp28.x /= gSurfTypes[gBall.col->planes[0]->unk74].slip / 2.0f;
-                sp28.z /= gSurfTypes[gBall.col->planes[0]->unk74].slip / 2.0f;
-                sp1C = gBall.beh->moveSpeed * gSurfTypes[gBall.col->planes[0]->unk74].slip / 3.0f;
+            if (gSurfTypes[gBall.col->planes[0]->surf].slip > 1.0f) {
+                sp28.x /= gSurfTypes[gBall.col->planes[0]->surf].slip / 2.0f;
+                sp28.z /= gSurfTypes[gBall.col->planes[0]->surf].slip / 2.0f;
+                sp1C = gBall.beh->moveSpeed * gSurfTypes[gBall.col->planes[0]->surf].slip / 3.0f;
             } else {
-                sp1C = gBall.beh->moveSpeed * gSurfTypes[gBall.col->planes[0]->unk74].slip;
+                sp1C = gBall.beh->moveSpeed * gSurfTypes[gBall.col->planes[0]->surf].slip;
             }
         } else {
             sp1C = gBall.beh->moveSpeed;
@@ -1117,18 +1117,18 @@ void playerControls(void) {
             sp18 = VEC_LEN_XZ(&sp28);
             if (sp18 != 0.0f) {
                 actorTopPlane(&gBall, &sp48, &sp4C);
-                if (sp48 != NULL && (sp48->unk00.y > 0.3 || gSurfTypes[sp48->unk74].grip < 1.0f)) {
+                if (sp48 != NULL && (sp48->n.y > 0.3 || gSurfTypes[sp48->surf].grip < 1.0f)) {
                     gBall.targetRot.y = gPlayerActor.targetRot.y;
                     sp38 = gBall.vel;
-                    if (gSurfTypes[sp48->unk74].grip == 1.0f) {
-                        actorAccelOnSurface(&gBall, &sp48->unk00,
-                                      ((sp28.x * sp48->unk00.x + sp28.z * sp48->unk00.z) / (sp18 * 3.0f) + 1.0f) * sp18,
+                    if (gSurfTypes[sp48->surf].grip == 1.0f) {
+                        actorAccelOnSurface(&gBall, &sp48->n,
+                                      ((sp28.x * sp48->n.x + sp28.z * sp48->n.z) / (sp18 * 3.0f) + 1.0f) * sp18,
                                       gBall.beh->moveSpeed * 10.0f, gPlayerActor.targetRot.y, 0);
                     } else {
-                        actorAccelOnSurface(&gBall, &sp48->unk00,
-                                      ((sp28.x * sp48->unk00.x + sp28.z * sp48->unk00.z) / (sp18 * 2.0f) + 1.0f) * sp18,
+                        actorAccelOnSurface(&gBall, &sp48->n,
+                                      ((sp28.x * sp48->n.x + sp28.z * sp48->n.z) / (sp18 * 2.0f) + 1.0f) * sp18,
                                       gBall.beh->moveSpeed * 10.0f, gPlayerActor.targetRot.y, 0);
-                        vec3AccScaled(&gBall.vel, &sp48->unk00, -gGravity);
+                        vec3AccScaled(&gBall.vel, &sp48->n, -gGravity);
                     }
                     gPlayer.unk4A8.x = gBall.vel.x - sp38.x;
                     gPlayer.unk4A8.y = gBall.vel.y - sp38.y;

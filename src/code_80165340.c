@@ -193,15 +193,15 @@ Actor gPlayerActor;
  * constant; case 34 evaluates n.p + d on both actors) and a kind byte.
  * vecXZCopy copies its first three floats as a Vec3f. */
 typedef struct ObjPlane {
-    /* 0x00 */ Vec3f unk00;     /* lwc1 0x0($v1) at 0x8016EBC8 */
-    /* 0x0C */ f32  unk0C;
-    /* 0x10 */ Vec3f unk10[3];  /* its corners: playerFindEdge walks them with a
+    /* 0x00 */ Vec3f n;     /* lwc1 0x0($v1) at 0x8016EBC8 */
+    /* 0x0C */ f32  d;
+    /* 0x10 */ Vec3f v[3];  /* its corners: playerFindEdge walks them with a
                                  * 12-byte stride, 0x10($a2) / 0x18($a2) */
-    /* 0x34 */ u8   unk34[0x24];
-    /* 0x58 */ f32  unk58[3];   /* one per edge, -1 for an edge that is not
+    /* 0x34 */ u8   pad34[0x24];
+    /* 0x58 */ f32  edgeLen[3];   /* one per edge, -1 for an edge that is not
                                  * tested (playerFindEdge, lwc1 0x58($t0)) */
-    /* 0x64 */ u8   unk64[0x10];
-    /* 0x74 */ u8   unk74;
+    /* 0x64 */ u8   pad64[0x10];
+    /* 0x74 */ u8   surf;
 } Plane;
 
 /* Every D_8029 03xx symbol this function touches is a member of this one
@@ -329,7 +329,7 @@ s32 sprintf(void *buf, void *fmt, ...);
 /* Which side of plane `pl` the point at `v` is on: the plane's normal dotted
  * with it, plus the plane's constant.  `v` is an address, as the shared
  * vector macros take theirs (playerCanTakeBall's comment has the ROM's reason). */
-#define PLANE_SIDE(pl, v) ((v)->x * (pl)->unk00.x + (v)->y * (pl)->unk00.y + (v)->z * (pl)->unk00.z + (pl)->unk0C)
+#define PLANE_SIDE(pl, v) ((v)->x * (pl)->n.x + (v)->y * (pl)->n.y + (v)->z * (pl)->n.z + (pl)->d)
 
 #ifndef ABS
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
@@ -488,8 +488,8 @@ s32 playerCanEnterState(s32 state) {
             v = gPlayer.unk4A8;
             vec3Normalize(&v);
             for (i = 0; i < 4; i++) {
-                if (gPlayerActor.col->planes[i] != NULL && gPlayerActor.col->planes[i]->unk00.y < 0.5 &&
-                    v.x * gPlayerActor.col->planes[i]->unk00.x + v.z * gPlayerActor.col->planes[i]->unk00.z <
+                if (gPlayerActor.col->planes[i] != NULL && gPlayerActor.col->planes[i]->n.y < 0.5 &&
+                    v.x * gPlayerActor.col->planes[i]->n.x + v.z * gPlayerActor.col->planes[i]->n.z <
                         -0.7) {
                     return 0;
                 }
@@ -592,8 +592,8 @@ s32 playerCanEnterState(s32 state) {
                 if (gPlayerActor.col->planes[0] == NULL) {
                     break;
                 }
-                if (gPlayerActor.col->planes[0]->unk00.y <=
-                    1.0f - (1.0f - gPlayerActor.beh->slopeLimit) / gSurfTypes[gPlayerActor.col->planes[0]->unk74].slopeDiv) {
+                if (gPlayerActor.col->planes[0]->n.y <=
+                    1.0f - (1.0f - gPlayerActor.beh->slopeLimit) / gSurfTypes[gPlayerActor.col->planes[0]->surf].slopeDiv) {
                     if (VEC_LEN_XZ(&gPlayerActor.vel) > 0.6) {
                         return 1;
                     }
@@ -604,7 +604,7 @@ s32 playerCanEnterState(s32 state) {
         if (gPads[D_80202218].stickMag < 5.0f && gControlMode == 1 &&
             ((gPlayer.gaitPrev == 2 && gPlayer.stateFrames > 10) ||
              (gPlayerActor.col->planes[0] != NULL &&
-              gSurfTypes[gPlayerActor.col->planes[0]->unk74].slip > 1.0f && VEC_LEN_XZ(&gPlayerActor.vel) > 1.5))) {
+              gSurfTypes[gPlayerActor.col->planes[0]->surf].slip > 1.0f && VEC_LEN_XZ(&gPlayerActor.vel) > 1.5))) {
             if (gPlayerActor.col->unk188 != 0) {
                 return 1;
             }
@@ -788,7 +788,7 @@ s32 playerCanEnterState(s32 state) {
                 if (gPlayerActor.shadow->ground == NULL) {
                     break;
                 }
-                if (gPlayerActor.shadow->ground->unk00.y > 0.92) {
+                if (gPlayerActor.shadow->ground->n.y > 0.92) {
                     if (d - gPlayerActor.shadow->groundDist > 30.0f || d < 0.0f) {
                         if (playerFindEdge(&gPlayer.unk030, gPlayerActor.shadow->ground) != 0) {
                             gPlayerActor.targetRot.y = gPlayerActor.rot.y = angleWrap(gPlayerActor.rot.y + 3.141592654);
@@ -810,7 +810,7 @@ s32 playerCanEnterState(s32 state) {
         }
         if (gPlayerActor.shadow->groundDist > 45.0f || gPlayerActor.shadow->groundDist < 0.0f) {
             d = findFloor(&gPlayer.probe.pos, &pl, &plat, NULL);
-            if (pl != NULL && !(plat != NULL && (plat->unk14 & 0x200)) && pl->unk00.y > 0.92 &&
+            if (pl != NULL && !(plat != NULL && (plat->unk14 & 0x200)) && pl->n.y > 0.92 &&
                 (d < 12.0 && d > 0.0f)) {
                 f = gPlayerActor.rot.y;
                 gPlayer.unk4A4 = d;
@@ -937,14 +937,14 @@ s32 playerCanEnterState(s32 state) {
             v = gPlayer.unk4A8;
             vec3Normalize(&v);
             for (i = 0; i < 4; i++) {
-                if (gPlayerActor.col->planes[i] != NULL && gPlayerActor.col->planes[i]->unk00.y < 0.5 &&
-                    v.x * gPlayerActor.col->planes[i]->unk00.x + v.z * gPlayerActor.col->planes[i]->unk00.z <
+                if (gPlayerActor.col->planes[i] != NULL && gPlayerActor.col->planes[i]->n.y < 0.5 &&
+                    v.x * gPlayerActor.col->planes[i]->n.x + v.z * gPlayerActor.col->planes[i]->n.z <
                         -0.7) {
                     if (gPlayer.unk4B4++ < 3) {
                         break;
                     }
-                    gPlayerActor.targetRot.x = atan2Table(gPlayerActor.col->planes[i]->unk00.y,
-                                                       VEC_LEN_XZ(&gPlayerActor.col->planes[i]->unk00));
+                    gPlayerActor.targetRot.x = atan2Table(gPlayerActor.col->planes[i]->n.y,
+                                                       VEC_LEN_XZ(&gPlayerActor.col->planes[i]->n));
                     return 1;
                 }
             }
@@ -1000,7 +1000,7 @@ s32 playerCanEnterState(s32 state) {
         break;
     case 37:
         if (gPlayerActor.col->unk188 != 0 ||
-            (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->unk00.y > 0.0f)) {
+            (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->n.y > 0.0f)) {
             if (gPlayerActor.stats->state != 0x27) {
                 return 1;
             }
@@ -1322,12 +1322,12 @@ void playerSetState(s32 state) {
             gPlayer.probe.col->spheres[0].unk18 = rad;
         found = 0;
         for (i = 0; i < 4; i++) {
-            if (gPlayer.probe.col->planes[i] != NULL && gPlayer.probe.col->planes[i]->unk00.y < 0.7) {
+            if (gPlayer.probe.col->planes[i] != NULL && gPlayer.probe.col->planes[i]->n.y < 0.7) {
                 v.x = 0.0f;
                 v.y = 0.0f;
                 v.z = 1.0f;
                 vec3RotateY(&v, &v, gPlayerActor.rot.y);
-                if (VDOT(&v, &gPlayer.probe.col->planes[i]->unk00) > 0.2) {
+                if (VDOT(&v, &gPlayer.probe.col->planes[i]->n) > 0.2) {
                     found = 1;
                     break;
                 }
@@ -1428,7 +1428,7 @@ void playerSetState(s32 state) {
         gPlayerActor.col->unk188 = 0;
         gPlayerActor.col->planes[0] = NULL;
         actorTopPlane(&gBall, &pl, &i);
-        if (pl != NULL && pl->unk00.y > 0.1) {
+        if (pl != NULL && pl->n.y > 0.1) {
             gBall.vel.y = gPlayerSizeScale * 84.0 / 0.05 / MIN(MAX(gBall.beh->mass, 10.0f), 15.0);
         }
         gBall.beh->moveSpeed = func_801B1498();
@@ -2347,8 +2347,8 @@ void playerStateUpdate(void) {
                      * compares (neg.s rides the annulled bc1fl slot at 0x8016B338);
                      * `pick = i` is in the bc1t delay slot at 0x8016B37C, so it
                      * lands BEFORE the negation. */
-                    if ((0.0f < pl->unk00.y) ? (pl->unk00.y < fv) : (-pl->unk00.y < fv)) {
-                        fv = (*ppl)->unk00.y;
+                    if ((0.0f < pl->n.y) ? (pl->n.y < fv) : (-pl->n.y < fv)) {
+                        fv = (*ppl)->n.y;
                         pick = i;
                         if (!(0.0f < fv)) { fv = -fv; }
                     }
@@ -2359,22 +2359,22 @@ void playerStateUpdate(void) {
              * it, and passes the plane's normal to vecXZCopy (matched
              * prototype: vecXZCopy(Vec3f *dst, Vec3f *src)). */
             if (pick != -1) {
-                fv = gPlayer.unk4A8.x * gPlayerActor.col->planes[pick]->unk00.x
-                   + gPlayer.unk4A8.z * gPlayerActor.col->planes[pick]->unk00.z;
+                fv = gPlayer.unk4A8.x * gPlayerActor.col->planes[pick]->n.x
+                   + gPlayer.unk4A8.z * gPlayerActor.col->planes[pick]->n.z;
                 /* The ROM keeps the SIGNED value in $f22 and scales unk058.x/.z
                  * by it (0x8016B42C/B438 `mul.s ..,$f22`); the fabs is only the
                  * test operand (0x8016B3E0 bc1t + mov.s/neg.s into $f0). */
                 if (0.01 < ((0.0f < fv) ? fv : -fv)) {
                     vecXZCopy(&gPlayerActor.vel,
-                                  &sc->col->planes[pick]->unk00);
+                                  &sc->col->planes[pick]->n);
                     gPlayerActor.vel.x = gPlayerActor.vel.x * fv;
                     gPlayerActor.vel.z = gPlayerActor.vel.z * fv;
                     gPlayerActor.targetRot.y = angleWrap(atan2Table(
                         gPlayerActor.vel.x, gPlayerActor.vel.z));
-                    axb = gPlayerActor.col->planes[pick]->unk00.x;
-                    az = gPlayerActor.col->planes[pick]->unk00.z;
+                    axb = gPlayerActor.col->planes[pick]->n.x;
+                    az = gPlayerActor.col->planes[pick]->n.z;
                     gPlayerActor.targetRot.x = atan2Table(
-                        gPlayerActor.col->planes[pick]->unk00.y,
+                        gPlayerActor.col->planes[pick]->n.y,
                         sqrtf(axb * axb + az * az));
                 }
             }
@@ -2834,7 +2834,7 @@ void playerStateUpdate(void) {
             randInt(200) < 10) {
             animPlay(&gPlayerActor, 0x12, 0, 0, 0.0f);
         }
-        if (gPlayer.unk4D4[0]->unk00.y <= 0.92) { playerSetState(PLAYER_STATE_LEDGE_DROP); }
+        if (gPlayer.unk4D4[0]->n.y <= 0.92) { playerSetState(PLAYER_STATE_LEDGE_DROP); }
         gPlayerActor.col->unk188 = 1;
         break;
     case PLAYER_STATE_LEDGE_CLIMB:    /* 0x8016D224 */
@@ -3206,8 +3206,8 @@ void playerStateUpdate(void) {
              * pointers until the shared macros existed; the bytes are the same.) */
             pl = gPlayerActor.col->planes[i];
             if (pl != NULL) {
-                if ((VDOT(&gPlayerActor.pos, &pl->unk00) + pl->unk0C) *
-                    (VDOT(&gBall.pos, &pl->unk00) + pl->unk0C) < 0.0f) {
+                if ((VDOT(&gPlayerActor.pos, &pl->n) + pl->d) *
+                    (VDOT(&gBall.pos, &pl->n) + pl->d) < 0.0f) {
                     playerToIdle();
                     if (gBall.owner == &gPlayerActor) { gBall.owner = NULL; }
                     break;
@@ -3259,8 +3259,8 @@ void playerStateUpdate(void) {
             if (gPlayerActor.col->planes[0] != NULL &&
                 gPlayerActor.col->unk188 == 0) {
                 gPlayerActor.targetRot.y = angleWrap(
-                    atan2Table(gPlayerActor.col->planes[0]->unk00.x,
-                                  gPlayerActor.col->planes[0]->unk00.z));
+                    atan2Table(gPlayerActor.col->planes[0]->n.x,
+                                  gPlayerActor.col->planes[0]->n.z));
                 if (gPlayerActor.speed != 0.0f && gPlayerActor.speed < 5.0f) {
                     /* 2nd arg is unk084.y -- the angleWrap result just stored to it.  ROM
                      * 0x8016EBF0 `mov.s $f14,$f0` keeps that value in the arg register and
@@ -3523,7 +3523,7 @@ void playerStateUpdate(void) {
         if (gPlayerActor.col->unk188 == 0) {
             if (gPlayerActor.anim->ended != 8) { break; }
             if (gPlayerActor.col->planes[0] == NULL) { break; }
-            if (!(0.0f < gPlayerActor.col->planes[0]->unk00.y)) { break; }
+            if (!(0.0f < gPlayerActor.col->planes[0]->n.y)) { break; }
         }
         if (gPlayerActor.anim->qSeg[0] != -1) { break; }
         if (gPlayerActor.anim->seg != 7) { break; }
@@ -4060,7 +4060,7 @@ void playerStateUpdate(void) {
                       (s16)MIN(MAX(0.0f, -gPlayerActor.prevVel.y * 15.0f), 128.0f), 0x80);
     }
     if (gBall.col->unk188 == 1 && gBallState.unk1C == 0 &&
-        gBall.col->planes[0] != NULL && gBall.col->planes[0]->unk74 != 5) {
+        gBall.col->planes[0] != NULL && gBall.col->planes[0]->surf != 5) {
         sp28 = gBall.pos;
         sp28.y = sp28.y - gBall.col->spheres[0].unk18 * 0.8;
         if (gBall.prevVel.y < (-1.0e1f)) {
@@ -4225,7 +4225,7 @@ void playerUpdate(void) {
         }
     }
     if (gPlayerActor.stats->unk09 != 0 ||
-        (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->unk74 == 5)) {
+        (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->surf == 5)) {
         gPlayer.unk572 = 0x64;
     } else if (gPlayer.unk572 != 0) {
         gPlayer.unk572--;
@@ -4413,14 +4413,14 @@ void playerUpdate(void) {
             actorTopPlane(&gBall, &sp48, &i);
             k = gBall.col->unk044[i];
         }
-        if (sp48 != NULL && sp48->unk00.y > 0.0f) {
+        if (sp48 != NULL && sp48->n.y > 0.0f) {
             sp38.x = 0.0f;
             sp38.y = 0.0f;
             sp38.z = 1.0f;
             vec3RotateY(&sp38, &sp38, gPlayerActor.rot.y);
             if (k >= 2) {
                 gPlayerActor.targetRot.x =
-                    angleWrap(1.570796327 - acosTable(sp38.x * sp48->unk00.x + sp38.z * sp48->unk00.z));
+                    angleWrap(1.570796327 - acosTable(sp38.x * sp48->n.x + sp38.z * sp48->n.z));
                 actorSteerAngle(&gPlayerActor, 0);
                 func_8014A040(&gPlayerActor, &D_801EEBD8, sp48);
             }
@@ -4456,7 +4456,7 @@ void playerUpdate(void) {
         prev = gPlayer.unk4E4;
         for (i = 0; i < 4; i++) {
             if (gPlayerActor.col->planes[i] != NULL) {
-                d = VDOT(&gPlayer.unk4A8, &gPlayerActor.col->planes[i]->unk00);
+                d = VDOT(&gPlayer.unk4A8, &gPlayerActor.col->planes[i]->n);
                 if (d <= best) {
                     gPlayer.unk4E4 = gPlayerActor.col->planes[i];
                     best = d;
@@ -4487,13 +4487,13 @@ void playerUpdate(void) {
     } else if (gPlayerActor.stats->state != 0x21 && gPlayer.otherGlove == 0 && gPlayerActor.stats->unk09 == 0 &&
                func_8015C4C8() == 0 && playerCanEnterState(PLAYER_STATE_BALL) == 0 &&
                (gBall.owner != &gPlayerActor || gPlayer.unk23 != 0) && gPlayerActor.col->planes[0] != NULL) {
-        if (gPlayerActor.shadow->ground != NULL && gPlayerActor.shadow->ground->unk00.y > 0.0f) {
+        if (gPlayerActor.shadow->ground != NULL && gPlayerActor.shadow->ground->n.y > 0.0f) {
             found = 0;
             sp48 = gPlayerActor.shadow->ground;
             for (i = 0; i < 4; i++) {
                 if (gPlayerActor.col->planes[i] == sp48 ||
                     (gPlayerActor.col->planes[i] != NULL &&
-                     VDOT(&gPlayerActor.shadow->ground->unk00, &gPlayerActor.col->planes[i]->unk00) > 0.95)) {
+                     VDOT(&gPlayerActor.shadow->ground->n, &gPlayerActor.col->planes[i]->n) > 0.95)) {
                     found = 1;
                     break;
                 }
@@ -4505,7 +4505,7 @@ void playerUpdate(void) {
         if (gPlayerActor.stats->state == PLAYER_STATE_AIR && gPlayerActor.col->unk188 == 0 && gPlayer.contactFrames >= 3) {
             for (i = 0; i < 4; i++) {
                 sp48 = gPlayerActor.col->planes[i];
-                if (sp48 != NULL && sp48->unk00.y > 0.0f && VDOT(&gPlayerActor.vel, &sp48->unk00) < 0.0f) {
+                if (sp48 != NULL && sp48->n.y > 0.0f && VDOT(&gPlayerActor.vel, &sp48->n) < 0.0f) {
                     playerCheckSlide(sp48);
                 }
             }
@@ -4764,25 +4764,25 @@ s32 playerFindEdge(Actor *a, Plane *pl) {
     s32 j;
 
     for (i = 0; i < 3; i++) {
-        if (pl->unk58[i] == -1.0f) {
+        if (pl->edgeLen[i] == -1.0f) {
             continue;
         }
         j = (i + 1) % 3;
-        sp18.x = -pl->unk10[i].z + pl->unk10[j].z;
-        sp18.z = pl->unk10[i].x - pl->unk10[j].x;
-        sp28.x = gPlayerActor.pos.x - pl->unk10[j].x;
-        sp28.z = gPlayerActor.pos.z - pl->unk10[j].z;
+        sp18.x = -pl->v[i].z + pl->v[j].z;
+        sp18.z = pl->v[i].x - pl->v[j].x;
+        sp28.x = gPlayerActor.pos.x - pl->v[j].x;
+        sp28.z = gPlayerActor.pos.z - pl->v[j].z;
         d1 = sp28.x * sp18.x + sp28.z * sp18.z;
-        sp28.x = a->pos.x - pl->unk10[j].x;
-        sp28.z = a->pos.z - pl->unk10[j].z;
+        sp28.x = a->pos.x - pl->v[j].x;
+        sp28.z = a->pos.z - pl->v[j].z;
         d2 = sp28.x * sp18.x + sp28.z * sp18.z;
         if (d1 * d2 < 0.0f) {
             gPlayerActor.rot.y = gPlayerActor.targetRot.y = angleWrap(atan2Table(sp18.x, sp18.z));
-            vecXZSub(&sp18, &gPlayerActor.pos, &pl->unk10[i]);
-            vecXZSub(&sp28, &gPlayerActor.pos, &pl->unk10[j]);
+            vecXZSub(&sp18, &gPlayerActor.pos, &pl->v[i]);
+            vecXZSub(&sp28, &gPlayerActor.pos, &pl->v[j]);
             d1 = VEC_LEN_XZ(&sp18);
             d2 = VEC_LEN_XZ(&sp28);
-            vec3Combine(&gPlayerEdgePoint, &pl->unk10[i], d2 / (d1 + d2), &pl->unk10[j], d1 / (d1 + d2));
+            vec3Combine(&gPlayerEdgePoint, &pl->v[i], d2 / (d1 + d2), &pl->v[j], d1 / (d1 + d2));
             return 1;
         }
     }
@@ -5351,20 +5351,20 @@ void func_80175560(void) {
 void playerCheckSlide(Plane *pl) {
     Vec3f sp10;
 
-    if (gSurfTypes[pl->unk74].grip < 1.0f) {
+    if (gSurfTypes[pl->surf].grip < 1.0f) {
         return;
     }
     VSUB(&sp10, &gPlayerActor.pos, &gPlayerActor.prevPos);
-    if (pl->unk00.y <= (f32)(1.0 - 0.25 / gSurfTypes[pl->unk74].unk18)) {
+    if (pl->n.y <= (f32)(1.0 - 0.25 / gSurfTypes[pl->surf].unk18)) {
         if (gPlayerActor.stats->state == PLAYER_STATE_SLIDE) {
             gPlayer.stateLock = 1;
         } else {
-            if (pl->unk00.y <= D_801EF474 / gSurfTypes[pl->unk74].unk18) {
+            if (pl->n.y <= D_801EF474 / gSurfTypes[pl->surf].unk18) {
                 gPlayer.unk570 = 0;
             } else {
                 gPlayer.unk570 = 1;
             }
-            if (pl->unk00.y > D_801EF474) {
+            if (pl->n.y > D_801EF474) {
                 gPlayer.unk530 = 0;
             } else {
                 gPlayer.unk530 = 1;
@@ -5817,7 +5817,7 @@ void playerMakeFootprint(void) {
     p = jalloc(0x90, 1, "Footprnt");
     p->plat = gPlayerActor.col->plats[0];
     n = gPlayerStats[9] != 0 ? 15 : 10;
-    if (footprintInit(p, &gPlayerActor.pos, &sp20->unk00, n / 2 + 1, n, D_80297910, 6, 0x800) != 0) {
+    if (footprintInit(p, &gPlayerActor.pos, &sp20->n, n / 2 + 1, n, D_80297910, 6, 0x800) != 0) {
         p->pos.y = p->pos.y - gPlayerActor.radius / 1.1;
         p->alpha = 0x96;
         p->alphaTo = 0;
@@ -5983,7 +5983,7 @@ void playerThoughtBubble(void *arg0) {
 void playerFootsteps(void) {
     if (gPlayerActor.col->unk188 != 0 || D_801E7462 != 0) {
         if (animAtFrame(&gPlayerActor, 27.0f) || animAtFrame(&gPlayerActor, 69.0f) || animAtFrame(&gPlayerActor, 85.0f)) {
-            if (gPlayerActor.stats->unk09 != 0 || (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->unk74 == 5)) {
+            if (gPlayerActor.stats->unk09 != 0 || (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->surf == 5)) {
                 func_80178134(3, &gPlayerActor.pos, 0x32, randInt(0x14) + 0x8C);
             } else if (gPlayerActor.flags & 0x8000) {
                 func_80178134(0x139, &gPlayerActor.pos, 0x82, 0x80);
@@ -5994,7 +5994,7 @@ void playerFootsteps(void) {
             }
         }
         if (animAtFrame(&gPlayerActor, 58.0f) || animAtFrame(&gPlayerActor, 76.0f) || animAtFrame(&gPlayerActor, 90.0f)) {
-            if (gPlayerActor.stats->unk09 != 0 || (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->unk74 == 5)) {
+            if (gPlayerActor.stats->unk09 != 0 || (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->surf == 5)) {
                 func_80178134(3, &gPlayerActor.pos, 0x32, randInt(0x14) + 0x8C);
             } else if (gPlayerActor.flags & 0x8000) {
                 func_80178134(0x139, &gPlayerActor.pos, 0x82, 0x80);

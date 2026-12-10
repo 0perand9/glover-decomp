@@ -61,7 +61,7 @@ struct ObjPlane {
     /* 0x0C */ f32   d;
     /* 0x10 */ Vec3f v[3];
     /* 0x34 */ u8    pad34[0x40];
-    /* 0x74 */ u8    unk74;          /* the surface kind: lbu at 0x801A8A1C, 0x801A8A64 */
+    /* 0x74 */ u8    surf;          /* the surface kind: lbu at 0x801A8A1C, 0x801A8A64 */
 }; /* 0x78 */
 
 /* Three of the pictures src/code_8011C7F0.c binds: "newshadow.bmp",
@@ -935,14 +935,14 @@ void footprintStep(s16 arg0) {
             if (gPlayerActor.col->planes[0] == NULL) {
                 return;
             }
-            if (gPlayerActor.col->planes[0]->unk74 != 10 && gPlayerActor.col->planes[0]->unk74 != 11) {
+            if (gPlayerActor.col->planes[0]->surf != 10 && gPlayerActor.col->planes[0]->surf != 11) {
                 return;
             }
             alpha = gFootprintAlpha;
         } else {
             alpha = MIN(gPlayer.unk572, 40);
         }
-        if (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->unk74 == 5) {
+        if (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->surf == 5) {
             return;
         }
         f = jalloc(0x90, 1, "Footprint");

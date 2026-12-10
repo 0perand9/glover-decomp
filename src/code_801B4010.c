@@ -92,11 +92,12 @@
 /* One of the 0x78-byte records Actor.unkE0 points at ("Obj_Planes",
  * src/code_80182090.c's PolyInfo). */
 typedef struct ObjPlane {
-    /* 0x00 */ u8 unk00[0x10];
-    /* 0x10 */ f32 unk10[21];   /* opens with its three corners, x y z each */
-    /* 0x64 */ u8 unk64[0x10];
-    /* 0x74 */ u8 unk74;
-    /* 0x75 */ u8 unk75[0x3];
+    /* 0x00 */ Vec3f n;
+    /* 0x0C */ f32 d;
+    /* 0x10 */ f32 v[21];   /* opens with its three corners, x y z each */
+    /* 0x64 */ u8 pad64[0x10];
+    /* 0x74 */ u8 surf;
+    /* 0x75 */ u8 pad75[0x3];
 } Poly;
 
 
@@ -544,7 +545,7 @@ void meshAnimateAll(void) {
     s32 i;
 
     for (a = gActors.sentinel.next; a != &gActors.sentinel; a = a->next) {
-        if (a->planes != NULL && a->planes->unk74 == 12) {
+        if (a->planes != NULL && a->planes->surf == 12) {
             a->alpha = a->alpha - (a->alpha - 0x50) / 2.5;
         }
         if (a->model->root->flags.h.h32 & 0x20) {
@@ -627,7 +628,7 @@ void waterUpdate(void) {
              * at 0x801B4EA0, 0x801B4ED4, 0x801B4EE4) inside a loop that has
              * calls in it; direct members give 0/4/8 off one register
              * hoisted out of the loop (330 words). */
-            pos = *(Vec3f *)&a->planes[randInt(a->model->root->mesh->count)].unk10[randInt(3) * 3];
+            pos = *(Vec3f *)&a->planes[randInt(a->model->root->mesh->count)].v[randInt(3) * 3];
             VSUB(&dir, &pos, &gCamEye.pos);
             vec3Normalize(&dir);
             vec3AccScaled(&pos, &dir, D_801F1B08);

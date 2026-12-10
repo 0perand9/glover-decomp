@@ -64,7 +64,7 @@
 /* A surface an actor touches; its normal comes first (src/code_80155B90.c
  * has the rest). */
 struct ObjPlane {
-    /* 0x00 */ Vec3f unk00;
+    /* 0x00 */ Vec3f n;
 };
 
 /* The 20-byte element behind SpanList.unk20; only offset 0x4 (an f32) is
@@ -2406,7 +2406,7 @@ void nmeUpdateRobot(Nme *o) {
 
     if (gPlayerActor.col->unk188 != 0 && gPlayerActor.col->plats[2] != NULL && gPlayerActor.col->plats[2]->act.vel.y < 0.0f) {
         for (i = 0; i < 4; i++) {
-            if (gPlayerActor.col->planes[i] != NULL && gPlayerActor.col->planes[i]->unk00.y < 0.0f) {
+            if (gPlayerActor.col->planes[i] != NULL && gPlayerActor.col->planes[i]->n.y < 0.0f) {
                 playerDie(3);
                 gPlayerActor.flags &= ~0x11;
                 for (j = 0; j < 4; j++) {
@@ -2423,7 +2423,7 @@ void nmeUpdateRobot(Nme *o) {
     }
     if (gBall.col->unk188 != 0 && gBall.col->plats[2] != NULL && gBall.col->plats[2]->act.vel.y < 0.0f) {
         for (i = 0; i < 4; i++) {
-            if (gBall.col->planes[i] != NULL && gBall.col->planes[i]->unk00.y < 0.0f) {
+            if (gBall.col->planes[i] != NULL && gBall.col->planes[i]->n.y < 0.0f) {
                 ballDestroy();
             }
         }

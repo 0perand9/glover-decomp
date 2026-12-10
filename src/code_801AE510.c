@@ -165,7 +165,7 @@ typedef struct ObjPlane {
     /* 0x00 */ Vec3f n;             /* the plane's normal (src/code_80179810.c): actorTopPlane
                                      * compares .y, lwc1 0x4 at 0x801B33D0 */
     /* 0x0C */ u8 pad0C[0x68];
-    /* 0x74 */ u8 unk74;
+    /* 0x74 */ u8 surf;
 } Plane;
 
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
@@ -676,7 +676,7 @@ void ballUpdate(void) {
     }
     if (D_801F1AD0 < gBallState.lookFrames && !(D_80297BEC & 0x80) && gBallState.unk160 == 0 && gBallState.kind != 6 &&
         gBall.col->planes[0] != NULL &&
-        (gBall.col->planes[0]->unk74 == 10 || gBall.col->planes[0]->unk74 == 11) &&
+        (gBall.col->planes[0]->surf == 10 || gBall.col->planes[0]->surf == 11) &&
         sqrtf(gBall.vel.x * gBall.vel.x + gBall.vel.z * gBall.vel.z) > 3.0f) {
         if (gBallState.growth == 0.0f) {
             func_8018C700(0xB, 1);
@@ -1583,7 +1583,7 @@ void actorRoll(Actor *a, f32 dx, f32 dz) {
                 d.x *= 1.0f / len;
                 d.y *= 1.0f / len;
                 d.z *= 1.0f / len;
-                k = gSurfTypes[plane->unk74].slip / 3.0f;
+                k = gSurfTypes[plane->surf].slip / 3.0f;
                 m = 1.0f;
                 m /= MAX(1.0f, k);
                 len *= m;
@@ -1593,7 +1593,7 @@ void actorRoll(Actor *a, f32 dx, f32 dz) {
                 q.w = q.xyz.x = q.xyz.y = q.xyz.z = 0.0f;
             }
             m = 1.0f;
-            m /= MAX(1.0f, (gSurfTypes[plane->unk74].slip - 1.0f) * 3.0f);
+            m /= MAX(1.0f, (gSurfTypes[plane->surf].slip - 1.0f) * 3.0f);
             if (m == 1.0f) {
                 a->spin = q;
                 return;
@@ -1656,8 +1656,8 @@ void actorRollWithPlatform(Actor *a) {
         x = a->pos.x - a->prevPos.x;
         z = a->pos.z - a->prevPos.z;
     }
-    if (a->col->planes[0] != NULL && gSurfTypes[a->col->planes[0]->unk74].slip > 1.0f) {
-        f32 f = gSurfTypes[a->col->planes[0]->unk74].slip / 2.0f;
+    if (a->col->planes[0] != NULL && gSurfTypes[a->col->planes[0]->surf].slip > 1.0f) {
+        f32 f = gSurfTypes[a->col->planes[0]->surf].slip / 2.0f;
 
         x /= (f < 1.0f) ? 1.0f : f;
         z /= (f < 1.0f) ? 1.0f : f;

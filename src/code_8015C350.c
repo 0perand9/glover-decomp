@@ -33,10 +33,10 @@
 
 /* The plane an actor rests against: unit normal, then the plane constant. */
 typedef struct ObjPlane {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ f32 unk0C;
+    /* 0x00 */ Vec3f n;
+    /* 0x0C */ f32 d;
     /* 0x10 */ u8 pad10[0x64];
-    /* 0x74 */ u8 unk74;
+    /* 0x74 */ u8 surf;
 } Floor;
 
 /* What a collision surface's unk4C points at: the trigger a touching actor
@@ -773,16 +773,16 @@ void actorUpdate(Actor *arg0) {
     if ((arg0 != &gPlayerActor || gPlayerActor.stats->state != 0x23) && (arg0->flags & 0x10)) {
         if (len < arg0->beh->minSpeed * 1.5 &&
             (len == 0.0f || arg0->damping < arg0->beh->damping ||
-             (arg0->col->planes[0] != NULL && gSurfTypes[arg0->col->planes[0]->unk74].slopeDiv != 1.0f &&
+             (arg0->col->planes[0] != NULL && gSurfTypes[arg0->col->planes[0]->surf].slopeDiv != 1.0f &&
               arg0 != &gPlayerActor))) {
             if (arg0->col->planes[0] != NULL) {
-                lim = arg0->beh->minSpeed / gSurfTypes[arg0->col->planes[0]->unk74].minSpeedDiv;
+                lim = arg0->beh->minSpeed / gSurfTypes[arg0->col->planes[0]->surf].minSpeedDiv;
                 if (len < lim * 1.5 &&
-                    1.0f - (1.0f - arg0->beh->slopeLimit) / gSurfTypes[arg0->col->planes[0]->unk74].slopeDiv <
-                        arg0->col->planes[0]->unk00.y &&
+                    1.0f - (1.0f - arg0->beh->slopeLimit) / gSurfTypes[arg0->col->planes[0]->surf].slopeDiv <
+                        arg0->col->planes[0]->n.y &&
                     arg0->col->unk054[0] == 1) {
                     if (len < lim) {
-                        VSUB(&arg0->vel, &D_801ED3C4, &arg0->col->planes[0]->unk00);
+                        VSUB(&arg0->vel, &D_801ED3C4, &arg0->col->planes[0]->n);
                         VSCALE(&arg0->vel, gGravity);
                     } else {
                         VSCALE(&arg0->vel, 0.95);
@@ -806,8 +806,8 @@ void actorUpdate(Actor *arg0) {
                 arg0->col->unk188 = 1;
             } else {
                 while ((arg0->col->planes[i] != NULL) & (i < 4)) {
-                    if (arg0->col->planes[i]->unk00.y < 0.75 &&
-                        gSurfTypes[arg0->col->planes[i]->unk74].grip >= 1.0f) {
+                    if (arg0->col->planes[i]->n.y < 0.75 &&
+                        gSurfTypes[arg0->col->planes[i]->surf].grip >= 1.0f) {
                         i++;
                     } else {
                         arg0->col->unk188 = 1;
@@ -818,7 +818,7 @@ void actorUpdate(Actor *arg0) {
             if (arg0 == &gPlayerActor) {
                 if (((gPlayerActor.stats->state != 0x23) & (gPlayerActor.stats->state != 7)) && gPlayer.otherGlove == 0 &&
                     (gPlayerActor.col->planes[0] == NULL ||
-                     gSurfTypes[gPlayerActor.col->planes[0]->unk74].slip <= 1.0f)) {
+                     gSurfTypes[gPlayerActor.col->planes[0]->surf].slip <= 1.0f)) {
                     gPlayerActor.damping *= 0.99;
                 }
                 if (gPlayerActor.col->unk188 == 0 && gPlayerActor.col->unk18A != 0 &&
@@ -836,10 +836,10 @@ void actorUpdate(Actor *arg0) {
     }
     if (arg0 == &gPlayerActor && gPlayerActor.stats->state != 0x23 && gPlayerActor.col->unk188 != 0) {
         if (gPlayerActor.col->planes[0] != NULL &&
-            gPlayer.unk4A8.x * gPlayerActor.col->planes[0]->unk00.x +
-                    gPlayer.unk4A8.z * gPlayerActor.col->planes[0]->unk00.z <
+            gPlayer.unk4A8.x * gPlayerActor.col->planes[0]->n.x +
+                    gPlayer.unk4A8.z * gPlayerActor.col->planes[0]->n.z <
                 0.0f) {
-            vecXZAccScaled(&arg0->vel, &gPlayerActor.col->planes[0]->unk00, -gGravity);
+            vecXZAccScaled(&arg0->vel, &gPlayerActor.col->planes[0]->n, -gGravity);
         }
         if (gPlayerActor.stats->state != 0x1C && gPlayer.stateFrames >= 3 && gPlayerActor.stats->unk0B == 0) {
             gPlayer.unk4CC = gPlayerActor.col->plats[0];
@@ -973,9 +973,9 @@ s32 actorCollideAndFall(Actor *arg0) {
                     VSUB(&sp30, &arg0->pos, &arg0->col->unk010[i]);
                     if (arg0->col->unk054[i] != 0) {
                         if (i == 0) {
-                            sp30.x *= arg0->col->planes[0]->unk00.y * gGravity / 15.0f;
-                            sp30.y *= arg0->col->planes[0]->unk00.y * gGravity / 15.0f;
-                            sp30.z *= arg0->col->planes[0]->unk00.y * gGravity / 15.0f;
+                            sp30.x *= arg0->col->planes[0]->n.y * gGravity / 15.0f;
+                            sp30.y *= arg0->col->planes[0]->n.y * gGravity / 15.0f;
+                            sp30.z *= arg0->col->planes[0]->n.y * gGravity / 15.0f;
                             vecXZAddTo(&arg0->vel, &sp30);
                         }
                     } else {
@@ -994,7 +994,7 @@ s32 actorCollideAndFall(Actor *arg0) {
             return 0;
         }
         for (i = 0; i < 4; i++) {
-            if (arg0->col->planes[i] != NULL && arg0->col->planes[i]->unk00.y > 0.0f &&
+            if (arg0->col->planes[i] != NULL && arg0->col->planes[i]->n.y > 0.0f &&
                 (arg0->col->unk054[i] == 1 || arg0->beh->bounce == 0.0f)) {
                 break;
             }
@@ -1010,10 +1010,10 @@ s32 actorCollideAndFall(Actor *arg0) {
             arg0->vel.y = d;
         } else {
             if (D_801EEB64 != 0) {
-                if (arg0->col->planes[0] != NULL && gSurfTypes[arg0->col->planes[0]->unk74].grip < 1.0f) {
+                if (arg0->col->planes[0] != NULL && gSurfTypes[arg0->col->planes[0]->surf].grip < 1.0f) {
                     if (sqrtf(arg0->vel.x * arg0->vel.x + arg0->vel.y * arg0->vel.y + arg0->vel.z * arg0->vel.z) <
                         arg0->beh->minSpeed) {
-                        vec3AccScaled(&arg0->vel, &arg0->col->planes[0]->unk00, -grav);
+                        vec3AccScaled(&arg0->vel, &arg0->col->planes[0]->n, -grav);
                     }
                     ret = 1;
                     if ((arg0 == &gPlayerActor && gPads[D_80202218].stickMag != 0.0f) ||
@@ -1029,12 +1029,12 @@ s32 actorCollideAndFall(Actor *arg0) {
             }
             sp20.x = sp20.y = sp20.z = 0.0f;
             for (i = 0; i < 4; i++) {
-                if (arg0->col->planes[i] != NULL && arg0->col->planes[i]->unk00.y > 0.0f &&
+                if (arg0->col->planes[i] != NULL && arg0->col->planes[i]->n.y > 0.0f &&
                     (arg0->col->unk054[i] == 1 || arg0->beh->bounce == 0.0f)) {
-                    if (gSurfTypes[arg0->col->planes[i]->unk74].grip < 1.0f ||
+                    if (gSurfTypes[arg0->col->planes[i]->surf].grip < 1.0f ||
                         (arg0 == &gPlayerActor && gPlayerActor.stats->state == 0x23) ||
-                        arg0->col->planes[i]->unk00.y <=
-                            1.0f - (1.0f - arg0->beh->slopeLimit) / gSurfTypes[arg0->col->planes[i]->unk74].slopeDiv) {
+                        arg0->col->planes[i]->n.y <=
+                            1.0f - (1.0f - arg0->beh->slopeLimit) / gSurfTypes[arg0->col->planes[i]->surf].slopeDiv) {
                         ok = 1;
                     } else if (arg0->vel.y > 0.0f) {
                         ok = 1;
@@ -1043,22 +1043,22 @@ s32 actorCollideAndFall(Actor *arg0) {
                     }
                     if (ok) {
                         VADD(&sp30, &arg0->pos, &gSphereOffset[arg0->col->unk040[i]]);
-                        d = -(sp30.x * arg0->col->planes[i]->unk00.x +
-                              (sp30.y - grav) * arg0->col->planes[i]->unk00.y +
-                              sp30.z * arg0->col->planes[i]->unk00.z + arg0->col->planes[i]->unk0C);
-                        sp10.x = sp30.x + d * arg0->col->planes[i]->unk00.x;
+                        d = -(sp30.x * arg0->col->planes[i]->n.x +
+                              (sp30.y - grav) * arg0->col->planes[i]->n.y +
+                              sp30.z * arg0->col->planes[i]->n.z + arg0->col->planes[i]->d);
+                        sp10.x = sp30.x + d * arg0->col->planes[i]->n.x;
                         if ((arg0 == &gPlayerActor && gPads[D_80202218].stickMag != 0.0f &&
                              gPlayerActor.stats->state != 0x23) ||
                             (arg0 == &gBall &&
                              ((gPlayerActor.stats->state == 3) | (gPlayerActor.stats->state == 0x14)) &&
                              gPads[D_80202218].stickMag != 0.0f)) {
-                            sp10.y = sp30.y - grav * 0.65 * gSurfTypes[arg0->col->planes[i]->unk74].grip +
-                                     d * arg0->col->planes[i]->unk00.y;
+                            sp10.y = sp30.y - grav * 0.65 * gSurfTypes[arg0->col->planes[i]->surf].grip +
+                                     d * arg0->col->planes[i]->n.y;
                         } else {
-                            sp10.y = sp30.y - grav * gSurfTypes[arg0->col->planes[i]->unk74].grip +
-                                     d * arg0->col->planes[i]->unk00.y;
+                            sp10.y = sp30.y - grav * gSurfTypes[arg0->col->planes[i]->surf].grip +
+                                     d * arg0->col->planes[i]->n.y;
                         }
-                        sp10.z = sp30.z + d * arg0->col->planes[i]->unk00.z;
+                        sp10.z = sp30.z + d * arg0->col->planes[i]->n.z;
                         VSUB(&sp30, &sp10, &arg0->col->unk010[i]);
                         if (sp30.y < 0.0f) {
                             n++;
@@ -1106,9 +1106,9 @@ void actorMove(Actor *arg0) {
             (&arg0->vel.x)[i] *= arg0->beh->damping;
         } else if (arg0->col != 0 && arg0->col->planes[0] != 0) {
             (&arg0->vel.x)[i] *=
-                1.0f - (1.0f - arg0->damping) / ((gSurfTypes[arg0->col->planes[0]->unk74].slip < 1.0f)
+                1.0f - (1.0f - arg0->damping) / ((gSurfTypes[arg0->col->planes[0]->surf].slip < 1.0f)
                                                    ? 1.0f
-                                                   : gSurfTypes[arg0->col->planes[0]->unk74].slip);
+                                                   : gSurfTypes[arg0->col->planes[0]->surf].slip);
         } else {
             (&arg0->vel.x)[i] *= arg0->damping;
         }
@@ -1835,8 +1835,8 @@ void physicsLateUpdate(void) {
     }
     if (gBall.speed != 0.0f && gBall.col->unk189 == 0 &&
         ((gPlayerActor.stats->state != 3) & (gPlayerActor.stats->state != 0xE)) && gBall.col->unk188 != 0 &&
-        gBall.col->planes[0] != NULL && gBall.col->planes[0]->unk00.y > 0.9) {
-        d = ABS(VDOT(&gBall.vel, &gBall.col->planes[0]->unk00));
+        gBall.col->planes[0] != NULL && gBall.col->planes[0]->n.y > 0.9) {
+        d = ABS(VDOT(&gBall.vel, &gBall.col->planes[0]->n));
         d /= gBall.speed;
         VEC_SCALE_XZ(&gBall.vel, MIN(1.6 - d, 0.9));
     }
