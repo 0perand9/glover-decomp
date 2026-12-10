@@ -632,17 +632,7 @@
 .section .debris.801EFC88, "a"
     .byte 0x24, 0x62, 0x61, 0x73, 0x69, 0x63, 0x5F, 0x66
 
-/* 0x801EFCA0, 1 byte, behind sched.c .data, before debug.c
- * .data. OBJECT DATA, not debris: prof.c's u8 at 0x801EFCA0 (value
- * 0), the debug flag profDraw tests and that object's whole .data, which the
- * .c declares extern. It can be defined there now (a gap piece may start on
- * any byte); until then it is placed here. */
-.section .objdata.801EFCA0, "a"
-.globl gProfDisplay
-gProfDisplay:
-    .byte 0x00
-
-/* 0x801EFCA1, 15 bytes, behind sched.c .data, before debug.c
+/* 0x801EFCA1, 15 bytes, behind prof.c .data, before debug.c
  * .data. Text "raits@D@@@@MAEP": std::char_traits; MSVC C++ name mangling. */
 .section .debris.801EFCA1, "a"
     .byte 0x72, 0x61, 0x69, 0x74, 0x73, 0x40, 0x44, 0x40

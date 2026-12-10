@@ -26,6 +26,9 @@ typedef struct ProfTimer {
     /* 0x9F */ u8   count;       /* samples taken this frame */
 } ProfTimer;
 
+/* This object's .data: whether profDraw draws (debug.c cycles it 0..2). */
+u8 gProfDisplay = 0;
+
 static ProfTimer sProfLast[PROF_TIMERS]; /* the last complete frame, which is drawn */
 static ProfTimer sProfCur[PROF_TIMERS];  /* the frame being measured */
 extern u32 gFrameStartCount;           /* osGetCount() at the top of the frame */

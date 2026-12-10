@@ -692,9 +692,8 @@ SECTIONS
         . = ALIGN(16); build/src/game/platform.c.o(.data);
                        build/sn/linker_debris.o(.debris.801EFC88);
         . = ALIGN(16); build/src/game/sched.c.o(.data);
-                       build/sn/linker_debris.o(.objdata.801EFCA0);
-                       build/sn/linker_debris.o(.debris.801EFCA1);
         . = ALIGN(16); build/src/game/prof.c.o(.data);
+                       build/sn/linker_debris.o(.debris.801EFCA1);
         . = ALIGN(16); build/src/game/debug.c.o(.data);
         . = ALIGN(16); build/src/game/landload.c.o(.data);
                        build/sn/linker_debris.o(.debris.801EFD46);

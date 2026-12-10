@@ -1176,15 +1176,15 @@
 "func_80180370": "228b781afa4afdc7",
 "func_801804A0": "5857dc0ca6fefd25",
 "func_80180534": "45ffcc24c05d7041",
-"func_80180644": "2b28b27b5dfc1939"
+"func_80180644": "2530390c92ca8576"
 },
 "sections": {
 ".bss": "8 3 c80 16 da39a3ee5e6b4b0d",
-".data": "1 3 0 16 da39a3ee5e6b4b0d",
+".data": "1 3 1 16 5ba93c9db0cff93f",
 ".rodata": "1 2 30 16 6a7057294f2ff1ea",
-".text": "1 6 79c 16 cf809dced9de9691"
+".text": "1 6 79c 16 b0daa98ba34d0fae"
 },
-"symbols": "5 2e0d0aceef48ff86"
+"symbols": "6 c27b2dfdfecf1626"
 },
 "build/src/game/puzzle.c.o": {
 "functions": {
