@@ -440,7 +440,7 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
             : (((110.0f - D_801F60A0[0]) * 255.0f / 110.0f < 0) ? 0 : (110.0f - D_801F60A0[0]) * 255.0f / 110.0f / 2.0f))
         : 0x7F;
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
+        eulerToQuat(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
     }
     D_801E6638 += (D_801E663C - D_801E6638) / 3.0f;
     D_80269F40[0]->unkBC.y = D_801E6638 * 3.5;
@@ -514,7 +514,7 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
         D_801E66A0--;
     }
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
+        eulerToQuat(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
     }
     textSetFont(0);
     if (D_801E6644 == -1) {

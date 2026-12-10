@@ -262,31 +262,31 @@ void startDrawing(s32 arg0);
 /* src/code_80155B90.c */
 /* Defined in code_80155B90.c on a view of its own; what it is handed here is
  * Glover's actor. (code_801A8E30.c) */
-void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2);
-void func_8015C1D4(Actor *obj);
+void actorConfineToSphere(Actor *obj, Vec3f *arg1, f32 arg2);
+void actorPlaceSpheres(Actor *obj);
 
 /* src/code_8015C350.c */
-void func_8015C350(Quat *arg0, f32 *arg1);
+void eulerToQuat(Quat *arg0, f32 *arg1);
 s32 func_8015C4C8(void);
-void func_8015C758(void);
-void func_8015C7C4(Actor *arg0);
-void func_8015C840(Actor *arg0);
-void func_8015C924(Actor *arg0);
-void func_8015CB44(Actor *arg0);
+void actorListsInit(void);
+void actorSortInsert(Actor *arg0);
+void actorLink(Actor *arg0);
+void actorUpdateRadius(Actor *arg0);
+void actorUnlink(Actor *arg0);
 void func_8015CC70(f32 *arg0, f32 *arg1);
-void func_80160228(Actor *arg0, s32 arg1);
-void func_8016049C(Actor *arg0, f32 arg1, f32 arg2);
-void func_80160610(Actor *arg0, f32 arg1, f32 arg2);
-void func_80160728(Actor *arg0, f32 arg1);
-void func_80160830(Actor *arg0, f32 arg1);
-void func_80160920(Actor *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4);
-void func_80160B6C(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
-s32 func_80160E00(Actor *arg0, Actor *arg1, f32 arg2);
-s32 func_80160E80(Actor *arg0, Vec3f *arg1, f32 arg2);
-void func_801625F0(Actor *arg0, s32 arg1);
-void func_801627AC(Actor *arg0);
-void func_801628F4(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
-void func_80162B60(Actor *arg0);
+void actorSteerAngle(Actor *arg0, s32 arg1);
+void actorAccelForward(Actor *arg0, f32 arg1, f32 arg2);
+void actorAccelFacing(Actor *arg0, f32 arg1, f32 arg2);
+void actorCapSpeed(Actor *arg0, f32 arg1);
+void actorCapSpeedXZ(Actor *arg0, f32 arg1);
+void actorAccelQuat(Actor *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4);
+void actorPushAlongHeading(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
+s32 actorFacesActor(Actor *arg0, Actor *arg1, f32 arg2);
+s32 actorFacesPoint(Actor *arg0, Vec3f *arg1, f32 arg2);
+void actorFreeBlocks(Actor *arg0, s32 arg1);
+void actorFree(Actor *arg0);
+void actorAccelOnSurface(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
+void actorRandomSpinAxis(Actor *arg0);
 
 /* src/code_80162BE0.c */
 void func_80162BE0(void);
@@ -505,16 +505,16 @@ void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3);
 /* src/code_801AE510.c */
 void func_801AEB0C(void *arg0);
 void func_801B101C(s32 arg0);
-void func_801B1344(s16 arg0);
+void ballRelease(s16 arg0);
 void func_801B13CC(void);
 f32 func_801B1498(void);
 f32 func_801B150C(void);
 void func_801B1E48(void);
 void func_801B2A1C(void);
-void func_801B362C(Actor *a, struct ActSkel *model, s32 n, f32 speed);
+void actorThrowPieces(Actor *a, struct ActSkel *model, s32 n, f32 speed);
 void func_801B392C(s32 arg0);
-void func_801B39DC(s32 arg0, s32 arg1, f32 arg2);
-void func_801B3CA8(void);
+void ballBlendPalette(s32 arg0, s32 arg1, f32 arg2);
+void ballEndGrowth(void);
 
 /* src/code_801B4010.c */
 void func_801B4010(void);

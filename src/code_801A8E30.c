@@ -425,18 +425,18 @@ f32 sqrtf(f32 x);
  * makes cc1 pass a double instead: two swc1 to the stack and a pooled
  * constant, 0/11. */
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
-void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
+void actorSquash(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 
 void func_801AA8D4(Actor *b);
 void func_801ADAF8(Bullet *b, Vec3f *pos);
 void func_801AD764(Bullet *b, Actor *t);
 /* Still assembly (code_8015C350.c); code_80139D70.c hands it the three
  * actors. */
-void func_8015D020(Actor *a);
+void actorUpdate(Actor *a);
 void func_801ADDC4(Actor *arg0, s16 arg1, s16 arg2);
 void func_801ADFC8(s16 arg0);
-void func_801B0DDC(void);
-void func_801AEC14(void);
+void ballDestroy(void);
+void ballHit(void);
 extern s16 D_801F18CE;
 f32 atan2Table(f32 y, f32 x);
 void func_801C0D40(s32 arg0, f32 arg1);
@@ -527,7 +527,7 @@ void func_801A8EF8(Bullet *n) {
             func_8014ACB4(&n->sub[i]);
         }
         func_80178704(&n->sfx);
-        func_801625F0(&n->act, -1);
+        actorFreeBlocks(&n->act, -1);
         n->prev = NULL;
         jfree(&n);
     }
@@ -784,10 +784,10 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             b->act.unkBC.x = D_801EFE48.unk00;
             b->act.unkBC.y = D_801EFE48.unk00;
             b->act.unkBC.z = D_801EFE48.unk00;
-            func_80162B60(&b->act);
+            actorRandomSpinAxis(&b->act);
             b->act.unk9C = D_801ED3D0;
             b->act.unkAC.w = 2.0f;
-            b->act.unkD0->unk1C = D_801ED8F0[0].unk1C;
+            b->act.unkD0->unk1C = gActBeh[0].unk1C;
             break;
         case 0x19:
             func_80178134(0x1B, &b->act.unk34, 0x50, randInt(0x18) + 0x74);
@@ -796,12 +796,12 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             b->act.unkBC.x = s;
             b->act.unkBC.y = s;
             b->act.unkBC.z = s;
-            func_80162B60(&b->act);
+            actorRandomSpinAxis(&b->act);
             b->act.unkAC.w = 2.0f;
             axisAngleToQuat(&b->act.unk9C, &b->act.unkAC);
             b->act.unk20 = 2;
             b->act.unkAC.w = 1.0f;
-            *b->act.unkD0 = D_801ED8F0[0];
+            *b->act.unkD0 = gActBeh[0];
             if (b->kind == 0x16) {
                 b->act.unk70 = b->act.unkD0->unk18;
             } else {
@@ -867,7 +867,7 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             b->act.unkBC.y *= 0.3;
             b->act.unkBC.z *= 0.3;
             b->act.unk9C = D_801ED3D0;
-            func_801B10B8(&b->act, &D_801ED3E0.xyz, 0.1f, b->act.unkD0->unk30);
+            actorSquash(&b->act, &D_801ED3E0.xyz, 0.1f, b->act.unkD0->unk30);
             b->act.unkD8->unk058[0].unk18 = b->act.unkD8->unk058[0].unk1C / 8.0f;
             b->act.unkD0->unk4C = 0.5f;
             b->act.unkCC->unk0C = 0;
@@ -895,7 +895,7 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             d.y = randInt(11) - 5;
             d.z = randInt(11) - 5;
             vec3Normalize(&d);
-            func_801B10B8(&b->act, &d, 0.07f, b->act.unkD0->unk30);
+            actorSquash(&b->act, &d, 0.07f, b->act.unkD0->unk30);
             b->act.unkD8->unk058[0].unk18 = b->act.unkD8->unk058[0].unk1C / 6.0f;
             b->act.unkD0->unk4C = 0.2f;
             b->act.unkCC->unk0C = 0;
@@ -1081,7 +1081,7 @@ void func_801AAA98(Actor *b) {
 }
 
 void func_801AAB10(Actor *b) {
-    func_801B362C(b, D_8029F970, 5, 1.0f);
+    actorThrowPieces(b, D_8029F970, 5, 1.0f);
 }
 
 void func_801AAB3C(Actor *b) {
@@ -1099,12 +1099,12 @@ void func_801AAB88(Actor *b) {
 }
 
 void func_801AABD0(Actor *b) {
-    func_801B362C(b, D_8029F43C, 10, 1.8f);
+    actorThrowPieces(b, D_8029F43C, 10, 1.8f);
 }
 
 /* Character-identical to func_801AABD0; they really are two functions. */
 void func_801AAC00(Actor *b) {
-    func_801B362C(b, D_8029F43C, 10, 1.8f);
+    actorThrowPieces(b, D_8029F43C, 10, 1.8f);
 }
 
 /* blk is a real local: the ROM keeps &D_80290300 in one register and reaches
@@ -1124,7 +1124,7 @@ void func_801AAC30(Actor *b) {
         blk->flags = blk->flags & ~0x4000;
         func_801743A8(2, 1);
     }
-    func_801B362C(b, D_8029F460, 10, 1.8f);
+    actorThrowPieces(b, D_8029F460, 10, 1.8f);
     func_80178134(0x88, &b->unk34, 0xFF, 0x28);
 }
 
@@ -1397,18 +1397,18 @@ s32 func_801AB58C(Bullet *o) {
         o->sfx.unk04 = cool;
     }
     if (D_8028FBD8.unk4F0 != &o->act && (o->act.unk28 & 0x4000000)) {
-        if (D_8029F978.unk2C == &D_802902D8 && randInt(100) < 50) {
+        if (gBall.unk2C == &D_802902D8 && randInt(100) < 50) {
             o->act.unk28 |= 0x40000000;
             func_801B13CC();
         } else {
-            if (D_8029F468.unk15C == 0.0f && !(D_80297BEC & 0x80) &&
-                D_8029F468.unk1F != 6) {
+            if (gBallState.unk15C == 0.0f && !(D_80297BEC & 0x80) &&
+                gBallState.unk1F != 6) {
                 func_8018C700(0xB, 1);
             }
-            D_8029F978.unkD8->unk058[0].unk1C = (D_8029F978.unkD8->unk058[0].unk1C + 3.0f < 18.0f)
-                                           ? D_8029F978.unkD8->unk058[0].unk1C + 3.0f : 18.0f;
-            D_8029F978.unk64.x = D_8029F978.unk64.y = D_8029F978.unk64.z =
-                D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
+            gBall.unkD8->unk058[0].unk1C = (gBall.unkD8->unk058[0].unk1C + 3.0f < 18.0f)
+                                           ? gBall.unkD8->unk058[0].unk1C + 3.0f : 18.0f;
+            gBall.unk64.x = gBall.unk64.y = gBall.unk64.z =
+                gBall.unk58.x = gBall.unk58.y = gBall.unk58.z = 0.0f;
             return 1;
         }
     }
@@ -1582,15 +1582,15 @@ s32 func_801ABD38(Bullet *b) {
         b->act.unkBC.z = b->act.unkBC.x;
         b->act.unk26 = b->act.unk24 / D_801F1A6C * 100.0f;
         b->act.unk78.y = angleWrap(b->act.unk78.y + 0.2);
-        func_8015C350(&b->act.unk9C, &b->act.unk78.x);
+        eulerToQuat(&b->act.unk9C, &b->act.unk78.x);
         if (gGameState[0].level != 40) {
         d1.x = D_802902D8.unk34.x - b->act.unk34.x;
         d1.y = D_802902D8.unk34.y - b->act.unk34.y;
         d1.z = D_802902D8.unk34.z - b->act.unk34.z;
         dist1 = sqrtf(d1.x * d1.x + d1.z * d1.z);
-        d2.x = D_8029F978.unk34.x - b->act.unk34.x;
-        d2.y = D_8029F978.unk34.y - b->act.unk34.y;
-        d2.z = D_8029F978.unk34.z - b->act.unk34.z;
+        d2.x = gBall.unk34.x - b->act.unk34.x;
+        d2.y = gBall.unk34.y - b->act.unk34.y;
+        d2.z = gBall.unk34.z - b->act.unk34.z;
         dist2 = sqrtf(d2.x * d2.x + d2.z * d2.z);
         if (D_8028FBD8.unk1E == 0 && dist1 <= b->act.unkBC.x * D_801F1A68) {
             if (D_801F1A74 <= b->act.unk26) {
@@ -1604,10 +1604,10 @@ s32 func_801ABD38(Bullet *b) {
         }
         if (dist2 <= b->act.unkBC.x * D_801F1A68) {
             if (D_801F1A74 <= b->act.unk26) {
-                func_801B0DDC();
+                ballDestroy();
             }
-            vec3AccScaled(&D_8029F978.unk58, &d2, 7.0f / dist2);
-            D_8029F978.unk58.y = MAX(5.0f, D_8029F978.unk58.y);
+            vec3AccScaled(&gBall.unk58, &d2, 7.0f / dist2);
+            gBall.unk58.y = MAX(5.0f, gBall.unk58.y);
         }
         }
     } else {
@@ -1664,7 +1664,7 @@ s32 func_801AC398(Bullet *b) {
  * Then, if it is the bigger of the two and nothing holds him yet:
  *  - his centre well inside it (closer than its radius less half his): it
  *    takes him -- sets the bit, mixes the two velocities (vecXZCombine),
- *    pushes him out to its own surface (func_80155B90) and, once he rests on
+ *    pushes him out to its own surface (actorConfineToSphere) and, once he rests on
  *    something, hands him its own rise.  In his state 0x13 with
  *    D_8028FBD8.unk12 == 1 he knocks it down instead and costs it one of its
  *    unkD4->unk00; at none it is marked (unk24 = 1).
@@ -1723,7 +1723,7 @@ s32 func_801AC518(Bullet *b) {
                 b->act.unk58.y = 0.0f;
             }
             vecXZCombine(&b->act.unk58, &b->act.unk58, 0.9f, &D_802902D8.unk58, 0.1f);
-            func_80155B90(&D_802902D8, &b->act.unk34, b->act.unk30);
+            actorConfineToSphere(&D_802902D8, &b->act.unk34, b->act.unk30);
             if (D_802902D8.unkD8->unk188 != 0) {
                 vecXZCopy(&D_802902D8.unk58, &b->act.unk58);
                 D_802902D8.unk58.x *= 0.6;
@@ -1731,7 +1731,7 @@ s32 func_801AC518(Bullet *b) {
                 D_802902D8.unk58.y = b->act.unk58.y;
             }
             if (D_802902D8.unkD4->unk04 == 0x13 && D_8028FBD8.unk12 == 1) {
-                func_801B10B8(&b->act, &D_801ED3E0.xyz, 3.0f, b->act.unkD0->unk30);
+                actorSquash(&b->act, &D_801ED3E0.xyz, 3.0f, b->act.unkD0->unk30);
                 b->act.unkD4->unk1C = b->act.unkD0->unk3C * -3.141592654 / 10.0;
                 b->act.unk26 = 200;
                 b->act.unk28 |= 0x1000000;
@@ -1751,7 +1751,7 @@ s32 func_801AC518(Bullet *b) {
             if (D_802902D8.unkD4->unk04 == 0x12 || D_802902D8.unkD4->unk04 == 0x13) {
                 D_8028FBD8.unk55C |= 1;
             }
-            if (D_8029F978.unk2C == &D_802902D8 && D_8028FBD8.unk23 == 0) {
+            if (gBall.unk2C == &D_802902D8 && D_8028FBD8.unk23 == 0) {
                 func_80167604(9);
             }
             d.x = D_802902D8.unk34.x - b->act.unk34.x;
@@ -1822,8 +1822,8 @@ s32 func_801ACBD0(Bullet *b) {
  * (a non-zero return starts its end), the boxes of code_801B4010's registry
  * it is inside (flag 0x200000, func_801B5F74), its fuse (unk24 counts down
  * to the slot-0 handler, the kind's end effect unk91 and removal), its move
- * (func_8015D020), what it touches -- the actor func_8015D020 left in
- * unk2C, D_802902D8 or D_8029F978 by flags -- its sprites, its trail (the
+ * (actorUpdate), what it touches -- the actor actorUpdate left in
+ * unk2C, D_802902D8 or gBall by flags -- its sprites, its trail (the
  * kind's unk90, tinted by unk162) and finally the steering towards unk164.
  *
  * The steering: `d` is the way to the target, which for kind 0x1D is a bare
@@ -1846,7 +1846,7 @@ s32 func_801ACBD0(Bullet *b) {
  *    subtraction over the ?:, so each arm computes its angle straight into
  *    $f12 and there are two calls for jump2 to merge, not four.  It is also
  *    what keeps the loop at 576 insns for loop.c: at 582, the four-call
- *    spelling, &D_8029F978.unk34 is no longer worth a register (measured:
+ *    spelling, &gBall.unk34 is no longer worth a register (measured:
  *    moved at 577, not at 581), and the ROM has it in $s5.
  *  - `stop` is the product in one statement: fold spreads `* vy` over the
  *    ?: of ABS as well, saving vy once ahead of the test, and jump2 merges
@@ -1920,7 +1920,7 @@ void func_801ACDFC(void) {
         }
         held = b->act.unk2C;
         b->act.unk28 &= ~0x44000000;
-        func_8015D020(&b->act);
+        actorUpdate(&b->act);
         if (held != b->act.unk2C) {
             func_801AD764(b, b->act.unk2C);
             continue;
@@ -1939,12 +1939,12 @@ void func_801ACDFC(void) {
                 }
             }
             if (b->act.unk28 & 0x140000) {
-                if (vec3DistSq(&D_8029F978.unk34, &b->act.unk34) <=
-                    (D_802902D8.unk30 + b->act.unk30) * (D_8029F978.unk30 + b->act.unk30)) {
+                if (vec3DistSq(&gBall.unk34, &b->act.unk34) <=
+                    (D_802902D8.unk30 + b->act.unk30) * (gBall.unk30 + b->act.unk30)) {
                     if (b->act.unk28 & 0x100000) {
-                        func_801B0DDC();
+                        ballDestroy();
                     } else {
-                        func_801AEC14();
+                        ballHit();
                     }
                 }
             }
@@ -2096,11 +2096,11 @@ void func_801AD764(Bullet *b, Actor *t) {
             }
             func_801743A8(0, 1);
         }
-    } else if (t == &D_8029F978) {
+    } else if (t == &gBall) {
         if (b->act.unk28 & 0x100000) {
-            func_801B0DDC();
+            ballDestroy();
         } else if (b->act.unk28 & 0x40000) {
-            func_801AEC14();
+            ballHit();
         }
     }
     if (D_801F0330[b->kind].unkB8 != NULL) {
@@ -2125,7 +2125,7 @@ void func_801AD764(Bullet *b, Actor *t) {
     case 15:
         break;
     default:
-        if (t != &D_8029F978 || D_801EFCFC == 0) {
+        if (t != &gBall || D_801EFCFC == 0) {
             func_8018C700(b->unk162, b->unk15E);
         }
         break;
@@ -2147,7 +2147,7 @@ void func_801ADAF8(Bullet *b, Vec3f *pos) {
     Garib *p;
 
     if (b->unk160 & 1) {
-        b->unk164 = &D_8029F978;
+        b->unk164 = &gBall;
     } else if (b->unk160 & 2) {
         if (b->kind != 0x1A || b->unk15C == 0) {
             b->unk164 = &D_802902D8;
@@ -2266,10 +2266,10 @@ void func_801ADFC8(s16 arg0) {
 
     D_8028FBD8.unk540[arg0] += D_801F19B4;
     if (arg0 == 2) {
-        if (D_8029F978.unk2C == &D_802902D8) {
+        if (gBall.unk2C == &D_802902D8) {
             func_80167604(9);
             D_8028FBD8.unk23 = 0;
-            D_8029F978.unk2C = NULL;
+            gBall.unk2C = NULL;
         }
         for (i = 0; i < 15; i++) {
             if (D_80290188[i + 5] >= 41) {
@@ -2353,7 +2353,7 @@ void func_801AE244(void) {
 
     for (n = D_8029F210.sentinel.prev; n != &D_8029F210.sentinel; n = next) {
         next = n->prev;
-        if (n->unk164 == &D_802902D8 || n->unk164 == &D_8029F978 ||
+        if (n->unk164 == &D_802902D8 || n->unk164 == &gBall ||
             gGameState[0].level == 0x1C) {
             func_801A8EF8(n);
         }
@@ -2363,7 +2363,7 @@ void func_801AE244(void) {
 /* A particle of kind arg0 with a short life, sunk by 5.  arg3 is not read,
  * and it is a parameter all the same: all four callers in the ROM load $a3
  * for it (func_801ACDFC here, lb at 0x801AD2F8; func_80174D4C twice and
- * func_801AEE04 with `addiu $a3,$a3,-0x3E8` ahead of the jal).  s32 is the
+ * ballUpdate with `addiu $a3,$a3,-0x3E8` ahead of the jal).  s32 is the
  * type func_80174D4C's calls were measured with: code_80165340.c is
  * byte-identical with this prototype in scope and with the unprototyped
  * declaration it kept while this one had three parameters. */

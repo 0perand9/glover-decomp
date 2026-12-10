@@ -47,7 +47,7 @@
 SpikeList D_80299488;
 
 
-void func_801B0DDC(void);
+void ballDestroy(void);
 f32 sqrtf(f32 x);
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 39, ROM 0xA7D0..0xA810,
@@ -90,10 +90,10 @@ void func_8018E380(void) {
                         func_801743A8(0, 1);
                     }
                 }
-            } else if (a == &D_8029F978) {
-                if (D_8029F468.unk1E != 2) {
-                    if (vec3Dist(&a->unk34, &pos) < D_8029F978.unk30 + 1.0 + D_801EFDC0) {
-                        func_801B0DDC();
+            } else if (a == &gBall) {
+                if (gBallState.unk1E != 2) {
+                    if (vec3Dist(&a->unk34, &pos) < gBall.unk30 + 1.0 + D_801EFDC0) {
+                        ballDestroy();
                     }
                 }
             } else if (a->unk20 == 0x1C) {

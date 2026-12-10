@@ -84,7 +84,7 @@ f32  atan2Table(f32 y, f32 x);
 /* Defined in src/code_80155B90.c as (Vec3f *, Poly **, Plat **, Ctx *). The
  * fourth argument here is the eye's Actor.unkD8, so that file's `Ctx` is the
  * collision record under another tag; the two out-parameters are not read. */
-f32  func_8015B524(Vec3f *arg0, void **arg1, void **arg2, struct ActCol *arg3);
+f32  findFloor(Vec3f *arg0, void **arg1, void **arg2, struct ActCol *arg3);
 void func_80162D18(void);
 
 /* The head of this object's .rodata run (rcsid run 28, ROM 0x84A0..0x870C):
@@ -289,8 +289,8 @@ void func_80162FF8(void) {
             if (D_8028F9C8.unk130 == 1) {
                 D_8028F9C8.unk134 = D_8028F9C8.unk120;
             }
-            if (D_8028F9C8.unk100 == &D_8029F978.unk34) {
-                if (D_8029F978.unk2C != who) {
+            if (D_8028F9C8.unk100 == &gBall.unk34) {
+                if (gBall.unk2C != who) {
                     D_8028F9C8.unk100 = &who->unk34;
                     D_8028F9C8.unk108 = &who->unk58;
                 }
@@ -322,7 +322,7 @@ void func_80162FF8(void) {
         D_8028F8E0.unk58.z += sp20.z;
     }
     if (D_802902D8.unkD4->unk04 == 3 || D_802902D8.unkD4->unk04 == 5 || D_802902D8.unkD4->unk04 == 0x14) {
-        who = &D_8029F978;
+        who = &gBall;
     }
     if (D_8028F9C8.unk130 == 0 && D_8028F9C8.unk12C == 0 && D_8028F9C8.unk1A8 == 0) {
         if (D_8028F9C8.unk168 != 0 && D_80290188[8] == 0) {
@@ -409,10 +409,10 @@ void func_80162FF8(void) {
         }
         D_8028F8E0.unkD0->unk08 = spd * 2.0f;
         if (dist > D_8028F9C8.unk000 + D_801EEC40 * 10.0f / 0.05) {
-            func_8016049C(&D_8028F8E0, MIN((dist - (D_8028F9C8.unk000 + D_801EEC40 * 10.0f / 0.05)) / 2.0, spd), D_8028F8E0.unkD0->unk08);
+            actorAccelForward(&D_8028F8E0, MIN((dist - (D_8028F9C8.unk000 + D_801EEC40 * 10.0f / 0.05)) / 2.0, spd), D_8028F8E0.unkD0->unk08);
         }
         if (dist < D_8028F9C8.unk000 - D_801EEC40 * 10.0f / 0.05) {
-            func_8016049C(&D_8028F8E0, -MIN((D_8028F9C8.unk000 - D_801EEC40 * 10.0f / 0.05 - dist) / 2.0, spd), D_8028F8E0.unkD0->unk08);
+            actorAccelForward(&D_8028F8E0, -MIN((D_8028F9C8.unk000 - D_801EEC40 * 10.0f / 0.05 - dist) / 2.0, spd), D_8028F8E0.unkD0->unk08);
         }
         D_8028F9C8.unk1A8 = func_80164428();
         if (D_8028F9C8.unk1AC == 0) {
@@ -675,7 +675,7 @@ void func_801648E0(void) {
     n = 0;
     if (D_8028F9C8.unk12C != 0 && (D_8028F9C8.unk1CC & 1)) {
         D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
-        D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
+        gBall.unk58.x = gBall.unk58.y = gBall.unk58.z = 0.0f;
     }
     if (D_8028F9C8.unk14C == 1) {
         return;
@@ -788,7 +788,7 @@ void func_801648E0(void) {
     D_8028F8E0.unk58.y += sp40.y;
     D_8028F8E0.unk58.z += sp40.z;
     if (n != 0) {
-        h = func_8015B524(&D_8028F8E0.unk34, &sp70, &sp74, D_8028F8E0.unkD8);
+        h = findFloor(&D_8028F8E0.unk34, &sp70, &sp74, D_8028F8E0.unkD8);
         if (h < 30.0f && h >= 0.0f) {
             D_8028F8E0.unk34.y += 30.0f - h;
             D_8028F8E0.unk58.y /= 2.0f;

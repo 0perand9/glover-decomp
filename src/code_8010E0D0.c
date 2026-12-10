@@ -118,7 +118,7 @@ s32 D_801F6528;
  * target of no jal, so spimdisasm folded their two words into the end of the
  * function above. Declaring the segment at 0x8010E0D0 is what made the first
  * one a symbol, the same way the segment boundary alone recovered
- * func_80155B90 and crcInit.
+ * actorConfineToSphere and crcInit.
  *
  * OPT LEVEL: -O2, measured -- not one `addu $fp,$sp,$zero` in the range.
  * Assembler at -O1.
@@ -197,7 +197,7 @@ void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801C066C(s32 arg0, s32 arg1);
 void func_8014AA20(ObjC *node);
 s32  crcString(char *name);
-void func_80162694(void *arg0);
+void modelFreeDeform(void *arg0);
 void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void func_80188FD8(LightNode *n);
 void func_801B6370(void);
@@ -523,13 +523,13 @@ void killTitle(void) {
     jallocDump();
     func_8014A9D8();
     func_8014ABEC();
-    func_8015C758();
+    actorListsInit();
     func_8014A9FC();
     func_80188F90();
     func_801779F0();
     for (i = 0; i < 5; i++) {
         for (j = 0; j < D_8028F828[i].unk08; j++) {
-            func_80162694(D_8028F828[i].unk0C[j].unk04->unk0C);
+            modelFreeDeform(D_8028F828[i].unk0C[j].unk04->unk0C);
         }
         jfree(&D_8028F828[i].unk04);
         D_8028F828[i].unk08 = 0;
@@ -555,8 +555,8 @@ void killTitle(void) {
     func_8011FD80();
     jallocDump();
     textLoadFonts();
-    func_801627AC(&D_8028F8E0);
-    func_801627AC(&D_8028F9C8.unk004);
+    actorFree(&D_8028F8E0);
+    actorFree(&D_8028F9C8.unk004);
     jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
     func_80150EA4(0);
     func_80162BE0();
@@ -584,7 +584,7 @@ void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
     D_80269F40[D_801EC860]->unk26 = alpha;
     D_801EC860++;
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
+        eulerToQuat(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
     }
 }
 
@@ -670,7 +670,7 @@ void func_8010F23C(s32 n) {
         }
     }
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
+        eulerToQuat(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
     }
 }
 
@@ -741,7 +741,7 @@ void func_8010F520(s32 n) {
     }
     D_801E64F8++;
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
+        eulerToQuat(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
     }
 }
 
@@ -750,7 +750,7 @@ void func_8010F94C(void) {
     s32 i;
 
     for (i = 0; i < D_801EC860; i++) {
-        func_801625F0(D_80269F40[i], -1);
+        actorFreeBlocks(D_80269F40[i], -1);
         jfree(&D_80269F40[i]);
     }
     D_801EC860 = 0;

@@ -132,10 +132,10 @@ extern void func_801B6B3C(void);
 extern void func_8018E7F4(void);
 extern void func_8018AE5C(void);
 extern void func_801A6B5C(void);
-extern void func_8015D020(void *);
+extern void actorUpdate(void *);
 extern void func_801ACDFC(void);
-extern void func_80160EFC(void);
-extern void func_801AEE04(void);
+extern void physicsLateUpdate(void);
+extern void ballUpdate(void);
 extern void func_80162FF8(void);
 extern void func_801A8528(void);
 extern void func_8012AE00(void);
@@ -1184,7 +1184,7 @@ void graphicsThread(s32 arg0) {
                     D_8028F9C8.unk004.unk34 = D_801F95F0.unk00;
                 }
                 D_802902D8.unk26 = 0;
-                D_8029F978.unk26 = 0;
+                gBall.unk26 = 0;
             }
             D_80202248[D_801EC7F4] = D_8028F8E0.unk34;
             D_802586F8[D_801EC7F4] = D_8028F9C8.unk004.unk34;
@@ -1478,19 +1478,19 @@ void levelUpdate(void) {
     if (gameModeHasWorld() != 0 && D_801EC7D2 == 0) {
         profStart(0, &D_80105D14);
         D_8028FBD8.unk532 = 0;
-        sp10 = D_8029F978.unk58;
+        sp10 = gBall.unk58;
         D_8025D678 = D_802902D8.unk34;
-        D_8029F468.unk10C &= ~8;
-        D_8029F978.unk28 &= ~0x40000000;
-        func_8015D020(&D_802902D8);
-        func_8015D020(&D_8029F978);
-        D_8029F978.unk64 = sp10;
+        gBallState.unk10C &= ~8;
+        gBall.unk28 &= ~0x40000000;
+        actorUpdate(&D_802902D8);
+        actorUpdate(&gBall);
+        gBall.unk64 = sp10;
     }
     if (D_801EC7D2 == 0) {
         if (D_801EC740 == 0) {
             D_8028F9C8.unk1C0 = D_8028F8E0.unk78.y;
         }
-        func_8015D020(&D_8028F8E0);
+        actorUpdate(&D_8028F8E0);
         D_8028FBD8.unk55C &= ~1;
         if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 2) == 0) {
             func_801ACDFC();
@@ -1502,14 +1502,14 @@ void levelUpdate(void) {
         if (gameModeHasWorld() != 0) {
             if (gGameState[0].mode != 5) {
                 func_801366E8();
-                func_80160EFC();
-                func_801AEE04();
+                physicsLateUpdate();
+                ballUpdate();
                 func_80171924();
                 D_802902D8.unk28 &= ~0x1000;
                 D_8028FBD8.unk520 = D_802902D8.unk78;
             }
         } else {
-            func_80160EFC();
+            physicsLateUpdate();
         }
     }
     if (D_801EC7D2 == 0) {

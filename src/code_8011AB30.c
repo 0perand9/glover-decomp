@@ -203,7 +203,7 @@ void func_8011AB30(void) {
         D_801F7D84 = 0;
         D_801F7D70 = 0;
         cam->unk2C->unk38.x = 5.9f;
-        D_802902D8.unk2C = &D_8029F978;
+        D_802902D8.unk2C = &gBall;
         func_80133998(&D_802902D8, 0xF, 0, 0, 0.0f);
         D_801F7D4C.x = 0.0f;
         D_801F7D78 = 0.0f;
@@ -311,7 +311,7 @@ void func_8011AB30(void) {
     D_801F7D64.y = -5.0f;
     D_801F7D64.z = -2.0f;
     vec3RotateY(&o->act.unk34, &D_801F7D64, o->unk2C->unk38.y);
-    func_8015C350(&cam->act.unk9C, &cam->unk2C->unk38.x);
+    eulerToQuat(&cam->act.unk9C, &cam->unk2C->unk38.x);
     D_802902D8.unk9C = cam->act.unk9C;
     D_801F7D64.x = 0.0f;
     D_801F7D64.z = 0.0f;
@@ -459,7 +459,7 @@ void func_8011AB30(void) {
 void func_8011BB3C(void) {
     D_8028F9C8.unk1B4 = 0;
     func_8011BCB8();
-    if (D_8029F468.unk00 != 0) {
+    if (gBallState.unk00 != 0) {
         if (D_8028F9C8.unk130 == 0) {
             if (D_8028F9C8.unk12C == 0) {
                 func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z,
@@ -472,7 +472,7 @@ void func_8011BB3C(void) {
 /* The 5.8 is a bare double: the ROM has cvt.d.s / add.d / cvt.s.d around it,
  * where the f suffix would give add.s and a 4-byte constant. */
 void func_8011BBD0(void) {
-    if (D_8029F468.unk00 != 0) {
+    if (gBallState.unk00 != 0) {
         if (D_8028F9C8.unk130 == 0) {
             if (D_8028F9C8.unk12C == 0) {
                 func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z,
@@ -480,11 +480,11 @@ void func_8011BBD0(void) {
             }
         }
     }
-    if (D_8029F468.unk00 != 0) {
+    if (gBallState.unk00 != 0) {
         D_8028F8E0.unk34.z = D_8028F8E0.unk34.z + 5.8;
     }
     func_8011BCB8();
-    if (D_8029F978.unk34.z > 3750.0f) {
+    if (gBall.unk34.z > 3750.0f) {
         levelExitRequest(5, 1, 1);
     }
 }
@@ -498,12 +498,12 @@ void func_8011BCB8(void) {
     D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
     if (D_801EC740 == 1) {
         if (D_8028FBD8.unk1C == 0) {
-            D_8028F9C8.unk100 = &D_8029F978.unk34;
-            D_8028F9C8.unk108 = &D_8029F978.unk58;
+            D_8028F9C8.unk100 = &gBall.unk34;
+            D_8028F9C8.unk108 = &gBall.unk58;
             D_801EC740 = 2;
         }
     }
-    if (D_8029F978.unk2C != &D_802902D8) {
+    if (gBall.unk2C != &D_802902D8) {
         func_80167604(3);
     }
 }

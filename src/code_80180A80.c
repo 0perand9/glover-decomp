@@ -68,13 +68,13 @@ s32 D_801EFCB8 = 2;
 s32 D_801EFCBC = 0;
 
 extern Rec D_801EAA48[];
-extern Slot D_801ED934[];
+extern Slot gActBehFlags[];
 extern char D_802846F8[];
 extern Ent D_801E6910[];
 
 extern u32 strlen(const char *s);
 extern void func_801B760C(Vec3f *v);
-extern void func_801AEC14(void);
+extern void ballHit(void);
 
 extern void func_801BC43C(void);
 extern s32 sprintf(void *buf, void *fmt, ...);
@@ -188,8 +188,8 @@ void func_80180B78(void) {
         D_801EFCB4 = p;
         mode = D_802902D8.unkD4->unk04;
         if (mode == 3 || mode == 14) {
-            cam = &D_8029F978;
-            D_8029F978.unk34 = D_801EFCB4->act.unk34;
+            cam = &gBall;
+            gBall.unk34 = D_801EFCB4->act.unk34;
             if (D_801EFCB4->unk30 != NULL) {
                 if (1.0f < D_801EFCB4->unk30->a.y) {
                     t = D_801EFCB4->unk30->a.y;
@@ -198,11 +198,11 @@ void func_80180B78(void) {
                 }
                 cam->unk34.y += cam->unk30 + D_801EFCB4->unk08.y * D_801EFCB4->act.unkBC.y / t;
             } else {
-                D_8029F978.unk34.y += D_8029F978.unk30 + D_801EFCB4->unk08.y;
+                gBall.unk34.y += gBall.unk30 + D_801EFCB4->unk08.y;
             }
             cam->unk40 = cam->unk34;
             cam->unk58 = D_801ED3C4;
-            cam->unk58.y -= D_801ED680;
+            cam->unk58.y -= gGravity;
             if (!(D_801EFCB4->unk14 & 4)) {
                 /* Chained: the first store goes through a pointer, which
                  * wipes cse's memory table, so two statements reload
@@ -224,7 +224,7 @@ void func_80180B78(void) {
         }
         cam->unk40 = cam->unk34;
         cam->unk58 = D_801ED3C4;
-        cam->unk58.y -= D_801ED680;
+        cam->unk58.y -= gGravity;
         if (!(D_801EFCB4->unk14 & 4)) {
             cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = D_801EFCB4;
         }
@@ -338,7 +338,7 @@ void func_80180B78(void) {
     if (D_80297BEC & 2) {
         if (D_801FAA90[D_80202218].unk036[4] != 0) {
             if (func_8015C4C8() == 0) {
-                if (D_8029F978.unk2C != (Plat *)&D_802902D8) {
+                if (gBall.unk2C != (Plat *)&D_802902D8) {
                     func_801963AC();
                     /* Every access here goes through one pointer to the
                      * free camera, including the two 12-byte copies. Same
@@ -357,27 +357,27 @@ void func_80180B78(void) {
                      * (87/124); spelling only some of them through the
                      * struct makes cse share one address register between
                      * the two copies. */
-                    cam = &D_8029F978;
+                    cam = &gBall;
                     cam->unk34 = D_802902D8.unk34;
                     cam->unk34.y += cam->unk30 + 20.0f;
                     cam->unk58.x = cam->unk58.y = cam->unk58.z = 0.0f;
                     cam->unk40 = cam->unk34;
                     D_801EFCFC = 0;
-                    D_8029F978.unk28 = D_801ED934[D_8029F468.unk1F].unk00;
+                    gBall.unk28 = gActBehFlags[gBallState.unk1F].unk00;
                 }
             }
         }
     }
     if (D_801FAA90[4].unk036[5]) {
-        if (D_801EEB60 == 0) {
-            D_801EEB60 = 1;
+        if (gPhysicsOn == 0) {
+            gPhysicsOn = 1;
             D_802902D8.unkD0->unk04 /= 3.0f;
         } else {
-            D_801EEB60 = 0;
+            gPhysicsOn = 0;
             D_802902D8.unkD0->unk04 *= 3.0f;
         }
     }
-    cam = (D_802902D8.unkD4->unk04 == 3) ? &D_8029F978 : &D_802902D8;
+    cam = (D_802902D8.unkD4->unk04 == 3) ? &gBall : &D_802902D8;
     if (D_801FAA90[4].unk01A[0]) {
         if (D_801FAA90[4].unk036[1]) {
             if (D_801EC7F0 == 1) {
@@ -427,7 +427,7 @@ void func_80180B78(void) {
         cam->unk58.y -= 2.0f;
     }
     if (D_801FAA90[4].unk036[3]) {
-        func_801AEC14();
+        ballHit();
     }
 }
 
@@ -646,9 +646,9 @@ inline void func_80181FC4(MdlNode *node) {
 }
 
 void func_80182018(Actor *actor) {
-    func_8015CB44(actor);
+    actorUnlink(actor);
     if (actor->unkC8 != NULL) {
         func_80181FC4(actor->unkC8->unk0C);
     }
-    func_8015C840(actor);
+    actorLink(actor);
 }

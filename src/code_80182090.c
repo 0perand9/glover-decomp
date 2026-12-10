@@ -154,8 +154,8 @@ extern void  func_801B6370(void);
 extern s32   strlen(u8 *s);
 extern void  func_801B9164(Vent *vent);
 extern s32   crcString(char *name);
-extern f32   func_801570AC(MdlMesh *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
-extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
+extern f32   polysFromMesh(MdlMesh *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
+extern f32 findFloor(void *arg0, void *arg1, void *arg2, void *arg3);
 extern void  func_8018B44C(GaribGp *g);
 
 extern s32 func_801835F4(s16 arg0, u8 **pp);
@@ -309,18 +309,18 @@ void func_80182090(s32 arg0) {
         D_801EFD00 = arg0;
     }
     if (D_801EFD00 == arg0) {
-        D_8029F978.unk34 = D_801EFCD8;
+        gBall.unk34 = D_801EFCD8;
         D_801EFCF8 = 0;
         D_801EFCFC = 0;
     } else if (D_801EFD00 != -1) {
         D_801EFCFC = 2;
-        D_8029F978.unk34.x = 0.0f;
-        D_8029F978.unk34.z = 0.0f;
+        gBall.unk34.x = 0.0f;
+        gBall.unk34.z = 0.0f;
         D_801EFCCC.x = 0.0f;
         D_801EFCCC.z = 0.0f;
-        D_8029F978.unk2C = 0;
+        gBall.unk2C = 0;
         D_801EFCF8 = 0;
-        D_8029F978.unk34.y = -5000.0f;
+        gBall.unk34.y = -5000.0f;
         D_801EFCCC.y = -5000.0f;
     } else {
         D_801EFCF8 = 1;
@@ -441,7 +441,7 @@ void func_80182090(s32 arg0) {
             plat->act.unkE0 = jalloc(numPolys * 0x78, 1, "Plat_Plane");
             plat->act.unk28 = 0x10004;
             plat->act.unk20 = 0x3B;
-            func_8015C840(&plat->act);
+            actorLink(&plat->act);
             plat->act.unk9C = D_801ED3D0;
             plat->act.unk70 = 1.0f;
         } else if (op == 0x5D) {
@@ -492,7 +492,7 @@ void func_80182090(s32 arg0) {
             numPolys = actor->unkC8->unk0C->unk14->count;
             if (numPolys > 0) {
                 actor->unkE0 = jalloc(numPolys * 0x78, 1, "Obj_Planes");
-                actor->unk30 = func_801570AC(actor->unkC8->unk0C->unk14, &actor->unk34,
+                actor->unk30 = polysFromMesh(actor->unkC8->unk0C->unk14, &actor->unk34,
                                              actor->unkE0, &actor->unkBC, &actor->unk9C,
                                              actor->unk20 == 0x3C && (actor->unk28 & 4) == 0);
                 if (actor->unk20 == 0x3C) {
@@ -507,7 +507,7 @@ void func_80182090(s32 arg0) {
             } else {
                 debugPrint(sprintf(gDebugBuf, "WARNING - zero poly object %s\n\n",
                                             actor->unkC8->unk0C->name));
-                func_801627AC(actor);
+                actorFree(actor);
             }
         }
     }
@@ -523,7 +523,7 @@ void func_80182090(s32 arg0) {
     }
 
     for (sh = D_80299290.sentinel.prev; sh != &D_80299290.sentinel; sh = sh->prev) {
-        sh->act.unkCC->unk00 = func_8015B524(&sh->act.unk34, &sh->act.unkCC->unk04, &plat, 0);
+        sh->act.unkCC->unk00 = findFloor(&sh->act.unk34, &sh->act.unkCC->unk04, &plat, 0);
     }
 
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = nextG) {
@@ -538,7 +538,7 @@ void func_80182090(s32 arg0) {
                 g->unkC0.y += n->unk18.unk0C.y;
                 g->unkC0.z += n->unk18.unk0C.z;
                 if (n->unk0D != 0) {
-                    n->unk50 = func_8015B524(&n->unk18.unk0C, &n->unk54, &plat, 0);
+                    n->unk50 = findFloor(&n->unk18.unk0C, &n->unk54, &plat, 0);
                 }
             }
             g->unkC0.x = g->unkC0.x * (1.0f / g->list.count);
@@ -556,7 +556,7 @@ void func_80182090(s32 arg0) {
     }
 
     for (dc = D_802AA918.sentinel.prev; dc != &D_802AA918.sentinel; dc = dc->prev) {
-        dc->unk20 = func_8015B524(&dc->unk08, &dc->unk24, &plat, 0);
+        dc->unk20 = findFloor(&dc->unk08, &dc->unk24, &plat, 0);
     }
 }
 
@@ -853,7 +853,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         return 1;
     }
     if (arg0 == 0xA9) {
-        func_801831FC(&D_801ED680, pp, 4);
+        func_801831FC(&gGravity, pp, 4);
         return 1;
     }
     if (arg0 == 0xBB) {
@@ -917,9 +917,9 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
                 } else {
                     D_801EFCFC = sp28[0];
                 }
-                D_8029F978.unk34 = D_801EFCCC;
+                gBall.unk34 = D_801EFCCC;
                 D_801EFCF8 = 0;
-                D_8029F978.unk2C = NULL;
+                gBall.unk2C = NULL;
             }
         }
         if (gGameState[0].level == 0x2A && D_801EFCFC == 0) {
@@ -996,12 +996,12 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
             act->unk20 = 0x3C;
             func_80183240(act, sp58, sp48, sp4C, sp50, 0);
         }
-        func_8015C840(act);
+        actorLink(act);
         return 1;
     }
     if (arg0 == 0x93) {
         func_801831FC(&sp38, pp, 0xC);
-        func_8015C350(&D_801EFCF0->unk9C, &sp38.x);
+        eulerToQuat(&D_801EFCF0->unk9C, &sp38.x);
         return 1;
     }
     if (arg0 == 0x94) {
@@ -1045,7 +1045,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(&sp4C, pp, 4);
         func_801831FC(&sp50, pp, 4);
         func_80183240(act, sp58, sp48, sp4C, sp50, 0);
-        func_8015C840(act);
+        actorLink(act);
         water->unk08 = act;
         act->unkC8->unk0C->flags.h.h32 |= 0x20;
         return 1;
@@ -1625,7 +1625,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
             func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
             plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
             plat->act.unk28 = 4;
-            func_8015C840(&plat->act);
+            actorLink(&plat->act);
             plat->act.unk9C = D_801ED3D0;
             plat->act.unk70 = 1.0f;
             func_80182F64(plat, sp58 + i * sp64, sp5C + i * sp68, sp60 + i * sp6C, 0);
@@ -1697,7 +1697,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
             func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
             plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
             plat->act.unk28 = 4;
-            func_8015C840(&plat->act);
+            actorLink(&plat->act);
             plat->act.unk9C = D_801ED3D0;
             plat->act.unk70 = 1.0f;
             func_80182F64(plat, sp58 + i * sp64, sp5C + i * sp68, sp60 + i * sp6C, 0);
@@ -1749,7 +1749,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
         func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
         plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
         plat->act.unk28 = 4;
-        func_8015C840(&plat->act);
+        actorLink(&plat->act);
         plat->act.unk9C = D_801ED3D0;
         plat->act.unk70 = 1.0f;
         plat->unk28 = jalloc(0x4C, 1, "Plat_Orbit");

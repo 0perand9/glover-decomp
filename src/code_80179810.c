@@ -42,7 +42,7 @@ PlatList D_802904D0;
 
 /* One collision triangle of an object's mesh in world space (Plat+0x160
  * points at an array of them): plane normal and distance, then the three
- * corners.  src/code_80155B90.c, which owns func_8015BA6C and func_8015BE58,
+ * corners.  src/code_80155B90.c, which owns polyInit and polyUpdate,
  * declares the same 0x78 bytes as `Poly` with scalar members. */
 typedef struct ObjPlane {
     /* 0x00 */ Vec3f n;
@@ -58,7 +58,7 @@ typedef struct ObjPlane {
  * ahead of the float.
  *
  * The order the three Euler axes are applied in (src/code_8015C350.c's
- * func_8015C350: `arg1[D_801EFC80[i]]` for i < 3); src/code_8019A990.c reads
+ * eulerToQuat: `arg1[D_801EFC80[i]]` for i < 3); src/code_8019A990.c reads
  * it too, and include/variables.h declares it. This object does not read it:
  * it is placed here because it lies in this object's block, in front of
  * D_801EFC84 with no fill between, and a block starts on a 16-byte boundary
@@ -73,9 +73,9 @@ f32 D_801EFC84 = 1.0f;
 f32 sqrtf(f32 x);
 extern void func_801B4078(NodeJ *n, Actor *a, s32 c);
 void quatToMtx(Quat *q, f32 *m);
-void func_8015739C(s32 n, Poly *polys, s32 i);
-void func_8015BA6C(Poly *arg0);
-void func_8015BE58(Poly *arg0);
+void polyDropSharedEdges(s32 n, Poly *polys, s32 i);
+void polyInit(Poly *arg0);
+void polyUpdate(Poly *arg0);
 void func_8017D558(Plat *o, f32 arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
@@ -88,14 +88,14 @@ void func_8017BDD0(Plat *o);
 void func_8017C17C(Plat *o);
 void func_8017D0FC(Plat *a0);
 void func_8017E324(Plat *o);
-f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, void *arg3);
+f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, void *arg3);
 void quatToAxisAngle(Quat *dst, Quat *src);
 void func_801BA700(Blur *t, Vec3f *a, Vec3f *b);
-void func_8015D020(Actor *a);
-void func_80160EFC(void);
+void actorUpdate(Actor *a);
+void physicsLateUpdate(void);
 void func_80162FF8(void);
 void func_8018D39C(s32 arg0);
-void func_801AE510(void);
+void ballInit(void);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_8017DC10(void);
 void func_801A6AEC(Ptcl *n);
@@ -230,7 +230,7 @@ void func_80179810(void) {
             p->act.unk34.z = p->unk3C->unk0C.z + (f32)(randInt(0x19) - 0xD) / 10.0;
         }
         if (p->unk2C != NULL && !(p->act.unk28 & 0x4000)) {
-            func_8015C350(&p->act.unk9C, &p->unk2C->unk38.x);
+            eulerToQuat(&p->act.unk9C, &p->unk2C->unk38.x);
         }
     }
     func_8017DC10();
@@ -358,7 +358,7 @@ void func_80179F5C(Plat *o, s32 arg1) {
             }
         }
     }
-    func_801627AC(&o->act);
+    actorFree(&o->act);
     if (arg1 != 0) {
         q = D_802904D0.sentinel.unk00;
         while (n < D_802904D0.count) {
@@ -493,7 +493,7 @@ void func_8017A514(Plat *o) {
         }
     }
     if (o->unk3C->unk00 > o->unk3C->unk04) {
-        o->act.unk58.y -= D_801ED680 * o->unk3C->unk08;
+        o->act.unk58.y -= gGravity * o->unk3C->unk08;
     }
     if (o->unk3C->sfx.unk12 == 0) {
         return;
@@ -547,7 +547,7 @@ void func_8017A6B8(Plat *o, Vec3f *arg1) {
     moving = 1;
     if (o->unk38 != NULL && o->unk38->numPoints >= 2) {
         if (o->unk38->unk50 >= -9 && o->unk38->unk50 <= -4) {
-            if (D_8029F978.unkD8->unk178[0] == o) {
+            if (gBall.unkD8->unk178[0] == o) {
                 o->unk38->unk50 = -4;
             } else {
                 if (--o->unk38->unk50 == -10) {
@@ -991,7 +991,7 @@ void func_8017B780(Plat *o) {
 }
 
 /* Move the object by its velocity.  An object with flag 1 in act.unk28
- * first probes the ground (func_8015B524) under the four corners of its
+ * first probes the ground (findFloor) under the four corners of its
  * footprint, each pulled in by 0.1: if every probe is further down than its
  * half height plus D_801EFC84 (or finds nothing, -1) it is in the air and
  * falls at 1.5 times gravity; otherwise it bounces, the vertical speed
@@ -1029,18 +1029,18 @@ void func_8017BDD0(Plat *o) {
         sp10.x = o->act.unk34.x + o->unk08.x - 0.1;
         sp10.z = o->act.unk34.z + o->unk08.z - 0.1;
         hit = 0;
-        h = func_8015B524(&sp10, &sp20, &sp24, NULL);
+        h = findFloor(&sp10, &sp20, &sp24, NULL);
         if (h > lim || h == -1.0f) {
             sp10.x = o->act.unk34.x - o->unk08.x + 0.1;
-            h = func_8015B524(&sp10, &sp20, &sp24, NULL);
+            h = findFloor(&sp10, &sp20, &sp24, NULL);
             if (h > lim || h == -1.0f) {
                 sp10.z = o->act.unk34.z - o->unk08.z + 0.1;
-                h = func_8015B524(&sp10, &sp20, &sp24, NULL);
+                h = findFloor(&sp10, &sp20, &sp24, NULL);
                 if (h > lim || h == -1.0f) {
                     sp10.x = o->act.unk34.x + o->unk08.x - 0.1;
-                    h = func_8015B524(&sp10, &sp20, &sp24, NULL);
+                    h = findFloor(&sp10, &sp20, &sp24, NULL);
                     if (h > lim || h == -1.0f) {
-                        o->act.unk58.y -= D_801ED680 * 1.5;
+                        o->act.unk58.y -= gGravity * 1.5;
                         hit = 1;
                     }
                 }
@@ -1132,7 +1132,7 @@ void func_8017C17C(Plat *o) {
     }
     moving = 0.0f;
     if (o->unk14 & 0x800) {
-        tgt = &D_8029F978;
+        tgt = &gBall;
     } else if (o->unk14 & 0x400) {
         tgt = &D_802902D8;
     }
@@ -1386,7 +1386,7 @@ void func_8017CF00(Plat *o) {
  * Plat+0x1C; act.unk74 keeps the speed.
  *
  * WHY THIS SPELLING:
- * - D_801ED680 is 1.2f in main .data, referenced extern.
+ * - gGravity is 1.2f in main .data, referenced extern.
  * - sqrtf is a cc1 builtin: the call expands to an inline `sqrt.s` plus a
  *   NaN-path `jal sqrtf` (aliased to 0x801C4030 in hardcoded_syms.txt).
  * - The clamp stores len into unkF4 unconditionally, then inside the clamp
@@ -1400,7 +1400,7 @@ void func_8017D0FC(Plat *a0) {
 
     for (p = D_80299250.sentinel.prev; p != &D_80299250.sentinel; p = p->prev) {
         if (boxContains(&p->box, &a0->act.unk34)) {
-            a0->act.unk58.y -= D_801ED680;
+            a0->act.unk58.y -= gGravity;
             func_801B4078(p, &a0->act, 0);
             len = sqrtf(a0->act.unk58.x * a0->act.unk58.x + a0->act.unk58.y * a0->act.unk58.y + a0->act.unk58.z * a0->act.unk58.z);
             a0->act.unk74 = len;
@@ -1416,7 +1416,7 @@ void func_8017D0FC(Plat *a0) {
 
 /* Set the object's triangles up (func_8017D558), record its scale in the
  * driver's first corner, and grow its bounding radius (+0xB0) and half
- * extents (+0x08) to cover every scaled mesh vertex; then func_8015739C once
+ * extents (+0x08) to cover every scaled mesh vertex; then polyDropSharedEdges once
  * per triangle.
  *
  * - The scratch triangle is a whole Poly of which only the corners are
@@ -1467,7 +1467,7 @@ void func_8017D21C(Plat *o, f32 arg1) {
         }
     }
     for (i = 0; i < mesh->count; i++) {
-        func_8015739C(mesh->count, o->act.unkE0, i);
+        polyDropSharedEdges(mesh->count, o->act.unkE0, i);
     }
 }
 
@@ -1475,7 +1475,7 @@ void func_8017D21C(Plat *o, f32 arg1) {
  * each mesh vertex is scaled by Plat+0x13C, lifted by arg1, turned by the
  * orientation at +0x11C (quatToMtx makes the matrix) and, once the
  * triangle's normal has been taken from its two edges, moved to the object's
- * position.  func_8015BA6C then finishes the triangle.  Skipped for objects
+ * position.  polyInit then finishes the triangle.  Skipped for objects
  * with flag 0x80 or 4; the frame it was last done is kept at +0x6E.
  *
  * The vertex is indexed afresh for each component -- cse merges the three --
@@ -1522,7 +1522,7 @@ void func_8017D558(Plat *o, f32 arg1) {
             p->v[j].y += o->act.unk34.y;
             p->v[j].z += o->act.unk34.z;
         }
-        func_8015BA6C(p);
+        polyInit(p);
     }
 }
 
@@ -1532,7 +1532,7 @@ void func_8017D558(Plat *o, f32 arg1) {
  * (w == 1) only needs its vertices scaled and moved and each plane's
  * distance recomputed from the normal it already has; anything else is
  * func_8017D558's rebuild through the rotation matrix, without the lift and
- * with func_8015BE58 finishing the triangle instead of func_8015BA6C.
+ * with polyUpdate finishing the triangle instead of polyInit.
  *
  * The first arm writes each corner three times (copy, scale, move) through
  * memory, as func_8017D21C does with its scratch triangle; the second
@@ -1595,7 +1595,7 @@ void func_8017D7B8(Plat *o) {
                 p->v[j].y += o->act.unk34.y;
                 p->v[j].z += o->act.unk34.z;
             }
-            func_8015BE58(p);
+            polyUpdate(p);
         }
     }
 }
@@ -1720,7 +1720,7 @@ void func_8017DC10(void) {
 
 /* An object with a ObjRest (Plat+0x54): ease its scale an eighth of the way to
  * the port's target each frame, and while it is armed watch for the second
- * actor (D_8029F978) coming within the object's radius at or below its
+ * actor (gBall) coming within the object's radius at or below its
  * height.  When it does: six puffs flung outwards a radian apart
  * (func_801BB5C4), the port is disarmed and its target scale zeroed, the
  * object becomes D_8028FBD8.unk508, the camera actor's position is saved and
@@ -1741,7 +1741,7 @@ void func_8017E324(Plat *o) {
     if (t->unk14 == 0) {
         return;
     }
-    if (vecXZDist(&D_8029F978.unk34, &o->act.unk34) < o->act.unk30 && D_8029F978.unk34.y <= o->act.unk34.y && o->act.unk34.y < D_8029F978.unk40.y) {
+    if (vecXZDist(&gBall.unk34, &o->act.unk34) < o->act.unk30 && gBall.unk34.y <= o->act.unk34.y && o->act.unk34.y < gBall.unk40.y) {
         sp10.x = 8.0f;
         sp10.y = 0.0f;
         sp10.z = 0.0f;
@@ -1754,7 +1754,7 @@ void func_8017E324(Plat *o) {
         t->unk18 = 0.0f;
         D_8028FBD8.unk508 = o;
         t->unk04 = D_8028F8E0.unk34;
-        func_80178134(0x118, &D_8029F978.unk34, 0x64, 0x80);
+        func_80178134(0x118, &gBall.unk34, 0x64, 0x80);
     }
 }
 
@@ -1763,7 +1763,7 @@ void func_8017E324(Plat *o) {
  * at 0x41.  On that first frame the level is put into the state the
  * sequence runs in -- sounds stopped, timers and flags cleared, the camera
  * (the `Camera` at 0x8028F9C8) pointed at the object, the player (D_802902D8)
- * put under it and shrunk to nothing, the second actor (D_8029F978) parked
+ * put under it and shrunk to nothing, the second actor (gBall) parked
  * if there is one, and the scene stepped twenty frames (thirty, and nothing
  * else, on level 0x28).  Every frame after that the object throws six
  * puffs; at 0x23 the player is thrown out of it and the camera follows the
@@ -1834,8 +1834,8 @@ void func_8017E49C(void) {
         if (D_801EC740 == 0) {
             func_801364D0();
         }
-        D_8029F468.unk10C = 0;
-        D_8029F468.unk00 = 0;
+        gBallState.unk10C = 0;
+        gBallState.unk00 = 0;
         D_8028FBD8.unk1E = 0;
         D_802902D8.unk2C = NULL;
         if (gGameState[0].level != 0x1C && gGameState[0].level != 0x21 && gGameState[0].level != 0x26 && gGameState[0].level != 0x28 && gGameState[0].level != 0xD && gGameState[0].level != 0x17 && gGameState[0].level != 0x12) {
@@ -1854,8 +1854,8 @@ void func_8017E49C(void) {
             D_802902D8.unkBC.z = 0.5f;
             D_8028FBD8.unk508->act.unk26 = 0;
             for (i = 0; i < 0x1E; i++) {
-                func_8015D020(&D_8028F8E0);
-                func_80160EFC();
+                actorUpdate(&D_8028F8E0);
+                physicsLateUpdate();
                 func_80162FF8();
             }
             return;
@@ -1869,30 +1869,30 @@ void func_8017E49C(void) {
         }
         if (D_801EFCF8 != 0) {
             func_801B101C(0xA);
-            D_8029F468.unk00 = 0;
+            gBallState.unk00 = 0;
         }
         D_8028FBD8.unk510 = 0;
-        if (D_8029F468.unk104 != 0) {
-            D_8029F468.unk104 = 1;
+        if (gBallState.unk104 != 0) {
+            gBallState.unk104 = 1;
         }
         D_802902D8.unk28 &= ~0x4000;
         if (D_801EFCF8 != 0) {
-            D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = 0.0f;
+            gBall.unkBC.x = gBall.unkBC.y = gBall.unkBC.z = 0.0f;
         }
-        D_8029F468.unk1E = 0;
+        gBallState.unk1E = 0;
         D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
         if (D_801EFCF8 != 0) {
-            D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = 0.0f;
-            D_8029F978.unk30 = 0.0f;
-            D_8029F978.unk34 = D_8028FBD8.unk508->act.unk34;
-            D_8029F978.unk34.y += 100.0f;
+            gBall.unkD8->unk058[0].unk18 = gBall.unkD8->unk058[0].unk1C = 0.0f;
+            gBall.unk30 = 0.0f;
+            gBall.unk34 = D_8028FBD8.unk508->act.unk34;
+            gBall.unk34.y += 100.0f;
             D_8028FBD8.unk1C = 0x4B;
         } else {
             D_8028FBD8.unk1C = 0x2D;
         }
         D_802902D8.unk34 = D_8028FBD8.unk508->act.unk34;
         D_802902D8.unk34.y -= D_801EEC40 * 12.0 / 0.05;
-        D_8029F468.unk16 = 0;
+        gBallState.unk16 = 0;
         D_8028FBD8.unk23 = 0;
         func_80173CE8(0x41);
         D_8028F8E0.unk34 = t->unk04;
@@ -1903,11 +1903,11 @@ void func_8017E49C(void) {
         t->unk18 = D_801EEC40 / 0.05 * 0.8;
         D_802902D8.unk78.y = D_802902D8.unk84.y = t->unk1C;
         for (i = 0; i < 0x14; i++) {
-            func_8015D020(&D_8028F8E0);
-            func_80160EFC();
+            actorUpdate(&D_8028F8E0);
+            physicsLateUpdate();
             func_80162FF8();
         }
-        D_8029F468.unk18 = 0;
+        gBallState.unk18 = 0;
         D_8028FBD8.unk28 = 0;
         func_801758D0(0);
     } else if (gGameState[0].level == 0x28) {
@@ -1916,7 +1916,7 @@ void func_8017E49C(void) {
     if (t->unk02 <= 0) {
         return;
     }
-    D_8029F468.unk16 = 0;
+    gBallState.unk16 = 0;
     D_8028FBD8.unk23 = 0;
     sp20.x = 8.0f;
     sp20.y = 0.0f;
@@ -1942,7 +1942,7 @@ void func_8017E49C(void) {
             D_8028F9C8.unk174 = 5.0f;
         }
         func_80167604(2);
-        D_802902D8.unk58.y = D_801ED680 * 5.0f + 3.0f;
+        D_802902D8.unk58.y = gGravity * 5.0f + 3.0f;
         D_802902D8.unk90[2] = 1.257f;
         D_802902D8.unk78.z = D_802902D8.unk84.z = 0.0f;
     }
@@ -1959,36 +1959,36 @@ void func_8017E49C(void) {
         k = 9.0f;
         if (D_801EFCF8 != 0) {
             if (t->unk02 == 0xA) {
-                func_801AE510();
-                D_8029F978.unk34 = D_8028FBD8.unk508->act.unk34;
-                func_80162B60(&D_8029F978);
-                D_8029F978.unk58.y = D_801ED680 * 6.0f + 2.0f;
-                D_8029F978.unkAC.w = 1.2f;
-                func_80178134(0x5D, &D_8029F978.unk34, 0x64, 0x64);
+                ballInit();
+                gBall.unk34 = D_8028FBD8.unk508->act.unk34;
+                actorRandomSpinAxis(&gBall);
+                gBall.unk58.y = gGravity * 6.0f + 2.0f;
+                gBall.unkAC.w = 1.2f;
+                func_80178134(0x5D, &gBall.unk34, 0x64, 0x64);
                 if (gGameState[0].unk12 == 0) {
-                    D_8028F9C8.unk100 = &D_8029F978.unk34;
-                    D_8028F9C8.unk108 = &D_8029F978.unk58;
+                    D_8028F9C8.unk100 = &gBall.unk34;
+                    D_8028F9C8.unk108 = &gBall.unk58;
                     D_8028F9C8.unk174 = 5.0f;
                 }
             }
             if (t->unk02 < 0xB) {
-                D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = k * D_801EEC40 / 0.05;
+                gBall.unkD8->unk058[0].unk18 = gBall.unkD8->unk058[0].unk1C = k * D_801EEC40 / 0.05;
             } else {
-                D_8029F978.unk34 = D_8028FBD8.unk508->act.unk34;
-                D_8029F978.unk34.y += 100.0f;
-                D_8029F978.unk34.x += 100.0f;
-                D_8029F978.unk58 = D_801ED3C4;
-                D_8029F978.unkAC.w = 0.0f;
+                gBall.unk34 = D_8028FBD8.unk508->act.unk34;
+                gBall.unk34.y += 100.0f;
+                gBall.unk34.x += 100.0f;
+                gBall.unk58 = D_801ED3C4;
+                gBall.unkAC.w = 0.0f;
             }
         }
     } else {
         D_8028FBD8.unk00 = 2;
         if (D_801EFCF8 != 0) {
-            D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = 0.0f;
-            D_8029F978.unk34 = D_8028FBD8.unk508->act.unk34;
-            D_8029F978.unk34.y += 100.0f;
-            D_8029F978.unk34.x += 100.0f;
-            D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
+            gBall.unkD8->unk058[0].unk18 = gBall.unkD8->unk058[0].unk1C = 0.0f;
+            gBall.unk34 = D_8028FBD8.unk508->act.unk34;
+            gBall.unk34.y += 100.0f;
+            gBall.unk34.x += 100.0f;
+            gBall.unk58.x = gBall.unk58.y = gBall.unk58.z = 0.0f;
         }
         D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
         D_802902D8.unk34.y = D_8028FBD8.unk508->act.unk34.y - D_801EEC40 * 12.0 / 0.05;
@@ -1999,7 +1999,7 @@ void func_8017E49C(void) {
             D_8028F9C8.unk100 = &D_802902D8.unk34;
         }
         if (D_801EFCF8 != 0) {
-            D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = D_801EEC40 * 9.0 / 0.05;
+            gBall.unkD8->unk058[0].unk18 = gBall.unkD8->unk058[0].unk1C = D_801EEC40 * 9.0 / 0.05;
         }
         t->unk18 = 0.0f;
         t->unk14 = 0;

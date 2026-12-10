@@ -310,7 +310,7 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
             return NULL;
         }
     }
-    if (!func_80160E80(&D_8028F8E0, pos, 3.1415927f)) {
+    if (!actorFacesPoint(&D_8028F8E0, pos, 3.1415927f)) {
         return NULL;
     }
     if (p == NULL) {
@@ -383,22 +383,22 @@ __inline void func_801B6A78(Pcl *p) {
         func_801B66D4(D_801F1F04[p->unkE5].unk10, &p->act.unk34, &D_801ED3C4, 0, (s32)p);
     } else {
         func_8014ACB4(&p->unkE8);
-        func_8015CB44(&p->act);
+        actorUnlink(&p->act);
         p->unkE4 = 0;
         if (p == D_8028FBD8.unk518) {
             D_8028FBD8.unk518 = NULL;
         }
-        func_801625F0(&p->act, 0x1E);
+        actorFreeBlocks(&p->act, 0x1E);
     }
 }
 
 void func_801B7344(Vec3f *pos, s32 n, f32 y);
-void func_8015D020(Actor *a);
+void actorUpdate(Actor *a);
 
 /* The particles' frame. For each one in use: a kind 0xD particle sheds a
  * kind 0x16 one of its own colour; a particle whose kind has frames but
  * which has no picture is retired at once; otherwise kind 4 shrinks, the
- * sprite follows the actor, the actor is moved (func_8015D020) unless flag
+ * sprite follows the actor, the actor is moved (actorUpdate) unless flag
  * 0x800000 says not to, kind 0x14 pulses its size and wanders, and the
  * lifetime in act.unk24 counts down -- at zero kind 4 bursts (one kind 0
  * particle, or a ring of three and a double-size one) and the particle is
@@ -441,7 +441,7 @@ void func_801B6B3C(void) {
                     D_802A2000[i].unkE8.unk0C = D_802A2000[i].act.unk34;
                 }
                 if (!(D_802A2000[i].act.unk28 & 0x800000)) {
-                    func_8015D020(&D_802A2000[i].act);
+                    actorUpdate(&D_802A2000[i].act);
                 }
                 if (D_802A2000[i].unkE5 == 0x14) {
                     f = sineWave(10.0f, D_802A2000[i].act.unk24 * 6, 0) * 7.0f;

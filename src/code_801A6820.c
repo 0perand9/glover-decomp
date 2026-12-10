@@ -54,7 +54,7 @@
  * byte at +0x17 (lbu at 0x801A76E4) and the f32 at +0x10 (lwc1 at
  * 0x801A776C). */
 
-/* One collision triangle, what func_8015B524 hands back: the plane's normal
+/* One collision triangle, what findFloor hands back: the plane's normal
  * first (src/code_80179810.c's Poly). */
 struct ObjPlane {
     /* 0x00 */ Vec3f n;
@@ -85,7 +85,7 @@ extern u8 D_801F0279;
 extern Gfx *gDisplayListHead;
 extern Fog  D_801ED400;
 
-f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col);
+f32 findFloor(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col);
 
 /* The display-list macros func_801A7AC4 uses, in the shape of
  * src/code_8014A5C0.c's: each declares its own block-local Gfx pointer, which
@@ -520,7 +520,7 @@ void func_801A7360(void) {
     for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
         if (p->unk54 != NULL) {
             pos = p->act.unk34;
-            pos.y -= func_8015B524(&pos, &poly, &plat, NULL) - 1.5;
+            pos.y -= findFloor(&pos, &poly, &plat, NULL) - 1.5;
             q = jalloc(0x90, 1, "Footprint");
             func_801A6844(q, &pos, &poly->n, 20.0f, -1.0f, D_80297908, 5, 0x400);
             q->unk0C = p;
@@ -550,7 +550,7 @@ void func_801A76CC(Ptcl *p) {
     f32 s;
 
     if (p->unk0C->unk54->unk17) {
-        h = func_8015B524(&p->unk0C->act.unk34, &poly, &plat, NULL);
+        h = findFloor(&p->unk0C->act.unk34, &poly, &plat, NULL);
         p->unk14 = p->unk0C->act.unk34;
         p->unk14.y -= h - 1.5;
         p->unk20 = poly->n;
@@ -769,7 +769,7 @@ void func_801A7B8C(void) {
     }
     for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
         pl = &D_802902D8;
-        if ((a->unk28 & 0x100) && (a->unk18 < 360000.0f || (a == pl || a == &D_8029F978))) {
+        if ((a->unk28 & 0x100) && (a->unk18 < 360000.0f || (a == pl || a == &gBall))) {
             if (a->unk20 >= 3 && a->unk20 <= 0x3A) {
                 if (a->unk18 > 324900.0f) {
                     a->unkCC->unk0D = 0;
@@ -835,7 +835,7 @@ void func_801A7B8C(void) {
     }
     if (D_8028FBD8.unk518 != NULL) {
         if (D_8028FBD8.unk518->act.unkCC->unk00 != -1.0f) {
-            func_801A77D8(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->unk04->n, D_8029F978.unk30 * 0.85,
+            func_801A77D8(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->unk04->n, gBall.unk30 * 0.85,
                           D_8028FBD8.unk518->act.unkCC->unk00, 0xFF, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
         }
     }
@@ -860,16 +860,16 @@ void func_801A8528(void) {
     }
     for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = b->prev) {
         if ((b->act.unk28 & 0x100) && b->act.unk18 < 360000.0f) {
-            b->act.unkCC->unk00 = func_8015B524(&b->act.unk34, &b->act.unkCC->unk04, &plat, NULL);
+            b->act.unkCC->unk00 = findFloor(&b->act.unk34, &b->act.unkCC->unk04, &plat, NULL);
         }
     }
     for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
         if (a->unk20 != 0x3D && (a->unk28 & 0x100) &&
-            (a->unk18 < 360000.0f || a == &D_802902D8 || a == &D_8029F978)) {
+            (a->unk18 < 360000.0f || a == &D_802902D8 || a == &gBall)) {
             if (a->unkCC->unk50 == 0) {
-                a->unkCC->unk00 = func_8015B524(&a->unk34, &a->unkCC->unk04, &plat, a->unkD8);
+                a->unkCC->unk00 = findFloor(&a->unk34, &a->unkCC->unk04, &plat, a->unkD8);
             } else {
-                a->unkCC->unk00 = func_8015B524(&a->unkD8->unk058[a->unkCC->unk50 - 1].unk00,
+                a->unkCC->unk00 = findFloor(&a->unkD8->unk058[a->unkCC->unk50 - 1].unk00,
                                                 &a->unkCC->unk04, &plat, a->unkD8);
             }
         }
@@ -877,13 +877,13 @@ void func_801A8528(void) {
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
         for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
             if (!(n->unkA8 > 360000.0f) && n->unk0D != 0 && n->unk0F == 1) {
-                n->unk50 = func_8015B524(&n->unk18.unk0C, &n->unk54, &plat, NULL);
+                n->unk50 = findFloor(&n->unk18.unk0C, &n->unk54, &plat, NULL);
             }
         }
     }
     if (D_8028FBD8.unk518 != NULL) {
         D_8028FBD8.unk518->act.unkCC->unk00 =
-            func_8015B524(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->unk04, &plat, NULL);
+            findFloor(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->unk04, &plat, NULL);
     }
 }
 

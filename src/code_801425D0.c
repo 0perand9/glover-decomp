@@ -351,7 +351,7 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
  * no dependencies at all, sched1 lifts them over the eight sprintf/
  * crcString/func_80151FD0 calls to the top of the block, and their high
  * LUIDs order them AFTER the a0/a1 setup of the first sprintf (insns 349/351)
- * and BEFORE the 0.05f for the D_8029F978 stores (insn 336).  sched1 output is
+ * and BEFORE the 0.05f for the gBall stores (insn 336).  sched1 output is
  * therefore  a0, a1, 1.0, 1/45, 0.05, i=0, &D_80297940, swc1 x3, jal  and
  * sched2's LUID tie-break preserves it -- the ROM's 0x80142D0C-0x80142D54
  * exactly:
@@ -439,9 +439,9 @@ void func_80142A10(void) {
         }
         p->unkBC.x = p->unkBC.y = p->unkBC.z = 0.05f;
     }
-    func_8015C840(p);
+    actorLink(p);
 
-    p = &D_8029F978;
+    p = &gBall;
     p->unk00 = 0;
     p->unk28 |= 4;
     loadModel(p, "gball.ndo");
@@ -453,7 +453,7 @@ void func_80142A10(void) {
         p->unkBC.x = p->unkBC.y = p->unkBC.z = 1.0f;
         p->unk9C = D_801ED3D0;
     }
-    func_8015C840(p);                              /* 0x80142D04 jal, a0=s0 in slot */
+    actorLink(p);                              /* 0x80142D04 jal, a0=s0 in slot */
     /* 0x80142D2C lwc1 $f0,0.05 (pool 607C) ; 0x80142D3C/44/4C swc1 to
      * F978+C4,C0,BC via $at.  Chained (C4,C0,BC store order) as everywhere in
      * this TU.  This literal is NOT loop-invariant code: it is generated here,
@@ -641,7 +641,7 @@ void func_801431AC(void) {
     s32 d;
 
     profStart(3, "NEAR");
-    if (D_8029F468.unk161 != 0) {
+    if (gBallState.unk161 != 0) {
         func_801B3D60();
     }
     D_80269F70.count = 0;
@@ -650,7 +650,7 @@ void func_801431AC(void) {
     l2 = &D_8026A148;
     for (p = l2->sentinel.unk00; p != &D_8026A148.sentinel; p = p->unk00) {
         p->unk18 = vec3DistSq(&p->unk34, D_8028F914);
-        func_8015C7C4(p);
+        actorSortInsert(p);
     }
     profStop(3);
     D_801EC86C = 0;

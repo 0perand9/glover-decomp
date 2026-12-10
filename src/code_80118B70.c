@@ -347,7 +347,7 @@ s32 func_801198D0(MenuInput *arg0, State *arg1) {
             : (((110.0f - D_801F60A0[0]) * 255.0f / 110.0f < 0) ? 0 : (110.0f - D_801F60A0[0]) * 255.0f / 110.0f / 2.0f))
         : 0x7F;
     for (k = 0; k < D_801EC860; k++) {
-        func_8015C350(&D_80269F40[k]->unk9C, &D_80269F40[k]->unk78.x);
+        eulerToQuat(&D_80269F40[k]->unk9C, &D_80269F40[k]->unk78.x);
     }
     for (i = 0; i < D_801E6708; i++) {
         for (j = 0; j < D_801F7D34; j++) {

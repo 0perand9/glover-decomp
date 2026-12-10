@@ -182,7 +182,7 @@ void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, 
 void func_8014AAB8(ObjB *node);
 void func_8014AB20(ObjB *node);
 f32 atan2Table(f32 y, f32 x);
-void func_801B0DDC(void);
+void ballDestroy(void);
 void func_801B80A4(Tip *p);
 
 void func_801B889C(NodeO *n);
@@ -605,8 +605,8 @@ void func_801B889C(NodeO *n) {
         if (func_801B8F84(&D_802902D8, &a, &b)) {
             func_801743A8(0, 0);
         }
-        if (func_801B8F84(&D_8029F978, &a, &b)) {
-            func_801B0DDC();
+        if (func_801B8F84(&gBall, &a, &b)) {
+            ballDestroy();
         }
         n->unk74.x = a.x + b.x;
         n->unk74.y = a.y + b.y;
@@ -961,8 +961,8 @@ void func_801B9C44(void) {
             if (D_802902D8.unkD8->unk188 != 0) {
                 (&D_802902D8.unk58.x)[axis] += amp * 10.0f / D_802902D8.unkD0->unk00;
             }
-            if (D_8029F978.unkD8->unk188 != 0) {
-                (&D_8029F978.unk58.x)[axis] += amp * 10.0f / D_8029F978.unkD0->unk00;
+            if (gBall.unkD8->unk188 != 0) {
+                (&gBall.unk58.x)[axis] += amp * 10.0f / gBall.unkD0->unk00;
             }
         }
     }
@@ -1026,12 +1026,12 @@ void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 ar
         v = &D_802902D8.unk58;
         v->x = v->y = v->z = 0.0f;
         vec3AccScaled(v, &d, (pushRange - dist) * force);
-        func_80160728(&D_802902D8, arg4);
+        actorCapSpeed(&D_802902D8, arg4);
         if (D_802902D8.unk58.y < 12.0f) {
             D_802902D8.unk58.y = MIN(D_802902D8.unk58.y + 8.0f, 12.0f);
-            func_80160728(&D_802902D8, arg4);
+            actorCapSpeed(&D_802902D8, arg4);
         }
-        if (D_8029F978.unk2C == &D_802902D8) {
+        if (gBall.unk2C == &D_802902D8) {
             func_801B13CC();
         }
         if ((D_802902D8.unkD4->unk04 == 8 || D_802902D8.unkD4->unk04 == 0x15) == 0) {
@@ -1048,18 +1048,18 @@ void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 ar
             func_80174058(0);
         }
     }
-    hit = func_801BA030(&D_8029F978, pos, hitRange, &d, &dist);
+    hit = func_801BA030(&gBall, pos, hitRange, &d, &dist);
     if (dist < pushRange) {
-        vec3AccScaled(&D_8029F978.unk58, &d, (pushRange - dist) * force);
-        func_80160728(&D_8029F978, arg4);
-        if (D_8029F978.unk58.y < 12.0f) {
-            D_8029F978.unk58.y = MIN(D_8029F978.unk58.y + 8.0f, 12.0f);
-            func_80160728(&D_8029F978, arg4);
+        vec3AccScaled(&gBall.unk58, &d, (pushRange - dist) * force);
+        actorCapSpeed(&gBall, arg4);
+        if (gBall.unk58.y < 12.0f) {
+            gBall.unk58.y = MIN(gBall.unk58.y + 8.0f, 12.0f);
+            actorCapSpeed(&gBall, arg4);
         }
-        D_8029F978.unkD8->unk188 = 0;
+        gBall.unkD8->unk188 = 0;
     }
     if (hit) {
-        func_801B0DDC();
+        ballDestroy();
     }
 }
 

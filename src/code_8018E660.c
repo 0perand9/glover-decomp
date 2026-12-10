@@ -428,7 +428,7 @@ void func_8018E9AC(Action *a) {
         break;
     case 38:
         D_801EFCFC = 0;
-        D_8029F978.unk28 |= 0x19;
+        gBall.unk28 |= 0x19;
         break;
     case 20:
         D_801EEB74 = a->unk10;
@@ -450,7 +450,7 @@ void func_8018E9AC(Action *a) {
         func_8012AD30(a->unk0E);
         break;
     case 35:
-        D_801ED680 = a->unk10;
+        gGravity = a->unk10;
         break;
     case 34:
         func_801B9894(a->unk14.w[0], a->unk14.w[1], a->unk14.w[2], a->unk14.w[3], 3);
@@ -514,7 +514,7 @@ void func_8018E9AC(Action *a) {
                 D_802996E8[i].actor.unk34 = a->unk14.vec;
                 D_802996E8[i].actor.unkBC.x = D_802996E8[i].actor.unkBC.y = D_802996E8[i].actor.unkBC.z =
                     D_801EFDE4[D_802996E8[i].actor.unk20].scale;
-                func_8015C840(&D_802996E8[i].actor);
+                actorLink(&D_802996E8[i].actor);
                 func_801B7764(&D_802996E8[i].actor.unk34, 6, 0x13);
                 if (gGameState[0].level == 15) {
                     func_8014D61C(0xFF, 0, 0, 0xF5, -0x1E);
@@ -933,9 +933,9 @@ s32 func_8018FF50(Condition *c) {
     case 27:
         return vec3DistSq(&D_802902D8.unk34, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
     case 28:
-        return boxContains(c->unk0C, &D_8029F978.unk34);
+        return boxContains(c->unk0C, &gBall.unk34);
     case 29:
-        return vec3DistSq(&D_8029F978.unk34, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
+        return vec3DistSq(&gBall.unk34, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
     case 30:
         return boxContains(c->unk0C, &D_8028F8E0.unk34);
     case 31:
@@ -1022,14 +1022,14 @@ s32 func_8018FF50(Condition *c) {
                 }
                 return 0;
             case 8:
-                if ((D_8029F978.unkD8->unk178[0] == p && c->unk0A != 0) ||
-                    (D_8029F978.unkD8->unk178[0] != p && c->unk0A == 0)) {
+                if ((gBall.unkD8->unk178[0] == p && c->unk0A != 0) ||
+                    (gBall.unkD8->unk178[0] != p && c->unk0A == 0)) {
                     return 1;
                 }
                 return 0;
             case 9:
-                if ((c->unk0A != 0 && D_8029F978.unkD8->unk178[0] == p && D_8029F978.unkD8->unk178[1] != p) ||
-                    (c->unk0A == 0 && D_8029F978.unkD8->unk178[1] == p && D_8029F978.unkD8->unk178[0] != p)) {
+                if ((c->unk0A != 0 && gBall.unkD8->unk178[0] == p && gBall.unkD8->unk178[1] != p) ||
+                    (c->unk0A == 0 && gBall.unkD8->unk178[1] == p && gBall.unkD8->unk178[0] != p)) {
                     return 1;
                 }
                 return 0;
@@ -1081,14 +1081,14 @@ s32 func_8018FF50(Condition *c) {
                 }
                 return 0;
             case 14:
-                if ((D_8029F978.unkD8->unk178[2] == p && c->unk0A != 0) ||
-                    (D_8029F978.unkD8->unk178[2] != p && c->unk0A == 0)) {
+                if ((gBall.unkD8->unk178[2] == p && c->unk0A != 0) ||
+                    (gBall.unkD8->unk178[2] != p && c->unk0A == 0)) {
                     return 1;
                 }
                 return 0;
             case 15:
-                if ((c->unk0A != 0 && D_8029F978.unkD8->unk178[2] == p && D_8029F978.unkD8->unk178[3] != p) ||
-                    (c->unk0A == 0 && D_8029F978.unkD8->unk178[3] == p && D_8029F978.unkD8->unk178[2] != p)) {
+                if ((c->unk0A != 0 && gBall.unkD8->unk178[2] == p && gBall.unkD8->unk178[3] != p) ||
+                    (c->unk0A == 0 && gBall.unkD8->unk178[3] == p && gBall.unkD8->unk178[2] != p)) {
                     return 1;
                 }
                 return 0;

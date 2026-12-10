@@ -1974,7 +1974,7 @@ void quatFromUp(Quat *q, Vec3f *dir) {
  * wrapped). src/code_80165340.c calls it with (Actor *, Quat *, Plane *);
  * the normal is the plane's first member.
  *
- * This is src/code_8015C350.c's func_801628F4 over again (that one takes
+ * This is src/code_8015C350.c's actorAccelOnSurface over again (that one takes
  * the perpendicular of the normal as it is; this one first copies the
  * normal's XZ part into a vector of its own). There the helpers are CALLED
  * -- angleWrap, vecXZPerp, vecXZNormalize, acosTable,

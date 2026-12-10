@@ -336,7 +336,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
     D_80269F40[2]->unk78.y = sinf(D_801E58A0 * 0.1) * 0.1 + 3.14;
     D_80269F40[2]->unk78.z = sinf(D_801E58A0 * 0.15) * 0.1;
     for (j = 0; j < D_801EC860; j++) {
-        func_8015C350(&D_80269F40[j]->unk9C, &D_80269F40[j]->unk78.x);
+        eulerToQuat(&D_80269F40[j]->unk9C, &D_80269F40[j]->unk78.x);
     }
     if (D_801E65A0 == 0) {
         if (arg1->cur == 0) {

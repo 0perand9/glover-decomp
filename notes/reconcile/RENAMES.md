@@ -500,3 +500,11 @@ boot/threads/game loop, scheduler, profiler, Jalloc and the ROM loader, LZSS,
 CRC-32, EEPROM save, maths, text printer) and notes/names/core_modes.tsv (the
 game-mode handlers, stopDrawing/startDrawing, `Unk801E7530` -> `GameState`,
 `D_801E7530` -> `gGameState`, `GameState.unk00/unk01` -> `.mode/.level`).
+
+## 2026-12-10: names (feat/names-physics)
+
+notes/names/physics.tsv, applied by tools/rename.py: the actor layer,
+collision and the ball (batch 1: 64 functions, 30 globals, `Unk164` ->
+`BallState`; the shared declarations in include/functions.h,
+include/variables.h, include/structs.h and linker_scripts/hardcoded_syms.txt
+follow the table).

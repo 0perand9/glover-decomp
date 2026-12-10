@@ -1601,7 +1601,7 @@ void func_8014D3AC(void) {
         }
         func_801437E4(&D_8028D8D8);
         D_8028D8D8.unk78.z = D_8028D8D8.unk78.z + 0.12;
-        func_8015C350(&D_8028D8D8.unk9C, &D_8028D8D8.unk78.x);
+        eulerToQuat(&D_8028D8D8.unk9C, &D_8028D8D8.unk78.x);
     }
     D_801ED403 = saved;
 }
@@ -1960,7 +1960,7 @@ void func_8014D66C(void) {
         if (D_80290188[i + 5] < 3) {
             continue;
         }
-        if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {
+        if (gBallState.unk160 == 0 || i < 7 || i >= 13) {
             gDPSetFillColor(gDisplayListHead++,
                             (GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
                                             D_801F19C0[i + 1].b, 1) << 16) |
@@ -2040,7 +2040,7 @@ void func_8014D66C(void) {
         if (D_80290188[i + 5] < 3) {
             continue;
         }
-        if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {
+        if (gBallState.unk160 == 0 || i < 7 || i >= 13) {
             /* Same left-to-right shape as the first pass's
              * `(j % 2) * 260 + D_801ED648 + sp10[j]`, with the constant in
              * the middle. The ROM adds 0x22 to the lh'd sp10[j] ($a1) and then

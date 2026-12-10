@@ -204,7 +204,7 @@ s32 func_801170DC(MenuInput *arg0, State *arg1) {
     }
     func_8012643C();
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
+        eulerToQuat(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
     }
     if (arg1->cur == 1) {
         D_801F7CB8.unk23 = FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) / 255.0f;

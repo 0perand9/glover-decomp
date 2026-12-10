@@ -1,0 +1,107 @@
+# Phase 2 names: physics -- the actor layer (src/code_8015C350.c), collision
+# (src/code_80155B90.c) and the ball (src/code_801AE510.c). notes/NAMING.md
+# has the rules, notes/subsystems/physics.md what was learned.
+# kind	old	new	scope	evidence
+#
+# ==== batch 1: functions, globals, one type ====
+#
+# --- collision (src/code_80155B90.c) ---
+func	func_80155B90	actorConfineToSphere	-	moves the actor (and its velocity) back inside the sphere of radius arg2 round arg1, allowing for its own radius unk30; func_8015E0A0 runs it to keep the ball inside the actor that holds it (D_8029F468.unk1E == 5)
+func	func_80155D54	actorCollideActors	-	walks the D_8026A148 actor list and tests the actor's collision spheres against each other actor's, sphere against sphere; on contact: damage (stats unk00 -= unk01), then the velocity exchange along the contact normal weighted by the two ActBeh.unk00 masses and the separation; called by func_8015E0A0 under flag 8
+func	func_801570AC	polysFromMesh	-	fills an actor's 0x78-byte planes from a mesh's triangles (scaled, rotated by quatToMtx), returns the farthest corner; with arg5, normals by vec3Cross, func_8015BA6C on each and func_8015739C over all; called by the level loaders after jalloc(.., "Obj_Planes") / "Plat_Plane"
+func	func_8015739C	polyDropSharedEdges	-	for polys[i] and every later coplanar triangle, an edge both share gets its length (unk10[18 + e]) set to -1.0f, which func_80158DC4 skips; a degenerate triangle loses all three
+func	func_80157708	actorCollideWorld	-	the actor against every plane of every actor on the D_8026A058 list and of every platform (D_802904D0), through func_80158F84, then resolves bounces, edges and the push-out; the impact sound; called by func_8015E0A0 under flag 0x10
+func	func_80158D44	vec3Reflect	-	normalises arg0 and reflects it in the plane of normal arg1 (v - 2(v.n)n), normalised again; open-coded in func_80158F84 for the bounce
+func	func_80158DC4	polyEdgeDist	-	for each of a triangle's three edges not marked -1: projects arg0 on the edge (unit direction unk10[9..17], length unk10[18..20]); returns the distance when it is within radius arg2 (the point in arg3), else 0
+func	func_80158F84	actorCollidePoly	-	one actor's collision spheres against one triangle: plane distance, the walk back toward unk40, the point-in-triangle test, edges (func_80158DC4); records the plane in ActCol's contact slots, puts the actor on the surface and reflects its velocity; surface kinds 5/6/9/0xC; returns bits 1/2/4
+func	func_8015B524	findFloor	-	the highest plane below arg0 (normal.y > 0) over the plane actors (D_8026A058) and platforms; returns its height below the point (-1 when none) and the plane and platform through arg1/arg2; ActShad.unk00 is its result
+func	func_8015B878	polyFloorDist	-	height of point arg0 above triangle arg1 straight down (plane distance / normal.y) when it is within (0, arg3) and the drop lands inside the triangle, else 1000000.0f; func_8015B524's per-triangle test
+func	func_8015BA6C	polyInit	-	completes a triangle from its corners and normal: plane constant unk0C, the two projection axes unk75/unk76 (dropping the normal's largest component), the 2D edge terms unk64..unk70, the unit edge directions and their lengths
+func	func_8015BE58	polyUpdate	-	func_8015BA6C without recomputing the edge lengths (they are divided by, not written); called by func_8017D7B8 when a moving platform's planes are refreshed
+func	func_8015C1D4	actorPlaceSpheres	-	fills D_801ED6EC[i] with each collision sphere's world centre and D_801ED68C[i] with its offset from the actor (flag 0x20: the actor's own position; 0x10: already in world space; else rotated by unk9C)
+var	D_801ED680	gGravity	-	1.2f: subtracted from velocity.y every frame by func_8015E0A0 (halved under flag 0x40), the bounce/rest thresholds of func_80158F84 compare with it
+var	D_801ED684	gCollideRecordOnly	-	set by func_80157708 for the camera's two actors (D_8028F8E0, D_8028FBD8.unk114): func_80158F84 then records the contact and returns without moving the actor
+var	D_801ED688	gSweepSteps	-	10.0f: the number of steps func_80157708 divides the move from unk40 to unk34 into when it sweeps a sphere back toward an edge
+var	D_801ED68C	gSphereOffset	-	func_8015C1D4 writes each collision sphere's offset from the actor here, eight entries (ActCol's eight spheres)
+var	D_801ED6EC	gSpherePos	-	func_8015C1D4 writes each collision sphere's world centre here, eight entries
+var	D_801ED74C	gSurfTypes	-	the surface kinds: SurfType[14], indexed by a plane's material byte (+0x74) in func_8015D020, func_8015E0A0, func_80158F84, func_801B2B58
+var	D_801ED8D4	gContactCount	-	cleared by func_80157708; func_80158F84 stores each plane the actor rests on into ActCol slot [D_801ED8D4] and increments it (4 = full, result bit 2)
+var	D_801ED8D8	gBounceCount	-	incremented by func_80158F84 for every reflected velocity it stores in refl[]; func_80157708 averages the bounces over it
+var	D_801ED8DC	gEdgeSphere	-	func_80158F84 stores the index of the sphere that hit an edge; func_80157708 resolves that sphere
+var	D_801ED8E0	gImpactCount	-	incremented by func_80158F84 on every bounce test; func_80157708 plays the impact sound when it is non-zero
+var	D_8028F880	gPrevContacts	-	func_80157708 moves ActCol's four contact planes here before the pass; func_80158F84 compares against them (a plane already rested on does not bounce)
+var	D_8028F890	gEdgeHit	-	the point on an edge func_80158DC4 found, stored by func_80158F84 for func_80157708
+var	D_8028F8A0	gEntryPos	-	the actor's position as func_80157708 starts; func_80158F84 tests edges from it
+var	D_8028F8B0	gBounceSum	-	func_80158F84 adds each reflected direction scaled by the surface's bounce; func_80157708 makes it the new velocity
+var	D_8028F8BC	gEdgePoly	-	the triangle whose edge was hit (func_80158F84), for func_80157708
+var	D_8028F8C0	gEdgeDist	-	the distance to the edge hit (func_80158F84), for func_80157708
+var	D_8028F8C4	gEntrySpeedXZ	-	the actor's ground speed as func_80157708 starts; the speed after the pass is capped to it
+var	D_8028F8C8	gPlatPush	-	func_80158F84 accumulates a pulling platform's push (func_8015CE38) here; func_80157708 adds it to the velocity
+#
+# --- the actor layer (src/code_8015C350.c) ---
+func	func_8015C350	eulerToQuat	-	builds a quaternion from three angles, one axis at a time in D_801EFC80's order (axisAngleToQuat + quatMul from identity D_801ED3D0); called with &actor.unk9C, &actor.unk78.x
+func	func_8015C580	modelAllocSprites	-	for every sub-entry of a model node (recursing into unk34/unk38) allocates jalloc(0x38, 1, "Obj_Sprite"), fills it and adds it with func_8014AC1C
+func	func_8015C758	actorListsInit	-	empties the three actor lists: count 0 and each sentinel's link pair pointing at itself (D_8026A148 unk00/04, D_8026A058 unk08/0C, D_80269F70 unk10/14)
+func	func_8015C7C4	actorSortInsert	-	links the actor into D_80269F70 through unk10/unk14, before the first whose unk18 is larger (sorted by unk18, the squared distance to the eye); called by the render pass func_801431AC
+func	func_8015C840	actorLink	-	links the actor into D_8026A148 (unk00/unk04) and, unless flag 4, into D_8026A058 (unk08/unk0C), and gives its model its sprites; func_8015CB44 undoes it
+func	func_8015C924	actorUpdateRadius	-	sets unk30 to the farthest reach of any collision sphere (distance + radius)
+func	func_8015CA7C	modelUnlinkSprites	-	takes every sprite of a model tree off the draw list (func_8014ACB4), and with arg1 frees it
+func	func_8015CB44	actorUnlink	-	unlinks the actor from the two lists func_8015C840 put it on (decrementing their counts) and its model's sprites
+func	func_8015CE38	platVelocityAt	-	the velocity a platform (Plat) gives something at point arg2: its own motion (turned by its orientation), or a pull toward/away from its centre capped at unk68; stored or added (arg3)
+func	func_8015D020	actorUpdate	-	one frame of an actor: unk22 == 2 unlinks it; the squash pulse, the speed caps (ActBeh.unk08), sphere radii eased, func_8015F910, warp, func_8015EE6C, func_8015E0A0, the slide, the on-ground flag, the turn rebuilt; levelUpdate runs it on D_802902D8, D_8029F978 and D_8028F8E0, and enemies, bullets and particles call it
+func	func_8015E0A0	actorCollideAndFall	-	under flag 0x18 the collision passes (func_80157708 under 0x10, func_80155D54 under 8) and the roll; under flag 1 gravity (D_801ED680) and the push out of the planes touched; returns 1 when the actor slid on a slippery floor
+func	func_8015EE6C	actorMove	-	position += velocity (old position to unk40), damping per axis (ActBeh.unk18 / the floor's), then the turn: by the spin unkAC under flag 0x4000, else each angle by unk90 and func_80160228
+func	func_8015F098	actorWarpUpdate	-	an actor whose stats carry a trigger (unk0C) shrinks over unk03 frames, is moved to the trigger's point or platform (or swapped with Glover/the ball), the camera dragged along, sound 0x13E, then grows back; returns 1 while shrinking
+func	func_8015F910	platCarry	-	carries a position (and velocity, facing, orientation) with the platform stood on (arg8) or hung from (arg9): the platform's pull, its own and its parents' movement since last frame, and its turn about its origin
+func	func_80160228	actorSteerAngle	-	steps angle unk78[arg1] toward target unk84[arg1] the short way round by at most ActBeh.unk28 (halved for mode 1)
+func	func_8016049C	actorAccelForward	-	adds arg1 along the actor's yaw (sinf/cosf of unk78.y) to its velocity and caps the ground speed at arg2; callers pass ActBeh.unk04 and unk0C
+func	func_80160610	actorAccelFacing	-	adds arg1 along the actor's facing (its quaternion under flag 0x4000, else pitch then yaw) and caps the speed at arg2 (func_80160728)
+func	func_80160728	actorCapSpeed	-	refreshes unk74 = |velocity| and scales the velocity down to arg1 unless flag 0x1000000
+func	func_80160830	actorCapSpeedXZ	-	the ground-plane form of func_80160728: tests the XZ speed, scales x and z
+func	func_80160920	actorAccelQuat	-	adds arg1 along +z turned by the quaternion arg3, then caps the speed (3D with arg4, else XZ)
+func	func_80160B6C	actorPushAlongHeading	-	adds arg2 to arg1's velocity along arg0's yaw, capped at arg3 (func_80160728)
+func	func_80160CC4	actorPushAlongHeadingXZ	-	as func_80160B6C with the ground-plane cap (func_80160830)
+func	func_80160E00	actorFacesActor	-	1 when arg1 lies within arg2 radians of arg0's yaw (atan2Table of the XZ offset, angleDist)
+func	func_80160E80	actorFacesPoint	-	func_80160E00 against a position
+func	func_80160EFC	physicsLateUpdate	-	called by levelUpdate once a frame after the player's controls: Glover's two feeler actors, the Glover/ball ties by Glover's state (func_801B182C, func_801B1E70), the ball's floor drag, the camera's target, height and lead
+func	func_8016225C	actorTouchWarp	-	an actor touching a surface whose unk4C trigger is live and applies to its kind arms it in its stats (unk0C, count unk03), with Glover/ball pairing, and plays sound 0x13D; returns 1 when it fired (func_8015F098 then runs it)
+func	func_801625F0	actorFreeBlocks	-	jfree of the actor's statMtx (unk1C) and, one bit of arg1 each, its unkD0, unkD8, unkDC, unkCC and unkD4 blocks
+func	func_80162694	modelFreeDeform	-	frees the buffer at +0x14 of every node's mesh in a model tree, children first; called by the scene teardowns
+func	func_801626EC	modelFreeSprites	-	jfree's every sprite of a model tree, printing "Freeing sprite %d from %s\n" with the node's name
+func	func_801627AC	actorFree	-	func_8015CB44, all five blocks (func_801625F0 0x1F), the model's sprites and unkE0 planes, then jfree of the actor itself; called by every teardown
+func	func_801628F4	actorAccelOnSurface	-	func_80160920 along the angle arg4 about D_801ED3E0's axis, tilted so up is the surface normal arg1 (acosTable of n.y about the XZ perpendicular); called by the player's controls
+func	func_80162A38	actorAccelOnSurfaceQuat	-	func_801628F4 with the caller's orientation arg4 in place of D_801ED3E0
+func	func_80162B60	actorRandomSpinAxis	-	unkAC.xyz = three randInt(21) - 10, normalised
+var	D_801ED8F0	gActBeh	-	the actor behaviours, ActBeh[59] ("ActBeh%d" is the block's allocation tag); func_80195CD4 points an actor's unkD0 at entry [i], func_801AE510 the ball's at [0]
+var	D_801ED934	gActBehFlags	-	&D_801ED8F0[0].unk44 viewed as an array of 0x50-byte records (hardcoded_syms.txt): code_80180A80.c resets the ball's flags from entry [ball kind]
+var	D_801ED938	gActBehRadius	-	&D_801ED8F0[0].unk48 viewed as an array of 0x50-byte records (hardcoded_syms.txt): the ball's stock radius per kind, against which func_801AEC14 / func_801B3EF4 measure its growth
+var	D_801EEB60	gPhysicsOn	-	1; 0 makes func_8015D020 zero every velocity, func_8015E0A0 skip gravity and func_8015EE6C zero the angular velocities; code_80180A80.c's debug pad combination toggles it (and triples the player's ActBeh.unk04)
+var	D_8026A058	gPlaneActorList	-	ActorList linked through unk08/unk0C by func_8015C840 (actors without flag 4); func_80157708 and func_8015B524 collide with the unkE0 planes of every actor on it
+#
+# --- the ball (src/code_801AE510.c) ---
+type	Unk164	BallState	-	the record at 0x8029F468 is the ball's state: unk1F is its kind (indexes the ball's textures D_8029F440, "newball2.bmp" .. "cball.bmp"), unk04 the enemy holding it, unk161/unk163 the hits taken and allowed; func_801AE510 clears it with the ball
+var	D_8029F468	gBallState	-	the ball's state (BallState), cleared by func_801AE510 and stepped by func_801AEE04
+var	D_8029F487	gBallKind	-	&D_8029F468.unk1F as a free-standing s8 (hardcoded_syms.txt, code_801AE510.c's FREE-STANDING EXCEPTION): the ball's kind, set by func_801B3BB8
+var	D_8029F978	gBall	-	the ball's actor: func_801AE510 gives it ActBeh [0] (flags 0x60493D), kind unk20 = 2 and radius 180 * D_801EEC40 and binds the seven ball textures; levelUpdate runs func_8015D020 on it; code_801AE510.c's comment "The ball."
+var	D_8029F440	gBallTextures	-	the seven ball looks by kind: func_801AE510 binds "newball2.bmp", "bowling.bmp", "power.bmp", "bearing.bmp", "beach.bmp", "snow2.bmp", "cball.bmp" into [0..6] (func_8014FCF8)
+var	D_8029F430	gBallHoldOffset	-	how far func_801B1E70 puts the ball below the player's hand; it moves half the way to D_8029F434 each frame, at most D_801F1AF4
+var	D_8029F434	gBallHoldTarget	-	the value D_8029F430 moves toward; func_80175388 eases it by the player's animation (func_801B1E70)
+var	D_801F1AF0	gBallHoldHeight	-	16.5f (14.5f with the power-up D_80290188[9]): the full hold height func_801B1E70 aims D_8029F434 at
+var	D_801F1AF4	gBallHoldStep	-	6.0f: the most D_8029F430 moves per frame (func_801B1E70's CLAMP)
+func	func_801AE510	ballInit	-	sets the ball up for a level: kind from the save slot's difficulty byte, the seven ball textures ("newball2.bmp" ...), its actor's behaviour, flags, radius, spheres and shadow, D_8029F468 cleared; called by the level loader func_8011C8F4
+func	func_801AEC14	ballHit	-	unless the ball is in its 60-frame grace (D_8029F468.unk162): with hits (unk161) at the difficulty's limit (unk163) func_801B0DDC, else one more hit, sound 0x8B, unk162 = 60; called by func_80155D54 on touching a flag-0x40000 actor and by bullets
+func	func_801AEE04	ballUpdate	-	the ball's frame (sounds, growth, hits' grace, its carried power-up, the burst); called once a frame by levelUpdate next to func_80171924
+func	func_801B0DDC	ballDestroy	-	ends the ball: kinds 6, 1, 3 through func_801B3408, others by setting D_8029F468.unk1E = 2 (the burst func_801AEE04 plays), clearing flag 8, sound 0x8B and the 60-frame timer func_801B101C
+func	func_801B10B8	actorSquash	-	starts an actor's squash along dir: stats unk10/unk14 to 1 + s / 1 - s, unk18 = s (scaled by ActBeh.unk34, capped at arg3), unk1C = 0, unk20 = the turn from y to dir; func_8015D020 runs the pulse down
+func	func_801B1344	ballRelease	-	clears the ball's velocity and its holder (D_8029F468.unk04, unk1E = 0, offset unk08), sets the frames before its owner is dropped (unk16) and ORs its ActBeh.unk44 flags back in; called by the enemy code
+func	func_801B1580	ballPlayerOnTop	-	1 when D_802902D8 stands on the ball: within 0.8 of the ball's sphere radius in XZ, above it by less than the two radii + 5, after a run of state vetoes
+func	func_801B1E70	ballCarry	-	the ball while the player carries it (states 0xB/0x2B, from func_80160EFC): the hold offset steered by the player's animation (unkDC->unk02), then the ball put at the hand
+func	func_801B2B58	actorRoll	-	an actor's spin from its motion (dx, dz): under flag 0x4000 on a surface an axis-angle unkAC of cross(normal, dir) by distance / radius (unk30), slerped on slippery kinds; in the air about the horizontal axis; else its pitch and yaw
+func	func_801B31A8	actorRollWithPlatform	-	func_801B2B58 with the motion relative to the platform stood on (ActCol unk178[0]), slowed on slippery surfaces; func_8015E0A0 runs it under flag 0x20 for actors other than kind 2
+func	func_801B33A0	actorTopPlane	-	of the up to four planes the actor touches (ActCol unk000[]), the one whose normal points most upward, and its index
+func	func_801B3408	ballShatter	-	the ball's radius and scale zeroed, a sound and func_801B362C's pieces by kind (6, 1, 3), func_801B101C(30), contacts cleared, D_8029F468.unk1E = 2
+func	func_801B362C	actorThrowPieces	-	throws n particles (func_801B66D4 kind 4) with model arg1 out of the actor in a ring, turned 2pi/n apart, scaled by arg3
+func	func_801B39DC	ballBlendPalette	-	writes ball texture arg0's 16x16 colour table (D_8029F440[arg0]->unk20, RGBA5551) as a blend of its first row with texture arg1's by arg2
+func	func_801B3BB8	ballSetKind	-	sets D_8029F487 (the ball's kind), keeping the old one in D_8029F468.unk120 and restarting the look's blend (unk11C = 0, func_801B39DC); swaps the model for kind 6; called by the pick-ups (func_8018C700, func_8018D39C)
+func	func_801B3CA8	ballEndGrowth	-	sound 0xB0, D_8029F468.unk15C (the growth) = 0, func_8018C700 with the kind's entry of D_801F1A98, the spin set, unk160 = -20
+func	func_801B3EF4	ballShrink	-	lowers the ball's target radius by arg1 and radius by arg2, throwing pieces while it is above its kind's stock radius (D_801ED938) + 0.7, and ends the growth (func_8018D39C(0xB)) once the target is down to it

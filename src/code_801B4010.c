@@ -37,7 +37,7 @@
 /*
  * THE ONE BET IN THIS CARVE -- 0x801B4010 vs 0x801B4030.
  *
- * Run 46's last referencing function is func_801B3EF4 and run 47's first is
+ * Run 46's last referencing function is ballShrink and run 47's first is
  * func_801B4078, which is 8 mod 16 and so cannot be an object start.  The
  * 16-byte-aligned function starts in the window are exactly two,
  * func_801B4010 and func_801B4030, and there is no fill at either: both are
@@ -51,7 +51,7 @@
  * (init of D_8029924C, setting D_80299244 and D_80299248) followed
  * immediately by func_8018A9F8 (insert) -- at the head of the object, and
  * that object's head is record-proved by "@streamb".  Below the window,
- * func_801B3EF4 is called only from 0x801AECB4, 0x801AED4C, 0x801AFB30 and
+ * ballShrink is called only from 0x801AECB4, 0x801AED4C, 0x801AFB30 and
  * 0x801AFB68, every one of them inside code_801AE510, so the cut cannot go
  * any lower.
  *
@@ -140,7 +140,7 @@ extern Vec3f D_801EC7BC;
 
 f32 sqrtf(f32 x);
 void func_80144F0C(MdlNode *m);
-void func_801B33A0(Actor *a, Vec3f **best, s32 *bestIdx);
+void actorTopPlane(Actor *a, Vec3f **best, s32 *bestIdx);
 void func_801B4078(NodeJ *n, Actor *a, s32 arg2);
 void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);
 void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *arg6, s16 arg7);
@@ -209,10 +209,10 @@ void func_801B4030(NodeJ *n) {
  * the head of the "ball or type 4" block and read ONCE (the second read of
  * the same member, two lines down, is the plain global).  A single-use local
  * holding an address is on the contract's forbidden list.  THE ROM SHOWS
- * THAT THE TWO TESTS OF `a == &D_8029F978` IN THAT BLOCK DID NOT EXPAND TO
+ * THAT THE TWO TESTS OF `a == &gBall` IN THAT BLOCK DID NOT EXPAND TO
  * THE SAME INSNS; WHICH STATEMENT MADE THEM DIFFER IS NOT RECOVERED.  This
  * local is one of two single-use address locals that each give the ROM's
- * bytes (the other: `Actor *ball = &D_8029F978;` declared in the block and
+ * bytes (the other: `Actor *ball = &gBall;` declared in the block and
  * read by the second compare only); neither leaves an instruction, a
  * register or a frame slot the ROM could show, so it cannot say which, if
  * either, the original had.  Without any such statement the function is
@@ -221,7 +221,7 @@ void func_801B4030(NodeJ *n) {
  *
  * WHAT THE ROM SHOWS (0x801B47D0..0x801B47F0)
  *
- *     801B47D0  lui/addiu $a1, D_8029F978
+ *     801B47D0  lui/addiu $a1, gBall
  *     801B47D8  beq   $s0,$a1, 0x801B47F4     a == ball: straight to the mode test
  *     801B47E0  lh    $v1,0x20($s0)
  *     801B47E4  bnel  $v1,$v0, 0x801B486C     not type 4 either: the else arm
@@ -239,7 +239,7 @@ void func_801B4030(NodeJ *n) {
  *
  *  - toplev runs thread_jumps() before cse1. With `if (A || B) { if (A &&
  *    ...` and nothing between the block's label and the second `A`, it walks
- *    back from both branches, finds `tmp = &D_8029F978` on each side, reaches
+ *    back from both branches, finds `tmp = &gBall` on each side, reaches
  *    the label and redirects the first branch past the second compare. The
  *    label then has no user and is deleted, the second compare is reached by
  *    fall-through only, cse1 knows `a != ball` there (record_jump_equiv) and
@@ -250,7 +250,7 @@ void func_801B4030(NodeJ *n) {
  *    the other and gives up (jump.c, thread_jumps: "if either of these is not
  *    a normal insn ... we fail"). The label stays. cse1 carries its table
  *    over the skipped `|| B` test (-fcse-skip-blocks, the AROUND case), so
- *    the second `&D_8029F978` becomes the first one's register -- fact (1) --
+ *    the second `&gBall` becomes the first one's register -- fact (1) --
  *    but nothing is known about `a` at a label, so the compare stays -- fact
  *    (2). The second thread_jumps(), after cse2, then finds identical
  *    operands and redirects the first branch -- fact (3).
@@ -262,7 +262,7 @@ void func_801B4030(NodeJ *n) {
  * folded away. What it was the ROM cannot say. Scored:
  *
  *   BODY B, nothing there                                         531/535
- *   `Actor *ball = &D_8029F978;` read by BOTH compares            531/535
+ *   `Actor *ball = &gBall;` read by BOTH compares            531/535
  *        (same register on both sides: thread_jumps succeeds at once)
  *   `ball` read by the first compare, the literal in the second   535/535
  *   the literal in the first, `ball` in the second                535/535
@@ -275,9 +275,9 @@ void func_801B4030(NodeJ *n) {
  *        0x801B481C, which the ROM makes into $a0: lw $v0 / lbu 9($v0))
  *   `st` read by the unk09 test as well                           534 words, no reload
  *   the three tests restructured (nested, negated, one `&&`)      522..531/535
- *   `Actor *ball = &D_8029F978;` declared INSIDE the block and
+ *   `Actor *ball = &gBall;` declared INSIDE the block and
  *        read by the second compare                               535/535
- *   an inline `isBall(a)` (return a == &D_8029F978) at BOTH       531/535
+ *   an inline `isBall(a)` (return a == &gBall) at BOTH       531/535
  *   the same inline at the first compare only, or the second only 535/535
  *   an inline `floats(a)` for the whole `a == ball || type 4`     523..525/535, 542+ words
  *
@@ -317,13 +317,13 @@ void func_801B4030(NodeJ *n) {
  *    one conditional expression the pointer is copied and the branches are
  *    the other way round (524/535); through an `s32 st` local the store
  *    reloads unkD4 (522/535);
- *  - inside `if (a == &D_8029F978)` the ROM addresses the ball absolutely
+ *  - inside `if (a == &gBall)` the ROM addresses the ball absolutely
  *    (0x8029F9A8, 0x8029F9D0, ...): that is cse folding `a->` once it knows
  *    what `a` is, not a second spelling. Behind the labels at 0x801B46BC and
  *    0x801B481C it is back to 0x58($s0);
  *  - func_801B52BC's fourth argument is `(s32)(a->unk30 / 8.0f + 1.0f)`
  *    converted back (trunc.w.s / cvt.s.w at 0x801B439C);
- *  - func_801B33A0 (src/code_801AE510.c: the plane of the four in unkD8 with
+ *  - actorTopPlane (src/code_801AE510.c: the plane of the four in unkD8 with
  *    the largest second float) hands back a pointer that goes straight to
  *    vec3AccScaled as a vector: the planes open with their normal;
  *  - the offset `a->unk30 / a->unkD0->unk2C` is written out in both
@@ -392,13 +392,13 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
             if (a->unkD8->unk188 == 0 || a->unkD8->unk000[0] == NULL) {
                 if (n->unk30 - 2.0f < hi && lo <= n->unk30 - 2.0f) {
                     func_801B52BC(a->unk34.x, n->unk30, a->unk34.z, (s32)(a->unk30 / 8.0f + 1.0f), 2, NULL, D_80297BF0, 0x400);
-                    if (a == &D_8029F978) {
+                    if (a == &gBall) {
                         func_80178134(3, &a->unk34, 0x28, 0x80);
                     }
                 }
             } else if (a->unk58.y < 0.0f && a->unk34.y < n->unk30) {
-                func_801B33A0(a, &plane, &idx);
-                vec3AccScaled(&a->unk58, plane, -D_801ED680 / 2.0f);
+                actorTopPlane(a, &plane, &idx);
+                vec3AccScaled(&a->unk58, plane, -gGravity / 2.0f);
             }
         }
         if (n->unk30 <= hi) {
@@ -409,7 +409,7 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
             if (a->unkD4 != NULL) {
                 a->unkD4->unk0A = 1;
             }
-            if (a == &D_8029F978) {
+            if (a == &gBall) {
                 if (D_802902D8.unkD4->unk04 == 0xE) {
                     if (a->unk34.y + a->unk30 / 2.0f < n->unk30) {
                         a->unk58.x *= 0.4;
@@ -438,14 +438,14 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
         } else {
             a->unk58.x *= 0.9;
             a->unk58.z *= 0.9;
-            t = (n->unk30 - lo) / 5.0f + D_801ED680 / 3.0f;
+            t = (n->unk30 - lo) / 5.0f + gGravity / 3.0f;
             a->unk58.y = a->unk58.y + MIN(t, D_801F1B00);
         }
     } else if ((a->unk28 & 0x200000) && hi < n->unk30 && a->unkD4 != NULL && a->unkD4->unk0A != 0) {
-        if (a == &D_8029F978 || a->unk20 == 4) {
+        if (a == &gBall || a->unk20 == 4) {
             Actor *g = &D_802902D8;     /* RULING NEEDED: read once; see above */
 
-            if (a == &D_8029F978 && g->unkD4->unk04 == 0xE) {
+            if (a == &gBall && g->unkD4->unk04 == 0xE) {
                 func_80167604(0xF);
             } else if (a->unkD4->unk09 != 0) {
                 if (a->unk20 == 4 || D_802902D8.unkD4->unk04 != 0xE) {

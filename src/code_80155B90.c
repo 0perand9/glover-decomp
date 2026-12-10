@@ -14,12 +14,12 @@
  * three bytes at 0x801ED685 are cc1's `.align 2`.
  *
  * include/variables.h declares the first five. */
-f32 D_801ED680 = 1.2f;
-u8 D_801ED684 = 0;
-f32 D_801ED688 = 10.0f;
+f32 gGravity = 1.2f;
+u8 gCollideRecordOnly = 0;
+f32 gSweepSteps = 10.0f;
 /* Two tables of eight vectors (0x60 bytes each, the distance to the next).
  * src/code_8018B310.c reaches [3] of the second at 0x801ED710. */
-Vec3f D_801ED68C[8] = {
+Vec3f gSphereOffset[8] = {
     { 0.0f, 0.0f, 0.0f },
     { 0.0f, 0.0f, 0.0f },
     { 0.0f, 0.0f, 0.0f },
@@ -29,7 +29,7 @@ Vec3f D_801ED68C[8] = {
     { 0.0f, 0.0f, 0.0f },
     { 0.0f, 0.0f, 0.0f },
 };
-Vec3f D_801ED6EC[8] = {
+Vec3f gSpherePos[8] = {
     { 0.0f, 0.0f, 0.0f },
     { 0.0f, 0.0f, 0.0f },
     { 0.0f, 0.0f, 0.0f },
@@ -41,7 +41,7 @@ Vec3f D_801ED6EC[8] = {
 };
 /* The surface kinds, indexed by a plane's material byte (stride 0x1C, as the
  * ROM indexes it). Fourteen: 0x188 bytes, to this object's own words. */
-SurfType D_801ED74C[14] = {
+SurfType gSurfTypes[14] = {
     { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 10.0f, 1.0f },
     { 0.5f, 1.0f, 1.0f, 0.25f, 1.0f, 14.0f, 1.0f },
     { 6.0f, 1.0f, 6.0f, 36.0f, 1.0f, 10.0f, 3.0f },
@@ -57,15 +57,15 @@ SurfType D_801ED74C[14] = {
     { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 10.0f, 1.0f },
     { 1.0f, 1.0f, 1.0f, 1.0f, 0.9f, 10.0f, 1.0f },
 };
-/* The contact state func_80157708 clears and func_80158F84 fills (see the
+/* The contact state actorCollideWorld clears and actorCollidePoly fills (see the
  * note there):
- * D_801ED8D4 the planes touched, D_801ED8D8 those stood on, D_801ED8DC the
- * sphere that hit an edge, D_801ED8E0 touched in all. src/code_80165340.c
+ * gContactCount the planes touched, gBounceCount those stood on, gEdgeSphere the
+ * sphere that hit an edge, gImpactCount touched in all. src/code_80165340.c
  * reads the first as an s32. */
-u32 D_801ED8D4 = 0;
-u32 D_801ED8D8 = 0;
-u32 D_801ED8DC = 0;
-s32 D_801ED8E0 = 0;
+u32 gContactCount = 0;
+u32 gBounceCount = 0;
+u32 gEdgeSphere = 0;
+s32 gImpactCount = 0;
 
 /* RUN 26'S OBJECT, WHOLE: vram [0x80155B90, 0x8015C34C), 13 functions.
  *
@@ -89,7 +89,7 @@ s32 D_801ED8E0 = 0;
  *    neighbour. `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame-pointer
  *    setup) occurs 15 times in [0x80150110, 0x80155B90) -- once at the head
  *    of every one of that object's fifteen functions -- and NOT ONCE in
- *    [0x80155B90, 0x8015C350). func_80155B90 instead saves $f20-$f25 and
+ *    [0x80155B90, 0x8015C350). actorConfineToSphere instead saves $f20-$f25 and
  *    $s0/$s1 across calls with no frame pointer at all, which SN cc1 never
  *    does at -O0. A different optimisation level cannot be the same
  *    translation unit. Same mechanism that fixed code_8017F25C's head.
@@ -109,7 +109,7 @@ s32 D_801ED8E0 = 0;
  * 0x80155B94, so `func_80155B94` -- a symbol that existed in every previous
  * split -- was never a function start at all. 0x80155B90 is
  * `addiu $sp,$sp,-0x48`, an ordinary prologue. Giving the record its own
- * 12-byte asm segment splits them and splat names func_80155B90 by itself.
+ * 12-byte asm segment splits them and splat names actorConfineToSphere by itself.
  *
  * OPT LEVEL: -O2, measured as above. The assembler stays at -O1 as it does
  * for every game TU: at gas's default -O2 a store-to-global macro's second
@@ -121,7 +121,7 @@ s32 D_801ED8E0 = 0;
  * derivation. So a function here writes its floating constants as ordinary C
  * literals -- 1.0f, 0.95 -- and fixup_asm appends them to the function's pool
  * in first-use order with no alignment, as the period assembler did: the
- * doubles at 4 mod 8 (func_8015B524's 0.95 at 0x80107164) and the four
+ * doubles at 4 mod 8 (findFloor's 0.95 at 0x80107164) and the four
  * separate 1000000.0f of that function are the trace of it. Never as an
  * extern, which is how this file named them while the run was unclaimed.
  * Within the run the order of the units in this file IS the order of the
@@ -176,15 +176,15 @@ extern f32 sqrtf(f32);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3);
-f32 func_8015B878(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3);
-void func_8015BA6C(Poly *arg0);
-void func_8015BE58(Poly *arg0);
-void func_80158D44(Vec3f *arg0, Vec3f *arg1);
-f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3);
+f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3);
+f32 polyFloorDist(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3);
+void polyInit(Poly *arg0);
+void polyUpdate(Poly *arg0);
+void vec3Reflect(Vec3f *arg0, Vec3f *arg1);
+f32 polyEdgeDist(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3);
 
 extern void quatToMtx(Quat *q, f32 *m);
-void func_8015739C(s32 n, Poly *polys, s32 i);
+void polyDropSharedEdges(s32 n, Poly *polys, s32 i);
 
 
 /* The head of this object's .rodata run (rcsid run 26): the unreferenced
@@ -196,7 +196,7 @@ void func_8015739C(s32 n, Poly *polys, s32 i);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2) {
+void actorConfineToSphere(Actor *obj, Vec3f *arg1, f32 arg2) {
     Vec3f d;
     f32 dist;
     f32 s;
@@ -226,13 +226,13 @@ void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2) {
     }
 }
 
-/* An actor's collision block as func_80155D54 reads it: the eight spheres
+/* An actor's collision block as actorCollideActors reads it: the eight spheres
  * (Hit, include/structs.h), the resting flag, the per-frame bits it sets and
  * the sphere count. */
 void func_801AA8D4(Actor *b);
-void func_801AEC14(void);
-void func_801B0DDC(void);
-void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
+void ballHit(void);
+void ballDestroy(void);
+void actorSquash(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 
 /* Collides actor a with every actor of the D_8026A148 list, sphere against
  * sphere, and resolves each contact.
@@ -241,8 +241,8 @@ void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
  * a; the pair is dropped if either holds the other (unk2C), and a candidate
  * with a trigger (unkD4->unk0C) is not collided at all -- only Glover and
  * the ball touching sets D_8028FBD8.unk532.  After the bounding test, every
- * sphere i of a (world position and offset from func_8015C1D4's tables)
- * meets every sphere j of o, placed the way func_8015C1D4 places one.  On
+ * sphere i of a (world position and offset from actorPlaceSpheres's tables)
+ * meets every sphere j of o, placed the way actorPlaceSpheres places one.  On
  * contact: damage, the touched bits, the fuses of 0x80-flagged actors; in
  * Glover's state 0x12 the enemy he hit (or the one holding the ball) is
  * flagged and may die; unless either sphere is soft (flag 8), the hits Glover
@@ -277,7 +277,7 @@ void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
  *  - the mirrored blocks (a/o exchanged) are written out twice; the ROM has
  *    both, and jump2 merges their identical ends (0x801565DC, 0x801566EC,
  *    0x801568EC, 0x801569AC). */
-void func_80155D54(Actor *a) {
+void actorCollideActors(Actor *a) {
     Vec3f d;
     Vec3f nd;
     Vec3f rv;
@@ -308,9 +308,9 @@ void func_80155D54(Actor *a) {
         if ((o->unk28 & 8) && o->unkD0->unk00 != 0.0f && o->unk20 != 0 && o != a) {
             ok = 1;
             if (o->unkD4 != NULL && o->unkD4->unk0C != NULL) {
-                if ((a == &D_802902D8 && o == &D_8029F978) || (a == &D_8029F978 && o == &D_802902D8)) {
-                    if (vec3Dist(&D_802902D8.unk34, &D_8029F978.unk34) <=
-                        D_802902D8.unk30 + D_8029F978.unkD8->unk058[0].unk18) {
+                if ((a == &D_802902D8 && o == &gBall) || (a == &gBall && o == &D_802902D8)) {
+                    if (vec3Dist(&D_802902D8.unk34, &gBall.unk34) <=
+                        D_802902D8.unk30 + gBall.unkD8->unk058[0].unk18) {
                         D_8028FBD8.unk532 = 1;
                     }
                 }
@@ -328,17 +328,17 @@ void func_80155D54(Actor *a) {
                 continue;
             }
             for (i = 0; i < a->unkD8->unk18B; i++) {
-                if (o == &D_8029F978 && (a->unkD8->unk058[i].flags & 2)) {
+                if (o == &gBall && (a->unkD8->unk058[i].flags & 2)) {
                     continue;
                 }
                 if (o == &D_802902D8 && (a->unkD8->unk058[i].flags & 1)) {
                     continue;
                 }
-                pA = D_801ED6EC[i];
-                pB = D_801ED68C[i];
+                pA = gSpherePos[i];
+                pB = gSphereOffset[i];
                 for (j = 0; j < o->unkD8->unk18B; j++) {
                     soft = 0;
-                    if (a == &D_8029F978 && (o->unkD8->unk058[j].flags & 2)) {
+                    if (a == &gBall && (o->unkD8->unk058[j].flags & 2)) {
                         continue;
                     }
                     if (a == &D_802902D8 && (o->unkD8->unk058[j].flags & 1)) {
@@ -395,21 +395,21 @@ void func_80155D54(Actor *a) {
                             if (a == &D_802902D8) {
                                 if (o->unkD4->unk02 != -1) {
                                     n = o->unkD4->unk02;
-                                } else if (o == &D_8029F978) {
-                                    D_8029F468.unk10C |= 8;
-                                    if (D_8029F468.unk04 != NULL && D_8029F468.unk04->actor.unkD4 != NULL &&
-                                        D_8029F468.unk04->actor.unkD4->unk02 != -1) {
-                                        D_802996E8[D_8029F468.unk04->actor.unkD4->unk02].ai.unk198 |= 8;
+                                } else if (o == &gBall) {
+                                    gBallState.unk10C |= 8;
+                                    if (gBallState.unk04 != NULL && gBallState.unk04->actor.unkD4 != NULL &&
+                                        gBallState.unk04->actor.unkD4->unk02 != -1) {
+                                        D_802996E8[gBallState.unk04->actor.unkD4->unk02].ai.unk198 |= 8;
                                     }
                                 }
                             } else if (o == &D_802902D8) {
                                 if (a->unkD4->unk02 != -1) {
                                     n = a->unkD4->unk02;
-                                } else if (a == &D_8029F978) {
-                                    D_8029F468.unk10C |= 8;
-                                    if (D_8029F468.unk04 != NULL && D_8029F468.unk04->actor.unkD4 != NULL &&
-                                        D_8029F468.unk04->actor.unkD4->unk02 != -1) {
-                                        D_802996E8[D_8029F468.unk04->actor.unkD4->unk02].ai.unk198 |= 8;
+                                } else if (a == &gBall) {
+                                    gBallState.unk10C |= 8;
+                                    if (gBallState.unk04 != NULL && gBallState.unk04->actor.unkD4 != NULL &&
+                                        gBallState.unk04->actor.unkD4->unk02 != -1) {
+                                        D_802996E8[gBallState.unk04->actor.unkD4->unk02].ai.unk198 |= 8;
                                     }
                                 }
                             }
@@ -430,7 +430,7 @@ void func_80155D54(Actor *a) {
                                  (!(D_802996E8[o->unkD4->unk02].ai.unk198 & 0x400) &&
                                   D_802996E8[o->unkD4->unk02].ai.unk1D0[0] == 0))) {
                                 if ((o->unk28 & 0x80000000) && D_802902D8.unkD8->unk188 != 0 &&
-                                    o->unk58.y < -D_801ED680) {
+                                    o->unk58.y < -gGravity) {
                                     func_801743A8(3, -1);
                                 } else {
                                     func_801743A8(0, -1);
@@ -442,7 +442,7 @@ void func_80155D54(Actor *a) {
                                  (!(D_802996E8[a->unkD4->unk02].ai.unk198 & 0x400) &&
                                   D_802996E8[a->unkD4->unk02].ai.unk1D0[0] == 0))) {
                                 if ((a->unk28 & 0x80000000) && D_802902D8.unkD8->unk188 != 0 &&
-                                    a->unk58.y < -D_801ED680) {
+                                    a->unk58.y < -gGravity) {
                                     func_801743A8(3, -1);
                                 } else {
                                     func_801743A8(0, -1);
@@ -477,11 +477,11 @@ void func_80155D54(Actor *a) {
                                 if (o->unkD4 == NULL || o->unkD4->unk02 == -1 ||
                                     D_802996E8[o->unkD4->unk02].ai.unk1D0[0] == 0) {
                                     if (o->unk28 & 0x100000) {
-                                        func_801B0DDC();
+                                        ballDestroy();
                                         return;
                                     }
                                     if (o->unk28 & 0x40000) {
-                                        func_801AEC14();
+                                        ballHit();
                                     }
                                     if (o->unk28 & 0x80A0000) {
                                         if (func_8015C4C8() != 0) {
@@ -509,11 +509,11 @@ void func_80155D54(Actor *a) {
                                 if (a->unkD4 == NULL || a->unkD4->unk02 == -1 ||
                                     D_802996E8[a->unkD4->unk02].ai.unk1D0[0] == 0) {
                                     if (a->unk28 & 0x100000) {
-                                        func_801B0DDC();
+                                        ballDestroy();
                                         return;
                                     }
                                     if (a->unk28 & 0x40000) {
-                                        func_801AEC14();
+                                        ballHit();
                                     }
                                     if (a->unk28 & 0x80A0000) {
                                         if (func_8015C4C8() != 0) {
@@ -538,8 +538,8 @@ void func_80155D54(Actor *a) {
                             a->unk28 |= 0x40000000;
                         }
                         if (push) {
-                            if (o->unk20 == 0x1D && (a == &D_8029F978 || a == &D_802902D8)) {
-                                if (o->unk58.y < -D_801ED680 * 1.5) {
+                            if (o->unk20 == 0x1D && (a == &gBall || a == &D_802902D8)) {
+                                if (o->unk58.y < -gGravity * 1.5) {
                                     a->unk58.x = a->unk58.y = a->unk58.z = 0.0f;
                                     a->unk58.x = a->unk34.x - o->unk34.x;
                                     a->unk58.y = a->unk34.y - o->unk34.y;
@@ -550,7 +550,7 @@ void func_80155D54(Actor *a) {
                                     a->unk58.y = -o->unk58.y * 2.0f;
                                 }
                             }
-                            if ((a == &D_8029F978 && o == &D_802902D8) || (a == &D_802902D8 && o == &D_8029F978)) {
+                            if ((a == &gBall && o == &D_802902D8) || (a == &D_802902D8 && o == &gBall)) {
                                 D_8028FBD8.unk532 = 1;
                             }
                             e = a->unkD0->unk00 + o->unkD0->unk00;
@@ -565,7 +565,7 @@ void func_80155D54(Actor *a) {
                             rv.z = a->unk58.z - o->unk58.z;
                             n2 = d;
                             if (a->unkD0->unk30 != 0.0f) {
-                                func_801B10B8(a, &d,
+                                actorSquash(a, &d,
                                               sqrtf(rv.x * rv.x + rv.y * rv.y + rv.z * rv.z) * o->unkD0->unk00 / 250.0f,
                                               a->unkD0->unk30);
                             }
@@ -573,7 +573,7 @@ void func_80155D54(Actor *a) {
                                 nd.x = -d.x;
                                 nd.y = -d.y;
                                 nd.z = -d.z;
-                                func_801B10B8(o, &nd,
+                                actorSquash(o, &nd,
                                               sqrtf(rv.x * rv.x + rv.y * rv.y + rv.z * rv.z) * a->unkD0->unk00 / 250.0f,
                                               o->unkD0->unk30);
                             }
@@ -645,7 +645,7 @@ void func_80155D54(Actor *a) {
 /* Mesh triangles into polys: scale, rotate by rot's matrix, and return the
  * largest corner distance. With arg5 set, also take each normal, move it to pos
  * and finish it, as code_80179810.c's func_8017D558 does for a platform. */
-f32 func_801570AC(MdlMesh *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot, s32 arg5) {
+f32 polysFromMesh(MdlMesh *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot, s32 arg5) {
     Vec3f sp10;
     Vec3f sp20;
     f32 m[16];
@@ -690,19 +690,19 @@ f32 func_801570AC(MdlMesh *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *ro
                 *(p->unk10 + j * 3 + 1) += pos->y;
                 *(p->unk10 + j * 3 + 2) += pos->z;
             }
-            func_8015BA6C(p);
+            polyInit(p);
         }
     }
     if (arg5 != 0) {
         for (i = 0; i < mesh->count; i++) {
-            func_8015739C(mesh->count, polys, i);
+            polyDropSharedEdges(mesh->count, polys, i);
         }
     }
     return max;
 }
 
 /* Marks the edges of polys[i] that need no test of their own. An edge's
- * length is unk10[18 + edge]; -1.0f there is what func_80158DC4 skips.
+ * length is unk10[18 + edge]; -1.0f there is what polyEdgeDist skips.
  *
  * A triangle with two corners within 0.001 of each other loses all three.
  * Otherwise, for every later triangle whose three corners lie within 0.01 of
@@ -727,7 +727,7 @@ f32 func_801570AC(MdlMesh *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *ro
  * sign extension. The other triangle is polys[j] throughout, not a pointer:
  * loop.c then eliminates j and tests &polys[j] against &polys[n], rebuilt
  * from the two homed arguments on every pass, which is the ROM's loop end. */
-void func_8015739C(s32 n, Poly *polys, s32 i) {
+void polyDropSharedEdges(s32 n, Poly *polys, s32 i) {
     u8 edge[3] = { 0, 2, 1 };
     Poly *p;
     u32 j;
@@ -774,36 +774,36 @@ void func_8015739C(s32 n, Poly *polys, s32 i) {
 }
 
 
-/* The contact state func_80157708 clears and func_80158F84 fills, one actor
- * at a time: how many planes are stood on (D_801ED8D4), bounced off
- * (D_801ED8D8) and touched in all (D_801ED8E0), the sphere that hit an edge
- * (D_801ED8DC), the planes of the frame before (D_8028F880), the edge hit
- * (point D_8028F890, plane D_8028F8BC, distance D_8028F8C0), the lowest
- * plane stood on (D_8028F89C), the position and speed at entry (D_8028F8A0,
- * D_8028F8C4), the sum of the bounces (D_8028F8B0) and the platforms' push
- * (D_8028F8C8).  D_801ED684 is set for the camera's two actors, which only
+/* The contact state actorCollideWorld clears and actorCollidePoly fills, one actor
+ * at a time: how many planes are stood on (gContactCount), bounced off
+ * (gBounceCount) and touched in all (gImpactCount), the sphere that hit an edge
+ * (gEdgeSphere), the planes of the frame before (gPrevContacts), the edge hit
+ * (point gEdgeHit, plane gEdgePoly, distance gEdgeDist), the lowest
+ * plane stood on (D_8028F89C), the position and speed at entry (gEntryPos,
+ * gEntrySpeedXZ), the sum of the bounces (gBounceSum) and the platforms' push
+ * (gPlatPush).  gCollideRecordOnly is set for the camera's two actors, which only
  * record. */
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8028F880,
  * 0x8028F8D4), defined here in address order (their first declarations;
  * COMM_IN_ORDER keeps it; the header declares none). Every gap is the
  * global ladder's (notes/DATA_HIGH_EXTENTS.md). */
-Poly *D_8028F880[4];
-Vec3f D_8028F890;
+Poly *gPrevContacts[4];
+Vec3f gEdgeHit;
 Poly *D_8028F89C;
-Vec3f D_8028F8A0;
-Vec3f D_8028F8B0;
-Poly *D_8028F8BC;
-f32 D_8028F8C0;
-f32 D_8028F8C4;
-Vec3f D_8028F8C8;
-s32 func_80158F84(Actor *a, Poly *p, Plat *plat);
+Vec3f gEntryPos;
+Vec3f gBounceSum;
+Poly *gEdgePoly;
+f32 gEdgeDist;
+f32 gEntrySpeedXZ;
+Vec3f gPlatPush;
+s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat);
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define IMPACT(a, n) \
     (ABS((a)->unk58.x * (a)->unkD8->unk000[n]->unk00 + (a)->unk58.y * (a)->unkD8->unk000[n]->unk04 + \
          (a)->unk58.z * (a)->unkD8->unk000[n]->unk08) * 15.0f)
 
-/* The actor-against-the-world pass: calls func_80158F84 for every triangle
+/* The actor-against-the-world pass: calls actorCollidePoly for every triangle
  * in reach and resolves what it recorded.
  *
  * ASSEMBLER RULE: byte-exact only with tools/fixup_asm.py's pass 0d (the pad
@@ -833,10 +833,10 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat);
  *    0x80157BBC), with the comparison `vol < x`.  MAX(MIN(), vol) compares
  *    the other way round and keeps one more value live (1241 of 1423, LCS,
  *    in the first draft).
- *  - inside `if (a == &D_8029F978)` the ball is `a`: a->unk58.y and
+ *  - inside `if (a == &gBall)` the ball is `a`: a->unk58.y and
  *    VSUB(&c, &c, &a->unk34).  cse knows a's value there and folds the three
  *    addresses to constants, which is the ROM's three absolute loads.
- *    Spelled D_8029F978.unk34 the x load becomes 0x34($s3) -- cse relates the
+ *    Spelled gBall.unk34 the x load becomes 0x34($s3) -- cse relates the
  *    constant to the register that already holds a + 0x34 for the struct
  *    copy just above -- and the block is scheduled differently (1367 of
  *    1423, LCS).
@@ -845,25 +845,25 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat);
  *  - the vector statements are the VADD/VSUB/VSCALE/VDOT macros of
  *    include/structs.h where the ROM has their code (x through a register,
  *    y and z folded).
- *  - D_801ED6EC[...] in the last loop is reached through its address,
- *    `(&D_801ED6EC[n])->x`: the ROM forms the table's address once
+ *  - gSpherePos[...] in the last loop is reached through its address,
+ *    `(&gSpherePos[n])->x`: the ROM forms the table's address once
  *    (0x80158B88) and indexes it; plain element access folds the symbol
  *    into each load.
  *  - `goto done` twice: a result with bit 2 set leaves BOTH list walks, from
- *    inside their inner loops, to the code behind the D_801ED684 test.  The
+ *    inside their inner loops, to the code behind the gCollideRecordOnly test.  The
  *    ROM branches there directly (0x80157928, 0x80157A78 to 0x80157ACC).
  *    Measured without it -- a flag set with `break`, tested behind each
- *    inner loop, in the second walk's condition and in the D_801ED684 test:
+ *    inner loop, in the second walk's condition and in the gCollideRecordOnly test:
  *    1433 instructions for 1423 and a register for the flag.  It is the one
  *    construct here that needs the owner's eye: the goto is what the control
  *    flow is (C has no two-level break) and not a codegen device, but the
  *    contract names gotos.  Revisited 2026-12-09: the exits skip the
- *    D_801ED684 test as well as both loops, so the goto-free C of the same
+ *    gCollideRecordOnly test as well as both loops, so the goto-free C of the same
  *    control flow is the flag above, which the ROM excludes; and the
  *    contract's forbidden list does not in fact name gotos (code_8010E0D0.c
  *    and code_8013FBC0.c have landed ones, each forced by the ROM).
  *    Demonstrated, for a ruling (notes/BLANKET_REVISIT.md). */
-void func_80157708(Actor *a) {
+void actorCollideWorld(Actor *a) {
     Vec3f hit;
     Vec3f mv;
     Vec3f mv2;
@@ -881,21 +881,21 @@ void func_80157708(Actor *a) {
     f32 len;
 
     vy = a->unk58.y;
-    D_801ED8D4 = D_801ED8D8 = D_801ED8E0 = 0;
+    gContactCount = gBounceCount = gImpactCount = 0;
     D_8028F89C = NULL;
-    D_8028F8B0.x = D_8028F8B0.y = D_8028F8B0.z = D_8028F8C8.x = D_8028F8C8.y = D_8028F8C8.z = D_8028F8C0 = 0.0f;
-    D_8028F8A0 = a->unk34;
-    D_8028F8C4 = sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z);
+    gBounceSum.x = gBounceSum.y = gBounceSum.z = gPlatPush.x = gPlatPush.y = gPlatPush.z = gEdgeDist = 0.0f;
+    gEntryPos = a->unk34;
+    gEntrySpeedXZ = sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z);
     for (j = 0; j < 4; j++) {
-        D_8028F880[j] = a->unkD8->unk000[j];
+        gPrevContacts[j] = a->unkD8->unk000[j];
         a->unkD8->unk000[j] = NULL;
     }
     if (a == &D_8028F8E0 || a == &D_8028FBD8.unk114) {
-        D_801ED684 = 1;
+        gCollideRecordOnly = 1;
     } else {
-        D_801ED684 = 0;
+        gCollideRecordOnly = 0;
     }
-    for (o = D_8026A058.sentinel.unk08; o != &D_8026A058.sentinel; o = o->unk08) {
+    for (o = gPlaneActorList.sentinel.unk08; o != &gPlaneActorList.sentinel; o = o->unk08) {
         if (o == a) {
             continue;
         }
@@ -908,7 +908,7 @@ void func_80157708(Actor *a) {
             continue;
         }
         for (i = 0; i < o->unkC8->unk0C->unk14->count; i++) {
-            res = func_80158F84(a, &o->unkE0[i], NULL);
+            res = actorCollidePoly(a, &o->unkE0[i], NULL);
             if (res & 1) {
                 return;
             }
@@ -938,7 +938,7 @@ void func_80157708(Actor *a) {
             func_8017D7B8(p);
         }
         for (i = 0; i < p->act.unkC8->unk0C->unk14->count; i++) {
-            res = func_80158F84(a, &p->act.unkE0[i], p);
+            res = actorCollidePoly(a, &p->act.unkE0[i], p);
             if (res & 1) {
                 return;
             }
@@ -950,40 +950,40 @@ void func_80157708(Actor *a) {
             }
         }
     }
-    if (D_801ED684 != 0) {
+    if (gCollideRecordOnly != 0) {
         return;
     }
 done:
     if (a->unk20 == 2 || gGameState[0].level == 0x13) {
-        if (D_801ED8E0 != 0 || (a->unkD8->unk000[0] != NULL && D_8028F880[0] == NULL)) {
+        if (gImpactCount != 0 || (a->unkD8->unk000[0] != NULL && gPrevContacts[0] == NULL)) {
             vol = 0.0f;
-            for (j = 0; j < D_801ED8D4; j++) {
+            for (j = 0; j < gContactCount; j++) {
                 if (vol < MIN(IMPACT(a, j), 100.0f)) {
                     vol = MIN(IMPACT(a, j), 100.0f);
                 }
             }
-            if (a == &D_8029F978) {
-                if (D_8029F468.unk15C != 0.0f) {
+            if (a == &gBall) {
+                if (gBallState.unk15C != 0.0f) {
                     func_80178134(0x88, &a->unk34, vol, randInt(0x38) + 100);
                 } else {
-                    switch (D_8029F468.unk1F) {
+                    switch (gBallState.unk1F) {
                     case 0:
-                        func_80178134(0x83, &D_8029F978.unk34, vol, randInt(0x38) + 100);
+                        func_80178134(0x83, &gBall.unk34, vol, randInt(0x38) + 100);
                         break;
                     case 1:
-                        func_80178134(0x84, &D_8029F978.unk34, vol, randInt(0x28) + 20);
+                        func_80178134(0x84, &gBall.unk34, vol, randInt(0x28) + 20);
                         break;
                     case 2:
-                        func_80178134(0x85, &D_8029F978.unk34, vol, randInt(0x38) + 100);
+                        func_80178134(0x85, &gBall.unk34, vol, randInt(0x38) + 100);
                         break;
                     case 3:
-                        func_80178134(0x86, &D_8029F978.unk34, vol, randInt(0x24) + 110);
+                        func_80178134(0x86, &gBall.unk34, vol, randInt(0x24) + 110);
                         break;
                     case 4:
-                        func_80178134(0x87, &D_8029F978.unk34, vol, randInt(0x38) + 100);
+                        func_80178134(0x87, &gBall.unk34, vol, randInt(0x38) + 100);
                         break;
                     case 6:
-                        func_80178134(0x89, &D_8029F978.unk34, vol, randInt(0x24) + 110);
+                        func_80178134(0x89, &gBall.unk34, vol, randInt(0x24) + 110);
                         break;
                     }
                 }
@@ -992,27 +992,27 @@ done:
             }
         }
     }
-    if (D_801ED8D8 != 0) {
+    if (gBounceCount != 0) {
         if (a->unk58.y < -3.0) {
             a->unk70 = a->unkD0->unk18;
         }
-        D_8028F8B0.x *= a->unk74 * a->unkD0->unk20 / D_801ED8D8;
-        D_8028F8B0.y *= a->unk74 * a->unkD0->unk20 / D_801ED8D8;
-        D_8028F8B0.z *= a->unk74 * a->unkD0->unk20 / D_801ED8D8;
-        a->unk58 = D_8028F8B0;
+        gBounceSum.x *= a->unk74 * a->unkD0->unk20 / gBounceCount;
+        gBounceSum.y *= a->unk74 * a->unkD0->unk20 / gBounceCount;
+        gBounceSum.z *= a->unk74 * a->unkD0->unk20 / gBounceCount;
+        a->unk58 = gBounceSum;
     } else {
         if (a->unk28 & 1) {
             VSUB(&a->unk58, &a->unk34, &a->unk40);
         } else {
             vecXZSub(&a->unk58, &a->unk34, &a->unk40);
         }
-        if (D_801EEB60 != 0 && (a->unk28 & 1) && ABS(a->unk58.y) < 0.1) {
-            a->unk58.y = a->unk58.y - D_801ED680 / 7.0f;
+        if (gPhysicsOn != 0 && (a->unk28 & 1) && ABS(a->unk58.y) < 0.1) {
+            a->unk58.y = a->unk58.y - gGravity / 7.0f;
         }
         len = sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z);
-        if (len != 0.0f && D_8028F8C4 < len) {
-            a->unk58.x *= D_8028F8C4 / len;
-            a->unk58.z *= D_8028F8C4 / len;
+        if (len != 0.0f && gEntrySpeedXZ < len) {
+            a->unk58.x *= gEntrySpeedXZ / len;
+            a->unk58.z *= gEntrySpeedXZ / len;
         }
         if (a->unkD4 != NULL && a->unkD4->unk08 != 0) {
             vec3Normalize(&a->unk58);
@@ -1027,19 +1027,19 @@ done:
     if (sqrtf(mv.x * mv.x + mv.z * mv.z) < a->unkD0->unk10) {
         a->unk58.x = a->unk58.z = 0.0f;
     }
-    func_8015CC70(&a->unk58.x, &D_8028F8C8.x);
-    if (D_8028F8C0 != 0.0f) {
+    func_8015CC70(&a->unk58.x, &gPlatPush.x);
+    if (gEdgeDist != 0.0f) {
         skip = 0;
         if (D_8028F89C != NULL) {
             skip = 1;
-            if ((D_801ED8D4 == 0 || a->unkD8->unk188 == 0) && a->unk58.y < -3.75 &&
-                (D_801ED8D4 == 0 || (D_801ED8D4 == 1 && a->unkD8->unk000[0] == D_8028F89C))) {
-                for (i = 0; i <= D_801ED688; i++) {
-                    vec3Combine(&tmp, &a->unk34, i / D_801ED688, &a->unk40, 1.0 - i / D_801ED688);
-                    VADD(&tmp, &tmp, &D_801ED68C[D_801ED8DC]);
-                    if (func_80158DC4(&tmp, D_8028F89C, a->unkD8->unk058[D_801ED8DC].unk18, &hit) != 0.0f) {
+            if ((gContactCount == 0 || a->unkD8->unk188 == 0) && a->unk58.y < -3.75 &&
+                (gContactCount == 0 || (gContactCount == 1 && a->unkD8->unk000[0] == D_8028F89C))) {
+                for (i = 0; i <= gSweepSteps; i++) {
+                    vec3Combine(&tmp, &a->unk34, i / gSweepSteps, &a->unk40, 1.0 - i / gSweepSteps);
+                    VADD(&tmp, &tmp, &gSphereOffset[gEdgeSphere]);
+                    if (polyEdgeDist(&tmp, D_8028F89C, a->unkD8->unk058[gEdgeSphere].unk18, &hit) != 0.0f) {
                         skip = 0;
-                        D_8028F890 = hit;
+                        gEdgeHit = hit;
                         a->unk34 = tmp;
                         break;
                     }
@@ -1047,10 +1047,10 @@ done:
             }
         }
         for (j = 0; j < 4; j++) {
-            if (a->unkD8->unk000[j] != NULL && D_8028F8BC != a->unkD8->unk000[j]) {
-                if (D_8028F8BC->unk00 * a->unkD8->unk000[j]->unk00 + D_8028F8BC->unk04 * a->unkD8->unk000[j]->unk04 +
-                    D_8028F8BC->unk08 * a->unkD8->unk000[j]->unk08 > 0.95) {
-                    if (ABS(D_8028F8BC->unk0C - a->unkD8->unk000[j]->unk0C) <= 0.5) {
+            if (a->unkD8->unk000[j] != NULL && gEdgePoly != a->unkD8->unk000[j]) {
+                if (gEdgePoly->unk00 * a->unkD8->unk000[j]->unk00 + gEdgePoly->unk04 * a->unkD8->unk000[j]->unk04 +
+                    gEdgePoly->unk08 * a->unkD8->unk000[j]->unk08 > 0.95) {
+                    if (ABS(gEdgePoly->unk0C - a->unkD8->unk000[j]->unk0C) <= 0.5) {
                         skip = 1;
                     }
                 }
@@ -1058,14 +1058,14 @@ done:
         }
         if (!skip) {
             hit = a->unk34;
-            mv2.x = a->unk34.x - D_8028F890.x;
-            mv2.y = a->unk34.y - D_8028F890.y;
-            mv2.z = a->unk34.z - D_8028F890.z;
-            if (a == &D_8029F978) {
-                if (D_801ED8D4 == 0 && mv2.y < 0.0f && a->unk58.y < 0.0f) {
-                    c = *(Vec3f *)&D_8028F8BC->unk10[0];
-                    VADD(&c, &c, (Vec3f *)&D_8028F8BC->unk10[3]);
-                    VADD(&c, &c, (Vec3f *)&D_8028F8BC->unk10[6]);
+            mv2.x = a->unk34.x - gEdgeHit.x;
+            mv2.y = a->unk34.y - gEdgeHit.y;
+            mv2.z = a->unk34.z - gEdgeHit.z;
+            if (a == &gBall) {
+                if (gContactCount == 0 && mv2.y < 0.0f && a->unk58.y < 0.0f) {
+                    c = *(Vec3f *)&gEdgePoly->unk10[0];
+                    VADD(&c, &c, (Vec3f *)&gEdgePoly->unk10[3]);
+                    VADD(&c, &c, (Vec3f *)&gEdgePoly->unk10[6]);
                     VSCALE(&c, 1.0 / 3.0);
                     VSUB(&c, &c, &a->unk34);
                     if (VDOT(&mv2, &c) > 0.0f && VDOT(&a->unk58, &c) > 0.0f) {
@@ -1074,47 +1074,47 @@ done:
                     }
                 }
             }
-            if ((D_801ED8D4 == 0 || a->unkD8->unk188 == 0) && a->unk58.y < -3.75) {
+            if ((gContactCount == 0 || a->unkD8->unk188 == 0) && a->unk58.y < -3.75) {
                 a->unk40 = a->unk34;
             }
-            VADD(&mv2, &mv2, &D_801ED68C[D_801ED8DC]);
+            VADD(&mv2, &mv2, &gSphereOffset[gEdgeSphere]);
             vec3Normalize(&mv2);
-            vec3AddScaled(&a->unk34, &D_8028F890, &mv2, a->unkD8->unk058[D_801ED8DC].unk18);
-            VSUB(&a->unk34, &a->unk34, &D_801ED68C[D_801ED8DC]);
+            vec3AddScaled(&a->unk34, &gEdgeHit, &mv2, a->unkD8->unk058[gEdgeSphere].unk18);
+            VSUB(&a->unk34, &a->unk34, &gSphereOffset[gEdgeSphere]);
             if (D_8028F89C != NULL) {
-                a->unk58.x = tmp.x - D_8028F890.x;
-                a->unk58.y = tmp.y - D_8028F890.y;
-                a->unk58.z = tmp.z - D_8028F890.z;
+                a->unk58.x = tmp.x - gEdgeHit.x;
+                a->unk58.y = tmp.y - gEdgeHit.y;
+                a->unk58.z = tmp.z - gEdgeHit.z;
                 vec3Normalize(&a->unk58);
                 a->unk58.x *= a->unk74 * a->unkD0->unk20;
                 a->unk58.y *= a->unk74 * a->unkD0->unk20;
                 a->unk58.z *= a->unk74 * a->unkD0->unk20;
             } else {
                 VSUB(&a->unk58, &a->unk34, &a->unk40);
-                if ((D_801ED8D4 == 0 || a->unkD8->unk188 == 0) && vy < -3.75) {
+                if ((gContactCount == 0 || a->unkD8->unk188 == 0) && vy < -3.75) {
                     vec3Normalize(&a->unk58);
                     a->unk58.x *= a->unk74 * a->unkD0->unk20;
                     a->unk58.y *= a->unk74 * a->unkD0->unk20;
                     a->unk58.z *= a->unk74 * a->unkD0->unk20;
                 }
                 len = sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z);
-                if (len != 0.0f && D_8028F8C4 < len) {
-                    a->unk58.x *= D_8028F8C4 / len;
-                    a->unk58.z *= D_8028F8C4 / len;
+                if (len != 0.0f && gEntrySpeedXZ < len) {
+                    a->unk58.x *= gEntrySpeedXZ / len;
+                    a->unk58.z *= gEntrySpeedXZ / len;
                 }
             }
         }
     }
-    if (D_801ED8D4 == 0) {
-        if (D_8028F880[0] != NULL) {
+    if (gContactCount == 0) {
+        if (gPrevContacts[0] != NULL) {
             a->unkD8->unk044[0] = 0;
         } else {
             a->unkD8->unk044[0]++;
         }
     }
-    for (i = 0; i < D_801ED8D4; i++) {
+    for (i = 0; i < gContactCount; i++) {
         for (j = 0; j < 4; j++) {
-            if (a->unkD8->unk000[i] == D_8028F880[j] && a->unkD8->unk000[i] != NULL) {
+            if (a->unkD8->unk000[i] == gPrevContacts[j] && a->unkD8->unk000[i] != NULL) {
                 a->unkD8->unk044[i]++;
                 break;
             }
@@ -1123,14 +1123,14 @@ done:
             a->unkD8->unk044[i] = 0;
         }
     }
-    if (D_801ED8D4 < 2) {
+    if (gContactCount < 2) {
         return;
     }
     skip = 1;
-    for (i = 0; i < D_801ED8D4; i++) {
-        len = (&D_801ED6EC[a->unkD8->unk040[i]])->x * a->unkD8->unk000[i]->unk00 +
-              (&D_801ED6EC[a->unkD8->unk040[i]])->y * a->unkD8->unk000[i]->unk04 +
-              (&D_801ED6EC[a->unkD8->unk040[i]])->z * a->unkD8->unk000[i]->unk08 + a->unkD8->unk000[i]->unk0C;
+    for (i = 0; i < gContactCount; i++) {
+        len = (&gSpherePos[a->unkD8->unk040[i]])->x * a->unkD8->unk000[i]->unk00 +
+              (&gSpherePos[a->unkD8->unk040[i]])->y * a->unkD8->unk000[i]->unk04 +
+              (&gSpherePos[a->unkD8->unk040[i]])->z * a->unkD8->unk000[i]->unk08 + a->unkD8->unk000[i]->unk0C;
         if (len < a->unkD8->unk058[a->unkD8->unk040[i]].unk18 - 0.1) {
             len = a->unkD8->unk058[a->unkD8->unk040[i]].unk18 - len - 0.1 + 1.0;
             skip = 0;
@@ -1141,7 +1141,7 @@ done:
         return;
     }
     tmp.x = tmp.y = tmp.z = 0.0f;
-    for (i = 0; i < D_801ED8D4; i++) {
+    for (i = 0; i < gContactCount; i++) {
         tmp.x += a->unkD8->unk000[i]->unk00;
         tmp.y += a->unkD8->unk000[i]->unk04;
         tmp.z += a->unkD8->unk000[i]->unk08;
@@ -1152,10 +1152,10 @@ done:
 }
 
 /* Reflects the unit vector arg0 in the plane whose normal is arg1.
- * Non-static __inline because func_80158F84 has this body open-coded
+ * Non-static __inline because actorCollidePoly has this body open-coded
  * (0x80159860..0x801598CC) while the ROM also has the function out of line,
  * here.  Same construct as func_801A8E54 in src/code_801A8E30.c. */
-__inline void func_80158D44(Vec3f *arg0, Vec3f *arg1) {
+__inline void vec3Reflect(Vec3f *arg0, Vec3f *arg1) {
     f32 d;
 
     vec3Normalize(arg0);
@@ -1164,7 +1164,7 @@ __inline void func_80158D44(Vec3f *arg0, Vec3f *arg1) {
     vec3Normalize(arg0);
 }
 
-f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
+f32 polyEdgeDist(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
     Vec3f d;
     f32 t;
     f32 dist;
@@ -1199,9 +1199,9 @@ extern Src *D_80297910;
 
 void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);
 void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *arg6, s16 arg7);
-void func_801B3408(void);
-s32 func_8016225C(Actor *arg0, Plat *arg1);
-void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
+void ballShatter(void);
+s32 actorTouchWarp(Actor *arg0, Plat *arg1);
+void platVelocityAt(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
 void quatToAxisAngle(Quat *dst, Quat *src);
 f32 atan2Table(f32 y, f32 x);
 
@@ -1213,15 +1213,15 @@ f32 atan2Table(f32 y, f32 x);
  * four planes found, stop; bit 2: the triangle made a splash.
  *
  * For each of the actor's spheres, last to first: the sphere's centre is
- * taken from func_8015C1D4's table; if it is behind the plane while the
+ * taken from actorPlaceSpheres's table; if it is behind the plane while the
  * actor's position a frame ago was in front, it is walked back towards that
  * position (twenty steps at most).  The centre is projected on the plane and
- * tested against the triangle as func_8015B878 does.
- *  - Off the triangle: the edges (func_80158DC4).  A hit is recorded in the
- *    edge globals; func_80157708 resolves it.
+ * tested against the triangle as polyFloorDist does.
+ *  - Off the triangle: the edges (polyEdgeDist).  A hit is recorded in the
+ *    edge globals; actorCollideWorld resolves it.
  *  - On it: the plane is added to the actor's contacts (unkD8: plane,
  *    point, sphere, floor flag), the actor is put back on the surface, and
- *    its velocity is reflected (func_80158D44, inlined) into refl[].
+ *    its velocity is reflected (vec3Reflect, inlined) into refl[].
  *    `bounced` says the reflection is to be used: not for a slow actor at
  *    rest, not on a plane already stood on a frame ago, not at a grazing
  *    angle.  A bounce throws the surface's effects (kinds 5 and 0xC), kicks
@@ -1285,8 +1285,8 @@ f32 atan2Table(f32 y, f32 x);
  *    2404 of 2408 words, the same length, differing at 0x8015A8B4 and
  *    0x8015A8BC..0x8015A8C4 (the same four words in both).  So the empty
  *    then-arm stays.
- *  - inside `if (a == &D_8029F978 ...)` the ball is named: the ROM's loads
- *    are absolute.  (In func_80157708 the same shape is `a->`; there cse
+ *  - inside `if (a == &gBall ...)` the ball is named: the ROM's loads
+ *    are absolute.  (In actorCollideWorld the same shape is `a->`; there cse
  *    folds a's value into the addresses, here it does not reach.)
  *  - `hit` is reused for the vector from the platform's centre, and the two
  *    statements behind the normalise of spD8 compute a vector nothing reads
@@ -1296,7 +1296,7 @@ f32 atan2Table(f32 y, f32 x);
  *  - bounced is cleared and res set in that order at the top, and in the
  *    spin axis loop the zero test comes first (the ROM's `bnel` takes the
  *    non-zero arm). */
-s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
+s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
     Vec3f pos;
     Vec3f proj;
     Vec3f hit;
@@ -1349,7 +1349,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
         if (bounced) {
             a->unk58 = sp118;
         }
-        pos = D_801ED6EC[i];
+        pos = gSpherePos[i];
         d = -(pos.x * n->x + pos.y * n->y + pos.z * n->z + p->unk0C);
         r = a->unkD8->unk058[i].unk18;
         if (d > 0.0f) {
@@ -1386,7 +1386,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             }
         }
         if (t < -0.001 || t + s > 1.001) {
-            dist = func_80158DC4(&pos, p, r, &hit);
+            dist = polyEdgeDist(&pos, p, r, &hit);
             if (dist == 0.0f) {
                 continue;
             }
@@ -1395,11 +1395,11 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             } else {
                 a->unkD8->unk18A |= 4;
             }
-            D_8028F890 = hit;
-            D_8028F8C0 = dist;
-            D_8028F8BC = p;
+            gEdgeHit = hit;
+            gEdgeDist = dist;
+            gEdgePoly = p;
             D_8028F89C = NULL;
-            D_801ED8DC = i;
+            gEdgeSphere = i;
             if (plat != NULL && plat->unk38 != NULL && plat->unk38->unk50 == -3 && a->unk20 == 2) {
                 if (gGameState[0].level == 0x13) {
                     func_80178134(0x6E, &a->unk34, 100, 0x80);
@@ -1407,7 +1407,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                     func_801AA8D4(a);
                     a->unk24 = 1;
                 }
-                if (a != &D_8029F978) {
+                if (a != &gBall) {
                     a->unk20 = 4;
                 }
                 plat->unk38->unk50 = 1;
@@ -1419,55 +1419,55 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             }
             bounced = 0;
         } else {
-            dist = func_80158DC4(&D_8028F8A0, p, r, &hit);
+            dist = polyEdgeDist(&gEntryPos, p, r, &hit);
             if (dist != 0.0f) {
-                D_8028F890 = hit;
-                D_8028F8C0 = dist;
-                D_8028F8BC = p;
-                D_801ED8DC = i;
+                gEdgeHit = hit;
+                gEdgeDist = dist;
+                gEdgePoly = p;
+                gEdgeSphere = i;
                 if (D_8028F89C == NULL || D_8028F89C->unk04 > p->unk04) {
                     D_8028F89C = p;
                 }
             }
-            a->unkD8->unk000[D_801ED8D4] = p;
+            a->unkD8->unk000[gContactCount] = p;
             a->unkD8->unk18A |= 1;
-            a->unkD8->unk010[D_801ED8D4] = proj;
-            a->unkD8->unk040[D_801ED8D4] = i;
+            a->unkD8->unk010[gContactCount] = proj;
+            a->unkD8->unk040[gContactCount] = i;
             if (n->y > 0.0f) {
-                a->unkD8->unk054[D_801ED8D4] = 1;
+                a->unkD8->unk054[gContactCount] = 1;
             }
-            D_801ED8D4++;
-            if (D_801ED8D4 == 4) {
+            gContactCount++;
+            if (gContactCount == 4) {
                 res |= 2;
             }
-            if (D_801ED684 != 0) {
+            if (gCollideRecordOnly != 0) {
                 if (a == &D_8028F8E0) {
-                    D_8028F9C8.unk188[D_801ED8D4 - 1] = -d;
+                    D_8028F9C8.unk188[gContactCount - 1] = -d;
                 }
                 return res;
             }
             vec3AddScaled(&a->unk34, &proj, n, r);
-            VSUB(&a->unk34, &a->unk34, &D_801ED68C[i]);
+            VSUB(&a->unk34, &a->unk34, &gSphereOffset[i]);
             if (a->unk28 & 0x80) {
                 a->unk24 = 1;
                 bounced = 0;
                 res |= 1;
             } else {
-                refl[D_801ED8D8] = a->unk58;
+                refl[gBounceCount] = a->unk58;
                 if (plat != NULL) {
-                    VSUB(&refl[D_801ED8D8], &refl[D_801ED8D8], &plat->act.unk58);
+                    VSUB(&refl[gBounceCount], &refl[gBounceCount], &plat->act.unk58);
                 }
-                func_80158D44(&refl[D_801ED8D8], n);
-                if (D_8028F8C0 == 0.0f && ABS(a->unk58.y) < 2.0 && a->unk58.y < 0.0f) {
-                    refl[D_801ED8D8].y = 0.0f;
+                vec3Reflect(&refl[gBounceCount], n);
+                if (gEdgeDist == 0.0f && ABS(a->unk58.y) < 2.0 && a->unk58.y < 0.0f) {
+                    refl[gBounceCount].y = 0.0f;
                 }
                 bounced = 1;
-                if ((a->unk28 & 1) && ABS(a->unk58.y) < D_801ED680 && a->unk74 < D_801ED680 * 2) {
+                if ((a->unk28 & 1) && ABS(a->unk58.y) < gGravity && a->unk74 < gGravity * 2) {
                     bounced = 0;
                 } else {
-                    if (D_8028F880[0] != NULL) {
+                    if (gPrevContacts[0] != NULL) {
                         for (axis = 0; axis < 4; axis++) {
-                            if (D_8028F880[axis] == p) {
+                            if (gPrevContacts[axis] == p) {
                                 if (a->unkD8->unk044[axis] > 0) {
                                     bounced = 0;
                                 }
@@ -1492,40 +1492,40 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                         res |= 4;
                     }
                     if (a->unkD0->unk30 != 0.0f && !(a->unk28 & 0x2000000)) {
-                        func_801B10B8(a, n, -(a->unk58.x * n->x + a->unk58.y * n->y + a->unk58.z * n->z) / 25.0f,
+                        actorSquash(a, n, -(a->unk58.x * n->x + a->unk58.y * n->y + a->unk58.z * n->z) / 25.0f,
                                       a->unkD0->unk30);
                     }
                     if (plat != NULL) {
                         if (plat->unk14 & 0x200) {
-                            func_8015CE38(&D_8028F8C8, plat, &a->unk34, 0);
+                            platVelocityAt(&gPlatPush, plat, &a->unk34, 0);
                         }
                         for (k = 0; k < 3; k++) {
                             if (plat->unk74[k] != 0) {
                                 Vec3f *rv;
 
                                 func_80178134(0x12, &a->unk34, 100, randInt(0x32) + 100);
-                                rv = &refl[D_801ED8D8];
+                                rv = &refl[gBounceCount];
                                 (&rv->x)[k] *= plat->unk70;
                             }
                         }
                     }
                     if (a->unkD0->unk20 >= 0.0f) {
-                        sp118 = refl[D_801ED8D8];
-                        sp118.x *= a->unk74 * D_801ED74C[p->unk74].unk04;
-                        sp118.y *= a->unk74 * D_801ED74C[p->unk74].unk04;
-                        sp118.z *= a->unk74 * D_801ED74C[p->unk74].unk04;
-                        a->unkD8->unk054[D_801ED8D4 - 1] = 0;
-                        vec3AccScaled(&D_8028F8B0, &refl[D_801ED8D8], D_801ED74C[p->unk74].unk04);
-                        D_801ED8D8++;
-                        D_801ED8E0++;
+                        sp118 = refl[gBounceCount];
+                        sp118.x *= a->unk74 * gSurfTypes[p->unk74].unk04;
+                        sp118.y *= a->unk74 * gSurfTypes[p->unk74].unk04;
+                        sp118.z *= a->unk74 * gSurfTypes[p->unk74].unk04;
+                        a->unkD8->unk054[gContactCount - 1] = 0;
+                        vec3AccScaled(&gBounceSum, &refl[gBounceCount], gSurfTypes[p->unk74].unk04);
+                        gBounceCount++;
+                        gImpactCount++;
                     } else {
                         bounced = 0;
-                        D_801ED8E0++;
+                        gImpactCount++;
                     }
                 }
                 if (bounced == 0 || a->unkD0->unk20 <= 0.0f) {
                     if (p->unk74 == 5) {
-                        func_801B614C(&pos, &a->unk58, plat, pos.y + d + 2.0f, D_8028F8C4, (Quat *)p);
+                        func_801B614C(&pos, &a->unk58, plat, pos.y + d + 2.0f, gEntrySpeedXZ, (Quat *)p);
                     }
                     if (p->unk74 == 0xC) {
                         vn = PDOT(&a->unk58, p);
@@ -1541,23 +1541,23 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 }
             }
         }
-        if (a == &D_8029F978 && D_8029F468.unk1F == 6 && D_802902D8.unkDC->unk02 != 0x41 && D_801E7620 == 0) {
-            VSUB(&sp128, &D_8029F978.unk34, &D_8029F978.unk40);
+        if (a == &gBall && gBallState.unk1F == 6 && D_802902D8.unkDC->unk02 != 0x41 && D_801E7620 == 0) {
+            VSUB(&sp128, &gBall.unk34, &gBall.unk40);
             fa = ABS(PDOT(&sp128, p));
-            fa = MAX(fa, ABS(PDOT(&D_8029F978.unk58, p)));
-            if (D_801ED74C[p->unk74].unk14 < fa ||
-                (D_801ED74C[p->unk74].unk14 < D_8029F978.unk74 && D_801ED74C[p->unk74].unk14 / 1.5 < fa)) {
-                func_801B3408();
+            fa = MAX(fa, ABS(PDOT(&gBall.unk58, p)));
+            if (gSurfTypes[p->unk74].unk14 < fa ||
+                (gSurfTypes[p->unk74].unk14 < gBall.unk74 && gSurfTypes[p->unk74].unk14 / 1.5 < fa)) {
+                ballShatter();
                 res |= 1;
                 break;
             }
         }
-        func_8015C1D4(a);
+        actorPlaceSpheres(a);
         if (p->unk74 == 6) {
             if (a->unk28 & 0x400000) {
                 a->unk24 = 1;
-                if (a == &D_8029F978) {
-                    func_801B0DDC();
+                if (a == &gBall) {
+                    ballDestroy();
                     res |= 1;
                     break;
                 }
@@ -1574,7 +1574,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
         }
         if (p->unk74 == 9) {
             if (a == &D_802902D8 ||
-                (a == &D_8029F978 && D_8029F978.unk2C == &D_802902D8 && D_8028FBD8.unk23 == 0)) {
+                (a == &gBall && gBall.unk2C == &D_802902D8 && D_8028FBD8.unk23 == 0)) {
                 func_801743A8(0, 1);
                 break;
             }
@@ -1588,7 +1588,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 plat->unk14 |= 2;
             }
         }
-        if ((plat->unk14 & 0x40000) && a == &D_8029F978 && D_8029F468.unk1F == 1 && a->unk74 > 6.0f) {
+        if ((plat->unk14 & 0x40000) && a == &gBall && gBallState.unk1F == 1 && a->unk74 > 6.0f) {
             if (a->unk2C == NULL || (a->unk2C == &D_802902D8 && D_8028FBD8.unk23 != 0)) {
                 plat->unk14 |= 2;
             }
@@ -1606,13 +1606,13 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 res |= 1;
                 break;
             }
-            if (a == &D_8029F978) {
-                func_801B0DDC();
+            if (a == &gBall) {
+                ballDestroy();
                 res |= 1;
                 break;
             }
         }
-        if (func_8016225C(a, plat) != 0) {
+        if (actorTouchWarp(a, plat) != 0) {
             bounced = 0;
             res |= 1;
             break;
@@ -1628,7 +1628,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 func_801AA8D4(a);
                 a->unk24 = 1;
             }
-            if (a != &D_8029F978) {
+            if (a != &gBall) {
                 a->unk20 = 4;
             }
             plat->unk38->unk50 = 1;
@@ -1656,9 +1656,9 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 if (a->unkD8->unk178[0] == plat || a->unkD8->unk178[1] == plat) {
                     onTop = 1;
                     if (plat->act.unk58.y <= 0.0f) {
-                        spF8.y = -D_801ED680;
+                        spF8.y = -gGravity;
                     } else {
-                        spF8.y = -plat->act.unk58.y - D_801ED680;
+                        spF8.y = -plat->act.unk58.y - gGravity;
                     }
                     if ((plat->act.unk28 & 0x200000) && (a->unk28 & 0x200000)) {
                         onTop = 0;
@@ -1716,7 +1716,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             if ((plat->unk14 & 0x10) && !(a->unk28 & 0x40000000)) {
                 VSUB(&sp50, &a->unk58, &plat->act.unk58);
                 if (a->unk28 & 1) {
-                    sp50.y -= D_801ED680;
+                    sp50.y -= gGravity;
                 }
                 fa = sqrtf((&sp50.x)[others[0]] * (&sp50.x)[others[0]] + (&sp50.x)[others[1]] * (&sp50.x)[others[1]]);
                 if (fa != 0.0f) {
@@ -1775,7 +1775,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
         (&spD8.x)[axis] = 0.0f;
         vec3Normalize(&spD8);
         VSUB(&hit, &a->unk34, &proj);
-        VADD(&hit, &hit, &D_801ED68C[i]);
+        VADD(&hit, &hit, &gSphereOffset[i]);
         if ((&spE8.x)[axis] != 0.0f && (plat->unk14 & 0x10)) {
             for (j = 0; a->unkD8->unk000[j] != NULL; j++) {
                 if (p != a->unkD8->unk000[j]) {
@@ -1793,12 +1793,12 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
         spD8.z *= fc * ABS((&spE8.x)[axis]);
         VADD(&a->unk58, &a->unk58, &spD8);
         VSUB(&a->unk40, &a->unk40, &spD8);
-        if (D_801ED8D8 != 0) {
+        if (gBounceCount != 0) {
             VADD(&sp118, &sp118, &spD8);
-            VSUB(&D_8028F8B0, &D_8028F8B0, &refl[D_801ED8D8 - 1]);
-            vec3AccScaled(&spD8, &refl[D_801ED8D8 - 1], a->unk74);
+            VSUB(&gBounceSum, &gBounceSum, &refl[gBounceCount - 1]);
+            vec3AccScaled(&spD8, &refl[gBounceCount - 1], a->unk74);
             vec3Normalize(&spD8);
-            VADD(&D_8028F8B0, &D_8028F8B0, &spD8);
+            VADD(&gBounceSum, &gBounceSum, &spD8);
         }
         a->unk74 = sqrtf(a->unk58.x * a->unk58.x + a->unk58.y * a->unk58.y + a->unk58.z * a->unk58.z);
     }
@@ -1812,7 +1812,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
 /* The five functions below were byte-exact in src/code_8015B524.c before the
  * re-head. Their constants were externs there; they are literals now that
  * the object owns its run. */
-f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
+f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
     Vec3f sp10;
     Vec3f sp20;
     Actor *ent;
@@ -1835,7 +1835,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         }
     }
 
-    for (ent = D_8026A058.sentinel.unk08; ent != &D_8026A058.sentinel; ent = ent->unk08) {
+    for (ent = gPlaneActorList.sentinel.unk08; ent != &gPlaneActorList.sentinel; ent = ent->unk08) {
         vecXZSub(&sp10, arg0, &ent->unk34);
         if (sp10.x * sp10.x + sp10.z * sp10.z > ent->unk30 * ent->unk30) {
             continue;
@@ -1844,7 +1844,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
             continue;
         }
         for (i = 0; i < ent->unkC8->unk0C->unk14->count; i++) {
-            dist = func_8015B878(arg0, &ent->unkE0[i], (f32 *)&sp20, best);
+            dist = polyFloorDist(arg0, &ent->unkE0[i], (f32 *)&sp20, best);
             if (dist != 1000000.0f) {
                 best = dist;
                 *arg1 = &ent->unkE0[i];
@@ -1867,7 +1867,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
             func_8017D7B8(actor);
         }
         for (i = 0; i < actor->act.unkC8->unk0C->unk14->count; i++) {
-            dist = func_8015B878(arg0, &actor->act.unkE0[i], (f32 *)&sp20, best);
+            dist = polyFloorDist(arg0, &actor->act.unkE0[i], (f32 *)&sp20, best);
             if (dist != 1000000.0f) {
                 best = dist;
                 *arg1 = &actor->act.unkE0[i];
@@ -1883,7 +1883,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
     return dist;
 }
 
-f32 func_8015B878(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3) {
+f32 polyFloorDist(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3) {
     f32 t;
     f32 u;
     f32 v;
@@ -1924,7 +1924,7 @@ f32 func_8015B878(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3) {
     return 1000000.0f;
 }
 
-void func_8015BA6C(Poly *arg0) {
+void polyInit(Poly *arg0) {
     u32 i;
     f32 m;
 
@@ -1962,7 +1962,7 @@ void func_8015BA6C(Poly *arg0) {
     }
 }
 
-void func_8015BE58(Poly *arg0) {
+void polyUpdate(Poly *arg0) {
     u32 i;
     f32 m;
 
@@ -1998,13 +1998,13 @@ void func_8015BE58(Poly *arg0) {
     }
 }
 
-void func_8015C1D4(Actor *obj) {
+void actorPlaceSpheres(Actor *obj) {
     Vec3f *pA;
     Vec3f *pB;
     u32 i;
 
-    pA = D_801ED6EC;
-    pB = D_801ED68C;
+    pA = gSpherePos;
+    pB = gSphereOffset;
     for (i = 0; i < obj->unkD8->unk18B; i++) {
         if (obj->unkD8->unk058[i].flags & 0x20) {
             pA[i] = obj->unk34;

@@ -48,9 +48,9 @@
 /* The sub-objects Unk300's pointer block reaches, same partial recovery as
  * src/code_8019A990.c's.  They are the actor record's (include/structs.h
  * declares the tags and says which hangs where), so each is defined under
- * its tag and the two actors D_802902D8 and D_8029F978 reach the same types.
+ * its tag and the two actors D_802902D8 and gBall reach the same types.
  * ActBeh is 0x50 bytes: func_80195CD4 below sets
- * unkD0 = &D_801ED8F0[i] and the ROM's index math is i*5*16. */
+ * unkD0 = &gActBeh[i] and the ROM's index math is i*5*16. */
 
 /* A surface an actor is touching: its normal first (src/code_80165340.c
  * has more of it). */
@@ -100,12 +100,12 @@ extern void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 extern f32  D_801EEB58;
 void func_80195CD4(Unk300 *o, s32 idx);
 f32 func_8019655C(Unk300 *o);
-extern f32  func_8015B524(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
+extern f32  findFloor(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
 
 extern void func_8018E260(s32 arg0);
 extern void func_8018B3FC(GaribGp *g);
 void func_80195224(s32 idx);
-extern void func_8015D020(Unk300 *o);
+extern void actorUpdate(Unk300 *o);
 void func_801966D8(Unk300 *o);
 /* The 25 words behind D_8028FBD8 (src/code_8011C7F0.c zeroes exactly
  * that). */
@@ -454,7 +454,7 @@ void func_80191640(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5) {
     memZero(o, 0x300);
     func_80142928(&o->actor, D_801F00A8[arg0], x, y, z, 0x1E);
     o->actor.unk22 = 0;
-    func_8015C350(&o->actor.unk9C, &o->actor.unk78.x);
+    eulerToQuat(&o->actor.unk9C, &o->actor.unk78.x);
     o->actor.unk20 = arg0;
     o->actor.unkD4->unk02 = D_801F0198++;
     func_80191284(o, arg0);
@@ -504,7 +504,7 @@ void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6)
         o->ai.unk1D0[i] = 0;
     }
     p->actor.unkBC.x = p->actor.unkBC.y = p->actor.unkBC.z = D_801EFDE4[arg6].scale;
-    p->actor.unkD0 = &D_801ED8F0[arg6];
+    p->actor.unkD0 = &gActBeh[arg6];
     p->actor.unk34.x = o->ai.unk1D8.x = x;
     p->actor.unk34.y = o->ai.unk1D8.y = y;
     p->actor.unk34.z = o->ai.unk1D8.z = z;
@@ -525,9 +525,9 @@ void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6)
     if (D_802004E0 != 0) {
         func_80197794(o, 0, 1);
     }
-    if (D_801ED8F0[o->actor.unk20].unk44 & 0x200000) {
+    if (gActBeh[o->actor.unk20].unk44 & 0x200000) {
         o->actor.unk28 |= 0x200000;
-        o->actor.unkCC->unk00 = func_8015B524(&o->actor.unk34, &o->actor.unkCC->unk04, &sp10, o->actor.unkD8);
+        o->actor.unkCC->unk00 = findFloor(&o->actor.unk34, &o->actor.unkCC->unk04, &sp10, o->actor.unkD8);
     }
 }
 
@@ -600,7 +600,7 @@ void func_801919F4(Unk300 *o, s32 type) {
     p->actor.unkCC->unk08 = p->actor.unkD8->unk058[0].unk18 * 0.8;
     p->actor.unkCC->unk00 = -1.0f;
     if (p->ai.unk1CC != -1.0f) {
-        func_8015C840(&p->actor);
+        actorLink(&p->actor);
     }
     if (!(p->actor.unk28 & 1)) {
         p->actor.unkD4->unk08 = 1;
@@ -758,7 +758,7 @@ void func_801919F4(Unk300 *o, s32 type) {
             o->ai.unk1C4 = p->actor.unkD8->unk058[0].unk1C + 0.1;
             break;
         case 28:
-            func_80162B60(&p->actor);
+            actorRandomSpinAxis(&p->actor);
             p->actor.unkAC.w = 0.5f;
             o->ai.unk19E = 10;
             o->ai.unk1A0 = 0.05f;
@@ -1028,7 +1028,7 @@ void func_801919F4(Unk300 *o, s32 type) {
             debugPrint(sprintf(gDebugBuf, "This enemy has no load code\n"));
             break;
     }
-    func_8015C924(&p->actor);
+    actorUpdateRadius(&p->actor);
     for (i = 0; i < p->actor.unkD8->unk18B; i++) {
         if (p->actor.unkD8->unk058[i].flags & 0x10) {
             p->actor.unkD8->unk058[i].unk00 = p->actor.unk34;
@@ -1041,7 +1041,7 @@ void func_801919F4(Unk300 *o, s32 type) {
 }
 
 /* An enemy on the move looks 20 units ahead along its horizontal velocity.
- * If the ground there (func_8015B524) is outside the band unk1C4..unk1C8 it
+ * If the ground there (findFloor) is outside the band unk1C4..unk1C8 it
  * stops; if one of the four surfaces it is touching is steeper than 0.8 it
  * stops and is pushed off along that surface's normal (type 0x1C: twice the
  * normal; the others: the normal added to the velocity by vecXZAddTo).
@@ -1087,7 +1087,7 @@ s32 func_80192F84(Unk300 *o) {
     v.x = o->actor.unk34.x + v.x;
     v.y = o->actor.unk34.y + v.y;
     v.z = o->actor.unk34.z + v.z;
-    h = func_8015B524(&v, &sp20, &sp24, NULL);
+    h = findFloor(&v, &sp20, &sp24, NULL);
     if (o->actor.unkD8->unk188 == 1) {
         if (o->ai.unk1C4 < h || h < o->ai.unk1C8) {
             if (o->actor.unkD4->unk08 == 0) {
@@ -1221,14 +1221,14 @@ s32 func_80193298(Unk300 *o, Vec3f *pos, f32 dist, s32 flags) {
         }
     }
     if (flags & 1) {
-        func_8016049C(&p->actor, sqrtf(v.x * v.x + v.z * v.z), p->actor.unkD0->unk0C);
+        actorAccelForward(&p->actor, sqrtf(v.x * v.x + v.z * v.z), p->actor.unkD0->unk0C);
     }
     if (flags & 2) {
         p->actor.unk58.x -= v.x;
         p->actor.unk58.z -= v.z;
     }
     p->actor.unk58.y -= v.y;
-    func_80160728(&p->actor, p->actor.unkD0->unk0C);
+    actorCapSpeed(&p->actor, p->actor.unkD0->unk0C);
     if (flags & 0x2000) {
         t = angleDiff(p->actor.unk84.y, p->actor.unk78.y) * o->ai.unk1A8;
         p->actor.unk84.z = (((t > 0.0f) ? t : -t) > 0.08) ? angleWrap(t) : 0.0f;
@@ -1269,7 +1269,7 @@ s32 func_801936CC(Unk300 *o, Vec3f *pos, f32 dist, s32 flags) {
         if (!(flags & 0x1000)) {
             p->actor.unk84.y = angleWrap(atan2Table(v.x, v.z) + 3.141592654);
         }
-        func_8016049C(&p->actor, p->actor.unkD0->unk04, p->actor.unkD0->unk0C);
+        actorAccelForward(&p->actor, p->actor.unkD0->unk04, p->actor.unkD0->unk0C);
     }
     if (flags & 2) {
         if (!(p->actor.unk28 & 0x1000000)) {
@@ -1532,12 +1532,12 @@ s32 func_80193FC8(Unk300 *o, s32 flags) {
     if (flags & 0x40) {
         target = &D_802902D8.unk34;
     } else if (flags & 0x80) {
-        target = &D_8029F978.unk34;
+        target = &gBall.unk34;
     } else if (flags & 0x100) {
-        if (vec3DistSq(&D_802902D8.unk34, &o->actor.unk34) < vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
+        if (vec3DistSq(&D_802902D8.unk34, &o->actor.unk34) < vec3DistSq(&gBall.unk34, &o->actor.unk34)) {
             target = &D_802902D8.unk34;
         } else {
-            target = &D_8029F978.unk34;
+            target = &gBall.unk34;
         }
     } else {
         debugPrint(sprintf(gDebugBuf, "NME_FACEPLAYER:error no player specified\n"));
@@ -1590,12 +1590,12 @@ s32 func_8019418C(Unk300 *o) {
         }
         target = &D_802902D8.unk34;
     } else if (in->unk28 & 0x80) {
-        if (D_8029F468.unk1E == 2) {
+        if (gBallState.unk1E == 2) {
             return 0;
         }
-        target = &D_8029F978.unk34;
+        target = &gBall.unk34;
     } else if (in->unk28 & 0x100) {
-        if (vec3DistSq(&D_802902D8.unk34, &o->actor.unk34) < vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
+        if (vec3DistSq(&D_802902D8.unk34, &o->actor.unk34) < vec3DistSq(&gBall.unk34, &o->actor.unk34)) {
             if (D_8028FBD8.unk1E != 0) {
                 return 0;
             }
@@ -1604,10 +1604,10 @@ s32 func_8019418C(Unk300 *o) {
             }
             target = &D_802902D8.unk34;
         } else {
-            if (D_8029F468.unk1E == 2) {
+            if (gBallState.unk1E == 2) {
                 return 0;
             }
-            target = &D_8029F978.unk34;
+            target = &gBall.unk34;
         }
     } else {
         debugPrint(sprintf(gDebugBuf, "NME_FOLLOWPLAYER:error no player specified\n"));
@@ -1652,12 +1652,12 @@ s32 func_80194354(Unk300 *o) {
     if (in->unk28 & 0x40) {
         target = &D_802902D8.unk34;
     } else if (in->unk28 & 0x80) {
-        target = &D_8029F978.unk34;
+        target = &gBall.unk34;
     } else if (in->unk28 & 0x100) {
-        if (vec3DistSq(&D_802902D8.unk34, &o->actor.unk34) < vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
+        if (vec3DistSq(&D_802902D8.unk34, &o->actor.unk34) < vec3DistSq(&gBall.unk34, &o->actor.unk34)) {
             target = &D_802902D8.unk34;
         } else {
-            target = &D_8029F978.unk34;
+            target = &gBall.unk34;
         }
     } else {
         debugPrint(sprintf(gDebugBuf, "NME_FLEEPLAYER:error no player specified\n"));
@@ -1683,7 +1683,7 @@ s32 func_80194354(Unk300 *o) {
 }
 
 /* NME_CHARGE: on the instruction's first frame, and again whenever
- * func_80160E80 says the way to the target is not clear, aim at a point far
+ * actorFacesPoint says the way to the target is not clear, aim at a point far
  * beyond the target (unk17C) and keep heading for it; once the way is clear
  * on a later frame the aim is frozen (unk188).
  *
@@ -1697,7 +1697,7 @@ s32 func_80194354(Unk300 *o) {
  * The path: 0x801945A4 `beqz $v0,0x801945F8` (none of the three flags),
  * 0x801945F8..0x80194614 (the message; sprintf's delay slot is a nop), then
  * 0x80194618 on, where 0x80194634 hands `addu $a1,$s1,$zero` to
- * func_80160E80 and 0x80194654 reads `lwc1 $f0,0x0($s1)`.  The stores it
+ * actorFacesPoint and 0x80194654 reads `lwc1 $f0,0x0($s1)`.  The stores it
  * skips are the `lui/addiu $s1` at 0x80194594, 0x801945C0 and 0x801945E8.
  * Assignments built, against 131:
  *   `Vec3f *target = NULL;`                         132 built
@@ -1714,12 +1714,12 @@ void func_80194548(Unk300 *o) {
     if (in->unk28 & 0x40) {
         target = &D_802902D8.unk34;
     } else if (in->unk28 & 0x80) {
-        target = &D_8029F978.unk34;
+        target = &gBall.unk34;
     } else if (in->unk28 & 0x100) {
-        if (vec3DistSq(&D_802902D8.unk34, &o->actor.unk34) < vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
+        if (vec3DistSq(&D_802902D8.unk34, &o->actor.unk34) < vec3DistSq(&gBall.unk34, &o->actor.unk34)) {
             target = &D_802902D8.unk34;
         } else {
-            target = &D_8029F978.unk34;
+            target = &gBall.unk34;
         }
     } else {
         debugPrint(sprintf(gDebugBuf, "NME_CHARGE:error no player specified\n"));
@@ -1728,7 +1728,7 @@ void func_80194548(Unk300 *o) {
         ai->unk188 = 0;
     }
     if (ai->unk188 == 0) {
-        if (!func_80160E80(&o->actor, target, 1.0f) || ai->unk178 == 0) {
+        if (!actorFacesPoint(&o->actor, target, 1.0f) || ai->unk178 == 0) {
             v.x = o->actor.unk34.x - target->x;
             v.y = o->actor.unk34.y - target->y;
             v.z = o->actor.unk34.z - target->z;
@@ -1772,7 +1772,7 @@ void func_80194548(Unk300 *o) {
  *   `else { d = 0.0f; }` as a third arm      91 built
  *   `else { return; }` as a third arm        89 built
  *
- * 50.0f reaches func_8016049C as a bare `lui $a2,0x4248`, not a pooled load:
+ * 50.0f reaches actorAccelForward as a bare `lui $a2,0x4248`, not a pooled load:
  * an f32 argument past the first two goes in a GPR as a word under o32. */
 void func_80194754(Unk300 *o) {
     f32 d;
@@ -1782,7 +1782,7 @@ void func_80194754(Unk300 *o) {
             VEC_ZERO(&o->actor.unk58);
         }
         o->actor.unk58.y = o->ai.instr.unk04.box.pos.y;
-        func_8016049C(&o->actor, o->ai.instr.unk04.box.pos.z, 50.0f);
+        actorAccelForward(&o->actor, o->ai.instr.unk04.box.pos.z, 50.0f);
         if (!(o->ai.instr.unk28 & 0x4000)) {
             func_80133998(&o->actor, 7, 0, 0, 0.0f);
         }
@@ -1794,7 +1794,7 @@ void func_80194754(Unk300 *o) {
         if (o->ai.instr.unk28 & 0x40) {
             d = vecXZDist(&o->actor.unk34, &D_802902D8.unk34);
         } else if (o->ai.instr.unk28 & 0x80) {
-            d = vecXZDist(&o->actor.unk34, &D_8029F978.unk34);
+            d = vecXZDist(&o->actor.unk34, &gBall.unk34);
         }
         if (d < 15.0f) {
             o->actor.unk58.x = o->actor.unk58.x * 0.5;
@@ -1967,15 +1967,15 @@ void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags) {
     if (D_801EC740 == 2) {
         return;
     }
-    if (D_8028F9C8.unk100 == &D_8029F978.unk34) {
+    if (D_8028F9C8.unk100 == &gBall.unk34) {
         D_8028F9C8.unk100 = &D_802902D8.unk34;
         D_8028F9C8.unk108 = &D_802902D8.unk58;
     }
-    if (D_8029F978.unk2C != NULL) {
-        if (D_8029F978.unk2C == &D_802902D8) {
-            D_8029F978.unk2C = NULL;
+    if (gBall.unk2C != NULL) {
+        if (gBall.unk2C == &D_802902D8) {
+            gBall.unk2C = NULL;
             D_802902D8.unk28 &= ~0x40;
-            D_8029F978.unk34.x = D_8029F978.unk34.x + 0.1;
+            gBall.unk34.x = gBall.unk34.x + 0.1;
             if (D_802902D8.unkD4->unk04 != 0x21) {
                 func_80167604(9);
                 D_8028FBD8.unk00 = 10;
@@ -1985,23 +1985,23 @@ void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags) {
         }
     }
     if (flags & 0x80) {
-        if (D_8029F468.unk04 != NULL) {
+        if (gBallState.unk04 != NULL) {
             func_801963AC();
         }
         D_8028FBD8.unk23 = 0;
-        D_8029F978.unk2C = (Actor *)o;
-        D_8029F468.unk1E = 1;
-        D_8029F468.unk04 = o;
-        D_8029F468.unk08 = *pos;
+        gBall.unk2C = (Actor *)o;
+        gBallState.unk1E = 1;
+        gBallState.unk04 = o;
+        gBallState.unk08 = *pos;
         if (flags & 0x20000) {
-            D_8029F468.unk14 = arg2;
+            gBallState.unk14 = arg2;
         } else {
-            D_8029F468.unk14 = -1;
+            gBallState.unk14 = -1;
         }
-        D_8029F468.unk16 = 0;
+        gBallState.unk16 = 0;
         D_8028FBD8.unk23 = 0;
-        D_8029F978.unk28 &= ~1;
-        D_8029F468.unk110 = o->actor.unk78;
+        gBall.unk28 &= ~1;
+        gBallState.unk110 = o->actor.unk78;
     } else if (flags & 0x40) {
         if (D_8028FBD8.unk4F0 != NULL) {
             func_801964B0();
@@ -2047,8 +2047,8 @@ void func_80194FE8(void) {
     for (i = 0; i < D_801F0198; i++) {
         func_80178760(&D_802996E8[i].unk2C8[0]);
         func_80178760(&D_802996E8[i].unk2C8[1]);
-        if ((D_801ED8F0[D_802996E8[i].actor.unk20].unk44 & 0x200000) || D_802004E0 == 0 ||
-            D_8029F468.unk04 == &D_802996E8[i] ||
+        if ((gActBeh[D_802996E8[i].actor.unk20].unk44 & 0x200000) || D_802004E0 == 0 ||
+            gBallState.unk04 == &D_802996E8[i] ||
             vec3DistSq(&D_802996E8[i].actor.unk34, &D_8028F8E0.unk34) <= D_801EC7DA * D_801EC7DA + 40000 ||
             (D_802996E8[i].actor.unk20 == 9 && D_802996E8[i].unk2C8[0].handle != 0)) {
             func_80195224(i);
@@ -2067,7 +2067,7 @@ void func_80194FE8(void) {
 /* Runs enemy `idx` for a frame.  A live one (unk022, and not held off by
  * flag 0x100): a type 8 that has come upright restarts its program; the
  * three countdowns in unk1D0 tick and report to func_801AE0CC when they
- * reach zero; func_8015D020 moves it; it is told when the ball hits it
+ * reach zero; actorUpdate moves it; it is told when the ball hits it
  * (func_80196610); then whichever of the countdowns is running decides what
  * it does -- func_801966D8, the 0x3A change (func_80195794), a pair of
  * sparkles over its head, or, with none running, its program
@@ -2106,14 +2106,14 @@ void func_80195224(s32 idx) {
                 }
             }
         }
-        if (D_8029F468.unk04 == &D_802996E8[idx]) {
-            D_8029F468.unk110 = D_802996E8[idx].actor.unk78;
+        if (gBallState.unk04 == &D_802996E8[idx]) {
+            gBallState.unk110 = D_802996E8[idx].actor.unk78;
         }
-        func_8015D020(&D_802996E8[idx]);
+        actorUpdate(&D_802996E8[idx]);
         if ((D_802996E8[idx].ai.unk198 & 0x200) && (D_802996E8[idx].actor.unk28 & 0x4000000)) {
-            if (D_8029F468.unk1F == 1) {
-                if (D_8029F978.unk74 > 5.0f) {
-                    if (D_8029F978.unk2C == NULL || (D_8028FBD8.unk23 != 0 && D_80290188[21] == 0)) {
+            if (gBallState.unk1F == 1) {
+                if (gBall.unk74 > 5.0f) {
+                    if (gBall.unk2C == NULL || (D_8028FBD8.unk23 != 0 && D_80290188[21] == 0)) {
                         func_80196610(&D_802996E8[idx]);
                     }
                 }
@@ -2205,7 +2205,7 @@ void func_80195794(Unk300 *o) {
             o->actor.unkBC.y = o->actor.unkBC.y * 0.5;
             o->actor.unkBC.z = o->actor.unkBC.z * 0.5;
             if (o->actor.unkBC.x <= 0.001) {
-                func_8015CB44(&o->actor);
+                actorUnlink(&o->actor);
                 func_80191548(o, 0x3A);
                 func_80151FD0(&o->actor.unkC8, crcString(D_801F00A8[o->actor.unk20]), D_801F00A8[o->actor.unk20], 1);
                 o->ai.unk198 &= ~0x10;
@@ -2236,7 +2236,7 @@ void func_80195794(Unk300 *o) {
         o->actor.unkBC.y = o->actor.unkBC.y * 0.5;
         o->actor.unkBC.z = o->actor.unkBC.z * 0.5;
         if (o->actor.unkBC.x <= 0.001) {
-            func_8015CB44(&o->actor);
+            actorUnlink(&o->actor);
             func_80191548(o, o->actor.unk20);
             o->actor.unkC8 = D_802996E4;
             if (gGameState[0].level != 0x17) {
@@ -2252,7 +2252,7 @@ void func_80195794(Unk300 *o) {
             if (flags & 0x80) {
                 o->ai.unk198 |= 0x80;
             }
-            if (D_8029F468.unk04 == o) {
+            if (gBallState.unk04 == o) {
                 func_801963AC();
             }
             if (D_8028FBD8.unk4F0 == (Actor *)o) {
@@ -2273,10 +2273,10 @@ void func_80195794(Unk300 *o) {
 /* The chain stores right to left, so the ROM's 0xC4,0xC0,0xBC order comes
  * from naming unkBC leftmost. */
 void func_80195CD4(Unk300 *o, s32 idx) {
-    o->actor.unkD0 = &D_801ED8F0[idx];
+    o->actor.unkD0 = &gActBeh[idx];
     func_80191284(o, idx);
     func_80133900(&o->actor);
-    func_8015C840(&o->actor);
+    actorLink(&o->actor);
     o->actor.unkBC.x = o->actor.unkBC.y = o->actor.unkBC.z = 0.0f;
     func_801919F4(o, idx);
 }
@@ -2338,7 +2338,7 @@ void func_80195D50(Unk300 *o) {
         vecXZCopy(&g->unk18.unk0C, &o->actor.unk34);
         g->unk18.unk0C.y = o->actor.unk34.y + 3.0f;
         g->unk0F = 0;
-        g->unk50 = func_8015B524(&g->unk18.unk0C, &g->unk54, &sp28, NULL);
+        g->unk50 = findFloor(&g->unk18.unk0C, &g->unk54, &sp28, NULL);
         g->unk0D = 0xC;
         g->unk14 = g->unk10 = 1.0f;
         if (D_80297BEC & 0x2000) {
@@ -2355,9 +2355,9 @@ void func_80195D50(Unk300 *o) {
         func_8014AC1C(&g->unk18, NULL);
         g->unk08 = 12.0f;
     }
-    if (D_8029F978.unk2C == (Actor *)o) {
-        func_801B1344(5);
-        D_8029F978.unk28 |= 0x18;
+    if (gBall.unk2C == (Actor *)o) {
+        ballRelease(5);
+        gBall.unk28 |= 0x18;
     }
     o->actor.unk22 = 2;
     if (o->ai.unk1D0[2] != 0) {
@@ -2437,9 +2437,9 @@ void func_80195D50(Unk300 *o) {
 }
 
 
-/* Lets go of the enemy the player is holding (D_8029F468.unk04): restarts
+/* Lets go of the enemy the player is holding (gBallState.unk04): restarts
  * its program if it has one, puts a type-0x29 enemy back on its feet, and
- * gives it at least 0x3C frames (unk164) before func_801B1344 clears the
+ * gives it at least 0x3C frames (unk164) before ballRelease clears the
  * slot.
  *
  * The ROM loads the slot twice, once for the test and again for the chain,
@@ -2453,8 +2453,8 @@ void func_80195D50(Unk300 *o) {
 void func_801963AC(void) {
     Unk300 *o;
 
-    if (D_8029F468.unk04 != NULL) {
-        o = &D_802996E8[D_8029F468.unk04->actor.unkD4->unk02];
+    if (gBallState.unk04 != NULL) {
+        o = &D_802996E8[gBallState.unk04->actor.unkD4->unk02];
         if (o->ai.unk174 != 0) {
             func_801982F0(o);
             func_80197794(o, o->ai.unk170, 0);
@@ -2468,7 +2468,7 @@ void func_801963AC(void) {
             func_80133998(&o->actor, 1, 0, 1, 0);
         }
         o->ai.unk164 = (o->ai.unk164 < 0x3C) ? 0x3C : o->ai.unk164;
-        func_801B1344(1);
+        ballRelease(1);
     }
 }
 
@@ -2528,10 +2528,10 @@ f32 func_8019655C(Unk300 *o) {
 }
 
 /* An enemy's reaction to an event four callers raise (func_8012EFD0,
- * func_80155D54, func_80176E9C and this file's func_80195224, all still
+ * actorCollideActors, func_80176E9C and this file's func_80195224, all still
  * assembly), by type: types 0x1E and 0x29 only raise bit 3 of unk198, 0x13
  * does so when unkD8->unk188 is set, 0x1B when it is the record the actor
- * D_8029F978 points at through unk2C; everything else with unkD8->unk188 set
+ * gBall points at through unk2C; everything else with unkD8->unk188 set
  * (and type 0x11 always) clears unk1D0 and calls func_801ADDC4, or from type
  * 0x2C up is handed to func_80195D50.
  *
@@ -2543,7 +2543,7 @@ f32 func_8019655C(Unk300 *o) {
 void func_80196610(Unk300 *o) {
     switch (o->actor.unk20) {
     case 0x1B:
-        if (D_8029F978.unk2C == (Actor *)o) {
+        if (gBall.unk2C == (Actor *)o) {
             o->ai.unk198 |= 8;
         } else {
             o->ai.unk1D0[0] = 0;
