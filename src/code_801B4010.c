@@ -107,7 +107,7 @@ typedef struct ObjPlane {
 
 /* The music player's song (src/code_801779C0.c's Song). */
 
-extern Fog D_801ED400;
+extern Fog gFog;
 /* The colour table (code_8014A5C0.c), RGBA per entry. */
 extern u8 D_801ED40C[][4];
 
@@ -392,7 +392,7 @@ void waterActorUpdate(WaterBody *n, Actor *a, s32 arg2) {
         if (a->col != NULL) {
             if (a->col->unk188 == 0 || a->col->planes[0] == NULL) {
                 if (n->level - 2.0f < hi && lo <= n->level - 2.0f) {
-                    waterRipples(a->pos.x, n->level, a->pos.z, (s32)(a->radius / 8.0f + 1.0f), 2, NULL, D_80297BF0, 0x400);
+                    waterRipples(a->pos.x, n->level, a->pos.z, (s32)(a->radius / 8.0f + 1.0f), 2, NULL, gTexAiRipple, 0x400);
                     if (a == &gBall) {
                         func_80178134(3, &a->pos, 0x28, 0x80);
                     }
@@ -425,7 +425,7 @@ void waterActorUpdate(WaterBody *n, Actor *a, s32 arg2) {
                 }
                 if (gPlayerActor.stats->state != 0x14 && gPlayerActor.stats->state != 3) {
                     if (-a->vel.y * 1.3 < a->speed && sqrtf(a->vel.x * a->vel.x + a->vel.z * a->vel.z) > 5.0f) {
-                        waterRipples(a->pos.x, n->level, a->pos.z, 2.0f, 1, NULL, D_80297BF0, 0x400);
+                        waterRipples(a->pos.x, n->level, a->pos.z, 2.0f, 1, NULL, gTexAiRipple, 0x400);
                         a->vel.x *= 0.8;
                         a->vel.z *= 0.8;
                         a->vel.y = -a->vel.y * 0.6;
@@ -511,14 +511,14 @@ void waterSplash(f32 y, Actor *a, Vec3f *dir, s16 flag) {
     if (a->kind == 3) {
         if (flag) {
             v = ABS(a->prevVel.y / 2.0f);
-            waterRipples(pos.x, pos.y, pos.z, MIN(MAX(v, 1.0f), 5.0f), 1, dir, D_80297BF0, 0x400);
+            waterRipples(pos.x, pos.y, pos.z, MIN(MAX(v, 1.0f), 5.0f), 1, dir, gTexAiRipple, 0x400);
         }
     } else if (flag) {
         t = MIN(10.0f, a->beh->mass);
         v = ABS(a->prevVel.y * t / 15.0f);
         v = MIN(MAX(v, 1.0f), 5.0f);
         w = v * 20.0f;
-        waterRipples(pos.x, pos.y, pos.z, v, 1, dir, D_80297BF0, 0x400);
+        waterRipples(pos.x, pos.y, pos.z, v, 1, dir, gTexAiRipple, 0x400);
         if (a->kind != 4 && w >= 40.0f) {
             func_80178134(a->vel.y > 0.0f ? 3 : 2, &a->pos, w, 0x80);
         }
@@ -704,7 +704,7 @@ void waterUpdate(void) {
 /* Throws `count` "Footprint" particles up from (x, y, z), the i-th at
  * i * arg3 / 2 -- along `dir`, or straight up when the caller passes none.
  * What footprintInit's last five arguments mean is that function's to say
- * (src/code_801A6820.c, still assembly); arg6 is compared with D_80297BF0
+ * (src/code_801A6820.c, still assembly); arg6 is compared with gTexAiRipple
  * and handed on, arg7 goes through sign-extended.
  *
  * What the ROM decided:
@@ -742,7 +742,7 @@ void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Texture 
         }
         p->alphaTo = 0;
         p->size = 0.0f;
-        if (arg6 == D_80297BF0) {
+        if (arg6 == gTexAiRipple) {
             p->alpha = 0xC8;
         }
         p->alphaStep = 10;
@@ -840,37 +840,37 @@ void underwaterUpdate(void) {
         dist = D_8028D7E0.min;
         alpha = (gGameState[0].level == 6) ? D_801ED40C[6][3] : 0xFF;
     }
-    d = D_801ED400.r - r;
+    d = gFog.r - r;
     if (ABS(d) > 1.0f) {
         d = d / 4.0f;
-        D_801ED400.r = D_801ED400.r - d;
+        gFog.r = gFog.r - d;
     }
-    d = D_801ED400.g - g;
+    d = gFog.g - g;
     if (ABS(d) > 1.0f) {
         d = d / 4.0f;
-        D_801ED400.g = D_801ED400.g - d;
+        gFog.g = gFog.g - d;
     }
-    d = D_801ED400.b - b;
+    d = gFog.b - b;
     if (ABS(d) > 1.0f) {
         d = d / 4.0f;
-        D_801ED400.b = D_801ED400.b - d;
+        gFog.b = gFog.b - d;
     }
-    d = D_801ED400.min - dist;
+    d = gFog.min - dist;
     if (ABS(d) > 1.0f) {
         d = d / 4.0f;
-        D_801ED400.min = D_801ED400.min - d;
+        gFog.min = gFog.min - d;
     }
-    if (D_8028F350.count != 0) {
-        d = D_8028F350.sentinel.next->unk6F - alpha;
+    if (gBackdrops.count != 0) {
+        d = gBackdrops.sentinel.next->alpha - alpha;
         if (ABS(d) > 1.0f) {
             d = d / 4.0f;
-            D_8028F350.sentinel.next->unk6F = D_8028F350.sentinel.next->unk6F - d;
+            gBackdrops.sentinel.next->alpha = gBackdrops.sentinel.next->alpha - d;
         }
     }
     if (gEyeUnderwater) {
         func_801C0E3C(D_80290420.handle, 0x3C);
         func_801C0C70(D_80290420.handle, 0x37);
-        if (!(D_80297BEC & 0x400)) {
+        if (!(gCheatsOn & 0x400)) {
             D_801EC7E0 = 0x46;
         }
         if (gPlayerActor.stats->unk09 == 3) {
@@ -906,7 +906,7 @@ void underwaterUpdate(void) {
     } else {
         func_801C0E3C(D_80290420.handle, 0);
         func_801C0C70(D_80290420.handle, 0x50);
-        if (!(D_80297BEC & 0x400)) {
+        if (!(gCheatsOn & 0x400)) {
             if (gGameState[0].level < 0x2E) {
                 D_801EC7E0 = 0x2D;
             } else {
@@ -1036,7 +1036,7 @@ void waterWake(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q) {
     pt.y = y;
     dir = *(Vec3f *)q;
     speed = MIN(MAX(speed, 1.5), 2.0);
-    footprintInit(p, &pt, &dir, speed, 15.0f, D_8029790C, 6, 0x400);
+    footprintInit(p, &pt, &dir, speed, 15.0f, gTexAiWake, 6, 0x400);
     p->size = 0.6f;
     p->alpha = slow ? 0x32 : 0x5A;
     p->r = 0xC8;

@@ -61,7 +61,7 @@ s32 D_801F6DB0;
 
 /* A level's best-time record, as src/code_8011C7F0.c recovered it. */
 
-extern LevelBest   D_801E6790[];
+extern LevelBest   gBestTimes[];
 /* The six-entry high-score table, src/code_8011C7F0.c's record. */
 
 extern HiScore     gHiScores[];
@@ -108,7 +108,7 @@ f32 gRecordsSlideSpeed = -53.0f;
 s32 gRecordsStickDelay = 40;
 extern u8          D_801F652B;
 /* The menu cursor sprite. */
-extern ScreenSpr        D_801F9208;
+extern ScreenSpr        gMenuCursor;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 void menuFadeClose(void);
@@ -123,7 +123,7 @@ void fgSwingArrive(s32 n);
 void recordsDrawTimes(char *title, s32 first);
 f32  sinf(f32 x);
 s32  abs(s32 x);
-void func_8012519C(void);
+void menuCameraOrbitUpdate(void);
 s32  menuNavigate(MenuInput *input, State *state);
 void textEncodeLarge(u8 *str);
 void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
@@ -206,7 +206,7 @@ s32 creditsUpdate(MenuInput *arg0, State *arg1) {
     s32 i;
     s32 y;
 
-    D_801F9208.x -= (D_801F9208.x + 32.0f) / 4.0f;
+    gMenuCursor.x -= (gMenuCursor.x + 32.0f) / 4.0f;
     gCreditsScroll++;
     for (i = 0; D_801EAF00[i].heading[0] != ' ' || D_801EAF00[i].heading[1] != ' ' || D_801EAF00[i].heading[2] != ' '; i++) {
         y = i * gCreditsLineGap - gCreditsScroll + 260;
@@ -219,7 +219,7 @@ s32 creditsUpdate(MenuInput *arg0, State *arg1) {
             return 1;
         }
     }
-    func_8012519C();
+    menuCameraOrbitUpdate();
     menuNavigate(arg0, arg1);
     if (arg0->code == 4 || arg0->code == 5) {
         if (gMenuFadeDir != 1 || gMenuFadeDone != 0) {
@@ -313,35 +313,35 @@ void recordsDrawTimes(char *title, s32 first) {
 
     textPrint(40.0f - gRecordsSlide, 60, 0xFF, 0xFF, 0x80, 0xFF, 0.7f, 0.7f, 1, title, 0);
     textSetFont(1);
-    sprintf(buf, "%6s", D_801EABA8[6][gGameState[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[6][gGameState[0].language]);
     textPrint(gRecordsSlide + 55.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%3s", D_801E6790[first].name);
+    sprintf(buf, "%3s", gBestTimes[first].name);
     textPrint(gRecordsSlide + 170.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first].score / 60), (s16)(D_801E6790[first].score % 60));
+    sprintf(buf, "%i:%02i", (s16)(gBestTimes[first].score / 60), (s16)(gBestTimes[first].score % 60));
     textPrint(gRecordsSlide + 235.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[7][gGameState[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[7][gGameState[0].language]);
     textPrint(55.0f - gRecordsSlide, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%3s", D_801E6790[first + 1].name);
+    sprintf(buf, "%3s", gBestTimes[first + 1].name);
     textPrint(170.0f - gRecordsSlide, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 1].score / 60), (s16)(D_801E6790[first + 1].score % 60));
+    sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 1].score / 60), (s16)(gBestTimes[first + 1].score % 60));
     textPrint(235.0f - gRecordsSlide, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[8][gGameState[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[8][gGameState[0].language]);
     textPrint(gRecordsSlide + 55.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%3s", D_801E6790[first + 2].name);
+    sprintf(buf, "%3s", gBestTimes[first + 2].name);
     textPrint(gRecordsSlide + 170.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 2].score / 60), (s16)(D_801E6790[first + 2].score % 60));
+    sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 2].score / 60), (s16)(gBestTimes[first + 2].score % 60));
     textPrint(gRecordsSlide + 235.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[9][gGameState[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[9][gGameState[0].language]);
     textPrint(55.0f - gRecordsSlide, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%3s", D_801E6790[first + 3].name);
+    sprintf(buf, "%3s", gBestTimes[first + 3].name);
     textPrint(170.0f - gRecordsSlide, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 3].score / 60), (s16)(D_801E6790[first + 3].score % 60));
+    sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 3].score / 60), (s16)(gBestTimes[first + 3].score % 60));
     textPrint(235.0f - gRecordsSlide, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[10][gGameState[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[10][gGameState[0].language]);
     textPrint(gRecordsSlide + 55.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%3s", D_801E6790[first + 4].name);
+    sprintf(buf, "%3s", gBestTimes[first + 4].name);
     textPrint(gRecordsSlide + 170.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 4].score / 60), (s16)(D_801E6790[first + 4].score % 60));
+    sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 4].score / 60), (s16)(gBestTimes[first + 4].score % 60));
     textPrint(gRecordsSlide + 235.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
 }
 
@@ -359,7 +359,7 @@ void recordsDrawTimes(char *title, s32 first) {
  *    `lh` tail for a level's five times (0x80116B08..0x80116B7C). cc1
  *    takes memcpy's alignment from the declarations and from nothing else
  *    (a cast leaves it at the bytes' 1; measured), so gHiScoresDefault and
- *    D_801E6850 are records in include/variables.h.
+ *    gBestTimesDefault are records in include/variables.h.
  *  - the arrows' frames: the first arrow's eased size is updated BEFORE its
  *    position is set, and the second's after. cse bases every address of
  *    one object on the first it meets in the block, and the ROM holds
@@ -387,7 +387,7 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
     s32 j;
 
     textSetFont(1);
-    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
+    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].language], 1);
     textSetFont(0);
     gRecordsArrows[0].scaleX = 0x400;
     gRecordsArrows[0].scaleY = 0x400;
@@ -448,10 +448,10 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
     gFgObjs[1]->scale.y = gRecordsBoxScale * 3.5;
     gFgObjs[1]->scale.x = gRecordsBoxScale * 1.6;
     if (gMenuReady != 0 && gRecordsConfirmReset == 0) {
-        if (abs(gPads[D_80202218].stickX) > 20) {
-            if (gPads[D_80202218].stickX > 0) {
+        if (abs(gPads[gPadPort].stickX) > 20) {
+            if (gPads[gPadPort].stickX > 0) {
                 if (gRecordsPage < 5) {
-                    D_801F9208.x = 210.0f;
+                    gMenuCursor.x = 210.0f;
                     D_801E6630 = 600.0f;
                     if (gRecordsStickDelay == 0) {
                         gRecordsNextPage = gRecordsPage + 1;
@@ -464,7 +464,7 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
                     }
                 }
             } else if (gRecordsPage >= 0) {
-                D_801F9208.x = 110.0f;
+                gMenuCursor.x = 110.0f;
                 D_801E6634 = 600.0f;
                 if (gRecordsStickDelay == 0) {
                     gRecordsNextPage = gRecordsPage - 1;
@@ -526,8 +526,8 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
     }
     D_801F6C90 -= (D_801F6C90 - D_801F6CA8) / 5;
     D_801F6C94 -= (D_801F6C94 - D_801F6CAC) / 5;
-    textPrint(160, 30.0f - gFgSwingAmp[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C90, 1.0f, 1.0f, 1, D_801EAD20[9][gGameState[0].unk56], 1);
-    textPrint(160, 30.0f - gFgSwingAmp[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C94, 1.0f, 1.0f, 1, D_801EAD20[8][gGameState[0].unk56], 1);
+    textPrint(160, 30.0f - gFgSwingAmp[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C90, 1.0f, 1.0f, 1, D_801EAD20[9][gGameState[0].language], 1);
+    textPrint(160, 30.0f - gFgSwingAmp[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C94, 1.0f, 1.0f, 1, D_801EAD20[8][gGameState[0].language], 1);
     switch (gRecordsPage) {
     case -1:
         textSetFont(1);
@@ -539,49 +539,49 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
         }
         break;
     case 0:
-        recordsDrawTimes(D_801EABA8[0][gGameState[0].unk56], 0);
+        recordsDrawTimes(D_801EABA8[0][gGameState[0].language], 0);
         break;
     case 1:
-        recordsDrawTimes(D_801EABA8[1][gGameState[0].unk56], 5);
+        recordsDrawTimes(D_801EABA8[1][gGameState[0].language], 5);
         break;
     case 2:
-        recordsDrawTimes(D_801EABA8[2][gGameState[0].unk56], 10);
+        recordsDrawTimes(D_801EABA8[2][gGameState[0].language], 10);
         break;
     case 3:
-        recordsDrawTimes(D_801EABA8[3][gGameState[0].unk56], 15);
+        recordsDrawTimes(D_801EABA8[3][gGameState[0].language], 15);
         break;
     case 4:
-        recordsDrawTimes(D_801EABA8[4][gGameState[0].unk56], 20);
+        recordsDrawTimes(D_801EABA8[4][gGameState[0].language], 20);
         break;
     case 5:
-        recordsDrawTimes(D_801EABA8[5][gGameState[0].unk56], 25);
+        recordsDrawTimes(D_801EABA8[5][gGameState[0].language], 25);
         break;
     }
     menuNavigate(arg0, arg1);
     if (gRecordsConfirmReset != 0) {
-        D_801F9208.x = 560.0f;
+        gMenuCursor.x = 560.0f;
         if (arg0->code == 4) {
             switch (gRecordsPage) {
             case -1:
                 memcpy(gHiScores, gHiScoresDefault, 6 * sizeof(HiScore));
                 break;
             case 0:
-                memcpy(&D_801E6790[0], &D_801E6850[0], 5 * sizeof(LevelBest));
+                memcpy(&gBestTimes[0], &gBestTimesDefault[0], 5 * sizeof(LevelBest));
                 break;
             case 1:
-                memcpy(&D_801E6790[5], &D_801E6850[5], 5 * sizeof(LevelBest));
+                memcpy(&gBestTimes[5], &gBestTimesDefault[5], 5 * sizeof(LevelBest));
                 break;
             case 2:
-                memcpy(&D_801E6790[10], &D_801E6850[10], 5 * sizeof(LevelBest));
+                memcpy(&gBestTimes[10], &gBestTimesDefault[10], 5 * sizeof(LevelBest));
                 break;
             case 3:
-                memcpy(&D_801E6790[15], &D_801E6850[15], 5 * sizeof(LevelBest));
+                memcpy(&gBestTimes[15], &gBestTimesDefault[15], 5 * sizeof(LevelBest));
                 break;
             case 4:
-                memcpy(&D_801E6790[20], &D_801E6850[20], 5 * sizeof(LevelBest));
+                memcpy(&gBestTimes[20], &gBestTimesDefault[20], 5 * sizeof(LevelBest));
                 break;
             case 5:
-                memcpy(&D_801E6790[25], &D_801E6850[25], 5 * sizeof(LevelBest));
+                memcpy(&gBestTimes[25], &gBestTimesDefault[25], 5 * sizeof(LevelBest));
                 break;
             }
             arg0->code = 6;

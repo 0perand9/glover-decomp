@@ -158,7 +158,7 @@ gFootprintGrey = gFootprintAlpha + 0x1;
  * an offset from the object, not a number, so it moves with the definition
  * (measured: notes/STITCH_FREE.md, the shift test). */
 
-/* The pause menu's four u8 at 0x801E7664..7 (func_8012643C) were named here
+/* The pause menu's four u8 at 0x801E7664..7 (pauseMenuUpdate) were named here
  * as numbers until src/code_8011C7F0.c defined them: they are four scalars
  * there now, and symbol_addrs.txt marks the odd ones defined. */
 
@@ -191,11 +191,11 @@ D_801F00A0 = gNmeTypes + 0x2BC; /* code_80165340.c, code_80191120.c: gNmeTypes[5
 D_801F0118 = gNmeModelNames + 0x70; /* code_8011AB30.c: [28] "bugle.ndo" */
 D_801F0124 = gNmeModelNames + 0x7C; /* code_8011C7F0.c: [31] "hubchicken1.ndo" */
 
-/* A name for the inside of D_801F21BC, the cheat-code table src/code_801BB710.c
+/* A name for the inside of gCheats, the cheat-code table src/code_801BB710.c
  * defines (its .data): src/code_8019A990.c declares record 0's button sequence
  * (+0x20) as an array of its own. An offset, not a number; a debt of that file,
  * gone when it spells the member. */
-D_801F21DC = D_801F21BC + 0x20; /* code_8019A990.c: D_801F21BC[0].unk20 */
+D_801F21DC = gCheats + 0x20; /* code_8019A990.c: gCheats[0].unk20 */
 
 /* Names for records of gPclTex, the particle textures src/code_801B6370.c
  * defines (its .data), that three files declare as arrays of their own:
@@ -313,12 +313,14 @@ D_801EAA55 = gSaveSlots + 0x11;
  * definition; it goes when those files read the halfword. */
 D_801EC879 = gDrawAlpha + 1;
 
-/* A BYTE OF D_801ED400 (src/code_8014A5C0.c defines it: a Fog), its enable.
+/* A BYTE OF gFog (src/code_8014A5C0.c defines it: a Fog), its enable.
  * code_8014A5C0 reads it as `u8 D_801ED403` (include/variables.h): spelled
- * as the member, its -O2 cc1 keeps &D_801ED400.enable in $s0 across
+ * as the member, its -O2 cc1 keeps &gFog.enable in $s0 across
+ * func_8014BB90's calls, where the ROM loads the symbol each time (measured).
+ * as the member, its -O2 cc1 keeps &gFog.enable in $s0 across
  * sprDrawList's calls, where the ROM loads the symbol each time (measured).
  * An offset from the definition. */
-D_801ED403 = D_801ED400 + 3;
+D_801ED403 = gFog + 3;
 
 /* A BYTE OF gMenuFadeAlpha (src/code_8010E0D0.c defines it: an s32, the fade
  * alpha, counted down from 0xFF). code_80114740 reads its low byte with lbu

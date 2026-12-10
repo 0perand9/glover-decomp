@@ -125,7 +125,7 @@ void ballSetKind(s32 arg0);
 void func_801B760C(Vec3f *v);
 
 /* src/code_8011C7F0.c's layouts. gSaveSlots[gSaveSlotIndex] is the current save
- * slot, unk11 its difficulty; D_801E7500[] is indexed by difficulty and unk02
+ * slot, unk11 its difficulty; gDifficulties[] is indexed by difficulty and unk02
  * is the score per extra life. */
 
 /* Three separate registries live in this object, all the same circular
@@ -842,7 +842,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
         if (gBallState.growth != 0.0f) {
             actorThrowPieces(&gBall, D_8029F460, 8, 1.0f);
         }
-        D_80297BEC &= ~0x80;
+        gCheatsOn &= ~0x80;
     case 7:
     case 8:
     case 9:
@@ -980,13 +980,13 @@ void func_8018D39C(s32 arg0) {
         switch (arg0) {
         case 1:
             gPlayerStats[22] = 15;
-            D_80297BEC &= ~0x4000;
+            gCheatsOn &= ~0x4000;
             gPlayer.unk1F8.model = NULL;
             actorUnlink(&gPlayer.unk1F8);
             break;
         case 2:
             gPlayerStats[22] = 15;
-            D_80297BEC &= ~0x8000;
+            gCheatsOn &= ~0x8000;
             gPlayer.unk1F8.model = NULL;
             actorUnlink(&gPlayer.unk1F8);
             break;
@@ -1015,12 +1015,12 @@ void func_8018D39C(s32 arg0) {
             gPlayerActor.beh->moveSpeed = 7.0f;
             gPlayerActor.damping = 0.6f;
             D_8028FBCC = 0.6f;
-            D_80297BEC &= ~0x10000;
+            gCheatsOn &= ~0x10000;
             func_801B760C(&gPlayerActor.pos);
             break;
         case 5:
             gPlayerActor.beh->moveSpeed = 7.0f;
-            D_80297BEC &= ~0x20000;
+            gCheatsOn &= ~0x20000;
             gPlayerActor.beh->accel = 5.0f;
             gPlayer.unk2DC.model = NULL;
             actorUnlink(&gPlayer.unk2DC);
@@ -1047,8 +1047,8 @@ void func_8018D39C(s32 arg0) {
             sp10 = gPlayerActor.pos;
             sp10.y += 10.0f;
             func_801B760C(&sp10);
-            gPads[D_80202218].ignore[0] = 1;
-            gPads[D_80202218].ignore[1] = 1;
+            gPads[gPadPort].ignore[0] = 1;
+            gPads[gPadPort].ignore[1] = 1;
             break;
         case 7:
         case 8:
@@ -1077,14 +1077,14 @@ void func_8018D39C(s32 arg0) {
             break;
         case 13:
             gBallState.unk020.model = NULL;
-            D_80297BEC &= ~0x40000;
+            gCheatsOn &= ~0x40000;
             actorUnlink(&gBallState.unk020);
             gBallState.unk1A = 0;
             gBall.flags |= 1;
             break;
         case 14:
             gBallState.unk020.model = NULL;
-            D_80297BEC &= ~0x80000;
+            gCheatsOn &= ~0x80000;
             actorUnlink(&gBallState.unk020);
             if (gBall.radius <= 0.1 && gPlayer.deathTimer == 0) {
                 func_8018D39C(8);
@@ -1168,7 +1168,7 @@ void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2) {
         gPlayerStats[3]++;
         D_80284DC0[2].value = 0x800;
     }
-    if (gPlayerStats[1] % D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].unk01 == 0) {
+    if (gPlayerStats[1] % gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].garibsPerLife == 0) {
         func_8018DF4C();
     }
     D_80284DC0[0].value = 0x800;
@@ -1196,7 +1196,7 @@ void func_8018E260(s32 points) {
     s32 interval;
     s32 score;
 
-    interval = D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].unk02;
+    interval = gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].scorePerLife;
     score = gPlayerStats[0] + points;
     if (score / interval > gPlayerStats[0] / interval) {
         func_8018DF4C();

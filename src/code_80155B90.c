@@ -1193,7 +1193,7 @@ f32 polyEdgeDist(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
  * code_8015C350.c has it. */
 
-extern Texture *D_80297910;
+extern Texture *gTexBlastRing;
 
 void waterSplash(f32 y, Actor *a, Vec3f *dir, s16 flag);
 void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Texture *arg6, s16 arg7);
@@ -1486,7 +1486,7 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                     if (p->surf == 0xC) {
                         waterRipples(proj.x + p->n.x, proj.y + p->n.y, proj.z + p->n.z,
                                       MIN(MAX(ABS(PDOT(&a->vel, p)) / 4.0f, 1.0f), 5.0f), 2, (Vec3f *)p,
-                                      D_80297910, 0x800);
+                                      gTexBlastRing, 0x800);
                         res |= 4;
                     }
                     if (a->beh->squashMax != 0.0f && !(a->flags & 0x2000000)) {
@@ -1529,7 +1529,7 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                         vn = PDOT(&a->vel, p);
                         if (vn < -0.5) {
                             waterRipples(proj.x + p->n.x, proj.y + p->n.y, proj.z + p->n.z,
-                                          MIN(MAX(ABS(vn) / 4.0f, 1.0f), 5.0f), 1, (Vec3f *)p, D_80297910, 0x800);
+                                          MIN(MAX(ABS(vn) / 4.0f, 1.0f), 5.0f), 1, (Vec3f *)p, gTexBlastRing, 0x800);
                             res |= 4;
                         }
                     }
@@ -1539,7 +1539,7 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                 }
             }
         }
-        if (a == &gBall && gBallState.kind == 6 && gPlayerActor.anim->seg != 0x41 && D_801E7620 == 0) {
+        if (a == &gBall && gBallState.kind == 6 && gPlayerActor.anim->seg != 0x41 && gWarpTimer == 0) {
             VSUB(&sp128, &gBall.pos, &gBall.prevPos);
             fa = ABS(PDOT(&sp128, p));
             fa = MAX(fa, ABS(PDOT(&gBall.vel, p)));

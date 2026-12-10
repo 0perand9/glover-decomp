@@ -40,11 +40,11 @@
 /* The save slot, level record and level best-time record as
  * src/code_8011C7F0.c recovered them; see the comments there. */
 
-extern Level     D_801E6910[];
-extern LevelBest D_801E6790[];
+extern Level     gLevels[];
+extern LevelBest gBestTimes[];
 extern u8  D_80092030[];
 extern u8  D_800B7830[];
-extern ScreenSpr D_801F9208;
+extern ScreenSpr gMenuCursor;
 /* Four per-item floats, an array: slotSelUpdate and titleUpdate store
  * gBannerSpin[arg1->cur - 1] (%lo(D_801E6610) off cur * 4). */
 /* THIS OBJECT'S DATA, defined here (notes/code_80118B70_DATA.md).
@@ -101,7 +101,7 @@ s32  menuNavigate(MenuInput *input, State *state);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 s32  difficultyUpdate(MenuInput *arg0, State *arg1);
 s32  nameScrUpdate(MenuInput *arg0, State *arg1);
-void func_8012643C(void);
+void pauseMenuUpdate(void);
 s32  abs(s32 x);
 /* nameScrExit passes it its own two arguments ($a0/$a1 reloaded from
  * $s0/$s1 before the jal). It was declared without a prototype while its
@@ -185,7 +185,7 @@ s32 strNotEqualN(u8 *a, u8 *b, s32 n) {
 __inline void actStNg(void) {
     killTitle();
     stopDrawing("actstng");
-    func_8011F9F4();
+    gameInitNew();
     gSaveSlots[gSaveSlotIndex].unk00 = D_801FA9A8[0] = gNameBuf[0];
     gSaveSlots[gSaveSlotIndex].unk01 = D_801FA9A8[1] = gNameBuf[1];
     gSaveSlots[gSaveSlotIndex].unk02 = D_801FA9A8[2] = gNameBuf[2];
@@ -215,23 +215,23 @@ __inline void actStNg(void) {
  * recovered, only that a label was there. */
 s32 difficultyUpdate(MenuInput *arg0, State *arg1) {
     textSetFont(1);
-    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
-    textPrint(gFgSwingAmp[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, gDifficultyNoteAlpha, 1.0f, 1.0f, 1, D_801EADF8[14][gGameState[0].unk56], 1);
+    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].language], 1);
+    textPrint(gFgSwingAmp[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, gDifficultyNoteAlpha, 1.0f, 1.0f, 1, D_801EADF8[14][gGameState[0].language], 1);
     if (arg1->cur == 0) {
         gDifficultyNoteAlpha = MIN(gDifficultyNoteAlpha + 30, 255);
     } else {
         gDifficultyNoteAlpha = MAX(gDifficultyNoteAlpha - 30, 0);
     }
     textSetFont(0);
-    textPrint(160, 30.0f - gFgSwingAmp[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EADB0[4][gGameState[0].unk56], 1);
+    textPrint(160, 30.0f - gFgSwingAmp[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EADB0[4][gGameState[0].language], 1);
     textPrint(gFgSwingAmp[1] + 160.0f, 100, 0xFF, 0xFF, 0xFF,
                   (arg1->cur == 0) ? sinf(gMenuTimer * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
                   (arg1->cur != 0) ? 0.8f : 1.0f, (arg1->cur != 0) ? 0.8f : 1.0f, 1,
-                  D_801EADB0[0][gGameState[0].unk56], 1);
+                  D_801EADB0[0][gGameState[0].language], 1);
     textPrint(160.0f - gFgSwingAmp[0], 139, 0xFF, 0xFF, 0xFF,
                   (arg1->cur == 1) ? sinf(gMenuTimer * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
                   (arg1->cur != 1) ? 0.8f : 1.0f, (arg1->cur != 1) ? 0.8f : 1.0f, 1,
-                  D_801EADB0[1][gGameState[0].unk56], 1);
+                  D_801EADB0[1][gGameState[0].language], 1);
     if (gMenuFadeDone != 0) {
         menuNavigate(arg0, arg1);
     }
@@ -323,10 +323,10 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
     textSetFont(1);
     n = 0;
     if (gSaveSlots[gSaveSlotIndex].unk11 != 2) {
-        textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
+        textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].language], 1);
     }
     textSetFont(0);
-    func_8012643C();
+    pauseMenuUpdate();
     gFgObjs[0]->pos.x = 0.0f;
     gFgObjs[1]->pos.x = 0.0f;
     gFgObjs[0]->pos.y = -38.0f;
@@ -379,21 +379,21 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
                 textPrint((gNameGridX + j * 20) + gFgSwingAmp[1], gNameGridY + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
             }
             if (n == gNameCursor) {
-                D_801F9208.x -= (D_801F9208.x - (gNameGridX + j * 20 - 10)) / 4.0f;
-                D_801F9208.y -= (D_801F9208.y - (gNameGridY + i * 20 - 10)) / 4.0f;
+                gMenuCursor.x -= (gMenuCursor.x - (gNameGridX + j * 20 - 10)) / 4.0f;
+                gMenuCursor.y -= (gMenuCursor.y - (gNameGridY + i * 20 - 10)) / 4.0f;
             }
             n++;
         }
     }
     textPrint(gNameTextX, gNameTextY + gFgSwingAmp[0], 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, gNameBuf, 0);
     if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
-        textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[10][gGameState[0].unk56], 1);
+        textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[10][gGameState[0].language], 1);
     } else {
-        textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[3][gGameState[0].unk56], 1);
+        textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[3][gGameState[0].language], 1);
     }
-    if (abs(gPads[D_80202218].stickX) > 20 && gNameStickDelay == 0) {
+    if (abs(gPads[gPadPort].stickX) > 20 && gNameStickDelay == 0) {
         func_801793DC(0xD4, 100, 0x80, 0x80);
-        if (gPads[D_80202218].stickX > 0) {
+        if (gPads[gPadPort].stickX > 0) {
             if (gNameCursor % gNameCols == gNameCols - 1) {
                 gNameCursor -= 9;
             } else {
@@ -414,9 +414,9 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
         }
         gNameStickDelay = 7;
     }
-    if (abs(gPads[D_80202218].stickY) > 20 && gNameStickDelay == 0) {
+    if (abs(gPads[gPadPort].stickY) > 20 && gNameStickDelay == 0) {
         func_801793DC(0xD4, 100, 0x80, 0x80);
-        if (gPads[D_80202218].stickY > 0) {
+        if (gPads[gPadPort].stickY > 0) {
             if (gNameCursor >= gNameCols) {
                 gNameCursor -= gNameCols;
             } else {
@@ -438,12 +438,12 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
         gNameStickDelay = 7;
     }
     if ((gMenuFadeDone != 0 || gMenuFadeDir != 1) && gMenuReady != 0) {
-        if (gPads[D_80202218].pressed[2] != 0 && strlen(gNameBuf) != 0) {
+        if (gPads[gPadPort].pressed[2] != 0 && strlen(gNameBuf) != 0) {
             gNameBuf[strlen(gNameBuf) - 1] = 0;
             func_801793DC(0xD9, 100, 0x80, 0x80);
         }
     }
-    if (gMenuReady != 0 && gPads[D_80202218].pressed[0] != 0 && gNameDone == 0) {
+    if (gMenuReady != 0 && gPads[gPadPort].pressed[0] != 0 && gNameDone == 0) {
         func_801793DC(0xD8, 100, 0x80, 0x80);
         if (gNameChars[gNameCursor] == '$') {
             if (strlen(gNameBuf) != 0) {
@@ -494,9 +494,9 @@ s32 nameScrExit(MenuInput *arg0, State *arg1) {
     }
     fgObjsFree();
     if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
-        D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].name[0] = gNameBuf[0];
-        D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].name[1] = gNameBuf[1];
-        D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].name[2] = gNameBuf[2];
+        gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[0] = gNameBuf[0];
+        gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[1] = gNameBuf[1];
+        gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[2] = gNameBuf[2];
         saveStoreTimes();
         saveStoreChecksums();
         timeTrialStart(arg0, arg1);
@@ -512,9 +512,9 @@ s32 contGameStart(void) {
         return 0;
     }
     D_801EC7A7 = 0;
-    func_8012A738(0, 0, 0);
-    gGameState[0].unk0C = 300;
-    gGameState[0].unk0E = 300;
+    fadeSetRgb(0, 0, 0);
+    gGameState[0].fade = 300;
+    gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);
@@ -528,9 +528,9 @@ s32 levelSelectStart(void) {
         func_8010E558();
         return 0;
     }
-    func_8012A738(0, 0, 0);
-    gGameState[0].unk0C = 300;
-    gGameState[0].unk0E = 300;
+    fadeSetRgb(0, 0, 0);
+    gGameState[0].fade = 300;
+    gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);
@@ -551,9 +551,9 @@ s32 difficultyExit(MenuInput *arg0, State *arg1) {
     }
     fgObjsFree();
     if (gDifficultyChosen != 0) {
-        func_8012A738(0, 0, 0);
-        gGameState[0].unk0C = 300;
-        gGameState[0].unk0E = 300;
+        fadeSetRgb(0, 0, 0);
+        gGameState[0].fade = 300;
+        gGameState[0].fadeTarget = 300;
         screenFadeUpdate();
         memFill(D_80092030, 0, 0x25800);
         memFill(D_800B7830, 0, 0x25800);

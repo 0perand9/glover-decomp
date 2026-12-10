@@ -8,7 +8,7 @@
 /* The menu's light. */
 LightNode gMenuLight;
 /* The backdrop node the logo screens draw (code_8011C7F0 loads it too). */
-ObjC *gMenuBackdrop;
+Backdrop *gMenuBackdrop;
 f32 gFgSwingAmp[4];
 /* UNKNOWN: 0x78 bytes nothing references. */
 u8 D_801F60B0[0x78];
@@ -179,8 +179,8 @@ extern s32    gFgSwingTick;
 extern u32    gLogoTick;
 extern s16    gLogoScreen;
 /* The menu cursor sprite. */
-extern ScreenSpr   D_801F9208;
-extern Fog    D_801ED400;
+extern ScreenSpr   gMenuCursor;
+extern Fog    gFog;
 /* osTvType. */
 extern Unk801F1B24 gPclTex[];
 /* The stick's repeat delay. */
@@ -195,7 +195,7 @@ int  abs(int x);
 void func_8011FF08(ScreenSpr *node);
 void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801C066C(s32 arg0, s32 arg1);
-void backdropLink(ObjC *node);
+void backdropLink(Backdrop *node);
 s32  crcString(char *name);
 void modelFreeDeform(void *arg0);
 void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
@@ -233,9 +233,9 @@ s32 timeTrialStart(MenuInput *arg0, State *arg1) {
         func_8010E558();
         return 0;
     }
-    func_8012A738(0, 0, 0);
-    gGameState[0].unk0C = 300;
-    gGameState[0].unk0E = 300;
+    fadeSetRgb(0, 0, 0);
+    gGameState[0].fade = 300;
+    gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);
@@ -252,9 +252,9 @@ s32 practiceStart(MenuInput *arg0, State *arg1) {
         return 0;
     }
     gPracticeMode = 1;
-    func_8012A738(0, 0, 0);
-    gGameState[0].unk0C = 300;
-    gGameState[0].unk0E = 300;
+    fadeSetRgb(0, 0, 0);
+    gGameState[0].fade = 300;
+    gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
     stopDrawing("practice");
     memFill(D_80092030, 0, 0x25800);
@@ -263,12 +263,12 @@ s32 practiceStart(MenuInput *arg0, State *arg1) {
     gSaveSlotIndex = 6;
     memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
     gSaveSlots[gSaveSlotIndex].unk11 = 1;
-    func_8011F9F4();
+    gameInitNew();
     stNewLevel(9);
     gMenuState = 1;
     gMenuNextState = 0xD;
     gMenuStep = 0;
-    D_801E747C = 0;
+    gScreenTick = 0;
     gBannerSwayOff = 0x1F;
     return 1;
 }
@@ -335,7 +335,7 @@ void menuFadeOpen(void) {
 
 /* Moves the fade sprites: both at y 520 (120 once gMenuExitFade is set), x
  * stepping apart or together by a speed that grows 16% a tick. gMenuFadeDone is
- * set while the move has finished. Closing in also steps D_801E7658 down by
+ * set while the move has finished. Closing in also steps gMusicVolumeNow down by
  * 1000 a tick into func_801C066C(2, ...) and, until x reaches 160, the alpha
  * at gMenuFadeAlpha down by 10.
  *
@@ -360,13 +360,13 @@ void menuFadeUpdate(void) {
             }
         } else {
             if (gMenuExitFade != 0) {
-                if (D_801E7658 > 0) {
-                    D_801E7658 -= 1000;
+                if (gMusicVolumeNow > 0) {
+                    gMusicVolumeNow -= 1000;
                 }
-                if (D_801E7658 < 0) {
-                    D_801E7658 = 0;
+                if (gMusicVolumeNow < 0) {
+                    gMusicVolumeNow = 0;
                 }
-                func_801C066C(2, D_801E7658);
+                func_801C066C(2, gMusicVolumeNow);
             }
             if (gMenuFadeSprites[0].x < 160.0f) {
                 if (gMenuFadeAlpha > 0) {
@@ -413,24 +413,24 @@ s32 logoScreens(MenuInput *arg0, State *arg1) {
     if (gLogoTick == 1) {
         gMenuBackdrop = jalloc(0x70, 1, "Backdrop");
         gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = 0xFF;
-        gMenuBackdrop->unk6F = 0;
+        gMenuBackdrop->alpha = 0;
         gMenuBackdrop->unk4C = 10;
         backdropLink(gMenuBackdrop);
-        texFind(&gMenuBackdrop->unk48,
+        texFind(&gMenuBackdrop->tex,
                       crcString((D_80000300 == 0) ? "n64.bmp" : "licence.bmp"), 1);
         gMenuBackdrop->unk58 = 0x400;
         gMenuBackdrop->unk5A = 0x400;
-        D_801ED400.r = 0;
-        D_801ED400.g = 0;
-        D_801ED400.b = 0;
+        gFog.r = 0;
+        gFog.g = 0;
+        gFog.b = 0;
     }
     if (gLogoTick >= 2) {
         if (gLogoTick < 70) {
-            if (gMenuBackdrop->unk6F < 0xFF) {
-                if (gMenuBackdrop->unk6F + 10 < 0x100) {
-                    gMenuBackdrop->unk6F += 10;
+            if (gMenuBackdrop->alpha < 0xFF) {
+                if (gMenuBackdrop->alpha + 10 < 0x100) {
+                    gMenuBackdrop->alpha += 10;
                 } else {
-                    gMenuBackdrop->unk6F = 0xFF;
+                    gMenuBackdrop->alpha = 0xFF;
                 }
             }
         }
@@ -444,7 +444,7 @@ s32 logoScreens(MenuInput *arg0, State *arg1) {
             goto done;
         }
         gLogoScreen = 1;
-        texFind(&gMenuBackdrop->unk48, crcString("licence.bmp"), 1);
+        texFind(&gMenuBackdrop->tex, crcString("licence.bmp"), 1);
         screenFadeIn();
     }
     if (gLogoTick > 250 && screenFadeIsOut() != 0 && gLogoScreen == 1) {
@@ -455,7 +455,7 @@ done:
         for (i = 0; i < 38; i++) {
             jfree(&gPclTex[i].unk00);
         }
-        func_8011C810();
+        freeBackdrops();
         return 1;
     }
     return 0;
@@ -505,18 +505,18 @@ void killTitle(void) {
     stopDrawing("killtitle");
     textQueueReap();
     menuFadeFree();
-    func_8011FF08(&D_801F9208);
+    func_8011FF08(&gMenuCursor);
     jfree(&gMenuBackdrop);
-    func_8012A738(0, 0, 0);
-    gGameState[0].unk0C = 300;
-    gGameState[0].unk0E = 300;
+    fadeSetRgb(0, 0, 0);
+    gGameState[0].fade = 300;
+    gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
     fgObjsFree();
     gGameState[0].mode = 4;
     gMenuState = 1;
     gMenuNextState = 1;
     gMenuStep = 7;
-    D_801E747C = 0;
+    gScreenTick = 0;
     gBannerSwayOff = 0x1F;
     gCamera.shotTimer = 0;
     gModeFrames = 0;
@@ -551,8 +551,8 @@ void killTitle(void) {
         anext = a->next;
         jfree(&a);
     }
-    func_8011C810();
-    func_8011FD80();
+    freeBackdrops();
+    initLevelSystems();
     jallocDump();
     textLoadFonts();
     actorFree(&gCamEye);
@@ -792,7 +792,7 @@ void actContGame(void) {
     D_801EC7A7 = 0;
     killTitle();
     stopDrawing("actcontgame");
-    func_8011FB8C();
+    gameInitFromSlot();
     stNewLevel(gGameState[0].level);
 }
 
@@ -807,7 +807,7 @@ void cheatStart(s32 arg0) {
     gMenuState = 1;
     gMenuNextState = 0xD;
     gMenuStep = 0;
-    D_801E747C = 0;
+    gScreenTick = 0;
     gBannerSwayOff = 0x1F;
 }
 
@@ -857,16 +857,16 @@ s32 menuNextStep(s32 *arg0) {
 void doMenu(void) {
     MenuInput input = { 6 };
 
-    if (D_801E747C == 0) {
+    if (gScreenTick == 0) {
         stopDrawing("domenu");
         D_801E58B0 = 0;
         D_801EFC92 = 2;
-        func_8011FD80();
+        initLevelSystems();
         gCamera.follow = &D_801ED3C4;
-        D_801ED400.enable = 0;
-        D_801ED400.r = 0;
-        D_801ED400.g = 0;
-        D_801ED400.b = 0;
+        gFog.enable = 0;
+        gFog.r = 0;
+        gFog.g = 0;
+        gFog.b = 0;
         memFill(D_80092030, 0, 0x25800);
         memFill(D_800B7830, 0, 0x25800);
         screenFadeIn();
@@ -874,9 +874,9 @@ void doMenu(void) {
         gMenuLight.next = NULL;
         lightAdd(&gMenuLight);
         lightsSetAmbient(&gLights, 100, 80, 80);
-        func_8012A738(0, 0, 0);
-        gGameState[0].unk0C = 0xFF;
-        gGameState[0].unk0E = 300;
+        fadeSetRgb(0, 0, 0);
+        gGameState[0].fade = 0xFF;
+        gGameState[0].fadeTarget = 300;
         if (gMenuState != 0) {
             if (D_801E58B8 == 0) {
                 texBankLoad(0);
@@ -885,57 +885,57 @@ void doMenu(void) {
             D_801E58B8 = 0;
             pclInit();
             func_80177A14(60);
-            func_8011C810();
+            freeBackdrops();
             gMenuBackdrop = jalloc(0x70, 1, "Backdrop");
-            gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = gMenuBackdrop->unk6F = 0xFF;
+            gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = gMenuBackdrop->alpha = 0xFF;
             backdropLink(gMenuBackdrop);
-            texFind(&gMenuBackdrop->unk48, crcString("backgr.bmp"), 1);
+            texFind(&gMenuBackdrop->tex, crcString("backgr.bmp"), 1);
             gMenuBackdrop->unk58 = 0x400;
             gMenuBackdrop->unk5A = 0x400;
-            D_801ED400.r = 0;
-            D_801ED400.g = 0;
-            D_801ED400.b = 0;
+            gFog.r = 0;
+            gFog.g = 0;
+            gFog.b = 0;
         } else {
-            D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+            gFog.r = gFog.g = gFog.b = 0;
         }
-        D_801ED400.enable = 1;
-        D_801ED400.min = 990;
-        D_801ED400.max = 1000;
+        gFog.enable = 1;
+        gFog.min = 990;
+        gFog.max = 1000;
         D_801EC7DA = 2500;
-        gGameState[0].unk0C = 0;
-        gGameState[0].unk0E = 0;
+        gGameState[0].fade = 0;
+        gGameState[0].fadeTarget = 0;
         textSetFont(1);
         startDrawing("domenu");
     }
     input.code = 6;
-    D_801E747C++;
+    gScreenTick++;
     if (gMenuReady != 0) {
-        if (gPads[D_80202218].pressed[0] != 0 || gPads[D_80202218].pressed[3] != 0) {
+        if (gPads[gPadPort].pressed[0] != 0 || gPads[gPadPort].pressed[3] != 0) {
             input.code = 4;
         }
     }
     if (gMenuReady != 0) {
-        if (gPads[D_80202218].pressed[1] != 0) {
+        if (gPads[gPadPort].pressed[1] != 0) {
             if (gMenuState != 1) {
                 input.code = 5;
             }
         }
     }
     if (gMenuStickDelay == 0) {
-        if (gPads[D_80202218].stickY != 0) {
-            if (abs(gPads[D_80202218].stickY) > 40) {
+        if (gPads[gPadPort].stickY != 0) {
+            if (abs(gPads[gPadPort].stickY) > 40) {
                 gMenuStickDelay = 6;
             }
-            if (gPads[D_80202218].stickY > 40) {
+            if (gPads[gPadPort].stickY > 40) {
                 input.code = 1;
-            } else if (gPads[D_80202218].stickY < -40) {
+            } else if (gPads[gPadPort].stickY < -40) {
                 input.code = 0;
             }
         }
     } else {
         gMenuStickDelay--;
     }
-    func_80125040();
+    menuCameraUpdate();
     menuRunState(&input);
     menuFadeUpdate();
 }
@@ -954,22 +954,22 @@ void doMenu(void) {
 s32 menuNavigate(MenuInput *input, State *state) {
     gMenuCursorX = (f32)state->items[state->cur].x + gMenuCursorXOff;
     gMenuCursorY = state->items[state->cur].y;
-    D_801F9208.x -= (D_801F9208.x - (f32)gMenuCursorX) / 3.0f;
-    D_801F9208.y -= (D_801F9208.y - (f32)gMenuCursorY) / 3.0f;
-    if ((f32)D_801F9208.scaleX < gMenuCursorScale) {
-        D_801F9208.scaleX += 120;
-        D_801F9208.scaleY += 120;
+    gMenuCursor.x -= (gMenuCursor.x - (f32)gMenuCursorX) / 3.0f;
+    gMenuCursor.y -= (gMenuCursor.y - (f32)gMenuCursorY) / 3.0f;
+    if ((f32)gMenuCursor.scaleX < gMenuCursorScale) {
+        gMenuCursor.scaleX += 120;
+        gMenuCursor.scaleY += 120;
     }
-    if ((f32)D_801F9208.scaleX > gMenuCursorScale) {
-        D_801F9208.scaleX -= 120;
-        D_801F9208.scaleY -= 120;
+    if ((f32)gMenuCursor.scaleX > gMenuCursorScale) {
+        gMenuCursor.scaleX -= 120;
+        gMenuCursor.scaleY -= 120;
     }
-    if (D_801F9208.scaleX < 350) {
+    if (gMenuCursor.scaleX < 350) {
         gMenuCursorScale = 1024.0f;
     }
-    if (D_801F9208.scaleX > 909) {
-        D_801F9208.scaleX = 0x400;
-        D_801F9208.scaleY = 0x400;
+    if (gMenuCursor.scaleX > 909) {
+        gMenuCursor.scaleX = 0x400;
+        gMenuCursor.scaleY = 0x400;
     }
     switch (input->code) {
     case 0:
@@ -1027,8 +1027,8 @@ s32 menuNavigate(MenuInput *input, State *state) {
             gBannerSwayOff = 0x1F;
         }
         func_801793DC(0xD8, 100, 0x80, 0x80);
-        D_801F9208.scaleX = 700;
-        D_801F9208.scaleY = 700;
+        gMenuCursor.scaleX = 700;
+        gMenuCursor.scaleY = 700;
         gMenuCursorScale = 300.0f;
         return 1;
     case 5:
@@ -1084,7 +1084,7 @@ s32 levelSelectStart();
 s32 difficultyInit();
 s32 difficultyUpdate();
 s32 difficultyExit();
-s32 func_8012BCA8();
+s32 setPresent();
 void slotSelCopyToggle();
 
 f32 gMenuCursorScale = 1.0f;
@@ -1105,7 +1105,7 @@ s32 D_801E58B8 = 1;
  * 36 words of it were raw code addresses in the ROM's data; they are the
  * functions named here. */
 State gMenuStates[13] = {
-    { { logoScreens, func_8012BCA8, 0, 0, 0, 0, 0 },
+    { { logoScreens, setPresent, 0, 0, 0, 0, 0 },
       0, 1,
       {
           { 0, 100, 100, 0, 1 },

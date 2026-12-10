@@ -66,9 +66,9 @@ struct ObjPlane {
 
 /* Three of the pictures src/code_8011C7F0.c binds: "newshadow.bmp",
  * "blastring.bmp" and "gloveprnt.bmp". A record's unk08 is one of them. */
-extern Texture *D_80297908;
-extern Texture *D_80297910;
-extern Texture *D_8029793C;
+extern Texture *gTexShadow;
+extern Texture *gTexBlastRing;
+extern Texture *gTexGlovePrint;
 /* A footprint's opacity on the surfaces that take a full one, and the grey
  * it is drawn in there. This object's last .data, 0x801F0278 and 0x801F0279,
  * and NOT DEFINED: they end at 0x801F027A, off a word boundary, in front of
@@ -83,7 +83,7 @@ FootprintList gFootprints;
 extern u8 gFootprintGrey;
 
 extern Gfx *gDisplayListHead;
-extern Fog  D_801ED400;
+extern Fog  gFog;
 
 f32 findFloor(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col);
 
@@ -343,7 +343,7 @@ void footprintsDraw(void) {
         _g->w1 = 0x00020000;
     }
     gDPPipeSync(gDisplayListHead++);
-    if (D_801ED400.enable) {
+    if (gFog.enable) {
         gDPSetRenderMode(gDisplayListHead++, 0xC8104B50);
         gDPSetCombine(gDisplayListHead++, 0x1197FF, 0xFFFFFE38);
     } else {
@@ -387,7 +387,7 @@ void footprintsDraw(void) {
         } else {
             p->size -= MIN(MAX(-p->sizeRate, (p->sizeTo - p->size) / 2.0f), p->sizeRate);
         }
-        if (gGameState[0].level != 0x28 && p->tex == D_80297910 && p != gPlayer.footprint && p->normal.y == 1.0f) {
+        if (gGameState[0].level != 0x28 && p->tex == gTexBlastRing && p != gPlayer.footprint && p->normal.y == 1.0f) {
             nmeRingPush(p);
         }
     }
@@ -522,7 +522,7 @@ void platShadowsCreate(void) {
             pos = p->act.pos;
             pos.y -= findFloor(&pos, &poly, &plat, NULL) - 1.5;
             q = jalloc(0x90, 1, "Footprint");
-            footprintInit(q, &pos, &poly->n, 20.0f, -1.0f, D_80297908, 5, 0x400);
+            footprintInit(q, &pos, &poly->n, 20.0f, -1.0f, gTexShadow, 5, 0x400);
             q->plat = p;
             q->alpha = q->alphaTo = 200;
             q->r = q->g = q->b = 0;
@@ -615,7 +615,7 @@ void shadowDraw(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *vtx,
  * narrowed (an s16 member reaches it as `lbu` of its low byte). */
 void func_801A7AC4(u8 alpha) {
     gDPPipeSync(gDisplayListHead++);
-    if (D_801ED400.enable) {
+    if (gFog.enable) {
         gDPSetRenderMode(gDisplayListHead++, 0xC8104B50);
         gDPSetCombine(gDisplayListHead++, 0x1317FF, 0xFFFE7E38);
     } else {
@@ -634,7 +634,7 @@ typedef struct Pool {
 } Pool;
 Pool *waterFind(s32 id);
 
-/* The shadow pass: binds the shadow picture (D_80297908, an IA16 block
+/* The shadow pass: binds the shadow picture (gTexShadow, an IA16 block
  * load) and draws a shadow quad with shadowDraw under every bullet, every
  * actor, the player's water-level shadow and the platforms above the water
  * in level 0x18, every blob node, the actor at gPlayer.unk518 and every
@@ -703,7 +703,7 @@ void shadowsDraw(void) {
     Tip *t;
     Actor *pl;
 
-    if (D_801ED400.enable) {
+    if (gFog.enable) {
         gDPSetRenderMode(gDisplayListHead++, 0xC8104B50);
         gDPSetCombine(gDisplayListHead++, 0x1197FF, 0xFFFFFE38);
     } else {
@@ -718,13 +718,13 @@ void shadowsDraw(void) {
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xFD700000;
-        _g->w1 = D_80297908->pixels;
+        _g->w1 = gTexShadow->pixels;
     }
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xF5700000;
-        _g->w1 = 0x07000000 | 0 | (2 << 18) | ((D_80297908->maskt & 0xF) << 14) | 0 | (2 << 8) |
-                 ((D_80297908->masks & 0xF) << 4) | 0;
+        _g->w1 = 0x07000000 | 0 | (2 << 18) | ((gTexShadow->maskt & 0xF) << 14) | 0 | (2 << 8) |
+                 ((gTexShadow->masks & 0xF) << 4) | 0;
     }
     {
         Gfx *_g = gDisplayListHead++;
@@ -734,8 +734,8 @@ void shadowsDraw(void) {
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xF3000000;
-        _g->w1 = 0x07000000 | ((MIN(D_80297908->width * D_80297908->height - 1, 0x7FF)) & 0xFFF) << 12 |
-                 (((0x800 + MAX(1, D_80297908->width * 2 / 8) - 1) / MAX(1, D_80297908->width * 2 / 8)) & 0xFFF);
+        _g->w1 = 0x07000000 | ((MIN(gTexShadow->width * gTexShadow->height - 1, 0x7FF)) & 0xFFF) << 12 |
+                 (((0x800 + MAX(1, gTexShadow->width * 2 / 8) - 1) / MAX(1, gTexShadow->width * 2 / 8)) & 0xFFF);
     }
     {
         Gfx *_g = gDisplayListHead++;
@@ -744,14 +744,14 @@ void shadowsDraw(void) {
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xF5700000 | (((D_80297908->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-        _g->w1 = 0 | 0 | (2 << 18) | ((D_80297908->maskt & 0xF) << 14) | 0 | (2 << 8) |
-                 ((D_80297908->masks & 0xF) << 4) | 0;
+        _g->w0 = 0xF5700000 | (((gTexShadow->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+        _g->w1 = 0 | 0 | (2 << 18) | ((gTexShadow->maskt & 0xF) << 14) | 0 | (2 << 8) |
+                 ((gTexShadow->masks & 0xF) << 4) | 0;
     }
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xF2000000;
-        _g->w1 = 0 | (((D_80297908->width - 1) << 2) & 0xFFF) << 12 | (((D_80297908->height - 1) << 2) & 0xFFF);
+        _g->w1 = 0 | (((gTexShadow->width - 1) << 2) & 0xFFF) << 12 | (((gTexShadow->height - 1) << 2) & 0xFFF);
     }
     for (b = gBullets.sentinel.prev; b != &gBullets.sentinel; b = b->prev) {
         pl = &gPlayerActor;
@@ -958,7 +958,7 @@ void footprintStep(s16 arg0) {
         if (arg0 == 0) {
             size = 0.6f;
         }
-        if (footprintInit(f, &v, &gPlayerActor.col->planes[0]->n, size, 60.0f, D_8029793C, 0xE, 0x200)) {
+        if (footprintInit(f, &v, &gPlayerActor.col->planes[0]->n, size, 60.0f, gTexGlovePrint, 0xE, 0x200)) {
             f->alpha = f->alphaTo = alpha;
             if (alpha == gFootprintAlpha) {
                 f->r = f->g = f->b = gFootprintGrey;

@@ -15,16 +15,16 @@
  * bytes at 0x802978E0 in front, which the ladder would have filled with the
  * camera, are not claimed. notes/DATA_HIGH_EXTENTS.md has the extent. */
 Cam D_802978E8;
-Texture *D_80297900;
-Texture *D_80297904;
-Texture *D_80297908;
-Texture *D_8029790C;
-Texture *D_80297910;
-Texture D_80297918[1];
-Texture *D_8029793C;
+Texture *gTexRestart;
+Texture *gTexBubble;
+Texture *gTexShadow;
+Texture *gTexAiWake;
+Texture *gTexBlastRing;
+Texture gFadeTex[1];
+Texture *gTexGlovePrint;
 Actor D_80297940[3];
-u32 D_80297BEC;
-Texture *D_80297BF0;
+u32 gCheatsOn;
+Texture *gTexAiRipple;
 
 
 typedef struct Rec {
@@ -44,7 +44,7 @@ typedef struct Slot {
 
 extern u16 D_80092030[];
 
-/* --- func_80180B78 (debug/free camera) --- */
+/* --- debugControls (debug/free camera) --- */
 /* Two adjacent debug-key flags. The guard below reads both as one word; the
  * arms read them individually. A single u32 declaration does NOT reproduce
  * the arms: cc1 emits lui 0xFF / and / beql for (x & 0x00FF0000), never the
@@ -60,29 +60,29 @@ extern u16 D_80092030[];
  * known. It is this object's by position: the block begins on the 16-byte
  * boundary after fill, and the next three words are this object's alone. */
 u8 D_801EFCB0[4] = { 0, 0, 0, 1 };
-/* The platform the debug camera is following (func_80180B78), the bias
- * func_80181A40's blur adds to each averaged byte, and the number of the
+/* The platform the debug camera is following (debugControls), the bias
+ * texBlur's blur adds to each averaged byte, and the number of the
  * next screenshot ("c:\n64%04d.bmp"). */
-Plat *D_801EFCB4 = NULL;
-s32 D_801EFCB8 = 2;
-s32 D_801EFCBC = 0;
+Plat *gDebugWarpPlat = NULL;
+s32 gBlurBias = 2;
+s32 gScreenShotCount = 0;
 
 extern Rec D_801EAA48[];
 extern Slot gActBehFlags[];
 extern char D_802846F8[];
-extern Ent D_801E6910[];
+extern Ent gLevels[];
 
 extern u32 strlen(const char *s);
 extern void func_801B760C(Vec3f *v);
 extern void ballHit(void);
 
-extern void func_801BC43C(void);
+extern void cheatCodeDraw(void);
 extern s32 sprintf(void *buf, void *fmt, ...);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_80180B78(void);
-void func_80181B4C(void);
+void debugControls(void);
+void takeScreenShot(void);
 void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
 void func_80181FC4(MdlNode *node);
 void func_80182018(Actor *actor);
@@ -106,10 +106,10 @@ void func_80182018(Actor *actor);
 void func_80180A80(void) {
     Vec3f sp10;
 
-    func_80180B78();
-    func_8012643C();
-    func_801BC43C();
-    if (D_80297BEC & 0x20) {
+    debugControls();
+    pauseMenuUpdate();
+    cheatCodeDraw();
+    if (gCheatsOn & 0x20) {
         func_8011BCB8();
     }
     if (gCamera.unk1A4 == 0 && D_801EC7D2 == 0) {
@@ -133,7 +133,7 @@ void func_80180A80(void) {
  * literals (the string at 0x801089F8 and the late_rodata run 0x80108A20..
  * 0x80108A9C: 1.0f x2, 10.0 x11, 10.0f, 0.2f, -0.2f, 20.0f, 3.0f x2, 2.0f x2)
  * are emitted by cc1 from the literals in the body, in that order. */
-void func_80180B78(void) {
+void debugControls(void) {
     Vec3f sp10;
     Plat *p;
     Actor *cam;
@@ -154,7 +154,7 @@ void func_80180B78(void) {
             if (!(p->unk14 & 0x80)) {
                 count++;
             }
-            if (p == D_801EFCB4) {
+            if (p == gDebugWarpPlat) {
                 found = 1;
             }
         }
@@ -166,67 +166,67 @@ void func_80180B78(void) {
         sp10 = gPlayerActor.pos;
         if (gPads[4].pressed[11]) {
             if (found) {
-                for (p = D_802904D0.sentinel.unk00; p != D_801EFCB4; p = p->unk00) {
+                for (p = D_802904D0.sentinel.unk00; p != gDebugWarpPlat; p = p->unk00) {
                     ;
                 }
             }
             while (p == &D_802904D0.sentinel || (p->unk14 & 0x80) ||
-                   (p == D_801EFCB4 && count >= 2)) {
+                   (p == gDebugWarpPlat && count >= 2)) {
                 p = p->unk00;
             }
         } else if (gPads[4].pressed[10]) {
             if (found) {
-                for (p = D_802904D0.sentinel.unk00; p != D_801EFCB4; p = p->unk04) {
+                for (p = D_802904D0.sentinel.unk00; p != gDebugWarpPlat; p = p->unk04) {
                     ;
                 }
             }
             while (p == &D_802904D0.sentinel || (p->unk14 & 0x80) ||
-                   (p == D_801EFCB4 && count >= 2)) {
+                   (p == gDebugWarpPlat && count >= 2)) {
                 p = p->unk04;
             }
         }
-        D_801EFCB4 = p;
+        gDebugWarpPlat = p;
         mode = gPlayerActor.stats->state;
         if (mode == 3 || mode == 14) {
             cam = &gBall;
-            gBall.pos = D_801EFCB4->act.pos;
-            if (D_801EFCB4->unk30 != NULL) {
-                if (1.0f < D_801EFCB4->unk30->a.y) {
-                    t = D_801EFCB4->unk30->a.y;
+            gBall.pos = gDebugWarpPlat->act.pos;
+            if (gDebugWarpPlat->unk30 != NULL) {
+                if (1.0f < gDebugWarpPlat->unk30->a.y) {
+                    t = gDebugWarpPlat->unk30->a.y;
                 } else {
                     t = 1.0f;
                 }
-                cam->pos.y += cam->radius + D_801EFCB4->unk08.y * D_801EFCB4->act.scale.y / t;
+                cam->pos.y += cam->radius + gDebugWarpPlat->unk08.y * gDebugWarpPlat->act.scale.y / t;
             } else {
-                gBall.pos.y += gBall.radius + D_801EFCB4->unk08.y;
+                gBall.pos.y += gBall.radius + gDebugWarpPlat->unk08.y;
             }
             cam->prevPos = cam->pos;
             cam->vel = D_801ED3C4;
             cam->vel.y -= gGravity;
-            if (!(D_801EFCB4->unk14 & 4)) {
+            if (!(gDebugWarpPlat->unk14 & 4)) {
                 /* Chained: the first store goes through a pointer, which
                  * wipes cse's memory table, so two statements reload
                  * cam->unkD8. */
-                cam->col->plats[0] = cam->col->plats[1] = D_801EFCB4;
+                cam->col->plats[0] = cam->col->plats[1] = gDebugWarpPlat;
             }
         }
         cam = &gPlayerActor;
-        gPlayerActor.pos = D_801EFCB4->act.pos;
-        if (D_801EFCB4->unk30 != NULL) {
-            if (1.0f < D_801EFCB4->unk30->a.y) {
-                t = D_801EFCB4->unk30->a.y;
+        gPlayerActor.pos = gDebugWarpPlat->act.pos;
+        if (gDebugWarpPlat->unk30 != NULL) {
+            if (1.0f < gDebugWarpPlat->unk30->a.y) {
+                t = gDebugWarpPlat->unk30->a.y;
             } else {
                 t = 1.0f;
             }
-            cam->pos.y += cam->radius + D_801EFCB4->unk08.y * D_801EFCB4->act.scale.y / t;
+            cam->pos.y += cam->radius + gDebugWarpPlat->unk08.y * gDebugWarpPlat->act.scale.y / t;
         } else {
-            gPlayerActor.pos.y += gPlayerActor.radius + D_801EFCB4->unk08.y;
+            gPlayerActor.pos.y += gPlayerActor.radius + gDebugWarpPlat->unk08.y;
         }
         cam->prevPos = cam->pos;
         cam->vel = D_801ED3C4;
         cam->vel.y -= gGravity;
-        if (!(D_801EFCB4->unk14 & 4)) {
-            cam->col->plats[0] = cam->col->plats[1] = D_801EFCB4;
+        if (!(gDebugWarpPlat->unk14 & 4)) {
+            cam->col->plats[0] = cam->col->plats[1] = gDebugWarpPlat;
         }
         /* Save the previous eye/target, then apply the delta the level moved
          * by. The "previous" copy of each vector lives in the 12 bytes right
@@ -335,8 +335,8 @@ void func_80180B78(void) {
         lightTurnBy(&gLights, 0, -0.2f, 0.0f);
         lightTurnBy(&gLights, 1, -0.2f, 0.0f);
     }
-    if (D_80297BEC & 2) {
-        if (gPads[D_80202218].pressed[4] != 0) {
+    if (gCheatsOn & 2) {
+        if (gPads[gPadPort].pressed[4] != 0) {
             if (func_8015C4C8() == 0) {
                 if (gBall.owner != (Plat *)&gPlayerActor) {
                     nmeReleaseBall();
@@ -387,7 +387,7 @@ void func_80180B78(void) {
                 *gDemoCursor = -1;
                 gDemoCursor++;
                 sprintf(D_802846F8, "c:\\n64\\oddballs\\incbins\\records\\%s.moo",
-                        &D_801E6910[gGameState[0].level]);
+                        &gLevels[gGameState[0].level]);
                 for (i = 0; i < strlen(D_802846F8); i++) {
                     if (D_802846F8[i] == ' ') {
                         D_802846F8[i] = '_';
@@ -413,7 +413,7 @@ void func_80180B78(void) {
             }
             gGameState[0].mode = 1;
             gPalAnimTexCount = 0;
-            func_8011CCF0();
+            levelQuit();
             return;
         }
     }
@@ -431,7 +431,7 @@ void func_80180B78(void) {
     }
 }
 
-void func_80181A40(u8 *buf, u32 count, u32 stride) {
+void texBlur(u8 *buf, u32 count, u32 stride) {
     u32 i;
     u32 j;
     u32 k;
@@ -446,7 +446,7 @@ void func_80181A40(u8 *buf, u32 count, u32 stride) {
             buf[k] = ((u32)(buf[(k + 1) % size] + buf[(k + last) % size] +
                             buf[(k + stride) % size] +
                             buf[(k - stride + size) % size]) >> 2) +
-                     D_801EFCB8;
+                     gBlurBias;
         }
     }
 }
@@ -459,7 +459,7 @@ void func_80181A40(u8 *buf, u32 count, u32 stride) {
  * initialised ahead of `hdr` because the ROM loads the framebuffer address
  * between the header copy's alignment test and the copy itself (0x80181B68);
  * with `hdr` first the load lands after the whole copy. */
-void func_80181B4C(void) {
+void takeScreenShot(void) {
     char name[16];
     u8 line[320 * 4];
     u16 *fb = D_80092030;
@@ -487,7 +487,7 @@ void func_80181B4C(void) {
     D_801EC7A8 = 1;
     debugPrint(sprintf(gDebugBuf, "==================\n"));
     debugPrint(sprintf(gDebugBuf, "Taking screen shot\n"));
-    sprintf(name, "c:\\n64%04d.bmp", D_801EFCBC++);
+    sprintf(name, "c:\\n64%04d.bmp", gScreenShotCount++);
     fd = func_8010D4DC(name, 0);
     if (fd == -1) {
         startDrawing("scsho");

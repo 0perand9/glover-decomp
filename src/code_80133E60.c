@@ -150,7 +150,7 @@ typedef struct ObjPlane {
  * and by src/code_8011AB30.c, read by ten more objects;
  * include/variables.h declares it. First word of the run. */
 s32 gControlMode = 1;
-/* The port whose buttons are being recorded (compared with D_80202218 at
+/* The port whose buttons are being recorded (compared with gPadPort at
  * 0x8013534C and used as the index at 0x801353D4). Nothing in the ROM writes
  * it. */
 s32 gDemoRecordPort = 0;
@@ -393,8 +393,8 @@ void padRead(s32 pad) {
 
     gPads[pad].stickMag2 = gPads[pad].stickMag1;
     gPads[pad].stickMag1 = gPads[pad].stickMag;
-    if (gGameState[0].mode != 5 && D_801F20F0 == 0 && D_801EC7D3 == 0 && gPlayer.inputLock != 0 && pad == D_80202218 &&
-        (gGameState[0].unk12 != 0 || (gGameState[0].level != 0x2C && gGameState[0].level != 0x2D &&
+    if (gGameState[0].mode != 5 && D_801F20F0 == 0 && D_801EC7D3 == 0 && gPlayer.inputLock != 0 && pad == gPadPort &&
+        (gGameState[0].cameoActive != 0 || (gGameState[0].level != 0x2C && gGameState[0].level != 0x2D &&
                                       gGameState[0].level != 0x13 && gGameState[0].level != 0x28))) {
         gPads[pad].stickX = 0;
         gPads[pad].stickY = 0;
@@ -470,7 +470,7 @@ void padRead(s32 pad) {
             gPads[pad].sincePressed[i]++;
         }
     }
-    if (pad == D_80202218 && gPads[pad].stickX == 0 && gPads[pad].stickY == 0) {
+    if (pad == gPadPort && gPads[pad].stickX == 0 && gPads[pad].stickY == 0) {
         if (gPads[pad].down[PAD_DUP]) {
             gPads[pad].stickY = 0x4F;
         } else if (gPads[pad].down[PAD_DDOWN]) {
@@ -490,7 +490,7 @@ void padRead(s32 pad) {
     if (gModeFrames < 10) {
         D_801EC770 = 0;
     }
-    if (D_801EC7F0 == 1 && gDemoRecordPort == D_80202218 && gModeFrames >= 10) {
+    if (D_801EC7F0 == 1 && gDemoRecordPort == gPadPort && gModeFrames >= 10) {
         if (gModeFrames == gPadRecordFrame) {
             return;
         }
@@ -561,9 +561,9 @@ void padReadDemo(s32 pad) {
         return;
     }
     gDemoReadFrame = gModeFrames;
-    if (gPad0Present && gGameState[0].level != 0x27 && gGameState[0].unk0C == 0 && gGameState[0].unk5C == 0 &&
-        ((gContPads[D_80202218].button & gPadButtonMasks[PAD_A]) || (gContPads[D_80202218].button & gPadButtonMasks[PAD_B]) ||
-         (gContPads[D_80202218].button & gPadButtonMasks[PAD_START]))) {
+    if (gPad0Present && gGameState[0].level != 0x27 && gGameState[0].fade == 0 && gGameState[0].starFade == 0 &&
+        ((gContPads[gPadPort].button & gPadButtonMasks[PAD_A]) || (gContPads[gPadPort].button & gPadButtonMasks[PAD_B]) ||
+         (gContPads[gPadPort].button & gPadButtonMasks[PAD_START]))) {
         levelExitRequest(0xF, 1, 0);
         jfree((void **)&gDemoRecord);
         gDemoCursor = NULL;
@@ -806,7 +806,7 @@ void playerControls(void) {
     s32 sp50;
     f32 sp54;
 
-    if (gPads[D_80202218].pressed[PAD_START] && D_801EC7D3 == 0 && gGameState[0].unk0C == 0 && D_801E7470 == 0 && gPauseBlocked == 0) {
+    if (gPads[gPadPort].pressed[PAD_START] && D_801EC7D3 == 0 && gGameState[0].fade == 0 && gGameOverTick == 0 && gPauseBlocked == 0) {
         func_801793DC(0xB3, 0x78, 0x80, 0x80);
         D_801EC7D3 = 1;
     }
@@ -819,37 +819,37 @@ void playerControls(void) {
          (gBall.owner == &gPlayerActor &&
           (gBall.col->unk188 || ((gBall.flags & 0x200000) && gBall.stats->unk09)))) &&
         (gControlMode == 1 || gControlMode == 2)) {
-        if (gPads[D_80202218].pressed[PAD_CUP]) {
+        if (gPads[gPadPort].pressed[PAD_CUP]) {
             lookViewEnter();
         }
     } else if (gCamEye.beh->steer[1] == 2) {
-        if (gPads[D_80202218].pressed[PAD_CDOWN] || gPads[D_80202218].pressed[PAD_CUP] || gPads[D_80202218].pressed[PAD_A] ||
-            gPads[D_80202218].pressed[PAD_B] || gPads[D_80202218].pressed[PAD_Z]) {
+        if (gPads[gPadPort].pressed[PAD_CDOWN] || gPads[gPadPort].pressed[PAD_CUP] || gPads[gPadPort].pressed[PAD_A] ||
+            gPads[gPadPort].pressed[PAD_B] || gPads[gPadPort].pressed[PAD_Z]) {
             D_8028FB98 = 1;
             gCamEye.beh->turnSpeed = 0.5f;
-            if (gPads[D_80202218].pressed[PAD_CDOWN]) {
-                gPads[D_80202218].ignore[PAD_CDOWN] = 1;
-                gPads[D_80202218].down[PAD_CDOWN] = 0;
-                gPads[D_80202218].pressed[PAD_CDOWN] = 0;
-                gPads[D_80202218].sincePressed[PAD_CDOWN] = 999999;
+            if (gPads[gPadPort].pressed[PAD_CDOWN]) {
+                gPads[gPadPort].ignore[PAD_CDOWN] = 1;
+                gPads[gPadPort].down[PAD_CDOWN] = 0;
+                gPads[gPadPort].pressed[PAD_CDOWN] = 0;
+                gPads[gPadPort].sincePressed[PAD_CDOWN] = 999999;
             }
-            if (gPads[D_80202218].pressed[PAD_A]) {
-                gPads[D_80202218].ignore[PAD_A] = 1;
-                gPads[D_80202218].down[PAD_A] = 0;
-                gPads[D_80202218].pressed[PAD_A] = 0;
-                gPads[D_80202218].sincePressed[PAD_A] = 999999;
+            if (gPads[gPadPort].pressed[PAD_A]) {
+                gPads[gPadPort].ignore[PAD_A] = 1;
+                gPads[gPadPort].down[PAD_A] = 0;
+                gPads[gPadPort].pressed[PAD_A] = 0;
+                gPads[gPadPort].sincePressed[PAD_A] = 999999;
             }
-            if (gPads[D_80202218].pressed[PAD_B]) {
-                gPads[D_80202218].ignore[PAD_B] = 1;
-                gPads[D_80202218].down[PAD_B] = 0;
-                gPads[D_80202218].pressed[PAD_B] = 0;
-                gPads[D_80202218].sincePressed[PAD_B] = 999999;
+            if (gPads[gPadPort].pressed[PAD_B]) {
+                gPads[gPadPort].ignore[PAD_B] = 1;
+                gPads[gPadPort].down[PAD_B] = 0;
+                gPads[gPadPort].pressed[PAD_B] = 0;
+                gPads[gPadPort].sincePressed[PAD_B] = 999999;
             }
-            if (gPads[D_80202218].pressed[PAD_Z]) {
-                gPads[D_80202218].ignore[PAD_Z] = 1;
-                gPads[D_80202218].down[PAD_Z] = 0;
-                gPads[D_80202218].pressed[PAD_Z] = 0;
-                gPads[D_80202218].sincePressed[PAD_Z] = 999999;
+            if (gPads[gPadPort].pressed[PAD_Z]) {
+                gPads[gPadPort].ignore[PAD_Z] = 1;
+                gPads[gPadPort].down[PAD_Z] = 0;
+                gPads[gPadPort].pressed[PAD_Z] = 0;
+                gPads[gPadPort].sincePressed[PAD_Z] = 999999;
             }
         }
     }
@@ -877,9 +877,9 @@ void playerControls(void) {
                 }
             } else {
                 sp20 = angleDiff(gCamEye.targetRot.y, gPlayerActor.rot.y);
-                gCamEye.targetRot.y -= gPads[D_80202218].stickX / 800.0f;
+                gCamEye.targetRot.y -= gPads[gPadPort].stickX / 800.0f;
                 sp20 = gCamEye.targetRot.x;
-                gCamEye.targetRot.x = angleWrap(gCamEye.targetRot.x - gPads[D_80202218].stickY / 800.0f);
+                gCamEye.targetRot.x = angleWrap(gCamEye.targetRot.x - gPads[gPadPort].stickY / 800.0f);
                 if (gCamEye.targetRot.x > 0.6 && gCamEye.targetRot.x < 4.962388981) {
                     if (sp20 <= 3.141592654 / 1.1) {
                         gCamEye.targetRot.x = 0.6f;
@@ -943,25 +943,25 @@ void playerControls(void) {
     if (gControlMode != 1 && gControlMode != 2) {
         return;
     }
-    if (gPads[D_80202218].stickMag >= 5.0f) {
+    if (gPads[gPadPort].stickMag >= 5.0f) {
         if (gPlayer.unk4E4 != NULL && gPlayer.unk4E4->n.y == -1.0f) {
-            gPads[D_80202218].stickX = -gPads[D_80202218].stickX;
-            gPads[D_80202218].stickAngle = atan2Table(gPads[D_80202218].stickX, gPads[D_80202218].stickY);
-            gPads[D_80202218].stickAngle = angleWrap(gPads[D_80202218].stickAngle);
+            gPads[gPadPort].stickX = -gPads[gPadPort].stickX;
+            gPads[gPadPort].stickAngle = atan2Table(gPads[gPadPort].stickX, gPads[gPadPort].stickY);
+            gPads[gPadPort].stickAngle = angleWrap(gPads[gPadPort].stickAngle);
         }
         if (D_801EC78C == 1 && (gPlayerActor.stats->state == 5 || gPlayerActor.stats->state == 0xB)) {
-            gPlayerActor.targetRot.y = angleWrap(gPads[D_80202218].stickX / D_801EC780 + gPlayerActor.targetRot.y);
+            gPlayerActor.targetRot.y = angleWrap(gPads[gPadPort].stickX / D_801EC780 + gPlayerActor.targetRot.y);
         } else if (((gPlayerActor.stats->state != 0xB && gPlayerActor.stats->state != 5) ||
-                    (gPads[D_80202218].stickMag2 > D_801EC79C && gPads[D_80202218].stickMag > D_801EC79C)) &&
+                    (gPads[gPadPort].stickMag2 > D_801EC79C && gPads[gPadPort].stickMag > D_801EC79C)) &&
                    gPlayerActor.stats->state != 0x29 && gPlayerActor.stats->state != PLAYER_STATE_HURT &&
                    (gPlayerActor.stats->state != 0x26 || gPlayerActor.col->unk188) && gPlayerActor.stats->state != PLAYER_STATE_CROUCH &&
                    gPlayerActor.stats->state != PLAYER_STATE_EDGE_HANG && gPlayerActor.stats->state != PLAYER_STATE_LEDGE_GRAB && gPlayerActor.stats->state != PLAYER_STATE_SKID &&
                    gPlayerActor.stats->state != PLAYER_STATE_SLIDE && gPlayerActor.stats->state != 0x2C &&
                    (gPlayerActor.stats->state != PLAYER_STATE_CAST || gPlayerStats[PSTAT_CAST] != 0xF)) {
-            gPlayerActor.targetRot.y = angleWrap(-gPads[D_80202218].stickAngle + gCamEye.rot.y);
+            gPlayerActor.targetRot.y = angleWrap(-gPads[gPadPort].stickAngle + gCamEye.rot.y);
         }
         if (gPlayerActor.stats->state == 5 || gPlayerActor.stats->state == 0xB) {
-            gPlayerActor.beh->turnSpeed = gPads[D_80202218].stickMag / 80.0f * 0.6;
+            gPlayerActor.beh->turnSpeed = gPads[gPadPort].stickMag / 80.0f * 0.6;
         }
         gPlayerActor.damping = D_8028FBCC;
     } else {
@@ -974,8 +974,8 @@ void playerControls(void) {
         gPlayerActor.stats->state == PLAYER_STATE_CRAWL || gPlayerActor.stats->state == PLAYER_STATE_RIDE || gPlayerActor.stats->state == PLAYER_STATE_POUND) {
         sp28.x = 0.0f;
         sp28.y = 0.0f;
-        sp28.z = gPlayerActor.beh->accel * 10.0f / gPlayerActor.beh->mass * gPads[D_80202218].stickMag / 180.0f;
-        sp18 = angleWrap(gCamEye.rot.y - gPads[D_80202218].stickAngle);
+        sp28.z = gPlayerActor.beh->accel * 10.0f / gPlayerActor.beh->mass * gPads[gPadPort].stickMag / 180.0f;
+        sp18 = angleWrap(gCamEye.rot.y - gPads[gPadPort].stickAngle);
         vec3RotateY(&sp28, &sp28, sp18);
         if (gPlayerActor.stats->state == 0x1F) {
             sp28.x *= 0.8;
@@ -1062,12 +1062,12 @@ void playerControls(void) {
                         actorAccelOnSurface(&gPlayerActor, &sp48->n,
                                       ((sp28.x * sp48->n.x + sp28.z * sp48->n.z) / (sp18 * 3.0f) + 1.0f) * sp18,
                                       gPlayerActor.beh->moveSpeed,
-                                      angleWrap(-gPads[D_80202218].stickAngle + gCamEye.rot.y), 0);
+                                      angleWrap(-gPads[gPadPort].stickAngle + gCamEye.rot.y), 0);
                     } else {
                         actorAccelOnSurface(&gPlayerActor, &sp48->n,
                                       ((sp28.x * sp48->n.x + sp28.z * sp48->n.z) / (sp18 * 2.0f) + 1.0f) * sp18,
                                       gPlayerActor.beh->moveSpeed,
-                                      angleWrap(-gPads[D_80202218].stickAngle + gCamEye.rot.y), 0);
+                                      angleWrap(-gPads[gPadPort].stickAngle + gCamEye.rot.y), 0);
                         vec3AccScaled(&gPlayerActor.vel, &sp48->n, -gGravity);
                     }
                 }
@@ -1092,9 +1092,9 @@ void playerControls(void) {
     } else if (gPlayerActor.stats->state == PLAYER_STATE_BALL || gPlayerActor.stats->state == 0xE) {
         sp28.y = 0.0f;
         sp28.x = gPlayerActor.beh->accel / 0.5 * gBall.beh->accel * 10.0 / gBall.beh->mass *
-                 (sinf(gCamEye.rot.y) * gPads[D_80202218].stickY / 120.0f - sinf(gCamEye.rot.y + 1.570796327) * gPads[D_80202218].stickX / 120.0f);
+                 (sinf(gCamEye.rot.y) * gPads[gPadPort].stickY / 120.0f - sinf(gCamEye.rot.y + 1.570796327) * gPads[gPadPort].stickX / 120.0f);
         sp28.z = gPlayerActor.beh->accel / 0.5 * gBall.beh->accel * 10.0 / gBall.beh->mass *
-                 (cosf(gCamEye.rot.y) * gPads[D_80202218].stickY / 120.0f - cosf(gCamEye.rot.y + 1.570796327) * gPads[D_80202218].stickX / 120.0f);
+                 (cosf(gCamEye.rot.y) * gPads[gPadPort].stickY / 120.0f - cosf(gCamEye.rot.y + 1.570796327) * gPads[gPadPort].stickX / 120.0f);
         sp28.x *= 0.32;
         sp28.z *= 0.32;
         sp20 = VEC_LEN_XZ(&gBall.vel);
@@ -1157,9 +1157,9 @@ void playerControls(void) {
     } else if (gPlayerActor.stats->state == PLAYER_STATE_ON_BALL) {
         sp28.y = 0.0f;
         sp28.x = gPlayerActor.beh->accel / 0.5 * gBall.beh->accel * 10.0 / gBall.beh->mass *
-                 (sinf(gCamEye.rot.y) * gPads[D_80202218].stickY / 180.0f - sinf(gCamEye.rot.y + 1.570796327) * gPads[D_80202218].stickX / 180.0f);
+                 (sinf(gCamEye.rot.y) * gPads[gPadPort].stickY / 180.0f - sinf(gCamEye.rot.y + 1.570796327) * gPads[gPadPort].stickX / 180.0f);
         sp28.z = gPlayerActor.beh->accel / 0.5 * gBall.beh->accel * 10.0 / gBall.beh->mass *
-                 (cosf(gCamEye.rot.y) * gPads[D_80202218].stickY / 180.0f - cosf(gCamEye.rot.y + 1.570796327) * gPads[D_80202218].stickX / 180.0f);
+                 (cosf(gCamEye.rot.y) * gPads[gPadPort].stickY / 180.0f - cosf(gCamEye.rot.y + 1.570796327) * gPads[gPadPort].stickX / 180.0f);
         sp28.x *= 0.32;
         sp28.z *= 0.32;
         vec3Negate(&sp28);

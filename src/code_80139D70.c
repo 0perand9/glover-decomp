@@ -104,7 +104,7 @@ extern OSMesgQueue D_8025D140;
 extern OSMesg D_80202220[8];
 extern u8 D_80202210[];
 extern u8 gHiScores[];
-extern u8 D_801E6790[];
+extern u8 gBestTimes[];
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
  * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
@@ -121,7 +121,7 @@ extern s32  *D_8028DA38;
 extern void buildStatMtx(void);
 extern void profDraw(void);
 
-extern void func_801BC240(void);
+extern void cheatNameScroll(void);
 extern f32  func_801C4030(f32);
 extern void func_8018E380(void);
 extern void pclUpdateAll(void);
@@ -134,8 +134,8 @@ extern void physicsLateUpdate(void);
 extern void ballUpdate(void);
 extern void camUpdate(void);
 extern void shadowsProbe(void);
-extern void func_8012AE00(void);
-extern s32 D_801F21A4;
+extern void cameoUpdateAll(void);
+extern s32 gCheatText;
 extern f32 D_8028D8A4;
 extern f32 D_8028D8A8;
 extern f32 D_8028D8AC;
@@ -161,7 +161,7 @@ extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h
 extern Gfx *gDisplayListHead;
 extern s16 D_80202270[8];
 /* The fog (code_8014A5C0.c defines it): its colour here, its enable below. */
-extern Fog D_801ED400;
+extern Fog gFog;
 extern void func_801C59C0(void *m, u16 *perspNorm, f32 fovy, f32 aspect, f32 near, f32 far, f32 scale);
 extern void func_801C4510(void *m, f32 xEye, f32 yEye, f32 zEye, f32 xAt, f32 yAt, f32 zAt, f32 xUp, f32 yUp, f32 zUp);
 extern u32 D_8025D0C8[];
@@ -383,7 +383,7 @@ void func_8013A874(void) {
     g = gDisplayListHead++;
     g->w0 = 0xB7000000;
     g->w1 = 0x205;
-    if (D_801ED400.enable == 1) {
+    if (gFog.enable == 1) {
         g = gDisplayListHead++;
         g->w0 = 0xB7000000;
         g->w1 = 0x00010000;
@@ -845,8 +845,8 @@ void func_8013D24C(void) {
     if (D_801EC7A6 != 0) {
         g = gDisplayListHead++;
         g->w0 = 0xF7000000;
-        g->w1 = (GPACK_RGBA5551(D_801ED400.r, D_801ED400.g, D_801ED400.b, 1) << 16) |
-                GPACK_RGBA5551(D_801ED400.r, D_801ED400.g, D_801ED400.b, 1);
+        g->w1 = (GPACK_RGBA5551(gFog.r, gFog.g, gFog.b, 1) << 16) |
+                GPACK_RGBA5551(gFog.r, gFog.g, gFog.b, 1);
     } else {
         g = gDisplayListHead++;
         g->w0 = 0xF7000000;
@@ -948,8 +948,8 @@ void gameLoop(s32 arg0) {
     Msg *msg;
 
     msg = NULL;
-    D_80202218 = padInit();
-    D_80202218 = padInit();
+    gPadPort = padInit();
+    gPadPort = padInit();
     saveQueueClear();
     osCreateThread(gControllerThread, 6, controllerThread, (void *)arg0, gControllerThread, D_801EC7AE);
     osStartThread(gControllerThread);
@@ -958,8 +958,8 @@ void gameLoop(s32 arg0) {
     schedAddClient(gSched, D_80202210, &D_8025D140);
     osCreateThread(gGraphicsThread, 4, graphicsThread, (void *)arg0, gGraphicsThread, D_801EC7AD);
     osStartThread(gGraphicsThread);
-    D_801E747C = 0;
-    D_80297BEC = 0;
+    gScreenTick = 0;
+    gCheatsOn = 0;
 
     if (gSaveSigned != 0) {
         saveLoadScores();
@@ -969,12 +969,12 @@ void gameLoop(s32 arg0) {
         saveRepair();
     } else {
         memcpy(gHiScores, gHiScoresDefault, 0x30);
-        memcpy(D_801E6790, D_801E6850, 0x1E);
-        memcpy(D_801E6790 + 0x1E * 1, (u8 *)D_801E6850 + 0x1E * 1, 0x1E);
-        memcpy(D_801E6790 + 0x1E * 2, (u8 *)D_801E6850 + 0x1E * 2, 0x1E);
-        memcpy(D_801E6790 + 0x1E * 3, (u8 *)D_801E6850 + 0x1E * 3, 0x1E);
-        memcpy(D_801E6790 + 0x1E * 4, (u8 *)D_801E6850 + 0x1E * 4, 0x1E);
-        memcpy(D_801E6790 + 0x1E * 5, (u8 *)D_801E6850 + 0x1E * 5, 0x1E);
+        memcpy(gBestTimes, gBestTimesDefault, 0x1E);
+        memcpy(gBestTimes + 0x1E * 1, (u8 *)gBestTimesDefault + 0x1E * 1, 0x1E);
+        memcpy(gBestTimes + 0x1E * 2, (u8 *)gBestTimesDefault + 0x1E * 2, 0x1E);
+        memcpy(gBestTimes + 0x1E * 3, (u8 *)gBestTimesDefault + 0x1E * 3, 0x1E);
+        memcpy(gBestTimes + 0x1E * 4, (u8 *)gBestTimesDefault + 0x1E * 4, 0x1E);
+        memcpy(gBestTimes + 0x1E * 5, (u8 *)gBestTimesDefault + 0x1E * 5, 0x1E);
         saveStoreScores();
         saveStoreTimes();
         saveStoreSlots();
@@ -1013,8 +1013,8 @@ void gameLoop(s32 arg0) {
                     D_80201004++;
                     break;
                 case 5:
-                    if (!(gGameState[0].unk54 & 1) && gGameState[0].level != 0x2F) {
-                        if (padABStartHeld(D_80202218) != 0 ||
+                    if (!(gGameState[0].exitFlags & 1) && gGameState[0].level != 0x2F) {
+                        if (padABStartHeld(gPadPort) != 0 ||
                             (gActors.sentinel.next->anim != NULL && gActors.sentinel.next->anim->ended != 0)) {
                             levelExitRequest(0xE, 1, 1);
                         }
@@ -1033,8 +1033,8 @@ void gameLoop(s32 arg0) {
                     }
                     D_80201004++;
                     levelTransition();
-                    if (D_801E7470 != 0) {
-                        func_80125294();
+                    if (gGameOverTick != 0) {
+                        gameOverUpdate();
                     }
                     gMenuStep = 0;
                     break;
@@ -1086,9 +1086,9 @@ void controllerThread(s32 arg0) {
                 osRecvMesg(&gSiMesgQ, NULL, 1);
                 func_801CF5B8(&gContPads);
                 if (D_801EC7F0 == 2) {
-                    padReadDemo(D_80202218);
+                    padReadDemo(gPadPort);
                 } else {
-                    padRead(D_80202218);
+                    padRead(gPadPort);
                 }
                 profStop(2);
                 if (gSaveQueue[0] != 0) {
@@ -1307,9 +1307,9 @@ void mainproc(void *arg0) {
         schedCreate(&gSched, 0x1E, mode);
         break;
     }
-    D_801ED400.b = 0;
-    D_801ED400.g = 0;
-    D_801ED400.r = 0;
+    gFog.b = 0;
+    gFog.g = 0;
+    gFog.r = 0;
     osCreateMesgQueue(&D_80258EE0, D_80200900, 8);
     schedAddClient(&gSched, &D_802008F8, &D_80258EE0);
     gGfxTaskQ = schedGetGfxTaskQ(&gSched);
@@ -1366,7 +1366,7 @@ void mainproc(void *arg0) {
     createMesgQueues();
     measureRetrace();
     crcInit();
-    func_8011FD80();
+    initLevelSystems();
     atanTableInit();
     mtxStackInit();
     camInit();
@@ -1395,8 +1395,8 @@ void levelUpdate(void) {
     f32 sp20;
 
     func_80178E98();
-    if (D_801F21A4 != 0) {
-        func_801BC240();
+    if (gCheatText != 0) {
+        cheatNameScroll();
     }
     profStart(0, "Main");
     if (D_801EC7D2 == 0) {
@@ -1419,9 +1419,9 @@ void levelUpdate(void) {
         D_801EEB84 = (D_801EEB9C * sp20 < 0.5) ? 0.5f : D_801EEB9C * sp20;
         debrisUpdateAll();
         texAnimatePalettes();
-        func_80181A40((u8 *)D_80297900->pixels, D_80297900->width, D_80297900->height);
+        texBlur((u8 *)gTexRestart->pixels, gTexRestart->width, gTexRestart->height);
         if (gGameState[0].level == 13) {
-            func_80181A40((u8 *)D_80297904->pixels, D_80297904->width, D_80297904->height);
+            texBlur((u8 *)gTexBubble->pixels, gTexBubble->width, gTexBubble->height);
         }
     }
     if (gameModeHasWorld() != 0) {
@@ -1498,9 +1498,9 @@ void levelUpdate(void) {
         func_801B9C44();
         func_801BB128();
     }
-    func_8012C5E0();
-    if (D_801F9628.count != 0 && D_801EC7D2 == 0) {
-        func_8012AE00();
+    levelCodeUpdate();
+    if (gCameos.count != 0 && D_801EC7D2 == 0) {
+        cameoUpdateAll();
     }
     profStop(0);
 }

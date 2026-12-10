@@ -1363,7 +1363,7 @@ void func_8017CF00(Plat *o) {
         func_8017D7B8(o);
     }
     if (o->unk18 != 0) {
-        func_801246AC(o);
+        levelExitObjUpdate(o);
     }
     if (o->act.flags & 0x200000) {
         func_8017D0FC(o);
@@ -1817,10 +1817,10 @@ void func_8017E49C(void) {
     }
     t = gPlayer.unk508->unk54;
     if (t->unk02 == 0x41) {
-        if (gGameState[0].unk03 != 0 && gGameState[0].level != 0x2A) {
+        if (gGameState[0].world != 0 && gGameState[0].level != 0x2A) {
             gPlayerStats[21] = 0x46;
         }
-        D_80297BEC &= ~0x20;
+        gCheatsOn &= ~0x20;
         func_8011BD60();
         if (gPlayer.sfx[0].handle != 0) {
             func_80178704(&gPlayer.sfx[0]);
@@ -1936,7 +1936,7 @@ void func_8017E49C(void) {
         }
     }
     if (t->unk02 == 0x23) {
-        if (D_801EFCF8 == 0 && (gGameState[0].unk12 == 0 || gGameState[0].level == 0xE)) {
+        if (D_801EFCF8 == 0 && (gGameState[0].cameoActive == 0 || gGameState[0].level == 0xE)) {
             gCamera.follow = &gPlayerActor.pos;
             gCamera.lead = &gPlayerActor.vel;
             gCamera.unk174 = 5.0f;
@@ -1965,7 +1965,7 @@ void func_8017E49C(void) {
                 gBall.vel.y = gGravity * 6.0f + 2.0f;
                 gBall.spin.w = 1.2f;
                 func_80178134(0x5D, &gBall.pos, 0x64, 0x64);
-                if (gGameState[0].unk12 == 0) {
+                if (gGameState[0].cameoActive == 0) {
                     gCamera.follow = &gBall.pos;
                     gCamera.lead = &gBall.vel;
                     gCamera.unk174 = 5.0f;
@@ -1995,7 +1995,7 @@ void func_8017E49C(void) {
         gPlayerActor.vel = D_801ED3C4;
     }
     if (--t->unk02 == 0) {
-        if (gGameState[0].unk12 == 0) {
+        if (gGameState[0].cameoActive == 0) {
             gCamera.follow = &gPlayerActor.pos;
         }
         if (D_801EFCF8 != 0) {

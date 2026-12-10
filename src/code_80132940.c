@@ -63,11 +63,11 @@ s16 gEepromPresent = 0;
 
 /* The saved blocks, their backups, and their checksums.
  *   gHiScores  0x30 bytes, checksum in gSaveChecksums[6], backup gHiScoresDefault
- *   D_801E6790  0xC0 bytes, checksum in gSaveChecksums[7], backup D_801E6850
+ *   gBestTimes  0xC0 bytes, checksum in gSaveChecksums[7], backup gBestTimesDefault
  *   gSaveSlots  6 * 0x1C slots, checksums in gSaveChecksums[0..5], default gSaveSlotDefault
  * Every size here is a length argument the ROM passes. The high-score table
  * and its backup start out the same. */
-extern u8 D_801E6790[];
+extern u8 gBestTimes[];
 
 HiScore gHiScores[6] = {
     { 500000, "STE" }, { 400000, "WUK" }, { 300000, "JIM" },
@@ -261,7 +261,7 @@ void eepWriteTimes(void) {
     s16 ret;
 
     if (gEepromPresent != 0) {
-        ret = osEepromLongWrite(&gSiMesgQ, 7, D_801E6790, 0xC0);
+        ret = osEepromLongWrite(&gSiMesgQ, 7, gBestTimes, 0xC0);
         eepDelay(0x2710);
     }
 }
@@ -270,7 +270,7 @@ void eepReadTimes(void) {
     s16 ret;
 
     if (gEepromPresent != 0) {
-        ret = osEepromLongRead(&gSiMesgQ, 7, D_801E6790, 0xC0);
+        ret = osEepromLongRead(&gSiMesgQ, 7, gBestTimes, 0xC0);
         eepDelay(0x2710);
     }
 }
@@ -329,7 +329,7 @@ void eepWriteChecksums(void) {
     s32 i;
 
     gSaveChecksums[6] = crcBuffer((u8 *)gHiScores, 0x30);
-    gSaveChecksums[7] = crcBuffer(D_801E6790, 0xC0);
+    gSaveChecksums[7] = crcBuffer(gBestTimes, 0xC0);
     for (i = 0; i < 6; i++) {
         gSaveChecksums[i] = crcBuffer((u8 *)&gSaveSlots[i], 0x1C);
     }
@@ -385,13 +385,13 @@ void saveRepair(void) {
     if (sum != gSaveChecksums[6]) {
         memcpy(gHiScores, gHiScoresDefault, 0x30);
     }
-    sum = crcBuffer(D_801E6790, 0xC0);
+    sum = crcBuffer(gBestTimes, 0xC0);
     if (sum != gSaveChecksums[7]) {
-        memcpy(&D_801E6790[0x1E * 0], &D_801E6850[5 * 0], 0x1E);
-        memcpy(&D_801E6790[0x1E * 1], &D_801E6850[5 * 1], 0x1E);
-        memcpy(&D_801E6790[0x1E * 2], &D_801E6850[5 * 2], 0x1E);
-        memcpy(&D_801E6790[0x1E * 3], &D_801E6850[5 * 3], 0x1E);
-        memcpy(&D_801E6790[0x1E * 4], &D_801E6850[5 * 4], 0x1E);
-        memcpy(&D_801E6790[0x1E * 5], &D_801E6850[5 * 5], 0x1E);
+        memcpy(&gBestTimes[0x1E * 0], &gBestTimesDefault[5 * 0], 0x1E);
+        memcpy(&gBestTimes[0x1E * 1], &gBestTimesDefault[5 * 1], 0x1E);
+        memcpy(&gBestTimes[0x1E * 2], &gBestTimesDefault[5 * 2], 0x1E);
+        memcpy(&gBestTimes[0x1E * 3], &gBestTimesDefault[5 * 3], 0x1E);
+        memcpy(&gBestTimes[0x1E * 4], &gBestTimesDefault[5 * 4], 0x1E);
+        memcpy(&gBestTimes[0x1E * 5], &gBestTimesDefault[5 * 5], 0x1E);
     }
 }

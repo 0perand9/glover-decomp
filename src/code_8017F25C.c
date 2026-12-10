@@ -276,8 +276,8 @@ void schedEventThread(void *arg0) {
             if (D_801EFC90 != 0) {
                 D_801EFC90--;
                 if (D_801EFC90 < 8) {
-                    D_8028D7E8.alpha = 0xFF;
-                    gGameState[0].unk0C = 0x12C;
+                    gFadePlane.alpha = 0xFF;
+                    gGameState[0].fade = 0x12C;
                 }
                 if (D_801EFC90 == 0) {
                     osStopThread(gMainThread);

@@ -71,8 +71,8 @@ s32  optionsUpdate(MenuInput *arg0, State *arg1);
 void menuFadeClose(void);
 void fgSwingLeaveInit(s32 n);
 void fgSwingArrive(s32 n);
-void func_8012519C(void);
-void func_8012643C(void);
+void menuCameraOrbitUpdate(void);
+void pauseMenuUpdate(void);
 s32  menuNavigate(MenuInput *input, State *state);
 void func_801C08E4(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
@@ -144,7 +144,7 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
     s32 j;
 
     textSetFont(1);
-    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
+    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].language], 1);
     textSetFont(0);
     if (gBannerSwayOff == 0) {
         gFgObjs[0]->rot.x = gBannerSpin[1];
@@ -162,11 +162,11 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
     }
     switch (arg1->cur) {
     case 0:
-        gMusicVolume += (s16)(gPads[D_80202218].stickX / 30);
+        gMusicVolume += (s16)(gPads[gPadPort].stickX / 30);
         break;
     case 1:
-        gSfxVolume += (s16)(gPads[D_80202218].stickX / 30);
-        if (gPads[D_80202218].stickX != 0) {
+        gSfxVolume += (s16)(gPads[gPadPort].stickX / 30);
+        if (gPads[gPadPort].stickX != 0) {
             if (gSfxClickDelay == 0) {
                 func_801C08E4(0x83, 100, 0x80, 0, -1);
                 gSfxClickDelay = 5;
@@ -202,7 +202,7 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
             gSfxSlider[j].a = FADE_HALF(gFgSwingAmp[0]);
         }
     }
-    func_8012643C();
+    pauseMenuUpdate();
     for (i = 0; i < D_801EC860; i++) {
         eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
@@ -217,17 +217,17 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
         gOptionsNote.a = FADE(gFgSwingAmp[0], 0xFF);
     }
     if (arg1->cur == 2) {
-        textPrint(gFgSwingAmp[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EADEC[gGameState[0].unk56], 1);
+        textPrint(gFgSwingAmp[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EADEC[gGameState[0].language], 1);
     } else {
-        textPrint(gFgSwingAmp[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EADEC[gGameState[0].unk56], 1);
+        textPrint(gFgSwingAmp[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EADEC[gGameState[0].language], 1);
     }
     if (arg1->cur == 3) {
-        textPrint(175, gFgSwingAmp[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[9][gGameState[0].unk56], 1);
+        textPrint(175, gFgSwingAmp[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[9][gGameState[0].language], 1);
     } else {
-        textPrint(175, gFgSwingAmp[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[9][gGameState[0].unk56], 1);
+        textPrint(175, gFgSwingAmp[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[9][gGameState[0].language], 1);
     }
-    textPrint(160, 30, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[2][gGameState[0].unk56], 1);
-    func_8012519C();
+    textPrint(160, 30, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[2][gGameState[0].language], 1);
+    menuCameraOrbitUpdate();
     menuNavigate(arg0, arg1);
     if (arg0->code == 0 || arg0->code == 1) {
         gBannerSpin[arg1->cur] = 6.28f;

@@ -84,7 +84,7 @@ typedef struct SpanList {
     /* 0x20 */ SpanElem *unk20;
 } SpanList;
 
-/* 4-byte element of D_801F21AC, indexed by the stage number for the
+/* 4-byte element of gCheatNotes, indexed by the stage number for the
  * func_801785E0 call (nmeUpdateHubChicken). */
 
 typedef struct Row44 { u8 unk[44]; } Row44;
@@ -2206,7 +2206,7 @@ void nmeRingPush(Footprint *p) {
     }
 }
 
-extern Texture *D_80297910;
+extern Texture *gTexBlastRing;
 
 /* Leaves a footprint particle at `pos`: n frames long, raised by `a`, of size
  * `b`.  On level 13 it is kept at least 0.5 up.
@@ -2229,7 +2229,7 @@ void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
     Footprint *p;
 
     p = jalloc(sizeof(Footprint), 1, "Footprnt");
-    if (footprintInit(p, pos, NULL, n / 2 + 1, n, D_80297910, 6, 0x800) != 0) {
+    if (footprintInit(p, pos, NULL, n / 2 + 1, n, gTexBlastRing, 6, 0x800) != 0) {
         p->pos.y = p->pos.y + a;
         if (gGameState[0].level == 0xD) {
             if (p->pos.y < 0.5) {
@@ -2289,7 +2289,7 @@ void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
  *    (1092/1093); as a conditional expression the node pointer is loaded
  *    into $v0 (1090).
  *  - sp18's three stores at 0x801A116C are x, y, z in the source, then `t`.
- *  - gGameState[0].unk58 takes object 3 (see the member in structs.h). */
+ *  - gGameState[0].exitObj takes object 3 (see the member in structs.h). */
 void nmeUpdateRobot(Nme *o) {
     Vec3f sp18;
     Plat *pl;
@@ -2313,16 +2313,16 @@ void nmeUpdateRobot(Nme *o) {
             func_8017DBA0(3)->act.vel.x = func_8017DBA0(3)->act.vel.y = func_8017DBA0(3)->act.vel.z = 0.0f;
             o->actor.vel.x = o->actor.vel.y = o->actor.vel.z = 0.0f;
             vec3Normalize(&sp18);
-            if (d < 5.0f || D_801E7460 != 0) {
-                if (D_801E7460 == 0) {
-                    D_801E7460 = 10000;
+            if (d < 5.0f || gExitWalkTimer != 0) {
+                if (gExitWalkTimer == 0) {
+                    gExitWalkTimer = 10000;
                     func_80178134((s16)(randInt(4) + 0x10D), &gPlayerActor.pos, 0x64, 0x80);
-                    gGameState[0].unk58 = pl;
+                    gGameState[0].exitObj = pl;
                     playerLockInput(10000);
                     gPlayer.stateLock = 10000;
                     playerSetState(0x2B);
                     gPlayerActor.targetRot.y = angleWrap(gCamEye.rot.y + 3.141592654);
-                    gGameState[0].unk11 = 2;
+                    gGameState[0].exitReason = 2;
                     gBall.flags &= ~0x18;
                 }
             } else {
@@ -2962,7 +2962,7 @@ void nmeUpdateReggie(Nme *o) {
 }
 
 /* nmeUpdateEvilGlove reads three of the first step records of the first node of
- * the list at 0x801F9628 (SeqList, include/structs.h), halfwords at +2 and
+ * the list at 0x801F9628 (CameoList, include/structs.h), halfwords at +2 and
  * +8. */
 
 /* The actor at 0x801FA840, as src/code_8012C5E0.c has it (its "spring.ndo";
@@ -3086,10 +3086,10 @@ void nmeUpdateEvilGlove(Nme *o) {
         D_8029F124[D_801F0208] = o->actor.pos;
         gCamera.unk1B4 = 0;
         D_801F0208 = 1 - D_801F0208;
-        if (D_801F9628.head.next->unk10[0]->unk08 != 0) {
+        if (gCameos.head.next->insts[0]->done != 0) {
             D_8029F118 = 0;
         }
-        if (D_801F9628.head.next->unk10[4]->unk02 > 0) {
+        if (gCameos.head.next->insts[4]->frame > 0) {
             D_8029F118 = 1;
         }
         if (D_8029F118 == 0) {
@@ -3115,8 +3115,8 @@ void nmeUpdateEvilGlove(Nme *o) {
         } else {
             o->actor.flags &= ~0x4000;
         }
-        if (gGameState[0].unk12 != 0) {
-            if (D_801F9628.head.next->unk10[9]->unk02 != 0 && 270.0f < o->actor.pos.y && D_8029F13C == 0) {
+        if (gGameState[0].cameoActive != 0) {
+            if (gCameos.head.next->insts[9]->frame != 0 && 270.0f < o->actor.pos.y && D_8029F13C == 0) {
                 func_80178704(&o->sfx[0]);
                 D_8029F13C = 0x4E;
             }
@@ -3369,15 +3369,15 @@ void nmeUpdateEvilGlove(Nme *o) {
                     ribbonQueue(&sp38, &sp28, 0, 0, 0, 10, 1, 6, 1.0f, 1.0f);
                     ribbonQueue(&sp48, &sp28, 0, 0, 0, 10, 1, 6, 1.0f, 1.0f);
                     if (gModeFrames & 1) {
-                        func_8012A738(0xFF, 0xFF, 0xFF);
-                        gGameState[0].unk0C = 0xEB;
+                        fadeSetRgb(0xFF, 0xFF, 0xFF);
+                        gGameState[0].fade = 0xEB;
                     }
                 } else {
                     ribbonQueue(&sp38, &sp28, 0xFF, 0xFF, 0xFF, 10, 1, 6, 1.0f, 1.0f);
                     ribbonQueue(&sp48, &sp28, 0xFF, 0xFF, 0xFF, 10, 1, 6, 1.0f, 1.0f);
                     if (gModeFrames & 1) {
-                        func_8012A738(0, 0, 0);
-                        gGameState[0].unk0C = 0xEB;
+                        fadeSetRgb(0, 0, 0);
+                        gGameState[0].fade = 0xEB;
                     }
                 }
             } else if (o->sfx[0].handle != 0) {
@@ -3782,7 +3782,7 @@ void nmeUpdateEvilRobot(Nme *o) {
         VSUB(&sp30, &gPlayerActor.pos, &o->actor.pos);
         o->actor.targetRot.y = angleWrap(atan2Table(sp30.x, sp30.z));
     }
-    if (gGameState[0].unk12 != 0) {
+    if (gGameState[0].cameoActive != 0) {
         return;
     }
     switch (o->actor.anim->seg) {
@@ -3944,7 +3944,7 @@ void func_801A5EDC(Nme *o, Vec3f *vel) {
  * the object.  Span/launch state machine: allocates the span list on entry
  * (sprintf of the level name -> crcString -> mdlFindNode), decays and
  * grows span elements through the SpanList/SpanElem views, and on completion
- * hands the stage's PairAC pair to func_801785E0.
+ * hands the stage's CheatNote pair to func_801785E0.
  *
  * The matching decisions worth documenting:
  *
@@ -4000,7 +4000,7 @@ void nmeUpdateHubChicken(Nme *o) {
     }
 
     if (o->ai.unk188 == 0) {
-        if (gPads[D_80202218].pressed[1] != 0) {
+        if (gPads[gPadPort].pressed[1] != 0) {
             if (vec3DistSq(&gPlayerActor.pos, &o->actor.col->spheres[0].unk00) < 6400.0f) {
                 o->ai.unk188 = 1;
                 switch (gGameState[0].level) {
@@ -4023,10 +4023,10 @@ void nmeUpdateHubChicken(Nme *o) {
                              o->ai.unk18C == 5.0f);
                     break;
                 }
-                gPads[D_80202218].pressed[1] = 0;
-                gPads[D_80202218].down[1] = 0;
-                gPads[D_80202218].ignore[1] = 1;
-                gPads[D_80202218].sincePressed[1] = 0xF423F;
+                gPads[gPadPort].pressed[1] = 0;
+                gPads[gPadPort].down[1] = 0;
+                gPads[gPadPort].ignore[1] = 1;
+                gPads[gPadPort].sincePressed[1] = 0xF423F;
                 gPlayerStats[3] = 3;
                 D_80284DC0[2].value = 0x800;
             }
@@ -4045,8 +4045,8 @@ void nmeUpdateHubChicken(Nme *o) {
         if (o->ai.unk188 % 15 == 3) {
             D_8029F158 = q;
             x = D_801F21DC[(s32) o->ai.unk18C].unk[q];
-            func_801785E0(&o->sfx[0], D_801F21AC[x].unkAC, 0x64, &o->actor.pos,
-                          D_801F21AC[x].unkAE);
+            func_801785E0(&o->sfx[0], gCheatNotes[x].sfx, 0x64, &o->actor.pos,
+                          gCheatNotes[x].pan);
             p = D_8029F15C;
             for (i = 0; i < p->unk10; i++) {
                 p->unk20[i].unk04 -= 20.0f;

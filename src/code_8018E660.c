@@ -109,7 +109,7 @@ struct StatsTrig;
 
 
 
-extern Fog D_801ED400;
+extern Fog gFog;
 extern NmeType gNmeTypes[];
 /* Where the camera was last sent by action 19, and the frame it was. */
 
@@ -124,7 +124,7 @@ void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5
 void func_8018E260(s32 points);
 Collect *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
-void func_8012AD30(s32 arg0);
+void cameoStart(s32 arg0);
 WaterBody *waterFind(s32 id);
 void nmeLoadType(Nme *o, s32 type);
 Wind *func_8018B2D4(Wind *n, s32 id);
@@ -385,16 +385,16 @@ void func_8018E9AC(Action *a) {
         func_8018E260(a->unk10);
         break;
     case 41:
-        D_801ED400.r = a->unk14.w[0];
-        D_801ED400.g = a->unk14.w[1];
-        D_801ED400.b = a->unk14.w[2];
-        D_801ED400.min = a->unk14.w[3];
+        gFog.r = a->unk14.w[0];
+        gFog.g = a->unk14.w[1];
+        gFog.b = a->unk14.w[2];
+        gFog.min = a->unk14.w[3];
         D_801EC7DA = a->unk14.w[4];
-        D_8028D7E0 = D_801ED400;
+        D_8028D7E0 = gFog;
         break;
     case 40:
-        texFind((void **)&D_8028F350.sentinel.next->unk48, *(s32 *)a->unk24, 1);
-        D_8028F350.sentinel.next->unk48->height--;
+        texFind((void **)&gBackdrops.sentinel.next->tex, *(s32 *)a->unk24, 1);
+        gBackdrops.sentinel.next->tex->height--;
         break;
     case 39:
         if (a->unk14.w[1] > 0) {
@@ -432,7 +432,7 @@ void func_8018E9AC(Action *a) {
         break;
     case 20:
         gCamDist = a->unk10;
-        if (D_801F9628.count != 0 && D_801F9628.head.next->unk08 != 0) {
+        if (gCameos.count != 0 && gCameos.head.next->frame != 0) {
             gCamera.dist = a->unk10;
         }
         break;
@@ -447,7 +447,7 @@ void func_8018E9AC(Action *a) {
         screenFadeSet(0, 0, 0xFF, 0xF5, -0x1E);
         break;
     case 36:
-        func_8012AD30(a->unk0E);
+        cameoStart(a->unk0E);
         break;
     case 35:
         gGravity = a->unk10;

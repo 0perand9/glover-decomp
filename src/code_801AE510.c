@@ -416,12 +416,12 @@ void func_801AEB0C(void *arg0) {
     gBallState.unk104 = arg0;
     gBallState.unk108 = 0.0f;
     gBall.col->unk18B = 4;
-    *D_8029F438 = D_80297900->pixels;
-    *D_8029F96C = D_80297900->palette;
-    *D_8029F45C = D_80297900->pixels;
-    *D_8029FA5C = D_80297900->palette;
-    *D_8029F968 = D_80297900->pixels;
-    *D_8029F5D0 = D_80297900->palette;
+    *D_8029F438 = gTexRestart->pixels;
+    *D_8029F96C = gTexRestart->palette;
+    *D_8029F45C = gTexRestart->pixels;
+    *D_8029FA5C = gTexRestart->palette;
+    *D_8029F968 = gTexRestart->pixels;
+    *D_8029F5D0 = gTexRestart->palette;
 }
 
 /* The timer test and the distance test are one `&&`: when the distance test
@@ -567,7 +567,7 @@ void ballUpdate(void) {
     if (D_801F1A90 != D_801F1A94) {
         D_801F1A90 += (D_801F1A94 - D_801F1A90) / 4.0f;
     }
-    if (D_80297BEC & 0x10) {
+    if (gCheatsOn & 0x10) {
         D_801F1AA4 = 8;
     } else {
         D_801F1AA4 = -1;
@@ -674,7 +674,7 @@ void ballUpdate(void) {
             return;
         }
     }
-    if (D_801F1AD0 < gBallState.lookFrames && !(D_80297BEC & 0x80) && gBallState.unk160 == 0 && gBallState.kind != 6 &&
+    if (D_801F1AD0 < gBallState.lookFrames && !(gCheatsOn & 0x80) && gBallState.unk160 == 0 && gBallState.kind != 6 &&
         gBall.col->planes[0] != NULL &&
         (gBall.col->planes[0]->surf == 10 || gBall.col->planes[0]->surf == 11) &&
         sqrtf(gBall.vel.x * gBall.vel.x + gBall.vel.z * gBall.vel.z) > 3.0f) {
@@ -718,7 +718,7 @@ void ballUpdate(void) {
             }
         }
     }
-    if ((gPlayerActor.stats->state == 3 || gPlayerActor.stats->state == 0x14) && gPads[D_80202218].stickMag == 0.0f) {
+    if ((gPlayerActor.stats->state == 3 || gPlayerActor.stats->state == 0x14) && gPads[gPadPort].stickMag == 0.0f) {
         gBall.damping = MAX(0.0f, 1.0f - (1.0f - gBall.beh->damping) * 4.0f);
     } else {
         gBall.damping = gBall.beh->damping;
@@ -805,14 +805,14 @@ void ballUpdate(void) {
         }
     }
     if (gBall.stats->warp == NULL) {
-        if (D_80297BEC & 0x80) {
+        if (gCheatsOn & 0x80) {
             gBall.scale.x = gBall.scale.y = gBall.scale.z =
-                gBall.col->spheres[0].unk18 * D_801EFDE8[D_801F21A0].x / gActBehRadius[D_801F21A0].sphereRadius;
+                gBall.col->spheres[0].unk18 * D_801EFDE8[gCheatEnemyBall].x / gActBehRadius[gCheatEnemyBall].sphereRadius;
             if (gPlayer.unk508->unk54->unk02 <= 0) {
-                gBall.col->spheres[0].unk1C = gActBehRadius[D_801F21A0].sphereRadius;
+                gBall.col->spheres[0].unk1C = gActBehRadius[gCheatEnemyBall].sphereRadius;
             }
         } else {
-            if ((D_80297BEC & 0x200) && gPlayer.unk508->unk54->unk02 <= 0 && gPlayerStats[19] == 0) {
+            if ((gCheatsOn & 0x200) && gPlayer.unk508->unk54->unk02 <= 0 && gPlayerStats[19] == 0) {
                 gBall.col->spheres[0].unk1C = 20.0f;
             }
             gBall.scale.x = gBall.scale.y = gBall.scale.z = gBall.col->spheres[0].unk18 * 0.05 / 9.0;
@@ -1173,11 +1173,11 @@ void func_801B182C(void) {
         }
     }
     if (hit == 0) {
-        D_801F1AEC = MIN(gPads[D_80202218].stickMag / 100.0f / 2.0f, 1.0f);
+        D_801F1AEC = MIN(gPads[gPadPort].stickMag / 100.0f / 2.0f, 1.0f);
     }
     D_801F1AE8 += (D_801F1AEC - D_801F1AE8) / 4.0f;
     t = D_801F1AE8 < 0.3 ? 0.3f : D_801F1AE8;
-    if (gPads[D_80202218].stickMag != 0.0f) {
+    if (gPads[gPadPort].stickMag != 0.0f) {
         D_801F1AEC = t = D_801F1AE8 = 1.0f;
     }
     d.x = a.x - gPlayerActor.pos.x;
@@ -1492,7 +1492,7 @@ f32 sqrtf(f32 x);
  * pair below is the spelling that gives the ROM's bytes, not a recovered
  * statement.  It reads like a leftover (a second condition that was once
  * different, or a statement between the two that is gone).  Same class as
- * func_801BB8D4's fourth button (ruled in 2026-12-01), with less of a story:
+ * cheatButtonDigit's fourth button (ruled in 2026-12-01), with less of a story:
  * there the dead test completed an enumeration, here it repeats its
  * neighbour.
  *

@@ -297,7 +297,7 @@ void camUpdate(void) {
             }
         }
     }
-    if (gPads[D_80202218].pressed[13] != 0) {
+    if (gPads[gPadPort].pressed[13] != 0) {
         if (gCamZoomLocked == 0) {
             gCamZoom++;
             func_801793DC(0xDB, 100, 0x80, 100);
@@ -404,7 +404,7 @@ void camUpdate(void) {
         }
         dist = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
         spd = 10.0f;
-        if (gGameState[0].level == 0x28 && gGameState[0].unk12 == 0) {
+        if (gGameState[0].level == 0x28 && gGameState[0].cameoActive == 0) {
             spd = 100.0f;
         }
         gCamEye.beh->maxSpeed = spd * 2.0f;
@@ -452,7 +452,7 @@ void camUpdate(void) {
                     }
                 }
                 if (gCamera.unk14C == 0 && gCamera.unk164 != 0 && gCamera.wallStop == 0 &&
-                    gPads[D_80202218].stickMag == 0.0f) {
+                    gPads[gPadPort].stickMag == 0.0f) {
                     a = angleDiff(gCamEye.rot.y, angleWrap(gPlayerActor.rot.y));
                     if (a > 0.0f) {
                         sp20.x = sp20.y = sp20.z = 0.0f;
@@ -693,14 +693,14 @@ void camSwing(void) {
     sp60.x = sp60.y = sp60.z = 0.0f;
     if (D_801EEBC8 != 0) {
         D_801EEBC8--;
-        gPads[D_80202218].ignore[10] = 1;
+        gPads[gPadPort].ignore[10] = 1;
     }
     if (D_801EEBC9 != 0) {
         D_801EEBC9--;
-        gPads[D_80202218].ignore[11] = 1;
+        gPads[gPadPort].ignore[11] = 1;
     }
     if (gCamera.unk1AC == 1) {
-        if (gPads[D_80202218].down[11] != 0 || gPads[D_80202218].down[10] != 0) {
+        if (gPads[gPadPort].down[11] != 0 || gPads[gPadPort].down[10] != 0) {
             sp60.x = gCamera.follow->x - gCamEye.pos.x;
             sp60.y = gCamera.follow->y - gCamEye.pos.y;
             sp60.z = gCamera.follow->z - gCamEye.pos.z;
@@ -723,12 +723,12 @@ void camSwing(void) {
         }
     }
     if (gCamera.unk1C8 == 0) {
-        if (gPads[D_80202218].down[11] != 0) {
+        if (gPads[gPadPort].down[11] != 0) {
             sp10.x = sinf(gCamEye.rot.y - 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
             sp10.z = cosf(gCamEye.rot.y - 1.570796327) * 4.0 * 4.0;
             sp40 = sp10;
-        } else if (gPads[D_80202218].down[10] != 0) {
+        } else if (gPads[gPadPort].down[10] != 0) {
             sp10.x = sinf(gCamEye.rot.y + 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
             sp10.z = cosf(gCamEye.rot.y + 1.570796327) * 4.0 * 4.0;
@@ -772,13 +772,13 @@ void camSwing(void) {
         } else {
             gCamEye.vel.x = gCamEye.vel.y = gCamEye.vel.z = 0.0f;
             if (a > 0.0f) {
-                if (gPads[D_80202218].down[10] != 0) {
+                if (gPads[gPadPort].down[10] != 0) {
                     D_801EEBC8 = 20;
-                    gPads[D_80202218].ignore[10] = 1;
+                    gPads[gPadPort].ignore[10] = 1;
                 }
-                if (gPads[D_80202218].down[11] != 0) {
+                if (gPads[gPadPort].down[11] != 0) {
                     D_801EEBC9 = 20;
-                    gPads[D_80202218].ignore[11] = 1;
+                    gPads[gPadPort].ignore[11] = 1;
                 }
                 return;
             }

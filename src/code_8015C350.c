@@ -1000,7 +1000,7 @@ s32 actorCollideAndFall(Actor *arg0) {
             }
         }
         if (arg0 == &gPlayerActor && (gPlayerActor.flags & 0x10) && gPlayer.unk4E4 != NULL) {
-            if (gPads[D_80202218].stickMag == 0.0f && gPlayerActor.col->planes[0] != NULL) {
+            if (gPads[gPadPort].stickMag == 0.0f && gPlayerActor.col->planes[0] != NULL) {
                 vec3AddScaled(&arg0->vel, &D_801ED3C4, (Vec3f *)gPlayer.unk4E4, -gGravity);
                 return ret;
             }
@@ -1016,10 +1016,10 @@ s32 actorCollideAndFall(Actor *arg0) {
                         vec3AccScaled(&arg0->vel, &arg0->col->planes[0]->n, -grav);
                     }
                     ret = 1;
-                    if ((arg0 == &gPlayerActor && gPads[D_80202218].stickMag != 0.0f) ||
+                    if ((arg0 == &gPlayerActor && gPads[gPadPort].stickMag != 0.0f) ||
                         (arg0 == &gBall &&
                          ((gPlayerActor.stats->state == 3) | (gPlayerActor.stats->state == 0x14)) &&
-                         gPads[D_80202218].stickMag != 0.0f)) {
+                         gPads[gPadPort].stickMag != 0.0f)) {
                     } else {
                         arg0->vel.y = MAX(arg0->vel.y - grav / 2.0f, minY);
                     }
@@ -1047,11 +1047,11 @@ s32 actorCollideAndFall(Actor *arg0) {
                               (sp30.y - grav) * arg0->col->planes[i]->n.y +
                               sp30.z * arg0->col->planes[i]->n.z + arg0->col->planes[i]->d);
                         sp10.x = sp30.x + d * arg0->col->planes[i]->n.x;
-                        if ((arg0 == &gPlayerActor && gPads[D_80202218].stickMag != 0.0f &&
+                        if ((arg0 == &gPlayerActor && gPads[gPadPort].stickMag != 0.0f &&
                              gPlayerActor.stats->state != 0x23) ||
                             (arg0 == &gBall &&
                              ((gPlayerActor.stats->state == 3) | (gPlayerActor.stats->state == 0x14)) &&
-                             gPads[D_80202218].stickMag != 0.0f)) {
+                             gPads[gPadPort].stickMag != 0.0f)) {
                             sp10.y = sp30.y - grav * 0.65 * gSurfTypes[arg0->col->planes[i]->surf].grip +
                                      d * arg0->col->planes[i]->n.y;
                         } else {
@@ -1819,7 +1819,7 @@ void physicsLateUpdate(void) {
     if (gPlayerActor.stats->state == 0xE) {
         vecXZCopy(&gPlayerActor.pos, &gBall.pos);
         vecXZCopy(&gPlayerActor.vel, &gBall.vel);
-        if (gBallState.unk104 == 0 && gPads[D_80202218].stickMag < 5.0f) {
+        if (gBallState.unk104 == 0 && gPads[gPadPort].stickMag < 5.0f) {
             VEC_SCALE_XZ(&gBall.vel, 0.7);
         }
         d = gBall.pos.y - 6.0 + gBall.col->spheres[0].unk18;
@@ -1871,7 +1871,7 @@ void physicsLateUpdate(void) {
                         : gCamera.unk174 / 2.0f;
             }
             gCamEye.vel.y *= 0.8;
-            if (gCamera.unk1B4 != 0 && gGameState[0].unk12 == 0) {
+            if (gCamera.unk1B4 != 0 && gGameState[0].cameoActive == 0) {
                 if (gPlayerActor.stats->state != 0x14) {
                     d = angleDiff(gCamEye.rot.y, angleWrap(gPlayerActor.rot.y + 3.141592654));
                 } else {

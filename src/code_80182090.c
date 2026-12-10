@@ -58,7 +58,7 @@ typedef struct Cameo {
     /* 0x10 */ u8  *list[1];
 } Cameo;
 
-extern void func_8012ACE4(Cameo *c);
+extern void cameoLink(Cameo *c);
 
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
@@ -183,8 +183,8 @@ extern void    func_801B87E8(Buzzer *arg0);
  *     ROM: sw s1,D ; lw v0,0x54(s1) ; sw zero,4(v0) ; lb ...
  *     plain/volatile: the store has no dependents (true_dependence clause 2
  *     exempts plain-fixed store vs mem/s-varying load) so it sinks below the lw/lb.
- *   func_8012643C @0x80127818 (code_8011C7F0)  X        OK       OK      OK
- *     ROM: lw a2,D_801F8454 ; sw a2,D ; lw v0,D ; lw v1,0x54(v0) ; li 0x41 ; sh 2(v1)
+ *   pauseMenuUpdate @0x80127818 (code_8011C7F0)  X        OK       OK      OK
+ *     ROM: lw a2,gPauseCheckpointPlat ; sw a2,D ; lw v0,D ; lw v1,0x54(v0) ; li 0x41 ; sh 2(v1)
  *     i.e. "D = E; D->unk54->unk02 = 0x41;" with D RE-LOADED right after the store.
  *     plain: cse forwards the stored register (no reload) and the store sinks
  *     to the bottom of the block. Only volatile or /s gives store+reload.
@@ -665,7 +665,7 @@ s32 func_80183340(s16 arg0, u8 **pp) {
 
     if (arg0 == 0xAA) {
         D_801EFCEC = jalloc(0x60, 1, "Cameo");
-        func_8012ACE4(D_801EFCEC);
+        cameoLink(D_801EFCEC);
         return 1;
     }
     if (arg0 != 0xAB) {
@@ -753,7 +753,7 @@ typedef struct Water {
 
 /* A save slot (src/code_80132940.c's), six of them at 0x801EAA44. */
 
-extern Fog    D_801ED400;
+extern Fog    gFog;
 extern u8     D_801ED40C[][4];
 extern Hit  D_801F95C8;
 extern Hit  D_801F95F0;
@@ -766,7 +766,7 @@ extern void lightAdd(LightNode *l);
 extern MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
 extern void func_8018A9F8(Wind *w);
 extern void waterAdd(Water *w);
-extern void backdropLink(ObjC *node);
+extern void backdropLink(Backdrop *node);
 extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
 
 /* The opcode handler for level scenery: ambient sounds (0xBD, 0xBE), the
@@ -778,7 +778,7 @@ extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
  *
  * WHAT CLOSED IT. For three sessions this stood at 1131/1160 with four sites
  * recorded as out of reach of C (notes/nearmiss had the candidate): the ROM
- * forms `&sp38`, `&D_801EFCC0` and `&D_801ED400` afresh at each use where a
+ * forms `&sp38`, `&D_801EFCC0` and `&gFog` afresh at each use where a
  * hand-written `memcpy(dst, *pp, n); *pp += n;` shares one pseudo across
  * the call. Every stream read here is a call of func_801831FC, the file's
  * own read-and-advance function defined above, and the three model set-ups
@@ -834,7 +834,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     Actor *act;
     Wind *wind;
     Water *water;
-    ObjC *bd;
+    Backdrop *bd;
 
     if (arg0 == 0xBD) {
         func_801831FC(sp28, pp, 6);
@@ -934,14 +934,14 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         return 1;
     }
     if (arg0 == 0xA5) {
-        func_801831FC(&D_801ED400.enable, pp, 1);
-        func_801831FC(&D_801ED400.r, pp, 1);
-        func_801831FC(&D_801ED400.g, pp, 1);
-        func_801831FC(&D_801ED400.b, pp, 1);
-        func_801831FC(&D_801ED400.min, pp, 2);
+        func_801831FC(&gFog.enable, pp, 1);
+        func_801831FC(&gFog.r, pp, 1);
+        func_801831FC(&gFog.g, pp, 1);
+        func_801831FC(&gFog.b, pp, 1);
+        func_801831FC(&gFog.min, pp, 2);
         func_801831FC(&D_801EC7DA, pp, 2);
-        func_80181DC8(&D_801ED400.r, &D_801ED400.g, &D_801ED400.b);
-        D_8028D7E0 = D_801ED400;
+        func_80181DC8(&gFog.r, &gFog.g, &gFog.b);
+        D_8028D7E0 = gFog;
         return 1;
     }
     if (arg0 == 0xBF) {
@@ -1051,15 +1051,15 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         return 1;
     }
     if (arg0 == 0x99) {
-        bd = jalloc(sizeof(ObjC), 1, "Backdrop");
+        bd = jalloc(sizeof(Backdrop), 1, "Backdrop");
         backdropLink(bd);
         func_801831FC(&sp54, pp, 4);
-        texFind((void **)&bd->unk48, sp54, 1);
-        bd->unk48->height--;
+        texFind((void **)&bd->tex, sp54, 1);
+        bd->tex->height--;
         func_801831FC(sp28, pp, 6);
         bd->unk0C = sp28[0];
         bd->unk10 = sp28[1];
-        bd->unk54 = sp28[2];
+        bd->depth = sp28[2];
         func_801831FC(&bd->unk66, pp, 2);
         func_801831FC(&bd->unk58, pp, 2);
         func_801831FC(&bd->unk5A, pp, 2);
@@ -1072,15 +1072,15 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
             bd->unk6C = D_801ED40C[gGameState[0].level][0];
             bd->unk6D = D_801ED40C[gGameState[0].level][1];
             bd->unk6E = D_801ED40C[gGameState[0].level][2];
-            bd->unk6F = 0xFF;
+            bd->alpha = 0xFF;
         } else {
             bd->unk6C = 0xFF;
             bd->unk6D = 0xFF;
             bd->unk6E = 0xFF;
-            bd->unk6F = 0xFF;
+            bd->alpha = 0xFF;
         }
         if (sp28[0] != 0) {
-            bd->unk08 = &D_8028F350.sentinel;
+            bd->unk08 = &gBackdrops.sentinel;
             for (sp58 = 0; sp58 < sp28[0]; sp58++) {
                 bd->unk08 = bd->unk08->next;
             }
@@ -1367,7 +1367,7 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         g->unk0D = D_80297C0C->unkD1;
         g->unk14 = g->unk10 = 1.0f;
         if (g->unk0E == 0) {
-            if (D_80297BEC & 0x2000) {
+            if (gCheatsOn & 0x2000) {
                 sprAnimStart(&g->unk18, &D_801EFD64[3], 0);
             } else {
                 sprAnimStart(&g->unk18, &D_801EFD64[0], 0);
@@ -2062,7 +2062,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         }
         if (++D_80297C10 == 1) {
             if ((u8)gGameState[0].level < 8) {
-                idx = gGameState[0].unk04 - 1;
+                idx = gGameState[0].prevWorld - 1;
                 switch (idx) {
                 case 0:
                     arg2->act.pos.x = 0.0f;

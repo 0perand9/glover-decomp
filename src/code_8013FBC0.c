@@ -697,7 +697,7 @@ void jallocCheck(void) {
             debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", gModeFrames));
             func_801C066C(1, 0x55F0);
             func_801793DC(0xF8, 0x64, 0x80, 0x80);
-            while (!(gContPads[D_80202218].button & 0x8000)) {
+            while (!(gContPads[gPadPort].button & 0x8000)) {
             }
         }
     }
@@ -705,7 +705,7 @@ void jallocCheck(void) {
         debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", gModeFrames));
         func_801C066C(1, 0x55F0);
         func_801793DC(0xF8, 0x64, 0x80, 0x80);
-        while (!(gContPads[D_80202218].button & 0x8000)) {
+        while (!(gContPads[gPadPort].button & 0x8000)) {
         }
     }
     total = 0;
@@ -717,7 +717,7 @@ void jallocCheck(void) {
             debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", gModeFrames));
             func_801C066C(1, 0x55F0);
             func_801793DC(0xF8, 0x64, 0x80, 0x80);
-            while (!(gContPads[D_80202218].button & 0x8000)) {
+            while (!(gContPads[gPadPort].button & 0x8000)) {
             }
         }
     }
@@ -725,7 +725,7 @@ void jallocCheck(void) {
         debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", gModeFrames));
         func_801C066C(1, 0x55F0);
         func_801793DC(0xF8, 0x64, 0x80, 0x80);
-        while (!(gContPads[D_80202218].button & 0x8000)) {
+        while (!(gContPads[gPadPort].button & 0x8000)) {
         }
     }
 }

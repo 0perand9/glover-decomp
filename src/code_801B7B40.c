@@ -196,7 +196,7 @@ void func_801BA84C(NodeQ *n);
 void func_801B7B40(void) {
     D_802AA918.sentinel.prev = D_802AA918.sentinel.next = &D_802AA918.sentinel;
     D_802AA918.count = 0;
-    switch (gGameState[0].unk56) {
+    switch (gGameState[0].language) {
     case 0:
         D_802AA9D8 = D_801EB538;
         break;
@@ -314,8 +314,8 @@ void func_801B7C0C(void) {
                 p->unk2C = 0x8C;
                 p->unk2D = 0x8C;
             }
-            if ((vec3Dist(&gPlayerActor.pos, &p->unk08) < 20.0f && gPads[D_80202218].pressed[1] != 0)
-                || (gGameState[0].level == 0 && p->unk18 == 0 && gModeFrames == 0x14A && gGameState[0].unk12 != 0)
+            if ((vec3Dist(&gPlayerActor.pos, &p->unk08) < 20.0f && gPads[gPadPort].pressed[1] != 0)
+                || (gGameState[0].level == 0 && p->unk18 == 0 && gModeFrames == 0x14A && gGameState[0].cameoActive != 0)
                 || (gGameState[0].level == 9 && p->unk18 == 0 && gModeFrames == 0x43)) {
                 func_80178134(0x3B, &p->unk08, 0x64, 0xBE);
                 p->unk14 = 1;
@@ -404,7 +404,7 @@ void func_801B80A4(Tip *p) {
         D_802AA828.x = 160.0f;
         D_802AA828.y = 120.0f;
     }
-    if (gPads[D_80202218].pressed[0] != 0 && p->unk16 >= 13 && p->unk16 < 1000) {
+    if (gPads[gPadPort].pressed[0] != 0 && p->unk16 >= 13 && p->unk16 < 1000) {
         func_80178134(0xB4, &p->unk08, 0x78, 0x78);
         i = D_801F2104;
         while (D_802AA9D8[i++].unk04 == 0) {
@@ -446,13 +446,13 @@ void func_801B80A4(Tip *p) {
     if (p->unk16 == 1012) {
         p->unk14 = 2;
         D_801EC7D2 = 0;
-        gPads[D_80202218].ignore[0] = 1;
+        gPads[gPadPort].ignore[0] = 1;
         screenSprUnlink(&D_802AA720);
         screenSprUnlink(&D_802AA828);
     }
     i = D_801F2104;
     line = 1;
-    textPrint(0xA0, 0x41, 0xAA, 0xAA, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_801EAB6C[gGameState[0].unk56], 1);
+    textPrint(0xA0, 0x41, 0xAA, 0xAA, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_801EAB6C[gGameState[0].language], 1);
     while (D_802AA9D8[i].unk04 == 0) {
         textPrint(0xA0, line++ * 0xF + 0x46, 0xFF, 0xFF, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_802AA9D8[i].unk00, 1);
         i++;
@@ -595,11 +595,11 @@ void func_801B889C(NodeO *n) {
             ribbonQueue(&a, &b, red, green, blue, count, 1, n->unk28, n->unk50, n->unk54);
         }
         if ((gModeFrames & 1) && (n->unk28 & 0x40)) {
-            gGameState[0].unk0C = 0xEB;
+            gGameState[0].fade = 0xEB;
             if (red == 0xFF && green == 0xFF && blue == 0xFF) {
-                func_8012A738(0, 0, 0);
+                fadeSetRgb(0, 0, 0);
             } else {
-                func_8012A738(0xD7, 0xD7, 0xFF);
+                fadeSetRgb(0xD7, 0xD7, 0xFF);
             }
         }
         if (func_801B8F84(&gPlayerActor, &a, &b)) {

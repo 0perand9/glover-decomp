@@ -156,7 +156,7 @@ dlabel gControllerThread
     .space 0x1B0
 dlabel D_80202210
     .space 0x8
-dlabel D_80202218
+dlabel gPadPort
     .space 0x8
 dlabel D_80202220
     .space 0x20
@@ -420,7 +420,7 @@ dlabel D_8028D7E2
     .space 0x2
 dlabel D_8028D7E4
     .space 0x4
-dlabel D_8028D7E8
+dlabel gFadePlane
     .space 0x26
 dlabel D_8028D80E
     .space 0x56
@@ -442,7 +442,7 @@ dlabel gDebrisSnowPic
     .space 0x4
 dlabel gDebrisYesPic
     .space 0x4
-dlabel D_8028D8D8
+dlabel gFadeStar
     .space 0x26
 dlabel D_8028D8FE
     .space 0xE
@@ -558,7 +558,7 @@ dlabel D_8028DD5A
     .space 0x14A2
 dlabel D_8028F1FC
     .space 0x154
-dlabel D_8028F350
+dlabel gBackdrops
     .space 0x4
 dlabel D_8028F354
     .space 0x6C

@@ -51,19 +51,19 @@ void func_8011BDE0(void);
 void func_8011C36C(void);
 
 /* src/code_8011C7F0.c */
-void func_8011C810(void);
-void func_8011CCF0(void);
+void freeBackdrops(void);
+void levelQuit(void);
 void loadLevel(s32 level);
 void levelSelect(void);
 void timeTrial(void);
-void func_8011F9F4(void);
-void func_8011FB8C(void);
-void func_8011FD80(void);
+void gameInitNew(void);
+void gameInitFromSlot(void);
+void initLevelSystems(void);
 /* Takes the level index as an ordinary int: the two callers below both load
  * the byte with a sign-extending `lb` and pass it with no mask, so the
  * parameter cannot be narrower than the sign-extended value. (code_8011C7F0.c) */
 void stNewLevel(s32 level);
-void func_80120A90(void);
+void fadeCreate(void);
 void eolScn(void);
 void func_80121FCC(void);
 void eowScn(void);
@@ -71,23 +71,23 @@ void func_80122D68(void);
 void errorScn(void);
 void screenFadeUpdate(void);
 void levelTransition(void);
-void func_801246AC(Plat *o);
+void levelExitObjUpdate(Plat *o);
 s32 gameModeHasWorld(void);
-void func_80125040(void);
-void func_80125294(void);
-void func_8012643C(void);
+void menuCameraUpdate(void);
+void gameOverUpdate(void);
+void pauseMenuUpdate(void);
 void selLang(void);
 void levelExitRequest(s32 arg0, s32 arg1, s32 arg2);
-s32 func_80128F0C(void);
-void func_8012A738(u8 r, u8 g, u8 b);
+s32 levelIsBonus(void);
+void fadeSetRgb(u8 r, u8 g, u8 b);
 
 /* src/code_8012C2B0.c */
 void memFill(u8 *dst, u8 c, s32 n);
 s32 lzssDecode(u8 *src, u8 *dst);
 
 /* src/code_8012C5E0.c */
-void func_8012C5E0(void);
-void func_80132648(void);
+void levelCodeUpdate(void);
+void setFlythr2(void);
 
 /* src/code_80132940.c */
 void saveQueuePop(void);
@@ -333,7 +333,7 @@ void func_8017D21C(Plat *o, f32 arg1);
 void func_8017D7B8(Plat *o);
 /* The parameter is s32 here, and that is forced rather than chosen.
  * src/code_80182090.c declares this callee `func_8017DBA0(s16)`, but
- * func_8011C8F4 passes an ordinary int loop counter with a bare
+ * levelSetup passes an ordinary int loop counter with a bare
  * `addu $a0,$s0,$zero` and no truncation -- the s16 spelling makes cc1 insert
  * `sll 16 / sra 16` and the function comes out one instruction long (129/129
  * with s32, 51/129 with s16). The sibling is not contradicted: both of its
@@ -352,7 +352,7 @@ void profInit(void);
 
 /* src/code_80180A80.c */
 void func_80180A80(void);
-void func_80181A40(u8 *buf, u32 count, u32 stride);
+void texBlur(u8 *buf, u32 count, u32 stride);
 
 /* src/code_80182090.c */
 void func_80182090(s32 arg0);

@@ -38,7 +38,7 @@
  * Makefile pins it.
  *
  * WHAT THE OBJECT IS. Three of its functions are per-scene tick handlers
- * dispatched from func_8012C5E0's `switch (gGameState[0].level - 0xD)`:
+ * dispatched from levelCodeUpdate's `switch (gGameState[0].level - 0xD)`:
  * func_8011BDE0 is case 1 (scene 0xE), func_8011AB30 case 6 (scene 0x13),
  * func_8011BB3C case 0x15 (scene 0x22). func_8011BBD0 and func_8011BCB8 are
  * the shared enter/leave pair those handlers call.
@@ -106,7 +106,7 @@
  * makes the whole chain one quantity and the function byte-exact. Three
  * separate spellings of a dedicated local were measured and none of them can
  * reach it; this is the same "reuse the existing variable" allocation the
- * guide records for func_8012A850's loop counter.
+ * guide records for sfxApplyVolume's loop counter.
  *
  * All seven functions in this translation unit are C.
  */
@@ -253,7 +253,7 @@ void func_8011AB30(void) {
     } else {
         D_801F7D74 = 0;
     }
-    if (gGameState[0].unk12 != 0) {
+    if (gGameState[0].cameoActive != 0) {
         gCamera.unk174 = 0.0f;
         gCamera.unk178 = 5;
     }
@@ -263,12 +263,12 @@ void func_8011AB30(void) {
     cam->unk2C->unk44.y = cam->unk2C->unk38.y;
     cam->unk2C->unk44.x = cam->unk2C->unk38.x;
     if (D_801EC7D2 == 0) {
-        if (D_801F9628.head.next == NULL || D_801F9628.head.next->unk08 == 0) {
+        if (gCameos.head.next == NULL || gCameos.head.next->frame == 0) {
             cam->unk2C->unk38.y = angleWrap(
                 cam->unk2C->unk38.y -
-                (f32)gPads[D_80202218].stickX / D_801E6730);
+                (f32)gPads[gPadPort].stickX / D_801E6730);
             t = cam->unk2C->unk38.x +
-                (f32)gPads[D_80202218].stickY / D_801E6734;
+                (f32)gPads[gPadPort].stickY / D_801E6734;
             if (t < 5.4977871445 || t < 6.282185308) {
                 if (t < 5.4977871445) {
                     t = 5.4977871445;
@@ -326,7 +326,7 @@ void func_8011AB30(void) {
     gPlayerActor.pos.x = D_801F7D64.x + cam->act.pos.x;
     gPlayerActor.pos.y = D_801F7D64.y + cam->act.pos.y;
     gPlayerActor.pos.z = D_801F7D64.z + cam->act.pos.z;
-    if (D_801F9628.head.next->unk08 != 0) {
+    if (gCameos.head.next->frame != 0) {
         return;
     }
     D_801F7D40.x = D_801F7D40.y = 0.0f;
@@ -346,7 +346,7 @@ void func_8011AB30(void) {
     if (D_801EC7D2 != 0) {
         return;
     }
-    if (D_801F9628.head.next != NULL && D_801F9628.head.next->unk08 != 0) {
+    if (gCameos.head.next != NULL && gCameos.head.next->frame != 0) {
         return;
     }
     if (D_801F7D70 != 0) {
@@ -356,7 +356,7 @@ void func_8011AB30(void) {
     cam->act.pos.y = cam->act.pos.y * D_801E673C;
     cam->act.pos.z = cam->act.pos.z * D_801E673C;
     if (gBullets.count < 8 && D_801F7D70 == 0 &&
-        gPads[D_80202218].pressed[0] != 0) {
+        gPads[gPadPort].pressed[0] != 0) {
         D_801F7D64.x = D_801F7D64.y = 0.0f;
         D_801F7D64.z = D_801E6738;
         vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.orient);
@@ -560,7 +560,7 @@ void func_8011BDE0(void) {
     s32 kind;
     s32 pushKind;
 
-    if (gPlayerActor.stats->unk09 == 3 && (gGameState[0].unk54 & 1) == 0) {
+    if (gPlayerActor.stats->unk09 == 3 && (gGameState[0].exitFlags & 1) == 0) {
         D_801F7D7C = D_801F7D7C + 1;
         if (D_801F7D7C >= 0x15) {
             levelExitRequest(5, 0, 0);

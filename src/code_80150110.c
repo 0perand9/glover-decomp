@@ -680,7 +680,7 @@ void objBankLoad(s32 arg0) {
     }
     gObjBanks[i].count = j;
     if (arg0 == 0) {
-        func_80120A90();
+        fadeCreate();
     }
 }
 
@@ -728,12 +728,12 @@ void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     if (name != 0) {
         if (verbose != 0) {
             debugPrint(sprintf(gDebugBuf, "Object '%s' not found\n", name));
-            sprintf(gGameState[0].unk14, "LEVEL UNPLAYABLE - %s MISSING", name);
+            sprintf(gGameState[0].errorText, "LEVEL UNPLAYABLE - %s MISSING", name);
         }
     } else {
         debugPrint(sprintf(gDebugBuf, "Whoops, object '%X' not found!\n", key));
         if (verbose != 0) {
-            sprintf(gGameState[0].unk14, "LEVEL UNPLAYABLE - OBJECT MISSING");
+            sprintf(gGameState[0].errorText, "LEVEL UNPLAYABLE - OBJECT MISSING");
         }
     }
     if (verbose != 0) {
@@ -807,7 +807,7 @@ s32 loadLandscape(s32 count) {
         if (p >= D_B04D5890) {
             stopDrawing("loadlandscape");
             gGameState[0].mode = 0xD;
-            sprintf(gGameState[0].unk14, "LEVEL UNPLAYABLE - NO LEV FILE");
+            sprintf(gGameState[0].errorText, "LEVEL UNPLAYABLE - NO LEV FILE");
             return 0;
         }
     }
@@ -838,7 +838,7 @@ s32 loadRecord(s32 count) {
         if (p >= D_B077DE20) {
             stopDrawing("loadrecord");
             gGameState[0].mode = 0xD;
-            sprintf(gGameState[0].unk14, "LEVEL UNPLAYABLE - NO MOO FILE");
+            sprintf(gGameState[0].errorText, "LEVEL UNPLAYABLE - NO MOO FILE");
             return 0;
         }
     }

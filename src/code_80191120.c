@@ -2341,7 +2341,7 @@ void nmeKill(Nme *o) {
         g->unk50 = findFloor(&g->unk18.pos, &g->unk54, &sp28, NULL);
         g->unk0D = 0xC;
         g->unk14 = g->unk10 = 1.0f;
-        if (D_80297BEC & 0x2000) {
+        if (gCheatsOn & 0x2000) {
             sprAnimStart(&g->unk18, &D_801EFD64[3], 0);
         } else {
             sprAnimStart(&g->unk18, &D_801EFD64[g->unk0E], 0);
@@ -2371,7 +2371,7 @@ void nmeKill(Nme *o) {
     pclBurst(&o->actor.pos, 5, 0x13);
     switch (o->actor.kind) {
     case 0x27:
-        func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
+        func_80177A14(gGameState[0].world * 4 + 0x20 + randInt(2));
         fgObjsFree();
         n = bulletNew(0xF);
         n->act.pos = o->actor.pos;
@@ -2380,7 +2380,7 @@ void nmeKill(Nme *o) {
         bulletLink(n);
         break;
     case 0x28:
-        func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
+        func_80177A14(gGameState[0].world * 4 + 0x20 + randInt(2));
         pclRingScaled(&o->actor.pos, 4, 0.0f, 5.0f);
         pclBurst(&o->actor.pos, 5, 8);
         break;
@@ -2391,7 +2391,7 @@ void nmeKill(Nme *o) {
         func_80178134(0x1B, &o->actor.pos, 0x64, 0x80);
     case 0x25:
         if (o->actor.kind != 0x1C) {
-            func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
+            func_80177A14(gGameState[0].world * 4 + 0x20 + randInt(2));
         }
     case 0x24:
         if (o->actor.kind != 0x1C) {
@@ -2527,7 +2527,7 @@ f32 nmeHitTop(Nme *o) {
     return best;
 }
 
-/* An enemy's reaction to an event four callers raise (func_8012EFD0,
+/* An enemy's reaction to an event four callers raise (fearBossUpdate,
  * func_80155D54, playerFootprintUpdate and this file's nmeUpdate, all still
  * assembly), by type: types 0x1E and 0x29 only raise bit 3 of unk198, 0x13
  * does so when unkD8->unk188 is set, 0x1B when it is the record the actor

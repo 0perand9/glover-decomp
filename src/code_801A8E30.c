@@ -443,7 +443,7 @@ void func_801C0D40(s32 arg0, f32 arg1);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
-extern Texture *D_80297910;
+extern Texture *gTexBlastRing;
 
 /* Same forced chained assignment as footprintListInit; see the note there. */
 void bulletListInit(void) {
@@ -1405,7 +1405,7 @@ s32 bulletSnowballUpdate(Bullet *o) {
             o->act.flags |= 0x40000000;
             func_801B13CC();
         } else {
-            if (gBallState.growth == 0.0f && !(D_80297BEC & 0x80) &&
+            if (gBallState.growth == 0.0f && !(gCheatsOn & 0x80) &&
                 gBallState.kind != 6) {
                 func_8018C700(0xB, 1);
             }
@@ -2077,7 +2077,7 @@ void bulletHit(Bullet *b, Actor *t) {
                     vec3Negate(&b->act.vel);
                     b->target = NULL;
                     p = jalloc(0x90, 1, "Footprint");
-                    footprintInit(p, &b->act.pos, NULL, 5.0f, 8.0f, D_80297910, 5, 0x800);
+                    footprintInit(p, &b->act.pos, NULL, 5.0f, 8.0f, gTexBlastRing, 5, 0x800);
                     p->alpha = 150;
                     p->plat = NULL;
                     p->size = 0.0f;
