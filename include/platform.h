@@ -444,9 +444,9 @@ struct PlatRest {
 void platsUpdate(void);
 void platListInit(void);
 void platAdd(Plat *n);
-void platDestroy(Plat *o, s32 arg1);
+void platDestroy(Plat *o, s32 children);
 void platUpdate(Plat *o);
-void platSetupPlanes(Plat *o, f32 arg1);
+void platSetupPlanes(Plat *o, f32 lift);
 void platUpdatePlanes(Plat *o);
 /* The parameter is s32 here, and that is forced rather than chosen.
  * src/game/landload.c declares this callee `platFind(s16)`, but

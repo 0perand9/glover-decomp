@@ -859,7 +859,7 @@ BuzzerNode *buzzerFindNext(BuzzerNode *n, s32 id) {
 }
 
 /* Arms the timed effect at 0x802AA708: a duration (halved, plus one, under
- * flag 4), the rate that carries a phase through arg3 turns in that time, and
+ * flag 4), the rate that carries a phase through cycles turns in that time, and
  * a start time back-dated so the phase begins at 3*pi/2. Does nothing while
  * gDemoMode is set.
  *
@@ -867,17 +867,17 @@ BuzzerNode *buzzerFindNext(BuzzerNode *n, s32 id) {
  * quakeStartAt. The three doubles are its own pool, at 4 mod 8, and are
  * written as the decimal literals they round from (2*pi and 3*pi to ten
  * figures); 2.0 really is pooled and divided by. */
-__inline void quakeStart(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags) {
+__inline void quakeStart(s16 frames, s16 ampEnd, s16 ampStart, s16 cycles, s32 flags) {
     if (gDemoMode == 0) {
         if (flags & 4) {
-            gQuake.timer = arg0 / 2 + 1;
+            gQuake.timer = frames / 2 + 1;
         } else {
-            gQuake.timer = arg0;
+            gQuake.timer = frames;
         }
-        gQuake.rate = gQuake.timer / (f32)(arg3 * 6.283185308);
+        gQuake.rate = gQuake.timer / (f32)(cycles * 6.283185308);
         gQuake.phase = gQuake.rate * 9.424777962 / 2.0 - gModeFrames;
-        gQuake.unk06 = arg2;
-        gQuake.unk04 = arg1;
+        gQuake.unk06 = ampStart;
+        gQuake.unk04 = ampEnd;
         gQuake.flags = flags;
     }
 }
@@ -901,7 +901,7 @@ __inline void quakeStart(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags) {
  * This was one word short until tools/fixup_asm.py's pass 0a: `hi *= 5.0f`
  * lands in the delay slot of the first clamp's bc1t, the assembler hoists it,
  * and the ROM has the compare's nop ahead of it (0x801B9A80). */
-void quakeStartAt(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags) {
+void quakeStartAt(Vec3f *pos, s16 frames, f32 near, f32 far, s16 cycles, s32 flags) {
     f32 d;
     f32 lo;
     f32 hi;
@@ -928,7 +928,7 @@ void quakeStartAt(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags) 
     if (gQuake.timer != 0 && !(gQuake.unk04 < d)) {
         return;
     }
-    quakeStart(arg1, lo, hi, arg4, flags);
+    quakeStart(frames, lo, hi, cycles, flags);
 }
 
 /* Runs the shake: a countdown whose strength eases from unk06 to unk04 along
@@ -1031,7 +1031,7 @@ __inline s32 actorWithin(Actor *a, Vec3f *pos, f32 range, Vec3f *d, f32 *dist) {
  *    turns it into `a != 8 && a != 0x15` and the two sltiu/or/bnez become
  *    sltu/and/beqz. An inline predicate would do as well; the ROM does not
  *    say which. */
-void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 arg4, f32 force) {
+void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 maxSpeed, f32 force) {
     Vec3f d;
     f32 dist;
     s32 i;
@@ -1053,10 +1053,10 @@ void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 arg4, f32 f
         v = &gPlayerActor.vel;
         v->x = v->y = v->z = 0.0f;
         vec3AccScaled(v, &d, (pushRange - dist) * force);
-        actorCapSpeed(&gPlayerActor, arg4);
+        actorCapSpeed(&gPlayerActor, maxSpeed);
         if (gPlayerActor.vel.y < 12.0f) {
             gPlayerActor.vel.y = MIN(gPlayerActor.vel.y + 8.0f, 12.0f);
-            actorCapSpeed(&gPlayerActor, arg4);
+            actorCapSpeed(&gPlayerActor, maxSpeed);
         }
         if (gBall.owner == &gPlayerActor) {
             func_801B13CC();
@@ -1078,10 +1078,10 @@ void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 arg4, f32 f
     hit = actorWithin(&gBall, pos, hitRange, &d, &dist);
     if (dist < pushRange) {
         vec3AccScaled(&gBall.vel, &d, (pushRange - dist) * force);
-        actorCapSpeed(&gBall, arg4);
+        actorCapSpeed(&gBall, maxSpeed);
         if (gBall.vel.y < 12.0f) {
             gBall.vel.y = MIN(gBall.vel.y + 8.0f, 12.0f);
-            actorCapSpeed(&gBall, arg4);
+            actorCapSpeed(&gBall, maxSpeed);
         }
         gBall.col->unk188 = 0;
     }
@@ -1108,17 +1108,17 @@ __inline void blurClear(BlurTrail *n) {
 }
 
 /* Starts a trail at its first cross-section. */
-void blurStart(BlurTrail *n, Vec3f *a, Vec3f *b, u8 arg3, u8 arg4, u8 arg5, u8 arg6) {
+void blurStart(BlurTrail *n, Vec3f *a, Vec3f *b, u8 alphaA, u8 alphaB, u8 fadeA, u8 fadeB) {
     n->unk575 = 0;
     n->unk576 = 0;
-    n->unk571 = arg3;
-    n->unk572 = arg4;
-    n->unk573 = arg5;
-    n->unk574 = arg6;
+    n->unk571 = alphaA;
+    n->unk572 = alphaB;
+    n->unk573 = fadeA;
+    n->unk574 = fadeB;
     n->unk008[n->unk575].unk00 = *a;
     n->unk008[n->unk575].unk0C = *b;
-    n->unk008[n->unk575].unk18 = arg3;
-    n->unk008[n->unk575].unk19 = arg4;
+    n->unk008[n->unk575].unk18 = alphaA;
+    n->unk008[n->unk575].unk19 = alphaB;
     n->unk575++;
 }
 
@@ -1421,17 +1421,17 @@ void weatherUpdate(void) {
 
 /* Configures the emitter. The members are written in parameter order, which is
  * not address order. */
-void weatherSet(s16 arg0, s16 arg1, s16 arg2, u8 arg3, u8 arg4, u8 arg5, s8 arg6, s8 arg7, u8 arg8, s16 arg9) {
-    gWeather.kind = arg0;
-    gWeather.rate = arg1;
-    gWeather.perBatch = arg2;
-    gWeather.unk0C = arg3;
-    gWeather.unk0D = arg4;
-    gWeather.unk0E = arg5;
-    gWeather.unk10 = arg6;
-    gWeather.unk11 = arg7;
-    gWeather.life = arg8;
-    gWeather.unk04 = arg9;
+void weatherSet(s16 kind, s16 rate, s16 perBatch, u8 alphaLarge, u8 alphaMedium, u8 alphaSmall, s8 velX, s8 velY, u8 life, s16 timer) {
+    gWeather.kind = kind;
+    gWeather.rate = rate;
+    gWeather.perBatch = perBatch;
+    gWeather.unk0C = alphaLarge;
+    gWeather.unk0D = alphaMedium;
+    gWeather.unk0E = alphaSmall;
+    gWeather.unk10 = velX;
+    gWeather.unk11 = velY;
+    gWeather.life = life;
+    gWeather.unk04 = timer;
 }
 
 /* Spawns a type-0x15 particle in one of five colours and scales its two

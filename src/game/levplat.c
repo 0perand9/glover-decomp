@@ -207,19 +207,19 @@ static f32 sSpBtweenRangeSq = 900.0f;
 s32   crcString(u8 *arg0);
 
 void func_8011AB30(void) {
-    Plat *cam;
-    Plat *o;
-    Bullet *p;
-    Pcl *q;
-    ActCol *m;
-    PlatSpin *v;
+    Plat *gun;
+    Plat *plat;
+    Bullet *bullet;
+    Pcl *pcl;
+    ActCol *col;
+    PlatSpin *spin;
     s32 i;
     s32 n;
     f32 t;
     f32 speed;
     s32 vol;
 
-    cam = platFind(1);
+    gun = platFind(1);
     n = 0;
     if (gModeFrames == 0) {
         gCamEye.flags = gCamEye.flags & ~0x10;
@@ -227,7 +227,7 @@ void func_8011AB30(void) {
         sCarnivalExitTimer = 0;
         D_801F7D84 = 0;
         sCarnivalFireTimer = 0;
-        cam->spin->angle.x = 5.9f;
+        gun->spin->angle.x = 5.9f;
         gPlayerActor.owner = &gBall;
         animPlay(&gPlayerActor, 0xF, 0, 0, 0.0f);
         sCarnivalEyeOffset.x = 0.0f;
@@ -237,23 +237,23 @@ void func_8011AB30(void) {
     }
     gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
     for (i = 0x46; i < 0x50; i++) {
-        o = platFind(i);
-        if (o->path->target == 1 ||
-            (o->path->reached == 1 && o->act.speed == 0.0f)) {
+        plat = platFind(i);
+        if (plat->path->target == 1 ||
+            (plat->path->reached == 1 && plat->act.speed == 0.0f)) {
             n = n + 1;
         }
     }
     for (i = 0x5A; i < 0x64; i++) {
-        o = platFind(i);
-        if (o->path->target == 1 ||
-            (o->path->reached == 1 && o->act.speed == 0.0f)) {
+        plat = platFind(i);
+        if (plat->path->target == 1 ||
+            (plat->path->reached == 1 && plat->act.speed == 0.0f)) {
             n = n + 1;
         }
     }
     for (i = 0x6E; i < 0x78; i++) {
-        o = platFind(i);
-        if (o->path->target == 1 ||
-            (o->path->reached == 1 && o->act.speed == 0.0f)) {
+        plat = platFind(i);
+        if (plat->path->target == 1 ||
+            (plat->path->reached == 1 && plat->act.speed == 0.0f)) {
             n = n + 1;
         }
     }
@@ -278,31 +278,31 @@ void func_8011AB30(void) {
     }
     gPlayerActor.flags = 0;
     gPlayerActor.stats->state = 0x29;
-    cam->act.flags = cam->act.flags | 0x4000;
-    cam->spin->prevAngle.y = cam->spin->angle.y;
-    cam->spin->prevAngle.x = cam->spin->angle.x;
+    gun->act.flags = gun->act.flags | 0x4000;
+    gun->spin->prevAngle.y = gun->spin->angle.y;
+    gun->spin->prevAngle.x = gun->spin->angle.x;
     if (gWorldFrozen == 0) {
         if (gCameos.head.next == NULL || gCameos.head.next->frame == 0) {
-            cam->spin->angle.y = angleWrap(
-                cam->spin->angle.y -
+            gun->spin->angle.y = angleWrap(
+                gun->spin->angle.y -
                 (f32)gPads[gPadPort].stickX / sCarnivalYawDiv);
-            t = cam->spin->angle.x +
+            t = gun->spin->angle.x +
                 (f32)gPads[gPadPort].stickY / sCarnivalPitchDiv;
             if (t < 5.4977871445 || t < 6.282185308) {
                 if (t < 5.4977871445) {
                     t = 5.4977871445;
                 }
-                cam->spin->angle.x = t;
+                gun->spin->angle.x = t;
             } else {
                 t = 6.282185308;
-                cam->spin->angle.x = t;
+                gun->spin->angle.x = t;
             }
         }
     }
-    speed = angleDist(cam->spin->prevAngle.y, cam->spin->angle.y);
-    speed = (speed > angleDist(cam->spin->prevAngle.x, cam->spin->angle.x))
+    speed = angleDist(gun->spin->prevAngle.y, gun->spin->angle.y);
+    speed = (speed > angleDist(gun->spin->prevAngle.x, gun->spin->angle.x))
                 ? speed
-                : angleDist(cam->spin->prevAngle.x, cam->spin->angle.x);
+                : angleDist(gun->spin->prevAngle.x, gun->spin->angle.x);
     if (speed != 0.0f) {
         if (gPlayer.sfx[0].handle == 0) {
             sfxSlotStart(gPlayer.sfx, sCarnivalTurnSound, 0, &gPlayerActor.pos, 0x80);
@@ -317,34 +317,34 @@ void func_8011AB30(void) {
             sfxSlotStop(gPlayer.sfx);
         }
     }
-    if (cam->spin->angle.x != cam->spin->prevAngle.x ||
-        cam->spin->angle.y != cam->spin->prevAngle.y) {
+    if (gun->spin->angle.x != gun->spin->prevAngle.x ||
+        gun->spin->angle.y != gun->spin->prevAngle.y) {
         sCarnivalShake = ((f32)randInt((sCarnivalShakeRange << 1) | 1) -
                       (f32)sCarnivalShakeRange) / 10.0;
     } else {
         sCarnivalShake = sCarnivalShake / 2.0f;
     }
-    o = platFind(2);
-    o->spin->angle.y = cam->spin->angle.y;
+    plat = platFind(2);
+    plat->spin->angle.y = gun->spin->angle.y;
     sCarnivalVec.x = -12.0f;
     sCarnivalVec.y = -5.0f;
     sCarnivalVec.z = -2.0f;
-    vec3RotateY(&o->act.pos, &sCarnivalVec, o->spin->angle.y);
-    o = platFind(3);
-    o->spin->angle.y = cam->spin->angle.y;
+    vec3RotateY(&plat->act.pos, &sCarnivalVec, plat->spin->angle.y);
+    plat = platFind(3);
+    plat->spin->angle.y = gun->spin->angle.y;
     sCarnivalVec.x = 12.0f;
     sCarnivalVec.y = -5.0f;
     sCarnivalVec.z = -2.0f;
-    vec3RotateY(&o->act.pos, &sCarnivalVec, o->spin->angle.y);
-    eulerToQuat(&cam->act.orient, &cam->spin->angle.x);
-    gPlayerActor.orient = cam->act.orient;
+    vec3RotateY(&plat->act.pos, &sCarnivalVec, plat->spin->angle.y);
+    eulerToQuat(&gun->act.orient, &gun->spin->angle.x);
+    gPlayerActor.orient = gun->act.orient;
     sCarnivalVec.x = 0.0f;
     sCarnivalVec.z = 0.0f;
     sCarnivalVec.y = 13.0f;
     vec3RotateQuat(&sCarnivalVec, &sCarnivalVec, &gPlayerActor.orient);
-    gPlayerActor.pos.x = sCarnivalVec.x + cam->act.pos.x;
-    gPlayerActor.pos.y = sCarnivalVec.y + cam->act.pos.y;
-    gPlayerActor.pos.z = sCarnivalVec.z + cam->act.pos.z;
+    gPlayerActor.pos.x = sCarnivalVec.x + gun->act.pos.x;
+    gPlayerActor.pos.y = sCarnivalVec.y + gun->act.pos.y;
+    gPlayerActor.pos.z = sCarnivalVec.z + gun->act.pos.z;
     if (gCameos.head.next->frame != 0) {
         return;
     }
@@ -371,54 +371,54 @@ void func_8011AB30(void) {
     if (sCarnivalFireTimer != 0) {
         sCarnivalFireTimer = sCarnivalFireTimer - 1;
     }
-    cam->act.pos.x = cam->act.pos.x * sCarnivalRecoilReturn;
-    cam->act.pos.y = cam->act.pos.y * sCarnivalRecoilReturn;
-    cam->act.pos.z = cam->act.pos.z * sCarnivalRecoilReturn;
+    gun->act.pos.x = gun->act.pos.x * sCarnivalRecoilReturn;
+    gun->act.pos.y = gun->act.pos.y * sCarnivalRecoilReturn;
+    gun->act.pos.z = gun->act.pos.z * sCarnivalRecoilReturn;
     if (gBullets.count < 8 && sCarnivalFireTimer == 0 &&
         gPads[gPadPort].pressed[0] != 0) {
         sCarnivalVec.x = sCarnivalVec.y = 0.0f;
         sCarnivalVec.z = sCarnivalRecoil;
         vec3RotateQuat(&sCarnivalVec, &sCarnivalVec, &gPlayerActor.orient);
-        cam->act.pos.x = cam->act.pos.x + sCarnivalVec.x;
-        cam->act.pos.y = cam->act.pos.y + sCarnivalVec.y;
+        gun->act.pos.x = gun->act.pos.x + sCarnivalVec.x;
+        gun->act.pos.y = gun->act.pos.y + sCarnivalVec.y;
         D_801F7D84 = D_801F7D84 + 1;
         sCarnivalFireTimer = sCarnivalFireDelay;
-        cam->act.pos.z = cam->act.pos.z + sCarnivalVec.z;
-        p = bulletFire(&gPlayerActor, 0x16, 0);
-        if (p != NULL) {
+        gun->act.pos.z = gun->act.pos.z + sCarnivalVec.z;
+        bullet = bulletFire(&gPlayerActor, 0x16, 0);
+        if (bullet != NULL) {
             switch (randInt(0xF)) {
             case 0:
-                objFind(&p->act.model, crcString(D_801F0118[0]),
+                objFind(&bullet->act.model, crcString(D_801F0118[0]),
                               D_801F0118[0], 1);
-                m = p->act.col;
-                p->act.radius = D_801EE1F8;
-                m->spheres[0].unk18 = D_801EE1F8;
-                p->act.spin.w = 0.6f;
-                sfxPlayAt(0x19, &p->act.pos, 0x50,
+                col = bullet->act.col;
+                bullet->act.radius = D_801EE1F8;
+                col->spheres[0].unk18 = D_801EE1F8;
+                bullet->act.spin.w = 0.6f;
+                sfxPlayAt(0x19, &bullet->act.pos, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             case 1:
-                objFind(&p->act.model, crcString(D_801F0118[1]),
+                objFind(&bullet->act.model, crcString(D_801F0118[1]),
                               D_801F0118[1], 1);
-                m = p->act.col;
-                p->act.radius = D_801EE248;
-                m->spheres[0].unk18 = D_801EE248;
-                sfxPlayAt(0x13, &p->act.pos, 0x50,
+                col = bullet->act.col;
+                bullet->act.radius = D_801EE248;
+                col->spheres[0].unk18 = D_801EE248;
+                sfxPlayAt(0x13, &bullet->act.pos, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             case 2:
-                objFind(&p->act.model, crcString(D_801F0118[2]),
+                objFind(&bullet->act.model, crcString(D_801F0118[2]),
                               D_801F0118[2], 1);
-                m = p->act.col;
-                p->act.radius = D_801EE298;
-                m->spheres[0].unk18 = D_801EE298;
-                sfxPlayAt(0x15, &p->act.pos, 0x50,
+                col = bullet->act.col;
+                bullet->act.radius = D_801EE298;
+                col->spheres[0].unk18 = D_801EE298;
+                sfxPlayAt(0x15, &bullet->act.pos, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             }
-            sfxPlayAt(0x1B, &p->act.pos, 0x50,
+            sfxPlayAt(0x1B, &bullet->act.pos, 0x50,
                           (s16)(randInt(0x18) + 0x74));
-            pclSpawn(0xF, &p->act.pos, &D_801ED3C4, 0, 0);
+            pclSpawn(0xF, &bullet->act.pos, &D_801ED3C4, 0, 0);
             speed = randInt(0x3E) / 10;
             for (i = 0; i < 5; i++) {
                 sCarnivalVec.x = sCarnivalVec.z = 0.0f;
@@ -426,59 +426,59 @@ void func_8011AB30(void) {
                 vec3RotateAxis(&sCarnivalVec, &sCarnivalVec,
                               speed + (f64)(i * 2) * 3.141592654 / 5.0, 2);
                 vec3RotateQuat(&sCarnivalVec, &sCarnivalVec, &gPlayerActor.orient);
-                sCarnivalEye.x = sCarnivalVec.x + p->act.pos.x;
-                sCarnivalEye.y = sCarnivalVec.y + p->act.pos.y;
-                sCarnivalEye.z = sCarnivalVec.z + p->act.pos.z;
-                q = pclSpawn(0x10, &sCarnivalEye, &sCarnivalVec, 0, 0);
-                if (q != NULL) {
-                    q->act.timer = 5;
-                    q->act.beh->damping = 0.6f;
-                    q->act.damping = 0.6f;
+                sCarnivalEye.x = sCarnivalVec.x + bullet->act.pos.x;
+                sCarnivalEye.y = sCarnivalVec.y + bullet->act.pos.y;
+                sCarnivalEye.z = sCarnivalVec.z + bullet->act.pos.z;
+                pcl = pclSpawn(0x10, &sCarnivalEye, &sCarnivalVec, 0, 0);
+                if (pcl != NULL) {
+                    pcl->act.timer = 5;
+                    pcl->act.beh->damping = 0.6f;
+                    pcl->act.damping = 0.6f;
                 }
             }
             for (i = 0; i < 0xA; i++) {
-                sCarnivalVec = p->act.vel;
+                sCarnivalVec = bullet->act.vel;
                 sCarnivalVec.x = sCarnivalVec.x + (f32)(randInt(0xF) - 7);
                 sCarnivalVec.y = sCarnivalVec.y + (f32)(randInt(0xF) - 7);
                 sCarnivalVec.z = sCarnivalVec.z + (f32)(randInt(0xF) - 7);
                 if (i < 5) {
-                    q = pclSpawn(0x10, &p->act.pos, &sCarnivalVec, 0, 0);
-                    if (q != NULL) {
-                        q->act.timer = 8;
-                        q->act.beh->damping = 0.6f;
-                        q->act.damping = 0.6f;
+                    pcl = pclSpawn(0x10, &bullet->act.pos, &sCarnivalVec, 0, 0);
+                    if (pcl != NULL) {
+                        pcl->act.timer = 8;
+                        pcl->act.beh->damping = 0.6f;
+                        pcl->act.damping = 0.6f;
                     }
                 } else {
-                    q = pclSpawn(0x13, &p->act.pos, &sCarnivalVec, 0, 0);
-                    if (q != NULL) {
-                        q->act.flags = q->act.flags & ~0x800000;
-                        q->act.beh->damping = 0.6f;
-                        q->act.damping = 0.6f;
+                    pcl = pclSpawn(0x13, &bullet->act.pos, &sCarnivalVec, 0, 0);
+                    if (pcl != NULL) {
+                        pcl->act.flags = pcl->act.flags & ~0x800000;
+                        pcl->act.beh->damping = 0.6f;
+                        pcl->act.damping = 0.6f;
                     }
                 }
             }
         }
     }
-    v = platFind(0x3C)->spin;
+    spin = platFind(0x3C)->spin;
     t = (f32)gModeFrames / 30000.0f;
     t = (t < 0.025) ? t * 0.55 + 0.015 : 0.02875;
-    v->speed = t;
-    v = platFind(0x9D)->spin;
+    spin->speed = t;
+    spin = platFind(0x9D)->spin;
     t = (f32)gModeFrames / 30000.0f;
     t = (t < 0.025) ? -(t + 0.015) * 0.66 : -0.0264;
-    v->speed = t;
-    v = platFind(0x81)->spin;
+    spin->speed = t;
+    spin = platFind(0x81)->spin;
     t = (f32)gModeFrames / 30000.0f;
     t = (t < 0.025) ? (t + 0.015) * 0.7 : 0.028;
-    v->speed = t;
-    cam->act.pos.y = cam->act.pos.y + sCarnivalShake;
+    spin->speed = t;
+    gun->act.pos.y = gun->act.pos.y + sCarnivalShake;
     sCarnivalVec.x = 0.0f;
     sCarnivalVec.y = 13.0f;
     sCarnivalVec.z = 0.0f;
     vec3RotateQuat(&sCarnivalVec, &sCarnivalVec, &gPlayerActor.orient);
-    gPlayerActor.pos.x = sCarnivalVec.x + cam->act.pos.x;
-    gPlayerActor.pos.y = sCarnivalVec.y + cam->act.pos.y;
-    gPlayerActor.pos.z = sCarnivalVec.z + cam->act.pos.z;
+    gPlayerActor.pos.x = sCarnivalVec.x + gun->act.pos.x;
+    gPlayerActor.pos.y = sCarnivalVec.y + gun->act.pos.y;
+    gPlayerActor.pos.z = sCarnivalVec.z + gun->act.pos.z;
 }
 
 void func_8011BB3C(void) {
@@ -574,8 +574,8 @@ void func_8011BD60(void) {
 void atBonus(void) {
     Plat *n;
     Plat *p;
-    Plat *q;
-    Vec3f sp18;
+    Plat *under;
+    Vec3f pos;
     s32 kind;
     s32 pushKind;
 
@@ -620,13 +620,13 @@ void atBonus(void) {
             do {
                 if (n->id == 1 || n->id == 2) {
                     n->flags = n->flags & ~PLAT_FLAG_STATIC;
-                    sp18 = n->act.pos;
+                    pos = n->act.pos;
                     pushKind = 1;
                     kind = n->id;
                     if (kind == pushKind) {
                         n->push = jalloc(8, 1, "Plat_Push");
                         ((u8 *)n->push)[1] = kind;
-                        platPlace(n, &sp18, 0.0f);
+                        platPlace(n, &pos, 0.0f);
                         n->maxSpeed = 1000.0f;
                     } else if (kind == 2) {
                         p = jalloc(0x180, 1, "Plat");
@@ -637,13 +637,13 @@ void atBonus(void) {
                         platAdd(p);
                         p->id = 3;
                         p->maxSpeed = 1000.0f;
-                        platAddPathPoint(p, sp18.x, sp18.y, 600.0f, 0);
-                        platAddPathPoint(p, sp18.x, sp18.y, -4900.0f, 0);
+                        platAddPathPoint(p, pos.x, pos.y, 600.0f, 0);
+                        platAddPathPoint(p, pos.x, pos.y, -4900.0f, 0);
                         p->path->accel = 0.001f;
                         n->parent = p;
                         platAddPathPoint(n, 0.0f, 0.0f, 0.0f, -0x64);
                         platAddPathPoint(n, 0.0f, -30.0f, 0.0f, 0x41);
-                        platPlace(p, &sp18, 0.0f);
+                        platPlace(p, &pos, 0.0f);
                         platPlace(n, &D_801ED3C4, 0.0f);
                         n->id = 0;
                         n->path->accel = 0.015f;
@@ -655,10 +655,10 @@ void atBonus(void) {
         }
         startDrawing("atbonus");
     }
-    q = gPlayerActor.col->plats[0];
-    if (q != NULL && q->parent != NULL && q->parent->id == 3 &&
-        q->path->wait < -99) {
-        q->path->wait = 0x19;
+    under = gPlayerActor.col->plats[0];
+    if (under != NULL && under->parent != NULL && under->parent->id == 3 &&
+        under->path->wait < -99) {
+        under->path->wait = 0x19;
     }
     n = gPlatList.sentinel.unk00;
     if (n != &gPlatList.sentinel) {
@@ -690,13 +690,13 @@ void atBonus(void) {
  * references in opposite arms of an if/else do not merge. Declared as a bare
  * f32 it emits lui/lwc1 %lo instead and the arms come out 31 words short. */
 void func_8011C36C(void) {
-    Plat *o;
-    Plat *p;
-    Bullet *q;
-    Vec3f sp18;
+    Plat *cannon;
+    Plat *follower;
+    Bullet *bullet;
+    Vec3f seat;
 
-    o = platFind(4);
-    p = platFind(5);
+    cannon = platFind(4);
+    follower = platFind(5);
     if (gModeFrames < 0x82) {
         gCamera.lookAt.pos.x = -8.1f;
         gCamera.lookAt.pos.y = 22.7f;
@@ -708,20 +708,20 @@ void func_8011C36C(void) {
     gCamEye.flags = gCamEye.flags & ~0x10;
     if (gPlayerActor.stats->state == 0x29) {
         sSpBtweenFrames = sSpBtweenFrames + 1;
-        if (o->act.pos.z > -100.0f) {
-            o->act.pos.z = o->act.pos.z - (o->act.pos.z + 100.0f) / 4.0f;
+        if (cannon->act.pos.z > -100.0f) {
+            cannon->act.pos.z = cannon->act.pos.z - (cannon->act.pos.z + 100.0f) / 4.0f;
         }
         if (sSpBtweenFrames == 0x1E || sSpBtweenFrames == 0x3C) {
-            q = bulletFire(&gPlayerActor, 0x19, 0);
-            o->act.pos.z = o->act.pos.z + sSpBtweenKick;
+            bullet = bulletFire(&gPlayerActor, 0x19, 0);
+            cannon->act.pos.z = cannon->act.pos.z + sSpBtweenKick;
             if (sSpBtweenFrames == 0x1E) {
                 D_80299A40[0] = D_80299A40[0] + 15.0f;
             } else {
                 D_80299A40[0] = D_80299A40[0] - 15.0f;
             }
-            if (q != NULL) {
-                q->act.pos.z = q->act.pos.z - 50.0f;
-                q->act.vel.y = q->act.vel.y + 5.0f;
+            if (bullet != NULL) {
+                bullet->act.pos.z = bullet->act.pos.z - 50.0f;
+                bullet->act.vel.y = bullet->act.vel.y + 5.0f;
             }
         }
         if (sSpBtweenFrames >= 0x46) {
@@ -734,21 +734,21 @@ void func_8011C36C(void) {
             gCamera.mode = 1;
         }
         gPlayerActor.targetRot.y = 3.1415927f;
-        sp18 = o->act.pos;
-        sp18.y = sp18.y + 17.0f;
-        sp18.z = sp18.z + 4.0f;
+        seat = cannon->act.pos;
+        seat.y = seat.y + 17.0f;
+        seat.z = seat.z + 4.0f;
         if (sSpBtweenFrames >= 0x1E) {
-            gPlayerActor.pos.z = o->act.pos.z + 4.0f;
+            gPlayerActor.pos.z = cannon->act.pos.z + 4.0f;
         } else {
-            vec3Combine(&gPlayerActor.pos, &gPlayerActor.pos, 0.7f, &sp18,
+            vec3Combine(&gPlayerActor.pos, &gPlayerActor.pos, 0.7f, &seat,
                           0.3f);
         }
-    } else if (vec3DistSq(&gPlayerActor.pos, &o->act.pos) < sSpBtweenRangeSq) {
+    } else if (vec3DistSq(&gPlayerActor.pos, &cannon->act.pos) < sSpBtweenRangeSq) {
         sSpBtweenFrames = 0;
         gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
         gPlayerActor.stats->state = 0x29;
         animPlay(&gPlayerActor, 0x3E, 0, 0, 0.0f);
         gPlayerActor.flags = gPlayerActor.flags & ~0x11;
     }
-    p->act.pos.z = o->act.pos.z;
+    follower->act.pos.z = cannon->act.pos.z;
 }

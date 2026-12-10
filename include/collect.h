@@ -150,11 +150,11 @@ void garibGpRemove(GaribGp *n);
 void garibGpRelease(s16 id, f32 height);
 void collectiblesUpdate(void);
 void powerUpLoadModel(Actor *a, s32 idx, f32 scale);
-void powerUpEnd(s32 arg0);
+void powerUpEnd(s32 kind);
 void powerUpEndAll(void);
-Collect *collectNew(s16 type, Vec3f *pos, s16 arg2, s16 arg3);
+Collect *collectNew(s16 kind, Vec3f *pos, s16 respawn, s16 time);
 void gainLife(void);
-void garibCollected(Vec3f *pos, s16 arg1, s16 arg2);
+void garibCollected(Vec3f *pos, s16 pitch, s16 sound);
 void scoreAdd(s32 points);
 /* powerUpStart(s32, s32) is not declared here: its six callers in other
  * files declare it (s16, s32) for themselves. */

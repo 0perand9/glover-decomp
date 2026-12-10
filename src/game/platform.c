@@ -107,16 +107,16 @@ void quatToMtx(Quat *q, f32 *m);
 void polyDropSharedEdges(s32 n, Poly *polys, s32 i);
 void polyInit(Poly *arg0);
 void polyUpdate(Poly *arg0);
-static void platBuildPlanes(Plat *o, f32 arg1);
+static void platBuildPlanes(Plat *o, f32 lift);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
 f32 atan2Table(f32 y, f32 x);
-static void platPathUpdate(Plat *o, Vec3f *arg1);
+static void platPathUpdate(Plat *o, Vec3f *target);
 static void platSpinUpdate(Plat *o);
 static void platOrbitUpdate(Plat *o);
 static void platMove(Plat *o);
 static void platTurn(Plat *o);
-static void platWaterUpdate(Plat *a0);
+static void platWaterUpdate(Plat *o);
 static void platRestUpdate(Plat *o);
 f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, void *arg3);
 void quatToAxisAngle(Quat *dst, Quat *src);
@@ -171,19 +171,19 @@ void footprintFree(Footprint *n);
  *   (419/423 assigning `o` directly).
  * - The second walk's pointer is a variable of its own: it is in $s0 where
  *   the first walk's is in $s1 (410/423 with `o` reused).
- * - sp18 is assigned the offset and then scaled in place, three statements
+ * - vel is assigned the offset and then scaled in place, three statements
  *   each: the ROM stores each difference before it stores the fifth of it.
  *   Its y is then overwritten.
  * - The shake converts the integer to float before dividing by the double
  *   10.0 (cvt.s.w, cvt.d.s). */
 void platsUpdate(void) {
-    Vec3f sp18;
-    Vec3f sp28;
+    Vec3f vel;
+    Vec3f pos;
     Plat *o;
     Plat *next;
     Plat *p;
-    Bullet *c;
-    Pcl *a;
+    Bullet *chunk;
+    Pcl *piece;
     s32 i;
     s32 n;
 
@@ -195,17 +195,17 @@ void platsUpdate(void) {
                 if (o->id == 0x74 && gGameState[0].level == 0x23) {
                     screenFadeSet(0xDC, 0x64, 0x64, 0xFF, -0x1E);
                     for (i = 0; i < 20; i++) {
-                        c = bulletNew(4);
-                        c->act.pos = o->act.pos;
-                        c->act.vel.x = randInt(0x28) - 0x14;
-                        c->act.vel.y = randInt(0x28) - 0x14;
-                        c->act.vel.z = randInt(0x28) - 0x14;
-                        bulletSetup(c, 0, 0);
-                        bulletLink(c);
-                        c->sub[0].anim.desc.scaleStart = randInt(0x100) + 0xD4;
-                        c->sub[0].anim.desc.scaleEnd = randInt(0x38) + 0x100;
-                        c->sub[1].anim.desc.scaleStart = randInt(0x100) + 0xD4;
-                        c->sub[1].anim.desc.scaleEnd = randInt(0x38) + 0x100;
+                        chunk = bulletNew(4);
+                        chunk->act.pos = o->act.pos;
+                        chunk->act.vel.x = randInt(0x28) - 0x14;
+                        chunk->act.vel.y = randInt(0x28) - 0x14;
+                        chunk->act.vel.z = randInt(0x28) - 0x14;
+                        bulletSetup(chunk, 0, 0);
+                        bulletLink(chunk);
+                        chunk->sub[0].anim.desc.scaleStart = randInt(0x100) + 0xD4;
+                        chunk->sub[0].anim.desc.scaleEnd = randInt(0x38) + 0x100;
+                        chunk->sub[1].anim.desc.scaleStart = randInt(0x100) + 0xD4;
+                        chunk->sub[1].anim.desc.scaleEnd = randInt(0x38) + 0x100;
                         sfxPlay(0x63, 0x64, 0x80, 0x80);
                     }
                 }
@@ -213,32 +213,32 @@ void platsUpdate(void) {
                     sfxPlayAt(o->dest->burstSfx, &o->act.pos, o->dest->unk08, o->dest->unk0C);
                 }
                 for (i = 0; i < o->dest->pieces; i++) {
-                    sp28 = o->act.pos;
-                    sp28.x += randInt((u32)(o->halfExt.x * 2)) - o->halfExt.x;
-                    sp28.y += randInt((u32)(o->halfExt.y * 2)) - o->halfExt.y;
-                    sp28.z += randInt((u32)(o->halfExt.z * 2)) - o->halfExt.z;
-                    sp18.x = sp28.x - o->act.pos.x;
-                    sp18.y = sp28.y - o->act.pos.y;
-                    sp18.z = sp28.z - o->act.pos.z;
-                    sp18.x *= 0.2;
-                    sp18.y *= 0.2;
-                    sp18.z *= 0.2;
-                    sp18.y = randInt(0xA) + 5;
-                    a = pclSpawn(4, &sp28, &sp18, 0, 0);
-                    if (a != NULL) {
-                        a->act.flags |= 0x10000;
-                        a->act.model = o->dest->model;
-                        a->act.scale.x *= (randInt(6) + 6) / 10.0f;
-                        a->act.scale.y *= (randInt(6) + 6) / 10.0f;
-                        a->act.scale.z *= (randInt(6) + 6) / 10.0f;
-                        a->act.rotVel[0] = randInt(0xA) / 5.0f;
-                        a->act.rotVel[1] = randInt(0xA) / 5.0f;
+                    pos = o->act.pos;
+                    pos.x += randInt((u32)(o->halfExt.x * 2)) - o->halfExt.x;
+                    pos.y += randInt((u32)(o->halfExt.y * 2)) - o->halfExt.y;
+                    pos.z += randInt((u32)(o->halfExt.z * 2)) - o->halfExt.z;
+                    vel.x = pos.x - o->act.pos.x;
+                    vel.y = pos.y - o->act.pos.y;
+                    vel.z = pos.z - o->act.pos.z;
+                    vel.x *= 0.2;
+                    vel.y *= 0.2;
+                    vel.z *= 0.2;
+                    vel.y = randInt(0xA) + 5;
+                    piece = pclSpawn(4, &pos, &vel, 0, 0);
+                    if (piece != NULL) {
+                        piece->act.flags |= 0x10000;
+                        piece->act.model = o->dest->model;
+                        piece->act.scale.x *= (randInt(6) + 6) / 10.0f;
+                        piece->act.scale.y *= (randInt(6) + 6) / 10.0f;
+                        piece->act.scale.z *= (randInt(6) + 6) / 10.0f;
+                        piece->act.rotVel[0] = randInt(0xA) / 5.0f;
+                        piece->act.rotVel[1] = randInt(0xA) / 5.0f;
                     }
                     if (!(o->flags & PLAT_FLAG_QUIET_DESTROY)) {
-                        sp18.x = (randInt(0x65) - 0x32) / 10.0f;
-                        sp18.z = (randInt(0x65) - 0x32) / 10.0f;
-                        sp18.y = randInt(0x65) / 10.0f;
-                        pclSpawn(2, &sp28, &sp18, 0, 0);
+                        vel.x = (randInt(0x65) - 0x32) / 10.0f;
+                        vel.z = (randInt(0x65) - 0x32) / 10.0f;
+                        vel.y = randInt(0x65) / 10.0f;
+                        pclSpawn(2, &pos, &vel, 0, 0);
                     }
                 }
             }
@@ -304,7 +304,7 @@ __inline void platUnlink(Plat *n) {
 /* Destroy an object: stop its four sounds, detach or delete what hangs off
  * it in the registry at 0x8029F170 (the one node gPlayer.footprint names is
  * kept, moved to where it is in the world), clear every actor's
- * standing-on pointers that name it, destroy its actor, and with arg1 set
+ * standing-on pointers that name it, destroy its actor, and with children set
  * destroy the objects attached to it first.  Then unlink it and free its
  * blocks and itself.
  *
@@ -318,11 +318,11 @@ __inline void platUnlink(Plat *n) {
  *   guards as symbol-plus-index and the tests as 0xD8 off a walking pointer.
  *   Indexing throughout makes the walking pointer &unkD8 itself (252/268).
  * - +0x44 is freed twice.  That is the ROM (0x8017A320 and 0x8017A32C). */
-void platDestroy(Plat *o, s32 arg1) {
+void platDestroy(Plat *o, s32 children) {
     Footprint *p;
     Footprint *next;
     Actor *a;
-    Plat *q;
+    Plat *child;
     s32 i;
     s32 n = 0;
 
@@ -388,16 +388,16 @@ void platDestroy(Plat *o, s32 arg1) {
         }
     }
     actorFree(&o->act);
-    if (arg1 != 0) {
-        q = gPlatList.sentinel.unk00;
+    if (children != 0) {
+        child = gPlatList.sentinel.unk00;
         while (n < gPlatList.count) {
             n++;
-            if (q->parent == o) {
-                platDestroy(q, 1);
-                q = gPlatList.sentinel.unk00;
+            if (child->parent == o) {
+                platDestroy(child, 1);
+                child = gPlatList.sentinel.unk00;
                 n = 0;
             } else {
-                q = q->unk00;
+                child = child->unk00;
             }
         }
     }
@@ -444,45 +444,45 @@ void platDestroy(Plat *o, s32 arg1) {
  *   driver pointer is reloaded once per EBB (once for the step, once for the
  *   snap) exactly as the ROM does.
  * Scored 98/98 FULL MATCH. */
-static void platStrUpdate(Plat *arg) {
+static void platStrUpdate(Plat *o) {
     s32 i;
-    s32 nsnap;
+    s32 snapped;
     f32 vb;
     f32 va;
 
-    if (arg->str == NULL) {
+    if (o->str == NULL) {
         return;
     }
-    if (arg->str->steps == 0) {
+    if (o->str->steps == 0) {
         return;
     }
-    nsnap = 0;
-    if (arg->str->phase >= 2) {
-        arg->str->phase = arg->str->phase - 1;
-    } else if (arg->str->phase < -1) {
-        arg->str->phase = arg->str->phase + 1;
-    } else if (arg->str->phase != 0) {
+    snapped = 0;
+    if (o->str->phase >= 2) {
+        o->str->phase = o->str->phase - 1;
+    } else if (o->str->phase < -1) {
+        o->str->phase = o->str->phase + 1;
+    } else if (o->str->phase != 0) {
         for (i = 0; i < 3; i++) {
-            if (arg->str->phase == 1) {
-                (&arg->act.scale.x)[i] += ((&arg->str->b.x)[i] - (&arg->str->a.x)[i]) / (f32)arg->str->steps;
+            if (o->str->phase == 1) {
+                (&o->act.scale.x)[i] += ((&o->str->b.x)[i] - (&o->str->a.x)[i]) / (f32)o->str->steps;
             } else {
-                (&arg->act.scale.x)[i] -= ((&arg->str->b.x)[i] - (&arg->str->a.x)[i]) / (f32)arg->str->steps;
+                (&o->act.scale.x)[i] -= ((&o->str->b.x)[i] - (&o->str->a.x)[i]) / (f32)o->str->steps;
             }
-            vb = (&arg->act.scale.x)[i] - (&arg->str->b.x)[i];
+            vb = (&o->act.scale.x)[i] - (&o->str->b.x)[i];
             if ((f64)(vb > 0.0f ? vb : -vb) <= 0.0001) {
-                nsnap++;
-                (&arg->act.scale.x)[i] = (&arg->str->b.x)[i];
+                snapped++;
+                (&o->act.scale.x)[i] = (&o->str->b.x)[i];
             } else {
-                va = (&arg->act.scale.x)[i] - (&arg->str->a.x)[i];
+                va = (&o->act.scale.x)[i] - (&o->str->a.x)[i];
                 if ((f64)(va > 0.0f ? va : -va) <= 0.0001) {
-                    nsnap++;
-                    (&arg->act.scale.x)[i] = (&arg->str->a.x)[i];
+                    snapped++;
+                    (&o->act.scale.x)[i] = (&o->str->a.x)[i];
                 }
             }
         }
     }
-    if (nsnap == 3) {
-        arg->str->phase = -arg->str->phase * (arg->str->hold + 1);
+    if (snapped == 3) {
+        o->str->phase = -o->str->phase * (o->str->hold + 1);
     }
 }
 
@@ -543,7 +543,7 @@ static void platCrumbUpdate(Plat *o) {
  * measure its speed if it has none.  The countdown at +0x50 is what waits at
  * a stop: negative ranges hold the object while the player (-9..-4) or the
  * second actor (-15..-10) stands on it, a positive one counts down to the
- * next stop, and at zero the object makes for the stop in *arg1 -- snapping
+ * next stop, and at zero the object makes for the stop in *target -- snapping
  * to it once within one frame's travel, otherwise accelerating towards it
  * (or, flag 0x2000, along its own heading) and braking when the stopping
  * distance says so.  Speed is capped at Plat+0x1C.  Last, an object with a
@@ -562,13 +562,13 @@ static void platCrumbUpdate(Plat *o) {
  *   preexpand_calls leaves them where they stand and the left operand is
  *   still an unloaded MEM when the call is emitted.
  * - The speed clamp is platWaterUpdate's, statement for statement. */
-static void platPathUpdate(Plat *o, Vec3f *arg1) {
-    Vec3f sp10;
-    Vec3f sp20;
+static void platPathUpdate(Plat *o, Vec3f *target) {
+    Vec3f rel;
+    Vec3f toTarget;
     Plat *q;
     s32 moving;
     f32 dsq;
-    f32 stop;
+    f32 stopDist;
 
     o->act.vel.x *= o->act.damping;
     o->act.vel.y *= o->act.damping;
@@ -599,25 +599,25 @@ static void platPathUpdate(Plat *o, Vec3f *arg1) {
             }
         } else if (o->path->wait == 0 && (!(o->flags & PLAT_FLAG_LOOK_AT_POINT) || o->spin->angle.y == o->spin->goal.y || (o->flags & PLAT_FLAG_GO_FORWARDS))) {
             if (o->parent != NULL) {
-                sp10.x = o->act.pos.x - o->parent->act.pos.x;
-                sp10.y = o->act.pos.y - o->parent->act.pos.y;
-                sp10.z = o->act.pos.z - o->parent->act.pos.z;
+                rel.x = o->act.pos.x - o->parent->act.pos.x;
+                rel.y = o->act.pos.y - o->parent->act.pos.y;
+                rel.z = o->act.pos.z - o->parent->act.pos.z;
             } else {
-                sp10 = o->act.pos;
+                rel = o->act.pos;
             }
-            sp20.x = arg1->x - sp10.x;
-            sp20.y = arg1->y - sp10.y;
-            sp20.z = arg1->z - sp10.z;
-            dsq = sp20.x * sp20.x + sp20.y * sp20.y + sp20.z * sp20.z;
+            toTarget.x = target->x - rel.x;
+            toTarget.y = target->y - rel.y;
+            toTarget.z = target->z - rel.z;
+            dsq = toTarget.x * toTarget.x + toTarget.y * toTarget.y + toTarget.z * toTarget.z;
             if (dsq <= o->act.speed * o->act.speed) {
                 if (!(o->flags & PLAT_FLAG_GO_FORWARDS)) {
                     moving = 0;
                     if (o->parent != NULL) {
-                        o->act.pos.x = arg1->x + o->parent->act.pos.x;
-                        o->act.pos.y = arg1->y + o->parent->act.pos.y;
-                        o->act.pos.z = arg1->z + o->parent->act.pos.z;
+                        o->act.pos.x = target->x + o->parent->act.pos.x;
+                        o->act.pos.y = target->y + o->parent->act.pos.y;
+                        o->act.pos.z = target->z + o->parent->act.pos.z;
                     } else {
-                        o->act.pos = *arg1;
+                        o->act.pos = *target;
                     }
                     o->act.vel = D_801ED3C4;
                     o->act.speed = 0.0f;
@@ -649,14 +649,14 @@ static void platPathUpdate(Plat *o, Vec3f *arg1) {
                         o->act.vel.y += o->path->accel * sinf(o->spin->angle.x);
                         o->act.vel.z -= o->path->accel * cosf(o->spin->angle.y);
                     } else {
-                        stop = (o->path->accel + o->act.speed) * o->act.speed / (o->path->accel + o->path->accel);
-                        vec3Normalize(&sp20);
-                        if (dsq < stop * stop) {
+                        stopDist = (o->path->accel + o->act.speed) * o->act.speed / (o->path->accel + o->path->accel);
+                        vec3Normalize(&toTarget);
+                        if (dsq < stopDist * stopDist) {
                             if (o->path->accel < o->act.speed) {
-                                vec3AccScaled(&o->act.vel, &sp20, -o->path->accel);
+                                vec3AccScaled(&o->act.vel, &toTarget, -o->path->accel);
                             }
                         } else {
-                            vec3AccScaled(&o->act.vel, &sp20, o->path->accel);
+                            vec3AccScaled(&o->act.vel, &toTarget, o->path->accel);
                         }
                     }
                     o->act.speed = sqrtf(o->act.vel.x * o->act.vel.x + o->act.vel.y * o->act.vel.y + o->act.vel.z * o->act.vel.z);
@@ -685,15 +685,15 @@ static void platPathUpdate(Plat *o, Vec3f *arg1) {
  * chain): add each ancestor's movement this frame to its position, remember
  * the position and the angles for next frame, and, if the parent turned,
  * turn the velocity, the offset from the parent and (with flag 0x40) the
- * object's own angles by the same amount.  *arg1 gets the path stop being
+ * object's own angles by the same amount.  *target gets the path stop being
  * made for, turned likewise; platPathUpdate steers by it.
  *
  * `par = o->unk20` after the walk is a statement of its own.  The ROM's
  * entry test branches past that reload (it would be redundant there), which
  * is reorg threading the branch over an insn it can prove does nothing on
  * that path, not a second copy of the loop in the source. */
-static void platFollowParent(Plat *o, Vec3f *arg1) {
-    Vec3f sp10;
+static void platFollowParent(Plat *o, Vec3f *target) {
+    Vec3f rel;
     Plat *par;
     s32 i;
     s32 axis;
@@ -710,7 +710,7 @@ static void platFollowParent(Plat *o, Vec3f *arg1) {
         o->spin->prevAngle = o->spin->angle;
     }
     if (o->path != NULL && o->path->numPoints >= 2) {
-        *arg1 = o->path->stops[o->path->target]->pos;
+        *target = o->path->stops[o->path->target]->pos;
     }
     if (par == NULL) {
         return;
@@ -738,15 +738,15 @@ static void platFollowParent(Plat *o, Vec3f *arg1) {
     if (axis == 10) {
         return;
     }
-    sp10.x = o->act.pos.x - par->act.pos.x;
-    sp10.y = o->act.pos.y - par->act.pos.y;
-    sp10.z = o->act.pos.z - par->act.pos.z;
-    vec3RotateAxis(&sp10, &sp10, (&par->spin->angle.x)[axis] - (&par->spin->prevAngle.x)[axis], axis);
-    o->act.pos.x = par->act.pos.x + sp10.x;
-    o->act.pos.y = par->act.pos.y + sp10.y;
-    o->act.pos.z = par->act.pos.z + sp10.z;
+    rel.x = o->act.pos.x - par->act.pos.x;
+    rel.y = o->act.pos.y - par->act.pos.y;
+    rel.z = o->act.pos.z - par->act.pos.z;
+    vec3RotateAxis(&rel, &rel, (&par->spin->angle.x)[axis] - (&par->spin->prevAngle.x)[axis], axis);
+    o->act.pos.x = par->act.pos.x + rel.x;
+    o->act.pos.y = par->act.pos.y + rel.y;
+    o->act.pos.z = par->act.pos.z + rel.z;
     if (o->path != NULL && o->path->numPoints >= 2) {
-        vec3RotateAxis(arg1, &o->path->stops[o->path->target]->pos, (&par->spin->angle.x)[axis], axis);
+        vec3RotateAxis(target, &o->path->stops[o->path->target]->pos, (&par->spin->angle.x)[axis], axis);
     }
 }
 
@@ -774,32 +774,32 @@ static void platFollowParent(Plat *o, Vec3f *arg1) {
  *   countdown): the zero arm stores through the Spin pointer the test
  *   loaded, the other reloads it past the `sh`. */
 static void platSpinUpdate(Plat *o) {
-    Quat sp10;
-    Quat sp20;
-    Quat sp30;
+    Quat step;
+    Quat axisAngle;
+    Quat ease;
     s32 i;
     f32 a;
     f32 b;
     f32 d;
 
     if (o->act.flags & 0x4000) {
-        axisAngleToQuat(&sp10, &o->act.spin);
-        quatMul(&o->act.orient, &sp10, &o->act.orient);
+        axisAngleToQuat(&step, &o->act.spin);
+        quatMul(&o->act.orient, &step, &o->act.orient);
         o->act.spin.w *= o->spin->damping;
     }
     if (o->flags & PLAT_FLAG_SELF_RIGHTING) {
-        quatToAxisAngle(&sp20, &o->act.orient);
+        quatToAxisAngle(&axisAngle, &o->act.orient);
         if (o->act.orient.w > 0.99995) {
             o->act.orient = D_801ED3D0;
             o->act.spin.w = 0.0f;
         } else {
-            if (sp20.w > o->spin->limit) {
+            if (axisAngle.w > o->spin->limit) {
                 o->act.spin.w = 0.0f;
             }
-            sp20.w = -(o->spin->accel * sp20.w) / o->spin->limit;
-            axisAngleToQuat(&sp30, &sp20);
-            quatMul(&o->act.orient, &sp30, &o->act.orient);
-            quatToAxisAngle(&sp20, &o->act.orient);
+            axisAngle.w = -(o->spin->accel * axisAngle.w) / o->spin->limit;
+            axisAngleToQuat(&ease, &axisAngle);
+            quatMul(&o->act.orient, &ease, &o->act.orient);
+            quatToAxisAngle(&axisAngle, &o->act.orient);
         }
     }
     if (o->spin != NULL && o->spin->speed != 0.0f) {
@@ -883,7 +883,7 @@ static void platSpinUpdate(Plat *o) {
  * object to its new place on the circle.
  *
  * WHY THIS SPELLING:
- * - sp18 is two floats, not three: the frame has 0x18 bytes of locals with
+ * - rel is two floats, not three: the frame has 0x18 bytes of locals with
  *   it and 0x20 with a three-float array or a Vec3f.
  * - The first loop tests `== 0` with the axis in the else arm (the ROM's
  *   `bnel` takes `axis = i` in its slot); the other way round costs a jump.
@@ -893,7 +893,7 @@ static void platSpinUpdate(Plat *o) {
  * - With no parent the velocity is stored and then added to (two `swc1`
  *   to the same word in the ROM); with one it is a single expression. */
 static void platOrbitUpdate(Plat *o) {
-    f32 sp18[2];
+    f32 rel[2];
     Plat *par = o->parent;
     s32 i;
     s32 j;
@@ -930,18 +930,18 @@ static void platOrbitUpdate(Plat *o) {
     j = 0;
     for (i = 0; i < 3; i++) {
         if (o->orbit->axes[i] == 0) {
-            sp18[j] = (&o->act.pos.x)[i] - (&o->orbit->centre.x)[i];
+            rel[j] = (&o->act.pos.x)[i] - (&o->orbit->centre.x)[i];
             if (par != NULL) {
-                sp18[j] -= (&par->act.pos.x)[i];
+                rel[j] -= (&par->act.pos.x)[i];
             }
             j++;
         } else {
             axis = i;
         }
     }
-    r = sqrtf(sp18[0] * sp18[0] + sp18[1] * sp18[1]);
+    r = sqrtf(rel[0] * rel[0] + rel[1] * rel[1]);
     if (gModeFrames == 0) {
-        ang = atan2Table(sp18[1], sp18[0]);
+        ang = atan2Table(rel[1], rel[0]);
         o->orbit->startAngle = o->orbit->angle = ang;
     } else {
         ang = o->orbit->angle;
@@ -997,13 +997,13 @@ static void platOrbitUpdate(Plat *o) {
         o->orbit->angle += o->orbit->speed;
     }
     o->orbit->angle = angleWrap(o->orbit->angle);
-    sp18[0] = r * cosf(o->orbit->angle);
-    sp18[1] = r * sinf(o->orbit->angle);
+    rel[0] = r * cosf(o->orbit->angle);
+    rel[1] = r * sinf(o->orbit->angle);
     if (par != NULL) {
         j = 0;
         for (i = 0; i < 3; i++) {
             if (o->orbit->axes[i] == 0) {
-                (&o->act.vel.x)[i] = sp18[j] + (&o->orbit->centre.x)[i] - (&o->act.prevPos.x)[i] + (&par->act.pos.x)[i];
+                (&o->act.vel.x)[i] = rel[j] + (&o->orbit->centre.x)[i] - (&o->act.prevPos.x)[i] + (&par->act.pos.x)[i];
                 j++;
             }
         }
@@ -1012,7 +1012,7 @@ static void platOrbitUpdate(Plat *o) {
         for (i = 0; i < 3; i++) {
             if (o->orbit->axes[i] == 0) {
                 (&o->act.vel.x)[i] = (&o->orbit->centre.x)[i] - (&o->act.prevPos.x)[i];
-                (&o->act.vel.x)[i] += sp18[j];
+                (&o->act.vel.x)[i] += rel[j];
                 j++;
             }
         }
@@ -1030,22 +1030,22 @@ static void platOrbitUpdate(Plat *o) {
  * zeroed.
  *
  * WHY THIS SPELLING:
- * - The corner probes change one coordinate at a time, so sp10 carries the
+ * - The corner probes change one coordinate at a time, so probe carries the
  *   other from the previous probe; each test is `a || b` on two float
  *   compares, which fold turns into the ROM's two flags and an `or`.
- * - `lim` is computed first and sp10.y is assigned ahead of sp10.x (the ROM
- *   loads the half height before its first store to sp10).  Twelve orders
+ * - `lim` is computed first and probe.y is assigned ahead of probe.x (the ROM
+ *   loads the half height before its first store to probe).  Twelve orders
  *   of the five opening statements were built; this is the only one that is
  *   the ROM's (the next best, y / lim / x / z, is 225/235), and it is also
- *   what puts `par` in $s2 and &sp20 in $s3.
+ *   what puts `par` in $s2 and &floorPlane in $s3.
  * - In the clamp loop `-=` and `+=` on the value just stored are what keep
  *   it in one register across the `par` test.  The second parent access is
  *   indexed (`addu $v0,$a1,$s2`) where the first walks a pointer; that is
  *   loop.c's own choice between two givs, with the source the same. */
 static void platMove(Plat *o) {
-    Vec3f sp10;
-    Poly *sp20;
-    Plat *sp24;
+    Vec3f probe;
+    Poly *floorPlane;
+    Plat *floorPlat;
     Plat *par = o->parent;
     s32 i;
     s32 hit;
@@ -1054,20 +1054,20 @@ static void platMove(Plat *o) {
 
     if (o->act.flags & 1) {
         lim = o->halfExt.y + gPlatGroundMargin;
-        sp10.y = o->act.pos.y;
-        sp10.x = o->act.pos.x + o->halfExt.x - 0.1;
-        sp10.z = o->act.pos.z + o->halfExt.z - 0.1;
+        probe.y = o->act.pos.y;
+        probe.x = o->act.pos.x + o->halfExt.x - 0.1;
+        probe.z = o->act.pos.z + o->halfExt.z - 0.1;
         hit = 0;
-        h = findFloor(&sp10, &sp20, &sp24, NULL);
+        h = findFloor(&probe, &floorPlane, &floorPlat, NULL);
         if (h > lim || h == -1.0f) {
-            sp10.x = o->act.pos.x - o->halfExt.x + 0.1;
-            h = findFloor(&sp10, &sp20, &sp24, NULL);
+            probe.x = o->act.pos.x - o->halfExt.x + 0.1;
+            h = findFloor(&probe, &floorPlane, &floorPlat, NULL);
             if (h > lim || h == -1.0f) {
-                sp10.z = o->act.pos.z - o->halfExt.z + 0.1;
-                h = findFloor(&sp10, &sp20, &sp24, NULL);
+                probe.z = o->act.pos.z - o->halfExt.z + 0.1;
+                h = findFloor(&probe, &floorPlane, &floorPlat, NULL);
                 if (h > lim || h == -1.0f) {
-                    sp10.x = o->act.pos.x + o->halfExt.x - 0.1;
-                    h = findFloor(&sp10, &sp20, &sp24, NULL);
+                    probe.x = o->act.pos.x + o->halfExt.x - 0.1;
+                    h = findFloor(&probe, &floorPlane, &floorPlat, NULL);
                     if (h > lim || h == -1.0f) {
                         o->act.vel.y -= gGravity * 1.5;
                         hit = 1;
@@ -1085,18 +1085,18 @@ static void platMove(Plat *o) {
     if (o->conf != NULL) {
         for (i = 0; i < 3; i++) {
             if (o->conf->bounds[3 + i] >= 0.0f) {
-                (&sp10.x)[i] = (&o->act.pos.x)[i];
+                (&probe.x)[i] = (&o->act.pos.x)[i];
                 if (par != NULL) {
-                    (&sp10.x)[i] -= (&par->act.pos.x)[i];
+                    (&probe.x)[i] -= (&par->act.pos.x)[i];
                 }
-                if ((&sp10.x)[i] < o->conf->bounds[i]) {
-                    (&sp10.x)[i] = o->conf->bounds[i];
+                if ((&probe.x)[i] < o->conf->bounds[i]) {
+                    (&probe.x)[i] = o->conf->bounds[i];
                     (&o->act.vel.x)[i] = 0.0f;
-                } else if ((&sp10.x)[i] > o->conf->bounds[i] + o->conf->bounds[3 + i]) {
-                    (&sp10.x)[i] = o->conf->bounds[i] + o->conf->bounds[3 + i];
+                } else if ((&probe.x)[i] > o->conf->bounds[i] + o->conf->bounds[3 + i]) {
+                    (&probe.x)[i] = o->conf->bounds[i] + o->conf->bounds[3 + i];
                     (&o->act.vel.x)[i] = 0.0f;
                 }
-                (&o->act.pos.x)[i] = (&sp10.x)[i];
+                (&o->act.pos.x)[i] = (&probe.x)[i];
                 if (par != NULL) {
                     (&o->act.pos.x)[i] += (&par->act.pos.x)[i];
                 }
@@ -1137,16 +1137,16 @@ static void platMove(Plat *o) {
  *   (848/865 with both as `if`, 854 with only the first).
  * - `a`, the snap's intermediate angle, is not `d`: it never leaves $f0.
  * - `n`: the path's stop index is read once and kept ($v1) across the three
- *   stores to sp18, which a byte member re-read through the pointer is not
+ *   stores to p0, which a byte member re-read through the pointer is not
  *   (854 LCS and four words long).  s32 and u8 are byte-identical.
  * - The two limit blocks are written out twice; the ROM has both copies.
  * - The 2.0f handed to vec3AccScaled twice sits in $f20 across the first
  *   call; that is cse keeping one constant, d being dead there. */
 static void platTurn(Plat *o) {
-    Vec3f sp18;
-    Vec3f sp28;
-    Vec3f sp38;
-    Actor *tgt = NULL;
+    Vec3f p0;
+    Vec3f p1;
+    Vec3f view;
+    Actor *lookAt = NULL;
     Plat *q;
     s32 i;
     s32 n;
@@ -1161,12 +1161,12 @@ static void platTurn(Plat *o) {
     }
     moving = 0.0f;
     if (o->flags & PLAT_FLAG_LOOK_AT_BALL) {
-        tgt = &gBall;
+        lookAt = &gBall;
     } else if (o->flags & PLAT_FLAG_LOOK_AT_HAND) {
-        tgt = &gPlayerActor;
+        lookAt = &gPlayerActor;
     }
-    if (tgt != NULL) {
-        o->spin->goal.y = angleWrap(atan2Table(tgt->pos.x - o->act.pos.x, tgt->pos.z - o->act.pos.z));
+    if (lookAt != NULL) {
+        o->spin->goal.y = angleWrap(atan2Table(lookAt->pos.x - o->act.pos.x, lookAt->pos.z - o->act.pos.z));
     }
     for (i = 0; i < 3; i++) {
         if ((&o->spin->turn.x)[i] != 0.0f) {
@@ -1222,27 +1222,27 @@ static void platTurn(Plat *o) {
         o->spin->unk20++;
         if (o->spin->spring != 0.0f && o->spin->axes.b[i] != 0) {
             if (o->blur != NULL) {
-                sp18.x = 0.0f;
-                sp18.y = -o->halfExt.y;
-                sp18.z = 0.0f;
-                vec3RotateAxis(&sp18, &sp18, (&o->spin->angle.x)[i], i);
-                sp28 = sp18;
-                sp28.x *= o->blur->unk578;
-                sp28.y *= o->blur->unk578;
-                sp28.z *= o->blur->unk578;
-                sp18.x += o->act.pos.x;
-                sp18.y += o->act.pos.y;
-                sp18.z += o->act.pos.z;
-                sp28.x += o->act.pos.x;
-                sp28.y += o->act.pos.y;
-                sp28.z += o->act.pos.z;
-                sp38.x = sp18.x - gCamEye.pos.x;
-                sp38.y = sp18.y - gCamEye.pos.y;
-                sp38.z = sp18.z - gCamEye.pos.z;
-                vec3Normalize(&sp38);
-                vec3AccScaled(&sp18, &sp38, 2.0f);
-                vec3AccScaled(&sp28, &sp38, 2.0f);
-                blurAddSeg(o->blur, &sp18, &sp28);
+                p0.x = 0.0f;
+                p0.y = -o->halfExt.y;
+                p0.z = 0.0f;
+                vec3RotateAxis(&p0, &p0, (&o->spin->angle.x)[i], i);
+                p1 = p0;
+                p1.x *= o->blur->unk578;
+                p1.y *= o->blur->unk578;
+                p1.z *= o->blur->unk578;
+                p0.x += o->act.pos.x;
+                p0.y += o->act.pos.y;
+                p0.z += o->act.pos.z;
+                p1.x += o->act.pos.x;
+                p1.y += o->act.pos.y;
+                p1.z += o->act.pos.z;
+                view.x = p0.x - gCamEye.pos.x;
+                view.y = p0.y - gCamEye.pos.y;
+                view.z = p0.z - gCamEye.pos.z;
+                vec3Normalize(&view);
+                vec3AccScaled(&p0, &view, 2.0f);
+                vec3AccScaled(&p1, &view, 2.0f);
+                blurAddSeg(o->blur, &p0, &p1);
             }
             (&o->spin->turn.x)[i] -= angleDiff((&o->spin->angle.x)[i], 0.0f) / o->spin->spring;
         }
@@ -1314,11 +1314,11 @@ static void platTurn(Plat *o) {
     if (o->flags & PLAT_FLAG_GO_FORWARDS) {
         n = o->path->target;
         if (n != o->path->reached && o->maxSpeed != 0.0f) {
-            sp18.x = o->act.pos.x - o->path->stops[n]->pos.x;
-            sp18.y = o->act.pos.y - o->path->stops[n]->pos.y;
-            sp18.z = o->act.pos.z - o->path->stops[n]->pos.z;
-            o->spin->goal.y = angleWrap(atan2Table(sp18.x, sp18.z));
-            o->spin->goal.x = angleWrap(atan2Table(-sp18.y, sqrtf(sp18.x * sp18.x + sp18.z * sp18.z)));
+            p0.x = o->act.pos.x - o->path->stops[n]->pos.x;
+            p0.y = o->act.pos.y - o->path->stops[n]->pos.y;
+            p0.z = o->act.pos.z - o->path->stops[n]->pos.z;
+            o->spin->goal.y = angleWrap(atan2Table(p0.x, p0.z));
+            o->spin->goal.x = angleWrap(atan2Table(-p0.y, sqrtf(p0.x * p0.x + p0.z * p0.z)));
             d = angleDiff(o->spin->angle.y, o->spin->prevAngle.y);
             if (ABS(d) >= 0.018) {
                 o->spin->goal.z = angleWrap(d * o->spin->bank);
@@ -1356,20 +1356,20 @@ static void platTurn(Plat *o) {
  * way; otherwise it fades by 0x3C a frame and stops.  Then the collision
  * triangles if they are stale, and every per-object update in turn.
  *
- * sp28 is written and never read: the ROM stores the three differences at
+ * moved is written and never read: the ROM stores the three differences at
  * $sp+0x28 before squaring them.  The two vectors are BLK locals and take
- * their slots in declaration order, which puts the stop position (sp18,
+ * their slots in declaration order, which puts the stop position (target,
  * handed to platFollowParent and platPathUpdate) first. */
 void platUpdate(Plat *o) {
-    Vec3f sp18;
-    Vec3f sp28;
+    Vec3f target;
+    Vec3f moved;
     f32 dsq;
 
     if (o->sfx.sound != 0) {
-        sp28.x = o->act.pos.x - o->act.prevPos.x;
-        sp28.y = o->act.pos.y - o->act.prevPos.y;
-        sp28.z = o->act.pos.z - o->act.prevPos.z;
-        dsq = sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z;
+        moved.x = o->act.pos.x - o->act.prevPos.x;
+        moved.y = o->act.pos.y - o->act.prevPos.y;
+        moved.z = o->act.pos.z - o->act.prevPos.z;
+        dsq = moved.x * moved.x + moved.y * moved.y + moved.z * moved.z;
         if ((o->crumb == NULL || o->crumb->timer > o->crumb->fallAt) && (dsq > 0.25 || (dsq > 0.0f && o->push == NULL))) {
             if (o->sfx.handle == 0) {
                 if (o->act.alpha != 0) {
@@ -1400,8 +1400,8 @@ void platUpdate(Plat *o) {
     platFanUpdate(o);
     platCrumbUpdate(o);
     platStrUpdate(o);
-    platFollowParent(o, &sp18);
-    platPathUpdate(o, &sp18);
+    platFollowParent(o, &target);
+    platPathUpdate(o, &target);
     platSpinUpdate(o);
     platOrbitUpdate(o);
     platMove(o);
@@ -1423,21 +1423,21 @@ void platUpdate(Plat *o) {
  *   twice reloaded): cc1-sn0001 at -O2 does not CSE the float divide, so the
  *   three `unk1C / unkF4` expressions each emit their own `div.s`, matching the
  *   ROM. */
-static void platWaterUpdate(Plat *a0) {
+static void platWaterUpdate(Plat *o) {
     Water *p;
     f32 len;
 
     for (p = gWaters.sentinel.prev; p != &gWaters.sentinel; p = p->prev) {
-        if (boxContains(&p->box, &a0->act.pos)) {
-            a0->act.vel.y -= gGravity;
-            waterActorUpdate(p, &a0->act, 0);
-            len = sqrtf(a0->act.vel.x * a0->act.vel.x + a0->act.vel.y * a0->act.vel.y + a0->act.vel.z * a0->act.vel.z);
-            a0->act.speed = len;
-            if (a0->maxSpeed < len) {
-                a0->act.vel.x = a0->act.vel.x * (a0->maxSpeed / a0->act.speed);
-                a0->act.vel.y = a0->act.vel.y * (a0->maxSpeed / a0->act.speed);
-                a0->act.vel.z = a0->act.vel.z * (a0->maxSpeed / a0->act.speed);
-                a0->act.speed = a0->maxSpeed;
+        if (boxContains(&p->box, &o->act.pos)) {
+            o->act.vel.y -= gGravity;
+            waterActorUpdate(p, &o->act, 0);
+            len = sqrtf(o->act.vel.x * o->act.vel.x + o->act.vel.y * o->act.vel.y + o->act.vel.z * o->act.vel.z);
+            o->act.speed = len;
+            if (o->maxSpeed < len) {
+                o->act.vel.x = o->act.vel.x * (o->maxSpeed / o->act.speed);
+                o->act.vel.y = o->act.vel.y * (o->maxSpeed / o->act.speed);
+                o->act.vel.z = o->act.vel.z * (o->maxSpeed / o->act.speed);
+                o->act.speed = o->maxSpeed;
             }
         }
     }
@@ -1453,11 +1453,11 @@ static void platWaterUpdate(Plat *a0) {
  *   that, and the 0x78 bytes are what the frame has room for.
  * - Each ABS is evaluated twice, once for the test and once for the store
  *   (the ROM reloads the component and repeats the compare in between).
- * - arg1 is only handed on.  The call needs platBuildPlanes's prototype in
+ * - lift is only handed on.  The call needs platBuildPlanes's prototype in
  *   scope for more than the argument's width: with the float in $a1 that
  *   register is set twice in the function, which is what stops sched1
  *   promoting the last loop's `lw $a1` over the `sll` beside it. */
-void platSetupPlanes(Plat *o, f32 arg1) {
+void platSetupPlanes(Plat *o, f32 lift) {
     Poly tri;
     MdlMesh *mesh;
     s32 i;
@@ -1467,7 +1467,7 @@ void platSetupPlanes(Plat *o, f32 arg1) {
     if (o->flags & (PLAT_FLAG_NO_MODEL | PLAT_FLAG_INTANGIBLE)) {
         return;
     }
-    platBuildPlanes(o, arg1);
+    platBuildPlanes(o, lift);
     mesh = o->act.model->root->mesh;
     if (o->str != NULL) {
         o->str->a = o->act.scale;
@@ -1501,7 +1501,7 @@ void platSetupPlanes(Plat *o, f32 arg1) {
 }
 
 /* Rebuild the object's collision triangles (act.unkE0) in world space:
- * each mesh vertex is scaled by Plat+0x13C, lifted by arg1, turned by the
+ * each mesh vertex is scaled by Plat+0x13C, lifted by lift, turned by the
  * orientation at +0x11C (quatToMtx makes the matrix) and, once the
  * triangle's normal has been taken from its two edges, moved to the object's
  * position.  polyInit then finishes the triangle.  Skipped for objects
@@ -1510,9 +1510,9 @@ void platSetupPlanes(Plat *o, f32 arg1) {
  * The vertex is indexed afresh for each component -- cse merges the three --
  * rather than through a pointer: `verts[k].x` adds base to the scaled index
  * (`addu $v0,$v0,$a0`), a pointer temp the other way round. */
-static void platBuildPlanes(Plat *o, f32 arg1) {
-    Vec3f sp10;
-    Vec3f sp20;
+static void platBuildPlanes(Plat *o, f32 lift) {
+    Vec3f edge1;
+    Vec3f edge2;
     f32 m[16];
     MdlMesh *mesh;
     Poly *p;
@@ -1532,19 +1532,19 @@ static void platBuildPlanes(Plat *o, f32 arg1) {
         p = &o->act.planes[i];
         for (j = 0; j < 3; j++) {
             x = o->act.scale.x * mesh->verts[mesh->tris[i].v[j]].x;
-            y = o->act.scale.y * mesh->verts[mesh->tris[i].v[j]].y + arg1;
+            y = o->act.scale.y * mesh->verts[mesh->tris[i].v[j]].y + lift;
             z = o->act.scale.z * mesh->verts[mesh->tris[i].v[j]].z;
             p->v[j].x = m[0] * x + m[4] * y + m[8] * z;
             p->v[j].y = m[1] * x + m[5] * y + m[9] * z;
             p->v[j].z = m[2] * x + m[6] * y + m[10] * z;
         }
-        sp10.x = p->v[1].x - p->v[0].x;
-        sp10.y = p->v[1].y - p->v[0].y;
-        sp10.z = p->v[1].z - p->v[0].z;
-        sp20.x = p->v[2].x - p->v[0].x;
-        sp20.y = p->v[2].y - p->v[0].y;
-        sp20.z = p->v[2].z - p->v[0].z;
-        vec3Cross(&p->n, &sp10, &sp20);
+        edge1.x = p->v[1].x - p->v[0].x;
+        edge1.y = p->v[1].y - p->v[0].y;
+        edge1.z = p->v[1].z - p->v[0].z;
+        edge2.x = p->v[2].x - p->v[0].x;
+        edge2.y = p->v[2].y - p->v[0].y;
+        edge2.z = p->v[2].z - p->v[0].z;
+        vec3Cross(&p->n, &edge1, &edge2);
         vec3Normalize(&p->n);
         for (j = 0; j < 3; j++) {
             p->v[j].x += o->act.pos.x;
@@ -1567,8 +1567,8 @@ static void platBuildPlanes(Plat *o, f32 arg1) {
  * memory, as platSetupPlanes does with its scratch triangle; the second
  * computes in registers.  Both are what the ROM does. */
 void platUpdatePlanes(Plat *o) {
-    Vec3f sp10;
-    Vec3f sp20;
+    Vec3f edge1;
+    Vec3f edge2;
     f32 m[16];
     MdlMesh *mesh;
     Poly *p;
@@ -1611,13 +1611,13 @@ void platUpdatePlanes(Plat *o) {
                 p->v[j].y = m[1] * x + m[5] * y + m[9] * z;
                 p->v[j].z = m[2] * x + m[6] * y + m[10] * z;
             }
-            sp10.x = p->v[1].x - p->v[0].x;
-            sp10.y = p->v[1].y - p->v[0].y;
-            sp10.z = p->v[1].z - p->v[0].z;
-            sp20.x = p->v[2].x - p->v[0].x;
-            sp20.y = p->v[2].y - p->v[0].y;
-            sp20.z = p->v[2].z - p->v[0].z;
-            vec3Cross(&p->n, &sp10, &sp20);
+            edge1.x = p->v[1].x - p->v[0].x;
+            edge1.y = p->v[1].y - p->v[0].y;
+            edge1.z = p->v[1].z - p->v[0].z;
+            edge2.x = p->v[2].x - p->v[0].x;
+            edge2.y = p->v[2].y - p->v[0].y;
+            edge2.z = p->v[2].z - p->v[0].z;
+            vec3Cross(&p->n, &edge1, &edge2);
             vec3Normalize(&p->n);
             for (j = 0; j < 3; j++) {
                 p->v[j].x += o->act.pos.x;
@@ -1672,12 +1672,12 @@ Plat *platFindNext(Plat *n, s32 id) {
  * WHY THIS SPELLING:
  * - Every search by id is platFind, open-coded: that function is
  *   __inline (it also exists out of line, for other files).
- * - A pull's component is `(&sp10[n])->x`, not `sp10[n].x`.  The ROM adds
+ * - A pull's component is `(&pull[n])->x`, not `pull[n].x`.  The ROM adds
  *   the scaled index and the array's address as index-then-base
  *   (`addu $v0,$v0,$s7`, nine such sites); a member of an indexed element
  *   expands base-then-index (444/453) and a pointer variable holding the
  *   array is worse (406 LCS).  Pointer arithmetic on the array is what gives
- *   it, and `(sp10 + n)->x` is the same tree.  The repeated index, reloaded
+ *   it, and `(pull + n)->x` is the same tree.  The repeated index, reloaded
  *   for each of x, y and z, reads like a three-statement vector macro taking
  *   a pointer; the ROM cannot show the macro.
  * - The neighbour's slot is `id - 1 - first` and `id + 1 - first`; fold
@@ -1686,8 +1686,8 @@ Plat *platFindNext(Plat *n, s32 id) {
  * - The outer counter lives on the stack (0x4D4($sp)) for want of a
  *   register; nothing in the source asks for that. */
 static void platChainsUpdate(void) {
-    Vec3f sp10[100];
-    Vec3f sp4C0;
+    Vec3f pull[100];
+    Vec3f diff;
     Plat *a;
     Plat *b;
     s32 i;
@@ -1699,49 +1699,49 @@ static void platChainsUpdate(void) {
             break;
         }
         for (id = gPlatChains[i].first; id <= gPlatChains[i].last; id++) {
-            sp10[id - gPlatChains[i].first] = D_801ED3C4;
+            pull[id - gPlatChains[i].first] = D_801ED3C4;
         }
         for (id = gPlatChains[i].first; id <= gPlatChains[i].last; id++) {
             a = platFind(id);
             if (id > gPlatChains[i].first) {
                 b = platFind(id - 1);
                 for (k = 0; k < 3; k++) {
-                    (&sp4C0.x)[k] = angleDiff((&a->spin->angle.x)[k], (&b->spin->angle.x)[k]);
+                    (&diff.x)[k] = angleDiff((&a->spin->angle.x)[k], (&b->spin->angle.x)[k]);
                 }
-                vec3AddScaled(&sp10[id - 1 - gPlatChains[i].first], &sp10[id - 1 - gPlatChains[i].first], &sp4C0, gPlatChains[i].stiffness);
+                vec3AddScaled(&pull[id - 1 - gPlatChains[i].first], &pull[id - 1 - gPlatChains[i].first], &diff, gPlatChains[i].stiffness);
             }
             if (id < gPlatChains[i].last) {
                 b = platFind(id + 1);
                 for (k = 0; k < 3; k++) {
-                    (&sp4C0.x)[k] = angleDiff((&a->spin->angle.x)[k], (&b->spin->angle.x)[k]);
+                    (&diff.x)[k] = angleDiff((&a->spin->angle.x)[k], (&b->spin->angle.x)[k]);
                 }
-                vec3AddScaled(&sp10[id + 1 - gPlatChains[i].first], &sp10[id + 1 - gPlatChains[i].first], &sp4C0, gPlatChains[i].stiffness);
+                vec3AddScaled(&pull[id + 1 - gPlatChains[i].first], &pull[id + 1 - gPlatChains[i].first], &diff, gPlatChains[i].stiffness);
             }
         }
         if (gPlatChains[i].unk0C == 1) {
-            sp10[0].x *= 0.075;
-            sp10[0].y *= 0.075;
-            sp10[0].z *= 0.075;
+            pull[0].x *= 0.075;
+            pull[0].y *= 0.075;
+            pull[0].z *= 0.075;
         }
         a = platFind(gPlatChains[i].first);
-        a->spin->turn.x += sp10[0].x;
-        a->spin->turn.y += sp10[0].y;
-        a->spin->turn.z += sp10[0].z;
+        a->spin->turn.x += pull[0].x;
+        a->spin->turn.y += pull[0].y;
+        a->spin->turn.z += pull[0].z;
         if (gPlatChains[i].unk0C == 1) {
-            (&sp10[gPlatChains[i].last - gPlatChains[i].first])->x *= 0.075;
-            (&sp10[gPlatChains[i].last - gPlatChains[i].first])->y *= 0.075;
-            (&sp10[gPlatChains[i].last - gPlatChains[i].first])->z *= 0.075;
+            (&pull[gPlatChains[i].last - gPlatChains[i].first])->x *= 0.075;
+            (&pull[gPlatChains[i].last - gPlatChains[i].first])->y *= 0.075;
+            (&pull[gPlatChains[i].last - gPlatChains[i].first])->z *= 0.075;
         }
         a = platFind(gPlatChains[i].last);
-        a->spin->turn.x += (&sp10[gPlatChains[i].last - gPlatChains[i].first])->x;
-        a->spin->turn.y += (&sp10[gPlatChains[i].last - gPlatChains[i].first])->y;
-        a->spin->turn.z += (&sp10[gPlatChains[i].last - gPlatChains[i].first])->z;
+        a->spin->turn.x += (&pull[gPlatChains[i].last - gPlatChains[i].first])->x;
+        a->spin->turn.y += (&pull[gPlatChains[i].last - gPlatChains[i].first])->y;
+        a->spin->turn.z += (&pull[gPlatChains[i].last - gPlatChains[i].first])->z;
         for (id = gPlatChains[i].first + 1; id <= gPlatChains[i].last - 1; id++) {
             a = platFind(id);
             if (a->spin->unk20 >= 2) {
-                a->spin->turn.x += (&sp10[id - gPlatChains[i].first])->x;
-                a->spin->turn.y += (&sp10[id - gPlatChains[i].first])->y;
-                a->spin->turn.z += (&sp10[id - gPlatChains[i].first])->z;
+                a->spin->turn.x += (&pull[id - gPlatChains[i].first])->x;
+                a->spin->turn.y += (&pull[id - gPlatChains[i].first])->y;
+                a->spin->turn.z += (&pull[id - gPlatChains[i].first])->z;
             }
         }
     }
@@ -1756,33 +1756,33 @@ static void platChainsUpdate(void) {
  * sound 0x118 plays.
  *
  * The counter is a u8: the ROM masks it with 0xFF for the `sltiu 6`.  The
- * 8.0f of the divide and of sp10.x is one pool entry, loaded once into
+ * 8.0f of the divide and of dir.x is one pool entry, loaded once into
  * $f20. */
 static void platRestUpdate(Plat *o) {
-    Vec3f sp10;
-    ObjRest *t = o->rest;
+    Vec3f dir;
+    ObjRest *rest = o->rest;
     u8 i;
 
-    if (t == NULL) {
+    if (rest == NULL) {
         return;
     }
-    o->act.scale.x = o->act.scale.y = o->act.scale.z = o->act.scale.x - (o->act.scale.x - t->sizeTarget) / 8.0f;
-    if (t->armed == 0) {
+    o->act.scale.x = o->act.scale.y = o->act.scale.z = o->act.scale.x - (o->act.scale.x - rest->sizeTarget) / 8.0f;
+    if (rest->armed == 0) {
         return;
     }
     if (vecXZDist(&gBall.pos, &o->act.pos) < o->act.radius && gBall.pos.y <= o->act.pos.y && o->act.pos.y < gBall.prevPos.y) {
-        sp10.x = 8.0f;
-        sp10.y = 0.0f;
-        sp10.z = 0.0f;
-        vec3RotateY(&sp10, &sp10, o->spin->angle.y);
+        dir.x = 8.0f;
+        dir.y = 0.0f;
+        dir.z = 0.0f;
+        vec3RotateY(&dir, &dir, o->spin->angle.y);
         for (i = 0; i < 6; i++) {
-            vec3RotateY(&sp10, &sp10, 1.0f);
-            colourPuffSpawn(&o->act.pos, &sp10, 2.0f);
+            vec3RotateY(&dir, &dir, 1.0f);
+            colourPuffSpawn(&o->act.pos, &dir, 2.0f);
         }
-        t->armed = 0;
-        t->sizeTarget = 0.0f;
+        rest->armed = 0;
+        rest->sizeTarget = 0.0f;
         gPlayer.unk508 = o;
-        t->camPos = gCamEye.pos;
+        rest->camPos = gCamEye.pos;
         sfxPlayAt(0x118, &gBall.pos, 0x64, 0x80);
     }
 }
@@ -1806,7 +1806,7 @@ static void platRestUpdate(Plat *o) {
  * WHY THIS SPELLING:
  * - `d`.  At 0x8017ED44 the ROM converts the pooled DOUBLE 0.05 to float at
  *   run time (`cvt.s.d $f0,$f0`, the register the division beside it has
- *   just loaded) to fill sp20, and the pool has no float 0.05 there
+ *   just loaded) to fill v, and the pool has no float 0.05 there
  *   (0x801088EC 1.257f, 0x801088F0 the double, 0x801088F8 9.0f).  A literal
  *   assigned to a float is folded to a float constant by the front end
  *   (0.05, 0.05f and (f32)0.05 were built): that is a `li.s`, one pool word
@@ -1828,12 +1828,12 @@ static void platRestUpdate(Plat *o) {
  *   is 17 bytes off.  (`z = y = x = 0.5f` is the other spelling that gives
  *   the ROM's order.)
  * - `--t->unk02 == 0` tests the decremented value in its register.
- * - sp20 = (d, d, d) is copied into the player's scale as an aggregate and
+ * - v = (d, d, d) is copied into the player's scale as an aggregate and
  *   scaled there, where the last block assigns 0.05f to the three members
  *   directly: the ROM has the stack copy in one and not in the other. */
 void platRestSequence(void) {
-    Vec3f sp20;
-    ObjRest *t;
+    Vec3f v;
+    ObjRest *rest;
     s32 i;
     f32 k;
     f64 d;
@@ -1844,8 +1844,8 @@ void platRestSequence(void) {
     if (gPlayer.unk508 == NULL) {
         return;
     }
-    t = gPlayer.unk508->rest;
-    if (t->countdown == 0x41) {
+    rest = gPlayer.unk508->rest;
+    if (rest->countdown == 0x41) {
         if (gGameState[0].world != 0 && gGameState[0].level != 0x2A) {
             gPlayerStats[PSTAT_HURT_FRAMES] = 0x46;
         }
@@ -1876,7 +1876,7 @@ void platRestSequence(void) {
         gCamera.unk1C8 = 0;
         if (gGameState[0].level == 0x28) {
             gPlayerActor.pos = gPlayer.unk508->act.pos;
-            t->countdown = 0;
+            rest->countdown = 0;
             gPlayerActor.rot.y = gPlayerActor.targetRot.y = angleWrap(gPlayer.unk508->rest->facing + 3.141592654);
             gPlayerActor.scale.x = 0.5f;
             gPlayerActor.scale.y = 0.5f;
@@ -1924,13 +1924,13 @@ void platRestSequence(void) {
         gBallState.ownerTimer = 0;
         gPlayer.unk23 = 0;
         playerLockInput(0x41);
-        gCamEye.pos = t->camPos;
+        gCamEye.pos = rest->camPos;
         gCamera.lookAt.pos = gPlayerActor.pos;
         gCamera.lookAt.pos.y += gCamera.dist / 11.0f;
         gCamEye.vel.x = gCamEye.vel.y = gCamEye.vel.z = 0.0f;
         gCamera.unk17C = gCamera.unk184 = 0.0f;
-        t->sizeTarget = gPlayerSizeScale / 0.05 * 0.8;
-        gPlayerActor.rot.y = gPlayerActor.targetRot.y = t->facing;
+        rest->sizeTarget = gPlayerSizeScale / 0.05 * 0.8;
+        gPlayerActor.rot.y = gPlayerActor.targetRot.y = rest->facing;
         for (i = 0; i < 0x14; i++) {
             actorUpdate(&gCamEye);
             physicsLateUpdate();
@@ -1942,29 +1942,29 @@ void platRestSequence(void) {
     } else if (gGameState[0].level == 0x28) {
         return;
     }
-    if (t->countdown <= 0) {
+    if (rest->countdown <= 0) {
         return;
     }
     gBallState.ownerTimer = 0;
     gPlayer.unk23 = 0;
-    sp20.x = 8.0f;
-    sp20.y = 0.0f;
-    sp20.z = 0.0f;
-    vec3RotateY(&sp20, &sp20, gPlayer.unk508->spin->angle.y);
-    if (t->countdown == 0x23 || (t->countdown == 0xA && D_801EFCF8 != 0)) {
+    v.x = 8.0f;
+    v.y = 0.0f;
+    v.z = 0.0f;
+    vec3RotateY(&v, &v, gPlayer.unk508->spin->angle.y);
+    if (rest->countdown == 0x23 || (rest->countdown == 0xA && D_801EFCF8 != 0)) {
         k = 2.0f;
-    } else if (t->countdown == 0x24 || (t->countdown == 0xB && D_801EFCF8 != 0)) {
+    } else if (rest->countdown == 0x24 || (rest->countdown == 0xB && D_801EFCF8 != 0)) {
         k = 1.0f;
     } else {
         k = 0.5f;
     }
     if (k >= 1.0f || (gModeFrames & 1)) {
         for (i = 0; i < 6; i++) {
-            vec3RotateY(&sp20, &sp20, 1.0f);
-            colourPuffSpawn(&gPlayer.unk508->act.pos, &sp20, k);
+            vec3RotateY(&v, &v, 1.0f);
+            colourPuffSpawn(&gPlayer.unk508->act.pos, &v, k);
         }
     }
-    if (t->countdown == 0x23) {
+    if (rest->countdown == 0x23) {
         if (D_801EFCF8 == 0 && (gGameState[0].cameoActive == 0 || gGameState[0].level == 0xE)) {
             gCamera.follow = &gPlayerActor.pos;
             gCamera.lead = &gPlayerActor.vel;
@@ -1975,19 +1975,19 @@ void platRestSequence(void) {
         gPlayerActor.rotVel[2] = 1.257f;
         gPlayerActor.rot.z = gPlayerActor.targetRot.z = 0.0f;
     }
-    if (t->countdown < 0x24) {
+    if (rest->countdown < 0x24) {
         for (i = 0; i < 0xF; i++) {
             powerUpEnd(i);
         }
         d = 0.05;
-        sp20.x = sp20.y = sp20.z = d;
-        gPlayerActor.scale = sp20;
+        v.x = v.y = v.z = d;
+        gPlayerActor.scale = v;
         gPlayerActor.scale.x *= gPlayerSizeScale / d;
         gPlayerActor.scale.y *= gPlayerSizeScale / d;
         gPlayerActor.scale.z *= gPlayerSizeScale / d;
         k = 9.0f;
         if (D_801EFCF8 != 0) {
-            if (t->countdown == 0xA) {
+            if (rest->countdown == 0xA) {
                 ballInit();
                 gBall.pos = gPlayer.unk508->act.pos;
                 actorRandomSpinAxis(&gBall);
@@ -2000,7 +2000,7 @@ void platRestSequence(void) {
                     gCamera.unk174 = 5.0f;
                 }
             }
-            if (t->countdown < 0xB) {
+            if (rest->countdown < 0xB) {
                 gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = k * gPlayerSizeScale / 0.05;
             } else {
                 gBall.pos = gPlayer.unk508->act.pos;
@@ -2023,15 +2023,15 @@ void platRestSequence(void) {
         gPlayerActor.pos.y = gPlayer.unk508->act.pos.y - gPlayerSizeScale * 12.0 / 0.05;
         gPlayerActor.vel = D_801ED3C4;
     }
-    if (--t->countdown == 0) {
+    if (--rest->countdown == 0) {
         if (gGameState[0].cameoActive == 0) {
             gCamera.follow = &gPlayerActor.pos;
         }
         if (D_801EFCF8 != 0) {
             gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = gPlayerSizeScale * 9.0 / 0.05;
         }
-        t->sizeTarget = 0.0f;
-        t->armed = 0;
+        rest->sizeTarget = 0.0f;
+        rest->armed = 0;
         gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.05f;
         gPlayerActor.scale.x *= gPlayerSizeScale / 0.05;
         gPlayerActor.scale.y *= gPlayerSizeScale / 0.05;
@@ -2040,7 +2040,7 @@ void platRestSequence(void) {
         gPlayerActor.shadow->size = gPlayerActor.col->spheres[0].unk18 * 0.6;
         playerInit(0);
     }
-    if (t->countdown == 0xA) {
-        t->sizeTarget = 0.0f;
+    if (rest->countdown == 0xA) {
+        rest->sizeTarget = 0.0f;
     }
 }

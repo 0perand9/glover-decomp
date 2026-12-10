@@ -283,13 +283,13 @@ extern void blurStart(Blur *blur, Vec3f *arg1, Vec3f *arg2, u8 arg3, u8 arg4, u8
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-static s32 landOpCameo(s16 arg0, u8 **pp);
-static s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2);
-static s32 landOpPlatOrbit(s16 arg0, u8 **arg1, Plat *arg2);
-static s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2);
-static s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor);
-static s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2);
-static void actorSetSurface(Actor *actor, u8 arg1);
+static s32 landOpCameo(s16 op, u8 **pp);
+static s32 landOpPlatMvSpn(s16 op, u8 **pp, Plat *plat);
+static s32 landOpPlatOrbit(s16 op, u8 **pp, Plat *plat);
+static s32 landOpPlatSpin(s16 op, u8 **pp, Plat *plat);
+static s32 landOpPlatPath(s16 op, u8 **ppArg, Plat *platArg);
+static s32 landOpPlatProps(s16 op, u8 **pp, Plat *plat);
+static void actorSetSurface(Actor *actor, u8 surf);
 
 typedef struct Unk12 {
     /* 0x00 */ s32 unk00;
@@ -315,11 +315,11 @@ extern s32   crcString(char *name);
 extern f32   polysFromMesh(MdlMesh *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 extern f32 findFloor(void *arg0, void *arg1, void *arg2, void *arg3);
 
-static s32 landOpScenery(s16 arg0, u8 **pp);
-static s32 landOpPuzzle(s16 arg0, u8 **pp);
-static s32 landOpGarib(s16 arg0, u8 **pp);
-static s32 landOpPlatAttach(s16 arg0, u8 **pp, Plat *plat);
-static s32 landOpPlatRow(s16 arg0, u8 **pp);
+static s32 landOpScenery(s16 op, u8 **pp);
+static s32 landOpPuzzle(s16 op, u8 **pp);
+static s32 landOpGarib(s16 op, u8 **pp);
+static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat);
+static s32 landOpPlatRow(s16 op, u8 **pp);
 
 /* Globals and callees only landOpPlatAttach (so far) uses from this file. */
 extern u8      D_801EAA55[];
@@ -429,24 +429,24 @@ u8 *gPowerUpModels[15] = {
     "", "boomer.ndo", "vanish.ndo"
 };
 
-void landLoad(s32 arg0) {
-    s16 sp18[2];
+void landLoad(s32 level) {
+    s16 shorts[2];
     u8 *p;
-    s32 sp24;
-    s16 sp28;
-    f32 sp2C;
-    f32 sp30;
-    f32 sp34;
-    f32 sp38;
-    PolyInfo *sp3C;
+    s32 modelKey;
+    s16 nmeType;
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 heading;
+    PolyInfo *script;
     Plat *plat;
-    GaribGp *g;
-    GaribGp *nextG;
+    GaribGp *group;
+    GaribGp *nextGroup;
     Actor *actor;
     Actor *nextActor;
-    Collect *sh;
-    Tip *dc;
-    Garib *n;
+    Collect *pickup;
+    Tip *tip;
+    Garib *garib;
     s32 i;
     s16 op;
     f32 maxDist;
@@ -462,10 +462,10 @@ void landLoad(s32 arg0) {
     gPlayer.unk518 = 0;
     D_801F19BC = 0;
     D_801F19B8 = 0;
-    if (arg0 == 0x2A && gSavedBallLevel >= 0x2A) {
-        gSavedBallLevel = arg0;
+    if (level == 0x2A && gSavedBallLevel >= 0x2A) {
+        gSavedBallLevel = level;
     }
-    if (gSavedBallLevel == arg0) {
+    if (gSavedBallLevel == level) {
         gBall.pos = gSavedBallPos;
         D_801EFCF8 = 0;
         D_801EFCFC = 0;
@@ -482,12 +482,12 @@ void landLoad(s32 arg0) {
     } else {
         D_801EFCF8 = 1;
     }
-    if (arg0 == 9) {
+    if (level == 9) {
         gSavedBallLevel = -1;
         D_801EFCF8 = 1;
     }
 
-    p = loadLandscape(arg0);
+    p = loadLandscape(level);
     for (i = 0; i < 10; i++) {
         memZero(&gPlatChains[i], 0x10);
     }
@@ -496,7 +496,7 @@ void landLoad(s32 arg0) {
     if (p == NULL) {
         return;
     }
-    sp3C = (PolyInfo *)p;
+    script = (PolyInfo *)p;
     p = p + 4;
     debugPrint(sprintf(gDebugBuf, "\nParsing landscape file %s\n", p));
     p += strlen(p) + 1;
@@ -522,9 +522,9 @@ void landLoad(s32 arg0) {
             gLandVent = jalloc(0x70, 1, "Vent");
             landRead(&gLandVent->unk08, &p, 2);
             landRead(&gLandVent->unk0A, &p, 2);
-            landRead(sp18, &p, 2);
-            if (sp18[0] != 0) {
-                gLandVent->unk44 = platFind(sp18[0]);
+            landRead(shorts, &p, 2);
+            if (shorts[0] != 0) {
+                gLandVent->unk44 = platFind(shorts[0]);
             }
             landRead(&gLandVent->unk38, &p, 0xC);
             landRead(&gLandVent->unk2C, &p, 0xC);
@@ -584,10 +584,10 @@ void landLoad(s32 arg0) {
             plat = jalloc(0x180, 1, "Platform");
             platAdd(plat);
             actorAllocParts(&plat->act, 0);
-            landRead(&sp24, &p, 4);
+            landRead(&modelKey, &p, 4);
             landRead(gLandModelName, &p, 8);
-            objFind(&plat->act.model, sp24, gLandModelName, 1);
-            if (sp24 == crcString("exitpost.ndo")) {
+            objFind(&plat->act.model, modelKey, gLandModelName, 1);
+            if (modelKey == crcString("exitpost.ndo")) {
                 plat->act.radius = 20.0f;
                 actorAllocParts(&plat->act, 4);
                 animPlay(&plat->act, 0, 1, 0, 0);
@@ -610,15 +610,15 @@ void landLoad(s32 arg0) {
             actorAllocParts(&plat->act, 0);
             plat->act.damping = 1.0f;
         } else if (op == LAND_OP_NME) {
-            landRead(&sp28, &p, 2);
-            landRead(sp18, &p, 2);
-            landRead(&sp2C, &p, 4);
-            landRead(&sp30, &p, 4);
-            landRead(&sp34, &p, 4);
-            landRead(&sp38, &p, 4);
-            nmeCreate(sp28, sp2C, sp30, sp34, sp18[0], sp38);
+            landRead(&nmeType, &p, 2);
+            landRead(shorts, &p, 2);
+            landRead(&x, &p, 4);
+            landRead(&y, &p, 4);
+            landRead(&z, &p, 4);
+            landRead(&heading, &p, 4);
+            nmeCreate(nmeType, x, y, z, shorts[0], heading);
             gNmes[gNmeCount - 1].ai.bounds.size.x = -1.0f;
-            if (gNmeTypes[sp28].unk00 & 0x40) {
+            if (gNmeTypes[nmeType].unk00 & 0x40) {
                 gGaribTotal = gGaribTotal + 1;
             }
         } else if (op == LAND_OP_NME_BOUNDS) {
@@ -638,7 +638,7 @@ void landLoad(s32 arg0) {
         op = *(u16 *)p;
     }
 
-    jfree(&sp3C);
+    jfree(&script);
     if (gGameState[0].mode == 0xD) {
         return;
     }
@@ -679,65 +679,65 @@ void landLoad(s32 arg0) {
         }
     }
 
-    for (sh = gCollectList.sentinel.prev; sh != &gCollectList.sentinel; sh = sh->prev) {
-        sh->act.shadow->groundDist = findFloor(&sh->act.pos, &sh->act.shadow->ground, &plat, 0);
+    for (pickup = gCollectList.sentinel.prev; pickup != &gCollectList.sentinel; pickup = pickup->prev) {
+        pickup->act.shadow->groundDist = findFloor(&pickup->act.pos, &pickup->act.shadow->ground, &plat, 0);
     }
 
-    for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = nextG) {
-        nextG = g->next;
-        if (g->list.count == 0) {
-            garibGpRemove(g);
-            jfree((PolyInfo **)&g);
+    for (group = gGaribGpList.sentinel.next; group != &gGaribGpList.sentinel; group = nextGroup) {
+        nextGroup = group->next;
+        if (group->list.count == 0) {
+            garibGpRemove(group);
+            jfree((PolyInfo **)&group);
         } else {
-            g->centre.x = g->centre.y = g->centre.z = 0.0f;
-            for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-                g->centre.x += n->spr.pos.x;
-                g->centre.y += n->spr.pos.y;
-                g->centre.z += n->spr.pos.z;
-                if (n->state != GARIB_HIDDEN) {
-                    n->height = findFloor(&n->spr.pos, &n->plane, &plat, 0);
+            group->centre.x = group->centre.y = group->centre.z = 0.0f;
+            for (garib = group->list.sentinel.next; garib != &group->list.sentinel; garib = garib->next) {
+                group->centre.x += garib->spr.pos.x;
+                group->centre.y += garib->spr.pos.y;
+                group->centre.z += garib->spr.pos.z;
+                if (garib->state != GARIB_HIDDEN) {
+                    garib->height = findFloor(&garib->spr.pos, &garib->plane, &plat, 0);
                 }
             }
-            g->centre.x = g->centre.x * (1.0f / g->list.count);
-            g->centre.y = g->centre.y * (1.0f / g->list.count);
-            g->centre.z = g->centre.z * (1.0f / g->list.count);
+            group->centre.x = group->centre.x * (1.0f / group->list.count);
+            group->centre.y = group->centre.y * (1.0f / group->list.count);
+            group->centre.z = group->centre.z * (1.0f / group->list.count);
             maxDist = 1.0f;
-            for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-                f32 d = vec3Dist(&g->centre, &n->spr.pos);
+            for (garib = group->list.sentinel.next; garib != &group->list.sentinel; garib = garib->next) {
+                f32 d = vec3Dist(&group->centre, &garib->spr.pos);
                 if (maxDist < d) {
                     maxDist = d;
                 }
             }
-            g->radius = maxDist + 30.0f;
+            group->radius = maxDist + 30.0f;
         }
     }
 
-    for (dc = gTipList.sentinel.prev; dc != &gTipList.sentinel; dc = dc->prev) {
-        dc->height = findFloor(&dc->pos, &dc->plane, &plat, 0);
+    for (tip = gTipList.sentinel.prev; tip != &gTipList.sentinel; tip = tip->prev) {
+        tip->height = findFloor(&tip->pos, &tip->plane, &plat, 0);
     }
 }
 
-static void platSetSurface(Plat *actor, u8 arg1) {
+static void platSetSurface(Plat *plat, u8 surf) {
     s32 i;
-    PolyInfo *p;
+    PolyInfo *plane;
 
-    for (i = 0; i < actor->act.model->root->mesh->count; i++) {
-        p = &actor->act.planes[i];
-        p->surf = arg1;
+    for (i = 0; i < plat->act.model->root->mesh->count; i++) {
+        plane = &plat->act.planes[i];
+        plane->surf = surf;
     }
 }
 
-static void actorSetSurface(Actor *actor, u8 arg1) {
+static void actorSetSurface(Actor *actor, u8 surf) {
     s32 i;
-    PolyInfo *p;
+    PolyInfo *plane;
 
     for (i = 0; i < actor->model->root->mesh->count; i++) {
-        p = &actor->planes[i];
-        p->surf = arg1;
+        plane = &actor->planes[i];
+        plane->surf = surf;
     }
 }
 
-void platAddPathPoint(Plat *plat, f32 x, f32 y, f32 z, s32 arg4) {
+void platAddPathPoint(Plat *plat, f32 x, f32 y, f32 z, s32 wait) {
     if (plat->path == NULL) {
         plat->path = jalloc(0x5C, 1, "Plat_Path");
     }
@@ -745,10 +745,10 @@ void platAddPathPoint(Plat *plat, f32 x, f32 y, f32 z, s32 arg4) {
         plat->path->dir = 1;
         if (plat->orbit == 0) {
             plat->path->stops[plat->path->numPoints] = jalloc(0x18, 1, "Path_Point");
-            if (arg4 == 0) {
+            if (wait == 0) {
                 plat->path->stops[plat->path->numPoints]->wait = 1;
             } else {
-                plat->path->stops[plat->path->numPoints]->wait = arg4;
+                plat->path->stops[plat->path->numPoints]->wait = wait;
             }
             plat->path->stops[plat->path->numPoints]->pos.x = x;
             plat->path->stops[plat->path->numPoints]->pos.y = y;
@@ -756,7 +756,7 @@ void platAddPathPoint(Plat *plat, f32 x, f32 y, f32 z, s32 arg4) {
             plat->path->numPoints = plat->path->numPoints + 1;
             if (plat->path->numPoints == 1) {
                 platPlace(plat, plat->path->stops[0], 0);
-                plat->path->wait = arg4;
+                plat->path->wait = wait;
                 if (plat->path->wait == 0) {
                     plat->path->wait = plat->path->wait + 1;
                 }
@@ -769,15 +769,15 @@ void platAddPathPoint(Plat *plat, f32 x, f32 y, f32 z, s32 arg4) {
     }
 }
 
-void platPlace(Plat *actor, Vec3f *pos, f32 arg2) {
-    actor->act.pos = *pos;
-    if (actor->parent != NULL) {
-        actor->act.pos.x += actor->parent->act.pos.x;
-        actor->act.pos.y += actor->parent->act.pos.y;
-        actor->act.pos.z += actor->parent->act.pos.z;
+void platPlace(Plat *plat, Vec3f *pos, f32 lift) {
+    plat->act.pos = *pos;
+    if (plat->parent != NULL) {
+        plat->act.pos.x += plat->parent->act.pos.x;
+        plat->act.pos.y += plat->parent->act.pos.y;
+        plat->act.pos.z += plat->parent->act.pos.z;
     }
-    actor->act.prevPos = actor->act.pos;
-    platSetupPlanes(actor, arg2);
+    plat->act.prevPos = plat->act.pos;
+    platSetupPlanes(plat, lift);
 }
 
 /* `inline` (non-static, so this out-of-line copy is still emitted at this
@@ -796,10 +796,10 @@ inline void landRead(void *dst, u8 **pp, s32 n) {
  * without help: nothing in the game calls this (there is no `jal` to
  * 0x80183240), and its body stands three times in landOpScenery below, the
  * only function that uses it. */
-inline void landActorSetup(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5) {
-    objFind(&actor->model, arg1, gLandModelName, 1);
+inline void landActorSetup(Actor *actor, s32 modelKey, f32 x, f32 y, f32 z, s32 parts) {
+    objFind(&actor->model, modelKey, gLandModelName, 1);
     if (actor->model != NULL) {
-        actorAllocParts(actor, arg5);
+        actorAllocParts(actor, parts);
         actor->pos.x = x;
         actor->pos.y = y;
         actor->pos.z = z;
@@ -816,16 +816,16 @@ inline void landActorSetup(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5
 /* The case bodies come out in source order while the jump table is indexed by
  * case number, so the ROM's layout -- 0, 1, 5, 2, 3, 4, 6 -- is the order the
  * original wrote them in. */
-static s32 landOpCameo(s16 arg0, u8 **pp) {
+static s32 landOpCameo(s16 op, u8 **pp) {
     u8 *inst;
     Seq *c;
 
-    if (arg0 == LAND_OP_CAMEO) {
+    if (op == LAND_OP_CAMEO) {
         gLandCameo = jalloc(0x60, 1, "Cameo");
         cameoLink(gLandCameo);
         return 1;
     }
-    if (arg0 != LAND_OP_CAMEO_INST) {
+    if (op != LAND_OP_CAMEO_INST) {
         return 0;
     }
     inst = jalloc(0x1C, 1, "CameoInst");
@@ -922,7 +922,7 @@ extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
  *
  * WHAT CLOSED IT. For three sessions this stood at 1131/1160 with four sites
  * recorded as out of reach of C (notes/nearmiss had the candidate): the ROM
- * forms `&sp38`, `&gPlayerStart` and `&gFog` afresh at each use where a
+ * forms `&vec`, `&gPlayerStart` and `&gFog` afresh at each use where a
  * hand-written `memcpy(dst, *pp, n); *pp += n;` shares one pseudo across
  * the call. Every stream read here is a call of landRead, the file's
  * own read-and-advance function defined above, and the three model set-ups
@@ -936,7 +936,7 @@ extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
  * (0x80184004, 0x8018410C, 0x801844DC), which only an expanded parameter
  * can be. With the calls written as calls the candidate went from 1131 to
  * 1153, and the locals it carried to steer the allocator (a held 0xFF, two
- * copies of a halfword, a pointer to sp28, a `Fog *`) all come out again:
+ * copies of a halfword, a pointer to shorts, a `Fog *`) all come out again:
  * the function is exact without any of them. By hand, case 0xBE's two reads
  * alone cost four words (1156, 1161 built).
  *
@@ -951,27 +951,27 @@ extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
  * Read off the ROM, not chosen:
  *  - case 0xBB tests the kind it has just stored (`lhu` into $a0, `sh`,
  *    then `sll`/`sra` of $a0 at 0x80183824), so the test reads tip->unk18;
- *    testing sp28[0] again loads it twice (1150, 1159 words built).
+ *    testing shorts[0] again loads it twice (1150, 1159 words built).
  *  - case 0xBF's counter is indexed and incremented in one expression
  *    (`lhu`, `sll`/`sra`, `addiu $a1,$a1,1` at 0x80183E90); indexing and
  *    then `gCamColSphCount++` is 1116.
  *  - case 0x99's level test is a range (`lbu`, `sltiu` at 0x80184718, where
  *    every other read of the level here is `lb`); `< 8` alone is 1149.
- *  - case 0x99 counts in sp58, the word the model key is read into in the
+ *  - case 0x99 counts in word, the word the model key is read into in the
  *    actor cases (0x58($sp) at 0x801847AC..0x801847C8); a counter of its
  *    own is 1121.
- *  - `else if (arg0 == LAND_OP_LAND_ACTOR)` tests again (0x80183F24); a plain else is
+ *  - `else if (op == LAND_OP_LAND_ACTOR)` tests again (0x80183F24); a plain else is
  *    1107.
  * The function builds the same 1160 words at -O3 with the two `inline`
  * keywords deleted. */
-static s32 landOpScenery(s16 arg0, u8 **pp) {
-    s16 sp28[8];
-    Vec3f sp38;
-    f32 sp48;
-    f32 sp4C;
-    f32 sp50;
-    s32 sp54;
-    s32 sp58;
+static s32 landOpScenery(s16 op, u8 **pp) {
+    s16 shorts[8];
+    Vec3f vec;
+    f32 x;
+    f32 y;
+    f32 z;
+    s32 key;
+    s32 word;
     Tip *tip;
     LightNode *light;
     MdlNode *mesh;
@@ -980,40 +980,40 @@ static s32 landOpScenery(s16 arg0, u8 **pp) {
     Water *water;
     Backdrop *bd;
 
-    if (arg0 == LAND_OP_AMBSND) {
-        landRead(sp28, pp, 6);
+    if (op == LAND_OP_AMBSND) {
+        landRead(shorts, pp, 6);
         if (gGameState[0].mode != 0xF) {
-            ambSndAdd(sp28[0], sp28[1], sp28[2]);
+            ambSndAdd(shorts[0], shorts[1], shorts[2]);
         }
         return 1;
     }
-    if (arg0 == LAND_OP_AMBSND_AT) {
-        landRead(sp28, pp, 0x10);
-        landRead(&sp38, pp, 0xC);
-        landRead(&sp48, pp, 4);
+    if (op == LAND_OP_AMBSND_AT) {
+        landRead(shorts, pp, 0x10);
+        landRead(&vec, pp, 0xC);
+        landRead(&x, pp, 4);
         if (gGameState[0].mode != 0xF) {
-            ambSndAddAt(sp28[0], sp28[1], &sp38, sp28[2], sp28[3], sp28[4], sp28[5], sp28[6], sp28[7], sp48);
+            ambSndAddAt(shorts[0], shorts[1], &vec, shorts[2], shorts[3], shorts[4], shorts[5], shorts[6], shorts[7], x);
         }
         return 1;
     }
-    if (arg0 == LAND_OP_GRAVITY) {
+    if (op == LAND_OP_GRAVITY) {
         landRead(&gGravity, pp, 4);
         return 1;
     }
-    if (arg0 == LAND_OP_TIP) {
-        landRead(&sp48, pp, 4);
-        landRead(&sp4C, pp, 4);
-        landRead(&sp50, pp, 4);
-        landRead(sp28, pp, 2);
+    if (op == LAND_OP_TIP) {
+        landRead(&x, pp, 4);
+        landRead(&y, pp, 4);
+        landRead(&z, pp, 4);
+        landRead(shorts, pp, 2);
         tip = jalloc(sizeof(Tip), 1, "tip");
         tip->state = 0;
-        tip->hint = sp28[0];
+        tip->hint = shorts[0];
         if (gSaveSlots[gSaveSlotIndex].unk11 == 0 && tip->hint == 0xE) {
             tip->hint = 0x20;
         }
-        tip->pos.x = sp48;
-        tip->pos.y = sp4C;
-        tip->pos.z = sp50;
+        tip->pos.x = x;
+        tip->pos.y = y;
+        tip->pos.z = z;
         tip->unkB0 = randInt(100);
         tip->spr.flags |= 1;
         tip->unk2C = 0xFF;
@@ -1029,24 +1029,24 @@ static s32 landOpScenery(s16 arg0, u8 **pp) {
         }
         return 1;
     }
-    if (arg0 == LAND_OP_LIGHT) {
-        landRead(sp28, pp, 6);
-        landRead(&sp48, pp, 4);
-        landRead(&sp4C, pp, 4);
+    if (op == LAND_OP_LIGHT) {
+        landRead(shorts, pp, 6);
+        landRead(&x, pp, 4);
+        landRead(&y, pp, 4);
         light = jalloc(sizeof(LightNode), 1, "Light");
-        lightSet(light, sp28[0], sp28[1], sp28[2], sp28[0], sp28[1], sp28[2], sp48, sp4C, 1.0f);
+        lightSet(light, shorts[0], shorts[1], shorts[2], shorts[0], shorts[1], shorts[2], x, y, 1.0f);
         lightAdd(light);
         light->life = -1;
         light->unk09 = 0;
         light->turnStep = 0.2f;
         return 1;
     }
-    if (arg0 == LAND_OP_AMBIENT_LIGHT) {
-        landRead(sp28, pp, 6);
-        lightsSetAmbient(&gLights, sp28[0], sp28[1], sp28[2]);
+    if (op == LAND_OP_AMBIENT_LIGHT) {
+        landRead(shorts, pp, 6);
+        lightsSetAmbient(&gLights, shorts[0], shorts[1], shorts[2]);
         return 1;
     }
-    if (arg0 == LAND_OP_PLAYER_START) {
+    if (op == LAND_OP_PLAYER_START) {
         landRead(&gPlayerStart, pp, 0xC);
         gPlayerActor.pos = gPlayerStart;
         return 1;
@@ -1060,15 +1060,15 @@ static s32 landOpScenery(s16 arg0, u8 **pp) {
      * none of the six halfwords is an opcode a handler knows, and an
      * unknown opcode reads no operands, so the walk is back in step at the
      * next real opcode (notes/subsystems/world.md). */
-    if (arg0 == LAND_OP_BALL_START) {
-        landRead(sp28, pp, 2);
+    if (op == LAND_OP_BALL_START) {
+        landRead(shorts, pp, 2);
         if (gSavedBallLevel != gGameState[0].level) {
-            if (sp28[0] != 2 || gSaveSlots[gSaveSlotIndex].unk12 == gSaveSlots[gSaveSlotIndex].unk13) {
+            if (shorts[0] != 2 || gSaveSlots[gSaveSlotIndex].unk12 == gSaveSlots[gSaveSlotIndex].unk13) {
                 landRead(&gBallStart, pp, 0xC);
-                if (sp28[0] == 3 || (gSavedBallLevel != -1 && gSavedBallLevel != gGameState[0].level)) {
+                if (shorts[0] == 3 || (gSavedBallLevel != -1 && gSavedBallLevel != gGameState[0].level)) {
                     D_801EFCFC = 2;
                 } else {
-                    D_801EFCFC = sp28[0];
+                    D_801EFCFC = shorts[0];
                 }
                 gBall.pos = gBallStart;
                 D_801EFCF8 = 0;
@@ -1080,13 +1080,13 @@ static s32 landOpScenery(s16 arg0, u8 **pp) {
         }
         return 1;
     }
-    if (arg0 == LAND_OP_CAMERA_START) {
+    if (op == LAND_OP_CAMERA_START) {
         landRead(&gCamEye.pos, pp, 0xC);
         landRead(&gCamEye.rot, pp, 8);
         gCamera.lookAt.pos = gPlayerActor.pos;
         return 1;
     }
-    if (arg0 == LAND_OP_FOG) {
+    if (op == LAND_OP_FOG) {
         landRead(&gFog.enable, pp, 1);
         landRead(&gFog.r, pp, 1);
         landRead(&gFog.g, pp, 1);
@@ -1097,16 +1097,16 @@ static s32 landOpScenery(s16 arg0, u8 **pp) {
         D_8028D7E0 = gFog;
         return 1;
     }
-    if (arg0 == LAND_OP_CAM_SPHERE) {
-        landRead(sp28, pp, 2);
-        landRead(&sp54, pp, 4);
-        mesh = mdlFindNode(gLandActor->model->root, sp54);
-        if (sp28[0] == 0) {
+    if (op == LAND_OP_CAM_SPHERE) {
+        landRead(shorts, pp, 2);
+        landRead(&key, pp, 4);
+        mesh = mdlFindNode(gLandActor->model->root, key);
+        if (shorts[0] == 0) {
             D_801E76B0 = jalloc(10 * sizeof(Hit), 1, "CamColSph");
             gCamColSphCount = 0;
             mesh->hit = &D_801F95C8;
             D_801F95C8.unk00.x = D_801F95C8.unk00.y = D_801F95C8.unk00.z = 0.0f;
-        } else if (sp28[0] == 1) {
+        } else if (shorts[0] == 1) {
             mesh->hit = &D_801F95F0;
             mesh->hit->unk00.x = 0.0f;
             mesh->hit->unk00.y = 0.0f;
@@ -1120,26 +1120,26 @@ static s32 landOpScenery(s16 arg0, u8 **pp) {
         mesh->hit->flags = 0x10;
         mesh->hit->unk18 = 0;
     }
-    if (arg0 == LAND_OP_BKG_ACTOR || arg0 == LAND_OP_LAND_ACTOR || arg0 == LAND_OP_BKG_ACTOR_ANIM) {
-        if (arg0 == LAND_OP_BKG_ACTOR || arg0 == LAND_OP_BKG_ACTOR_ANIM) {
+    if (op == LAND_OP_BKG_ACTOR || op == LAND_OP_LAND_ACTOR || op == LAND_OP_BKG_ACTOR_ANIM) {
+        if (op == LAND_OP_BKG_ACTOR || op == LAND_OP_BKG_ACTOR_ANIM) {
             act = jalloc(sizeof(Actor), 1, "Bkg_Actor");
             act->flags = 0x10004;
-            gLandLastOp = arg0;
+            gLandLastOp = op;
             gLandActor = act;
-        } else if (arg0 == LAND_OP_LAND_ACTOR) {
+        } else if (op == LAND_OP_LAND_ACTOR) {
             act = jalloc(sizeof(Actor), 1, "Land_Actor");
             act->flags = 0x10000;
             gLandLastOp = LAND_OP_LAND_ACTOR;
             gLandActor = act;
         }
-        landRead(&sp58, pp, 4);
+        landRead(&word, pp, 4);
         landRead(gLandModelName, pp, 8);
-        landRead(&sp48, pp, 4);
-        landRead(&sp4C, pp, 4);
-        landRead(&sp50, pp, 4);
-        if (arg0 == LAND_OP_BKG_ACTOR_ANIM) {
+        landRead(&x, pp, 4);
+        landRead(&y, pp, 4);
+        landRead(&z, pp, 4);
+        if (op == LAND_OP_BKG_ACTOR_ANIM) {
             act->kind = 0x3F;
-            landActorSetup(act, sp58, sp48, sp4C, sp50, 4);
+            landActorSetup(act, word, x, y, z, 4);
             if (gGameState[0].level < 0x2E && gGameState[0].level != 0x12) {
                 animPlay(act, 0, 1, 0, 1.0f);
             } else {
@@ -1147,21 +1147,21 @@ static s32 landOpScenery(s16 arg0, u8 **pp) {
             }
         } else {
             act->kind = 0x3C;
-            landActorSetup(act, sp58, sp48, sp4C, sp50, 0);
+            landActorSetup(act, word, x, y, z, 0);
         }
         actorLink(act);
         return 1;
     }
-    if (arg0 == LAND_OP_ACTOR_ORIENT) {
-        landRead(&sp38, pp, 0xC);
-        eulerToQuat(&gLandActor->orient, &sp38.x);
+    if (op == LAND_OP_ACTOR_ORIENT) {
+        landRead(&vec, pp, 0xC);
+        eulerToQuat(&gLandActor->orient, &vec.x);
         return 1;
     }
-    if (arg0 == LAND_OP_ACTOR_SCALE) {
+    if (op == LAND_OP_ACTOR_SCALE) {
         landRead(&gLandActor->scale, pp, 0xC);
         return 1;
     }
-    if (arg0 == LAND_OP_WIND) {
+    if (op == LAND_OP_WIND) {
         wind = jalloc(sizeof(Wind), 1, "Wind");
         landRead(&wind->corner, pp, 0xC);
         landRead(&wind->size, pp, 0xC);
@@ -1173,7 +1173,7 @@ static s32 landOpScenery(s16 arg0, u8 **pp) {
         windAdd(wind);
         return 1;
     }
-    if (arg0 == LAND_OP_WATER) {
+    if (op == LAND_OP_WATER) {
         water = jalloc(sizeof(Water), 1, "Water");
         landRead(&water->box.pos, pp, 0xC);
         landRead(&water->box.size, pp, 0xC);
@@ -1192,27 +1192,27 @@ static s32 landOpScenery(s16 arg0, u8 **pp) {
         act = jalloc(sizeof(Actor), 1, "Wtr_Actor");
         act->kind = 0x3E;
         act->flags |= 0x10004;
-        landRead(&sp58, pp, 4);
+        landRead(&word, pp, 4);
         landRead(gLandModelName, pp, 8);
-        landRead(&sp48, pp, 4);
-        landRead(&sp4C, pp, 4);
-        landRead(&sp50, pp, 4);
-        landActorSetup(act, sp58, sp48, sp4C, sp50, 0);
+        landRead(&x, pp, 4);
+        landRead(&y, pp, 4);
+        landRead(&z, pp, 4);
+        landActorSetup(act, word, x, y, z, 0);
         actorLink(act);
         water->actor = act;
         act->model->root->flags.h.h32 |= 0x20;
         return 1;
     }
-    if (arg0 == LAND_OP_BACKDROP) {
+    if (op == LAND_OP_BACKDROP) {
         bd = jalloc(sizeof(Backdrop), 1, "Backdrop");
         backdropLink(bd);
-        landRead(&sp54, pp, 4);
-        texFind((void **)&bd->tex, sp54, 1);
+        landRead(&key, pp, 4);
+        texFind((void **)&bd->tex, key, 1);
         bd->tex->height--;
-        landRead(sp28, pp, 6);
-        bd->unk0C = sp28[0];
-        bd->unk10 = sp28[1];
-        bd->depth = sp28[2];
+        landRead(shorts, pp, 6);
+        bd->unk0C = shorts[0];
+        bd->unk10 = shorts[1];
+        bd->depth = shorts[2];
         landRead(&bd->unk66, pp, 2);
         landRead(&bd->unk58, pp, 2);
         landRead(&bd->unk5A, pp, 2);
@@ -1220,7 +1220,7 @@ static s32 landOpScenery(s16 arg0, u8 **pp) {
         landRead(&bd->unk5E, pp, 2);
         landRead(&bd->unk62, pp, 2);
         landRead(&bd->unk64, pp, 2);
-        landRead(sp28, pp, 2);
+        landRead(shorts, pp, 2);
         if (gGameState[0].level >= 0 && gGameState[0].level < 8) {
             bd->unk6C = D_801ED40C[gGameState[0].level][0];
             bd->unk6D = D_801ED40C[gGameState[0].level][1];
@@ -1232,9 +1232,9 @@ static s32 landOpScenery(s16 arg0, u8 **pp) {
             bd->unk6E = 0xFF;
             bd->alpha = 0xFF;
         }
-        if (sp28[0] != 0) {
+        if (shorts[0] != 0) {
             bd->unk08 = &gBackdrops.sentinel;
-            for (sp58 = 0; sp58 < sp28[0]; sp58++) {
+            for (word = 0; word < shorts[0]; word++) {
                 bd->unk08 = bd->unk08->next;
             }
         }
@@ -1253,17 +1253,17 @@ typedef struct CamCond {
 
 
 
-static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
-    s16 sp10[12];
+static s32 landOpPuzzle(s16 op, u8 **pp) {
+    s16 shorts[12];
     s16 *hdr;
     s32 type;
     s32 sub;
 
-    if (arg0 == LAND_OP_PUZZLE) {
+    if (op == LAND_OP_PUZZLE) {
         gLandPuzzle = puzzleNew();
         return 1;
     }
-    if (arg0 == LAND_OP_AND) {
+    if (op == LAND_OP_AND) {
         if (gLandPuzzle != NULL) {
             gLandPuzzle->conds.needed = COND_NEEDED_ALL;
         } else {
@@ -1271,7 +1271,7 @@ static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
         }
         return 1;
     }
-    if (arg0 == LAND_OP_OR) {
+    if (op == LAND_OP_OR) {
         if (gLandPuzzle != NULL) {
             gLandPuzzle->conds.needed = COND_NEEDED_ONE;
         } else {
@@ -1279,30 +1279,30 @@ static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
         }
         return 1;
     }
-    if (arg0 == LAND_OP_NUMTIMES) {
+    if (op == LAND_OP_NUMTIMES) {
         if (gLandPuzzle != NULL) {
-            memcpy(&gLandPuzzle->conds.repeats, *arg1, 2);
-            *arg1 += 2;
+            memcpy(&gLandPuzzle->conds.repeats, *pp, 2);
+            *pp += 2;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have a NUMTIMES without a PUZZLE\n"));
         }
         return 1;
     }
-    if (arg0 == LAND_OP_ANY) {
+    if (op == LAND_OP_ANY) {
         if (gLandPuzzle != NULL) {
-            memcpy(&gLandPuzzle->conds.needed, *arg1, 2);
-            *arg1 += 2;
+            memcpy(&gLandPuzzle->conds.needed, *pp, 2);
+            *pp += 2;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have an ANY without a PUZZLE\n"));
         }
         return 1;
     }
-    if (arg0 == LAND_OP_CONDITION) {
+    if (op == LAND_OP_CONDITION) {
         if (gLandPuzzle != NULL) {
-            hdr = sp10;
-            memcpy(hdr, *arg1, 2);
-            *arg1 += 2;
-            type = sp10[0];
+            hdr = shorts;
+            memcpy(hdr, *pp, 2);
+            *pp += 2;
+            type = shorts[0];
             gLandCondition = jalloc(0x10, 1, "Condition");
             sub = type - LAND_COND_BASE;
             condListAdd(&gLandCondition->links, &gLandPuzzle->conds);
@@ -1311,54 +1311,54 @@ static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
                 gLandCondition->volume = jalloc(0x24, 1, "CamCond");
                 switch (type) {
                 case LAND_COND_BASE + COND_ALWAYS:
-                    memcpy(gLandCondition->volume->unk00, *arg1, 0xC);
-                    *arg1 += 0xC;
-                    memcpy(gLandCondition->volume->unk0C, *arg1, 0xC);
-                    *arg1 += 0xC;
-                    memcpy(&gLandCondition->volume->unk18, *arg1, 4);
-                    *arg1 += 4;
+                    memcpy(gLandCondition->volume->unk00, *pp, 0xC);
+                    *pp += 0xC;
+                    memcpy(gLandCondition->volume->unk0C, *pp, 0xC);
+                    *pp += 0xC;
+                    memcpy(&gLandCondition->volume->unk18, *pp, 4);
+                    *pp += 4;
                     break;
                 case LAND_COND_BASE + COND_PLAYER_IN_BOX:
                 case LAND_COND_BASE + COND_BALL_IN_BOX:
                 case LAND_COND_BASE + COND_CAMERA_IN_BOX:
-                    memcpy(gLandCondition->volume->unk00, *arg1, 0xC);
-                    *arg1 += 0xC;
-                    memcpy(gLandCondition->volume->unk0C, *arg1, 0xC);
-                    *arg1 += 0xC;
+                    memcpy(gLandCondition->volume->unk00, *pp, 0xC);
+                    *pp += 0xC;
+                    memcpy(gLandCondition->volume->unk0C, *pp, 0xC);
+                    *pp += 0xC;
                     break;
                 case LAND_COND_BASE + COND_PLAYER_IN_SPHERE:
                 case LAND_COND_BASE + COND_BALL_IN_SPHERE:
                 case LAND_COND_BASE + COND_CAMERA_IN_SPHERE:
-                    memcpy(gLandCondition->volume->unk00, *arg1, 0xC);
-                    *arg1 += 0xC;
-                    memcpy(&gLandCondition->volume->unk18, *arg1, 4);
-                    *arg1 += 4;
+                    memcpy(gLandCondition->volume->unk00, *pp, 0xC);
+                    *pp += 0xC;
+                    memcpy(&gLandCondition->volume->unk18, *pp, 4);
+                    *pp += 4;
                     break;
                 case LAND_COND_BASE + COND_PLAYER_IN_CYLINDER:
-                    memcpy(gLandCondition->volume->unk00, *arg1, 0xC);
-                    *arg1 += 0xC;
-                    memcpy(gLandCondition->volume->unk0C, *arg1, 8);
-                    *arg1 += 8;
+                    memcpy(gLandCondition->volume->unk00, *pp, 0xC);
+                    *pp += 0xC;
+                    memcpy(gLandCondition->volume->unk0C, *pp, 8);
+                    *pp += 8;
                     break;
                 }
             } else {
-                memcpy(hdr, *arg1, 2);
-                *arg1 += 2;
-                gLandCondition->subject = sp10[0];
-                memcpy(&gLandCondition->value, *arg1, 2);
-                *arg1 += 2;
+                memcpy(hdr, *pp, 2);
+                *pp += 2;
+                gLandCondition->subject = shorts[0];
+                memcpy(&gLandCondition->value, *pp, 2);
+                *pp += 2;
             }
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have a CONDITION without a PUZZLE\n"));
         }
         return 1;
     }
-    if (arg0 == LAND_OP_ACTION) {
+    if (op == LAND_OP_ACTION) {
         if (gLandPuzzle != NULL) {
             gLandAction = jalloc(0x28, 1, "Action");
-            memcpy(sp10, *arg1, 2);
-            *arg1 += 2;
-            type = sp10[0];
+            memcpy(shorts, *pp, 2);
+            *pp += 2;
+            type = shorts[0];
             sub = type - LAND_ACTION_BASE;
             gLandAction->kind = sub;
             gLandAction->timer = -1;
@@ -1367,64 +1367,64 @@ static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
                 gLandAction->cam = jalloc(0x18, 1, "CamAction");
                 switch (type) {
                 case LAND_ACTION_BASE + ACTION_FOG:
-                    memcpy(&gLandAction->args, *arg1, 0xA);
-                    *arg1 += 0xA;
+                    memcpy(&gLandAction->args, *pp, 0xA);
+                    *pp += 0xA;
                     break;
                 case LAND_ACTION_BASE + ACTION_BACKDROP:
-                    memcpy(&gLandAction->cam->unk00, *arg1, 4);
-                    *arg1 += 4;
+                    memcpy(&gLandAction->cam->unk00, *pp, 4);
+                    *pp += 4;
                     break;
                 case LAND_ACTION_BASE + ACTION_SOUND:
-                    memcpy(sp10, *arg1, 0x10);
-                    *arg1 += 0x10;
-                    memcpy(&gLandAction->cam->unk00, *arg1, 0xC);
-                    *arg1 += 0xC;
-                    gLandAction->args.w[0] = sp10[0];
-                    gLandAction->args.w[1] = sp10[1];
-                    gLandAction->args.w[2] = sp10[2];
-                    gLandAction->args.w[3] = sp10[3];
-                    gLandAction->args.w[4] = sp10[4];
-                    gLandAction->args.w[5] = sp10[5];
-                    gLandAction->value = sp10[6];
-                    gLandAction->target = sp10[7];
+                    memcpy(shorts, *pp, 0x10);
+                    *pp += 0x10;
+                    memcpy(&gLandAction->cam->unk00, *pp, 0xC);
+                    *pp += 0xC;
+                    gLandAction->args.w[0] = shorts[0];
+                    gLandAction->args.w[1] = shorts[1];
+                    gLandAction->args.w[2] = shorts[2];
+                    gLandAction->args.w[3] = shorts[3];
+                    gLandAction->args.w[4] = shorts[4];
+                    gLandAction->args.w[5] = shorts[5];
+                    gLandAction->value = shorts[6];
+                    gLandAction->target = shorts[7];
                     break;
                 case LAND_ACTION_BASE + ACTION_CAM_BASE_HEIGHT:
                 case LAND_ACTION_BASE + ACTION_CAM_WANT_DIST:
                 case LAND_ACTION_BASE + 27:
-                    memcpy(&gLandAction->cam->unk00, *arg1, 4);
-                    *arg1 += 4;
+                    memcpy(&gLandAction->cam->unk00, *pp, 4);
+                    *pp += 4;
                     break;
                 case LAND_ACTION_BASE + 29:
-                    memcpy(&gLandAction->cam->unk00, *arg1, 4);
-                    *arg1 += 4;
-                    memcpy(&gLandAction->cam->unk0C, *arg1, 4);
-                    *arg1 += 4;
+                    memcpy(&gLandAction->cam->unk00, *pp, 4);
+                    *pp += 4;
+                    memcpy(&gLandAction->cam->unk0C, *pp, 4);
+                    *pp += 4;
                     break;
                 case LAND_ACTION_BASE + ACTION_CAM_GLIDE:
                 case LAND_ACTION_BASE + 32:
-                    memcpy(&gLandAction->cam->unk00, *arg1, 0xC);
-                    *arg1 += 0xC;
+                    memcpy(&gLandAction->cam->unk00, *pp, 0xC);
+                    *pp += 0xC;
                     break;
                 }
-                memcpy(&gLandAction->delay, *arg1, 2);
-                *arg1 += 2;
+                memcpy(&gLandAction->delay, *pp, 2);
+                *pp += 2;
             } else {
                 if (sub == ACTION_CAM_SHOT_PLAT || sub == ACTION_CAM_SHOT || sub == ACTION_CAM_MARK || sub == ACTION_PICKUP ||
                     sub == ACTION_NME_APPEAR || sub == ACTION_VELOCITY || sub == ACTION_CARRY) {
-                    memcpy(&gLandAction->args, *arg1, 0xC);
-                    *arg1 += 0xC;
+                    memcpy(&gLandAction->args, *pp, 0xC);
+                    *pp += 0xC;
                 } else if (sub == ACTION_QUAKE) {
-                    memcpy(&gLandAction->args, *arg1, 8);
-                    *arg1 += 8;
+                    memcpy(&gLandAction->args, *pp, 8);
+                    *pp += 8;
                 }
-                memcpy(&gLandAction->value, *arg1, 4);
-                *arg1 += 4;
-                memcpy(&gLandAction->target, *arg1, 2);
-                *arg1 += 2;
-                memcpy(&gLandAction->delay, *arg1, 2);
-                *arg1 += 2;
-                memcpy(&gLandAction->flags, *arg1, 4);
-                *arg1 += 4;
+                memcpy(&gLandAction->value, *pp, 4);
+                *pp += 4;
+                memcpy(&gLandAction->target, *pp, 2);
+                *pp += 2;
+                memcpy(&gLandAction->delay, *pp, 2);
+                *pp += 2;
+                memcpy(&gLandAction->flags, *pp, 4);
+                *pp += 4;
             }
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have an ACTION without a PUZZLE\n"));
@@ -1483,35 +1483,35 @@ static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
 /* Globals and callees only landOpGarib (so far) uses from this file. */
 extern s32 gGaribGpCount;
 
-static s32 landOpGarib(s16 arg0, u8 **arg1) {
+static s32 landOpGarib(s16 op, u8 **pp) {
     /* Declaration order IS the frame: BLK slots are assigned in declaration
      * order, giving 0x10 / 0x18 / 0x28 / 0x38 exactly as the ROM addresses
      * them (each BLK slot rounded to 8; vars area 0x10..0x40). */
-    u16 sp10[2];
-    Vec3f sp18;
-    char sp28[0x10];
-    s16 sp38[3];
+    u16 kindFlags[2];
+    Vec3f pos;
+    char name[0x10];
+    s16 shorts[3];
     Garib *g;
 
-    if (arg0 == LAND_OP_GARIB_GROUP) {
-        sprintf(sp28, "GaribGp%d", gGaribGpCount);
-        gLandGaribGp = jalloc(0xD8, 1, sp28);
+    if (op == LAND_OP_GARIB_GROUP) {
+        sprintf(name, "GaribGp%d", gGaribGpCount);
+        gLandGaribGp = jalloc(0xD8, 1, name);
         garibGpAdd(gLandGaribGp);
         garibRingInit(&gLandGaribGp->list);
         gLandGaribGp->held = 1;
-        landRead(&gLandGaribGp->id, arg1, 2);
-        landRead(&sp38[0], arg1, 2);
-        gLandGaribGp->unkD1 = sp38[0];
+        landRead(&gLandGaribGp->id, pp, 2);
+        landRead(&shorts[0], pp, 2);
+        gLandGaribGp->unkD1 = shorts[0];
         return 1;
     }
-    if (arg0 == LAND_OP_GARIB) {
-        landRead(&sp18, arg1, 0xC);
-        landRead(&sp10[0], arg1, 4);
+    if (op == LAND_OP_GARIB) {
+        landRead(&pos, pp, 0xC);
+        landRead(&kindFlags[0], pp, 4);
         g = jalloc(0xB0, 1, "Garib");
         garibGpAddGarib(gLandGaribGp, g);
-        g->spr.pos = sp18;
-        g->kind = sp10[0];
-        g->unk0F = sp10[1];
+        g->spr.pos = pos;
+        g->kind = kindFlags[0];
+        g->unk0F = kindFlags[1];
         g->height = -1.0f;
         g->state = gLandGaribGp->unkD1;
         g->sizeTarget = g->size = 1.0f;
@@ -1537,71 +1537,71 @@ static s32 landOpGarib(s16 arg0, u8 **arg1) {
         }
         return 1;
     }
-    if (arg0 == LAND_OP_PICKUP) {
-        landRead(&sp38[0], arg1, 2);
-        landRead(&sp38[1], arg1, 2);
-        landRead(&sp38[2], arg1, 2);
-        /* &sp18 here reaches $a0 as the helper's substituted EXPAND_SUM
-         * argument, so the &sp18 below is re-materialized, not shared. */
-        landRead(&sp18, arg1, 0xC);
-        if (sp38[0] != 7 && sp38[0] != 9) {
-            collectNew(sp38[0], &sp18, sp38[1], sp38[2]);
+    if (op == LAND_OP_PICKUP) {
+        landRead(&shorts[0], pp, 2);
+        landRead(&shorts[1], pp, 2);
+        landRead(&shorts[2], pp, 2);
+        /* &pos here reaches $a0 as the helper's substituted EXPAND_SUM
+         * argument, so the &pos below is re-materialized, not shared. */
+        landRead(&pos, pp, 0xC);
+        if (shorts[0] != 7 && shorts[0] != 9) {
+            collectNew(shorts[0], &pos, shorts[1], shorts[2]);
         }
         return 1;
     }
     return 0;
 }
 
-static s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
-    f32 sp10[2];
-    s16 sp18[8];
+static s32 landOpPlatMvSpn(s16 op, u8 **pp, Plat *plat) {
+    f32 offset[2];
+    s16 shorts[8];
     Plat *parent;
     s32 i;
     s32 j;
-    s32 k;
+    s32 axis;
     f32 dist;
     f32 ang;
 
-    if (arg0 == LAND_OP_MVSPN_TURN_VEL) {
-        if (arg2->mvSpn == NULL) {
-            arg2->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
+    if (op == LAND_OP_MVSPN_TURN_VEL) {
+        if (plat->mvSpn == NULL) {
+            plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->mvSpn->turnVelId, *arg1, 2);
-        *arg1 += 2;
-        memcpy(&arg2->mvSpn->turnVelScale, *arg1, 4);
-        *arg1 += 4;
+        memcpy(&plat->mvSpn->turnVelId, *pp, 2);
+        *pp += 2;
+        memcpy(&plat->mvSpn->turnVelScale, *pp, 4);
+        *pp += 4;
         return 1;
     }
-    if (arg0 == LAND_OP_MVSPN_MOVE_SPIN) {
-        if (arg2->mvSpn == NULL) {
-            arg2->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
+    if (op == LAND_OP_MVSPN_MOVE_SPIN) {
+        if (plat->mvSpn == NULL) {
+            plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->mvSpn->moveSpinId, *arg1, 2);
-        *arg1 += 2;
-        memcpy(&arg2->mvSpn->moveSpinScale, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->mvSpn->moveAxis.x, *arg1, 0xC);
-        *arg1 += 0xC;
+        memcpy(&plat->mvSpn->moveSpinId, *pp, 2);
+        *pp += 2;
+        memcpy(&plat->mvSpn->moveSpinScale, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->mvSpn->moveAxis.x, *pp, 0xC);
+        *pp += 0xC;
         return 1;
     }
-    if (arg0 == LAND_OP_MVSPN_TURN_SPIN) {
-        if (arg2->mvSpn == NULL) {
-            arg2->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
+    if (op == LAND_OP_MVSPN_TURN_SPIN) {
+        if (plat->mvSpn == NULL) {
+            plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->mvSpn->turnSpinId, *arg1, 2);
-        *arg1 += 2;
-        memcpy(&arg2->mvSpn->turnSpinScale, *arg1, 4);
-        *arg1 += 4;
+        memcpy(&plat->mvSpn->turnSpinId, *pp, 2);
+        *pp += 2;
+        memcpy(&plat->mvSpn->turnSpinScale, *pp, 4);
+        *pp += 4;
         return 1;
     }
-    if (arg0 == LAND_OP_PARENTTAG) {
-        memcpy(sp18, *arg1, 2);
-        *arg1 += 2;
-        if (sp18[0] != 0) {
-            if (arg2->path == NULL || arg2->path->numPoints == 0) {
-                arg2->parent = platFind(sp18[0]);
-                if (arg2->parent == NULL) {
-                    debugPrint(sprintf(gDebugBuf, "WARNING!! No such parent tag %d for platform %d\n", sp18[0], gPlatList.count));
+    if (op == LAND_OP_PARENTTAG) {
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
+        if (shorts[0] != 0) {
+            if (plat->path == NULL || plat->path->numPoints == 0) {
+                plat->parent = platFind(shorts[0]);
+                if (plat->parent == NULL) {
+                    debugPrint(sprintf(gDebugBuf, "WARNING!! No such parent tag %d for platform %d\n", shorts[0], gPlatList.count));
                 }
             } else {
                 debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d has parenttag after first point\n", gPlatList.count));
@@ -1609,66 +1609,66 @@ static s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
         }
         return 1;
     }
-    if (arg0 == LAND_OP_MVSPN_STAND_VEL) {
-        if (arg2->mvSpn == NULL) {
-            arg2->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
+    if (op == LAND_OP_MVSPN_STAND_VEL) {
+        if (plat->mvSpn == NULL) {
+            plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->mvSpn->unk0C, *arg1, 2);
-        *arg1 += 2;
-        memcpy(&arg2->mvSpn->unk00.x, *arg1, 0xC);
-        *arg1 += 0xC;
+        memcpy(&plat->mvSpn->unk0C, *pp, 2);
+        *pp += 2;
+        memcpy(&plat->mvSpn->unk00.x, *pp, 0xC);
+        *pp += 0xC;
         return 1;
     }
-    if (arg0 == LAND_OP_MVSPN_VEL_BIAS) {
-        if (arg2->mvSpn == NULL) {
-            arg2->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
+    if (op == LAND_OP_MVSPN_VEL_BIAS) {
+        if (plat->mvSpn == NULL) {
+            plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->mvSpn->unk34.x, *arg1, 0xC);
-        *arg1 += 0xC;
+        memcpy(&plat->mvSpn->unk34.x, *pp, 0xC);
+        *pp += 0xC;
         return 1;
     }
-    if (arg0 == LAND_OP_SPIN_WITH_PARENT) {
-        arg2->flags |= PLAT_FLAG_TURNS_WITH_PARENT;
-        if (arg2->spin == NULL) {
-            arg2->spin = jalloc(0x98, 1, "Plat_Spin");
+    if (op == LAND_OP_SPIN_WITH_PARENT) {
+        plat->flags |= PLAT_FLAG_TURNS_WITH_PARENT;
+        if (plat->spin == NULL) {
+            plat->spin = jalloc(0x98, 1, "Plat_Spin");
         }
-        parent = arg2->parent;
+        parent = plat->parent;
         if (parent == NULL) {
             return 1;
         }
         if (parent->spin == NULL) {
             return 1;
         }
-        arg2->spin->axes = parent->spin->axes;
-        k = 10;
+        plat->spin->axes = parent->spin->axes;
+        axis = 10;
         j = 0;
         for (i = 0; i < 3; i++) {
-            (&arg2->spin->angle.x)[i] += (&parent->spin->angle.x)[i];
-            (&arg2->spin->goal.x)[i] += (&parent->spin->angle.x)[i];
+            (&plat->spin->angle.x)[i] += (&parent->spin->angle.x)[i];
+            (&plat->spin->goal.x)[i] += (&parent->spin->angle.x)[i];
             if (parent->spin->axes.b[i] == 0) {
-                sp10[j] = (&arg2->act.pos.x)[i] - (&parent->act.pos.x)[i];
+                offset[j] = (&plat->act.pos.x)[i] - (&parent->act.pos.x)[i];
                 j++;
             } else {
-                k = i;
+                axis = i;
             }
         }
-        if (k == 10) {
+        if (axis == 10) {
             return 1;
         }
-        dist = sqrtf(sp10[0] * sp10[0] + sp10[1] * sp10[1]);
-        ang = atan2Table(sp10[1], sp10[0]);
-        if (k == 1) {
+        dist = sqrtf(offset[0] * offset[0] + offset[1] * offset[1]);
+        ang = atan2Table(offset[1], offset[0]);
+        if (axis == 1) {
             ang -= parent->spin->angle.y;
         } else {
-            ang += (&parent->spin->angle.x)[k];
+            ang += (&parent->spin->angle.x)[axis];
         }
         ang = angleWrap(ang);
-        sp10[0] = dist * func_801C4040(ang);
-        sp10[1] = dist * func_801C6000(ang);
+        offset[0] = dist * func_801C4040(ang);
+        offset[1] = dist * func_801C6000(ang);
         j = 0;
         for (i = 0; i < 3; i++) {
             if (parent->spin->axes.b[i] == 0) {
-                (&arg2->act.pos.x)[i] = sp10[j] + (&parent->act.pos.x)[i];
+                (&plat->act.pos.x)[i] = offset[j] + (&parent->act.pos.x)[i];
                 j++;
             }
         }
@@ -1694,22 +1694,22 @@ static s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
  * the hoisted load and the unfilled delay slot". Neither was a limit of the
  * compiler; three ordinary spellings were wrong:
  *
- *  - THE SAG, `sp18[3] + MIN(i, last - i - first) * sp18[6]`, IS ONE
+ *  - THE SAG, `params[3] + MIN(i, last - i - first) * params[6]`, IS ONE
  *    EXPRESSION. With the distance computed into a variable in a statement
- *    of its own, the lvalue plat->unk2C->unk28 and the multiplier sp18[6]
+ *    of its own, the lvalue plat->unk2C->unk28 and the multiplier params[6]
  *    are loaded behind that arithmetic; the ROM loads them ahead of it
  *    (0x80185B98, 0x80185B9C) because they are evaluated first and the
  *    index arithmetic is the right-hand operand. That was the "hoisted
  *    load". fold distributes the multiply over MIN's ?: (the cvt.s.w/mul.s
  *    pair in both arms, 0x80185BD4 and 0x80185BE8) and the operand order is
  *    the ROM's `mul.s $f0,$f0,$f4`.
- *  - THE RING'S SLOT, `j = MIN(i, n - i - 1) + sp40[2]`, likewise: fold
+ *  - THE RING'S SLOT, `j = MIN(i, n - i - 1) + counts[2]`, likewise: fold
  *    distributes the `+` and moves the literal onto the other operand, which
  *    is the `addiu $v0,$v1,-1` at 0x801862CC that no if/else or written-out
  *    sum produces (tools/MATCHING_GUIDE.md had it as "the - 1 was a separate
  *    statement"; it was the macro).
  *  - THE LAST OPCODE IS AN `if` BLOCK LIKE THE OTHER TWO, with `return 0`
- *    behind it. Written `if (arg0 != LAND_OP_ORBIT_RING) return 0;` ahead of the block,
+ *    behind it. Written `if (op != LAND_OP_ORBIT_RING) return 0;` ahead of the block,
  *    every instruction is the same and the two loop branches at 0x80185FC4
  *    and 0x801863EC come out `bnel` where the ROM has `bnez`: only the
  *    annul bit, i.e. only reorg's view of whether `li $a0,0x180` may run on
@@ -1721,63 +1721,63 @@ static s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
  * The frame fixes the two arrays only to their rounded sizes (0x28 and
  * 0x10); f32[10] and s16[8] are the sibling functions' and the codegen does
  * not discriminate. */
-static s32 landOpPlatRow(s16 arg0, u8 **pp) {
-    f32 sp18[10];
-    s16 sp40[8];
-    s16 sp50;
-    s32 sp54;
-    f32 sp58;
-    f32 sp5C;
-    f32 sp60;
-    f32 sp64;
-    f32 sp68;
-    f32 sp6C;
-    f32 sp70;
-    f32 sp74;
-    f32 sp78;
+static s32 landOpPlatRow(s16 op, u8 **pp) {
+    f32 params[10];
+    s16 counts[8];
+    s16 axis;
+    s32 modelKey;
+    f32 x0;
+    f32 y0;
+    f32 z0;
+    f32 dx;
+    f32 dy;
+    f32 dz;
+    f32 ox;
+    f32 oy;
+    f32 oz;
     Plat *plat;
     s32 i;
     s32 j;
 
-    if (arg0 == LAND_OP_ROPE) {
-        memcpy(sp40, *pp, 4);
+    if (op == LAND_OP_ROPE) {
+        memcpy(counts, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp50, *pp, 2);
+        memcpy(&axis, *pp, 2);
         *pp = *pp + 2;
-        memcpy(&sp54, *pp, 4);
+        memcpy(&modelKey, *pp, 4);
         *pp = *pp + 4;
         memcpy(gLandModelName, *pp, 8);
         *pp = *pp + 8;
-        memcpy(sp18, *pp, 0x1C);
+        memcpy(params, *pp, 0x1C);
         *pp = *pp + 0x1C;
-        memcpy(&sp58, *pp, 4);
+        memcpy(&x0, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp5C, *pp, 4);
+        memcpy(&y0, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp60, *pp, 4);
+        memcpy(&z0, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp64, *pp, 4);
+        memcpy(&dx, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp68, *pp, 4);
+        memcpy(&dy, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp6C, *pp, 4);
+        memcpy(&dz, *pp, 4);
         *pp = *pp + 4;
 
         gPlatChains[gLandChainCount].first = gLandRowId;
-        gPlatChains[gLandChainCount].stiffness = sp18[0];
-        gPlatChains[gLandChainCount].last = gLandRowId + sp40[0] - 1;
-        for (i = 0; i < sp40[0]; i++) {
+        gPlatChains[gLandChainCount].stiffness = params[0];
+        gPlatChains[gLandChainCount].last = gLandRowId + counts[0] - 1;
+        for (i = 0; i < counts[0]; i++) {
             plat = jalloc(0x180, 1, "Rope_Plat");
             platAdd(plat);
             plat->act.kind = 0x3B;
             actorAllocParts(&plat->act, 0);
-            objFind(&plat->act.model, sp54, gLandModelName, 1);
+            objFind(&plat->act.model, modelKey, gLandModelName, 1);
             plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
             plat->act.flags = 4;
             actorLink(&plat->act);
             plat->act.orient = D_801ED3D0;
             plat->act.damping = 1.0f;
-            platAddPathPoint(plat, sp58 + i * sp64, sp5C + i * sp68, sp60 + i * sp6C, 0);
+            platAddPathPoint(plat, x0 + i * dx, y0 + i * dy, z0 + i * dz, 0);
             if (plat->spin == NULL) {
                 plat->spin = jalloc(0x98, 1, "Plat_Spin");
             } else {
@@ -1785,138 +1785,138 @@ static s32 landOpPlatRow(s16 arg0, u8 **pp) {
                 memZero(plat->spin, 0x98);
             }
             plat->spin->unk10 |= 3;
-            plat->spin->axes.b[sp50] = 1;
-            (&plat->spin->angle.x)[sp50] = plat->spin->unk30 = (&plat->spin->goal.x)[sp50] = sp18[4];
-            if (sp18[2] > 0.0f) {
-                if (i == 0 || i == sp40[0] - 1) {
-                    plat->spin->seek[sp50] = 1;
+            plat->spin->axes.b[axis] = 1;
+            (&plat->spin->angle.x)[axis] = plat->spin->unk30 = (&plat->spin->goal.x)[axis] = params[4];
+            if (params[2] > 0.0f) {
+                if (i == 0 || i == counts[0] - 1) {
+                    plat->spin->seek[axis] = 1;
                 }
             }
             plat->flags |= PLAT_FLAG_TURN_CAPPED;
             plat->id = gLandRowId;
-            plat->spin->damping = sp18[1];
+            plat->spin->damping = params[1];
             gLandRowId = gLandRowId + 1;
-            plat->spin->accel = sp18[2];
-            plat->spin->limit = sp18[3] + MIN(i, gPlatChains[gLandChainCount].last - i - gPlatChains[gLandChainCount].first) * sp18[6];
-            plat->spin->maxTurn = sp18[5];
-            plat->spin->unk70 = (f32)sp40[1];
+            plat->spin->accel = params[2];
+            plat->spin->limit = params[3] + MIN(i, gPlatChains[gLandChainCount].last - i - gPlatChains[gLandChainCount].first) * params[6];
+            plat->spin->maxTurn = params[5];
+            plat->spin->unk70 = (f32)counts[1];
             platSetupPlanes(plat, 0.0f);
         }
-        if (sp18[6] == 0.0f) {
+        if (params[6] == 0.0f) {
             gPlatChains[gLandChainCount].unk0C = 1;
         }
         gLandChainCount = gLandChainCount + 1;
         return 1;
     }
-    if (arg0 == LAND_OP_SINE_ROW) {
-        memcpy(sp40, *pp, 4);
+    if (op == LAND_OP_SINE_ROW) {
+        memcpy(counts, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp54, *pp, 4);
+        memcpy(&modelKey, *pp, 4);
         *pp = *pp + 4;
         memcpy(gLandModelName, *pp, 8);
         *pp = *pp + 8;
-        memcpy(&sp58, *pp, 4);
+        memcpy(&x0, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp5C, *pp, 4);
+        memcpy(&y0, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp60, *pp, 4);
+        memcpy(&z0, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp64, *pp, 4);
+        memcpy(&dx, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp68, *pp, 4);
+        memcpy(&dy, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp6C, *pp, 4);
+        memcpy(&dz, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp70, *pp, 4);
+        memcpy(&ox, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp74, *pp, 4);
+        memcpy(&oy, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp78, *pp, 4);
+        memcpy(&oz, *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp18[0], *pp, 4);
+        memcpy(&params[0], *pp, 4);
         *pp = *pp + 4;
-        memcpy(&sp18[1], *pp, 4);
+        memcpy(&params[1], *pp, 4);
         *pp = *pp + 4;
 
-        for (i = 0; i < sp40[0]; i++) {
+        for (i = 0; i < counts[0]; i++) {
             plat = jalloc(0x180, 1, "Sine_Plat");
             platAdd(plat);
             plat->act.kind = 0x3B;
             actorAllocParts(&plat->act, 0);
-            objFind(&plat->act.model, sp54, gLandModelName, 1);
+            objFind(&plat->act.model, modelKey, gLandModelName, 1);
             plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
             plat->act.flags = 4;
             actorLink(&plat->act);
             plat->act.orient = D_801ED3D0;
             plat->act.damping = 1.0f;
-            platAddPathPoint(plat, sp58 + i * sp64, sp5C + i * sp68, sp60 + i * sp6C, 0);
-            platAddPathPoint(plat, sp58 + i * sp64 + sp70, sp5C + i * sp68 + sp74,
-                          sp60 + i * sp6C + sp78, 0);
-            plat->maxSpeed = sp18[0];
-            plat->path->accel = sp18[1];
-            for (j = 0; j < i * sp40[1]; j++) {
+            platAddPathPoint(plat, x0 + i * dx, y0 + i * dy, z0 + i * dz, 0);
+            platAddPathPoint(plat, x0 + i * dx + ox, y0 + i * dy + oy,
+                          z0 + i * dz + oz, 0);
+            plat->maxSpeed = params[0];
+            plat->path->accel = params[1];
+            for (j = 0; j < i * counts[1]; j++) {
                 platUpdate(plat);
             }
         }
         return 1;
     }
-    if (arg0 == LAND_OP_ORBIT_RING) {
-    memcpy(&sp50, *pp, 2);
+    if (op == LAND_OP_ORBIT_RING) {
+    memcpy(&axis, *pp, 2);
     *pp = *pp + 2;
-    memcpy(sp40, *pp, 6);
+    memcpy(counts, *pp, 6);
     *pp = *pp + 6;
-    memcpy(&sp54, *pp, 4);
+    memcpy(&modelKey, *pp, 4);
     *pp = *pp + 4;
     memcpy(gLandModelName, *pp, 8);
     *pp = *pp + 8;
-    memcpy(&sp58, *pp, 4);
+    memcpy(&x0, *pp, 4);
     *pp = *pp + 4;
-    memcpy(&sp5C, *pp, 4);
+    memcpy(&y0, *pp, 4);
     *pp = *pp + 4;
-    memcpy(&sp60, *pp, 4);
+    memcpy(&z0, *pp, 4);
     *pp = *pp + 4;
-    memcpy(&sp64, *pp, 4);
+    memcpy(&dx, *pp, 4);
     *pp = *pp + 4;
-    memcpy(&sp68, *pp, 4);
+    memcpy(&dy, *pp, 4);
     *pp = *pp + 4;
-    memcpy(&sp6C, *pp, 4);
+    memcpy(&dz, *pp, 4);
     *pp = *pp + 4;
-    memcpy(&sp70, *pp, 4);
+    memcpy(&ox, *pp, 4);
     *pp = *pp + 4;
-    memcpy(&sp74, *pp, 4);
+    memcpy(&oy, *pp, 4);
     *pp = *pp + 4;
-    memcpy(&sp78, *pp, 4);
+    memcpy(&oz, *pp, 4);
     *pp = *pp + 4;
-    memcpy(&sp18[0], *pp, 4);
+    memcpy(&params[0], *pp, 4);
     *pp = *pp + 4;
 
-    for (i = 0; i < sp40[0]; i++) {
+    for (i = 0; i < counts[0]; i++) {
         plat = jalloc(0x180, 1, "Orbit_Plat");
         platAdd(plat);
         plat->act.kind = 0x3B;
         actorAllocParts(&plat->act, 0);
-        objFind(&plat->act.model, sp54, gLandModelName, 1);
+        objFind(&plat->act.model, modelKey, gLandModelName, 1);
         plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
         plat->act.flags = 4;
         actorLink(&plat->act);
         plat->act.orient = D_801ED3D0;
         plat->act.damping = 1.0f;
         plat->orbit = jalloc(0x4C, 1, "Plat_Orbit");
-        plat->orbit->speed = sp18[0];
-        plat->orbit->centre.x = sp58 + i * sp64;
-        plat->orbit->centre.y = sp5C + i * sp64;
-        plat->orbit->centre.z = sp60 + i * sp64;
-        if (sp40[2] == -1) {
-            plat->act.pos.x = sp58 + i * sp64 + sp70;
-            plat->act.pos.y = sp5C + i * sp68 + sp74;
-            plat->act.pos.z = sp60 + i * sp6C + sp78;
+        plat->orbit->speed = params[0];
+        plat->orbit->centre.x = x0 + i * dx;
+        plat->orbit->centre.y = y0 + i * dx;
+        plat->orbit->centre.z = z0 + i * dx;
+        if (counts[2] == -1) {
+            plat->act.pos.x = x0 + i * dx + ox;
+            plat->act.pos.y = y0 + i * dy + oy;
+            plat->act.pos.z = z0 + i * dz + oz;
         } else {
-            j = MIN(i, sp40[0] - i - 1) + sp40[2];
-            plat->act.pos.x = sp58 + i * sp64 + j * sp70;
-            plat->act.pos.y = sp5C + i * sp68 + j * sp74;
-            plat->act.pos.z = sp60 + i * sp6C + j * sp78;
+            j = MIN(i, counts[0] - i - 1) + counts[2];
+            plat->act.pos.x = x0 + i * dx + j * ox;
+            plat->act.pos.y = y0 + i * dy + j * oy;
+            plat->act.pos.z = z0 + i * dz + j * oz;
         }
-        switch (sp50) {
+        switch (axis) {
         case 0x58:
             plat->orbit->axes[0] = 1;
             break;
@@ -1927,7 +1927,7 @@ static s32 landOpPlatRow(s16 arg0, u8 **pp) {
             plat->orbit->axes[2] = 1;
             break;
         }
-        for (j = 0; j < i * sp40[1]; j++) {
+        for (j = 0; j < i * counts[1]; j++) {
             platUpdate(plat);
         }
     }
@@ -1963,7 +1963,7 @@ static s32 landOpPlatRow(s16 arg0, u8 **pp) {
  *    the ROM's ++ needs the variable itself as the lvalue, not a cast deref).
  *  - The level and the byte at 0x801E7534 are read as members of the
  *    game-state record, gGameState[0].level / .unk04. The lb of the level
- *    has to stay BELOW "sw $zero,4($v0)" (arg2->unk54->unk04.x = 0): sched.c's
+ *    has to stay BELOW "sw $zero,4($v0)" (plat->unk54->unk04.x = 0): sched.c's
  *    true_dependence exempts a plain fixed-address load from a varying
  *    struct store, so a bare `s8` scalar is hoisted over it; a member is
  *    MEM_IN_STRUCT_P and is not. This file used to get that from a byte
@@ -1971,62 +1971,62 @@ static s32 landOpPlatRow(s16 arg0, u8 **pp) {
  *    members give the same bytes. The "< 8" test is an UNSIGNED compare in
  *    the ROM (0x80186F34: lbu + sltiu 8), hence the (u8) cast; "== 0x29"
  *    needs the sign-extended lb (0x80187060), hence none.
- *  - The 0x802900E0 store is "gPlayer.unk508 = arg2", a member (the
+ *  - The 0x802900E0 store is "gPlayer.unk508 = plat", a member (the
  *    measurement is above, after buzzerAdd's prototype).
  */
-static s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
-    s16 sp18[8];
-    Plat *tgt;
+static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
+    s16 shorts[8];
+    Plat *target;
     Tele *tele;
     s16 *hdr;
     s8 idx;
 
-    if (arg0 == LAND_OP_NOT_STATIC) {
-        arg2->flags |= PLAT_FLAG_STATIC;
+    if (op == LAND_OP_NOT_STATIC) {
+        plat->flags |= PLAT_FLAG_STATIC;
         return 1;
     }
-    if (arg0 == 0xB3) {
+    if (op == 0xB3) {
         if (gLandLastOp == LAND_OP_PLATFORM) {
-            arg2->act.model->root->flags.h.h32 |= 0x20;
+            plat->act.model->root->flags.h.h32 |= 0x20;
         } else {
             gLandActor->model->root->flags.h.h32 |= 0x20;
         }
         return 1;
     }
-    if (arg0 == LAND_OP_PLANE_LIFT) {
-        memcpy(&gLandPlatLift, *arg1, 4);
-        *arg1 += 4;
+    if (op == LAND_OP_PLANE_LIFT) {
+        memcpy(&gLandPlatLift, *pp, 4);
+        *pp += 4;
         return 1;
     }
-    if (arg0 == LAND_OP_BUZZER) {
+    if (op == LAND_OP_BUZZER) {
         gLandBuzzer = jalloc(0x80, 1, "Buzzer");
-        memcpy(&gLandBuzzer->unk2A, *arg1, 2);
-        *arg1 += 2;
-        hdr = sp18;
-        memcpy(hdr, *arg1, 4);
-        *arg1 += 4;
-        if (sp18[0] != 0) {
-            gLandBuzzer->unk20 = platFind(sp18[0]);
+        memcpy(&gLandBuzzer->unk2A, *pp, 2);
+        *pp += 2;
+        hdr = shorts;
+        memcpy(hdr, *pp, 4);
+        *pp += 4;
+        if (shorts[0] != 0) {
+            gLandBuzzer->unk20 = platFind(shorts[0]);
         }
-        if (sp18[1] != 0) {
-            gLandBuzzer->unk24 = platFind(sp18[1]);
+        if (shorts[1] != 0) {
+            gLandBuzzer->unk24 = platFind(shorts[1]);
         }
-        memcpy(&gLandBuzzer->unk28, *arg1, 2);
-        *arg1 += 2;
-        memcpy(hdr, *arg1, 8);
-        *arg1 += 8;
-        gLandBuzzer->unk2C = sp18[0];
-        gLandBuzzer->unk2D = sp18[1];
-        gLandBuzzer->unk2E = sp18[2];
-        gLandBuzzer->unk2F = sp18[3];
-        memcpy(&gLandBuzzer->unk08, *arg1, 0xC);
-        *arg1 += 0xC;
-        memcpy(&gLandBuzzer->unk14, *arg1, 0xC);
-        *arg1 += 0xC;
-        memcpy(&gLandBuzzer->unk50, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&gLandBuzzer->unk54, *arg1, 4);
-        *arg1 += 4;
+        memcpy(&gLandBuzzer->unk28, *pp, 2);
+        *pp += 2;
+        memcpy(hdr, *pp, 8);
+        *pp += 8;
+        gLandBuzzer->unk2C = shorts[0];
+        gLandBuzzer->unk2D = shorts[1];
+        gLandBuzzer->unk2E = shorts[2];
+        gLandBuzzer->unk2F = shorts[3];
+        memcpy(&gLandBuzzer->unk08, *pp, 0xC);
+        *pp += 0xC;
+        memcpy(&gLandBuzzer->unk14, *pp, 0xC);
+        *pp += 0xC;
+        memcpy(&gLandBuzzer->unk50, *pp, 4);
+        *pp += 4;
+        memcpy(&gLandBuzzer->unk54, *pp, 4);
+        *pp += 4;
         if (!(gLandBuzzer->unk28 & 0x20)) {
             if (gLandBuzzer->unk20 != NULL) {
                 gLandBuzzer->unk74.x = gLandBuzzer->unk08.x + gLandBuzzer->unk20->act.pos.x;
@@ -2053,11 +2053,11 @@ static s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
         buzzerAdd(gLandBuzzer);
         return 1;
     }
-    if (arg0 == LAND_OP_BUZZER_SPAN) {
-        memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x34), *arg1, 2);
-        *arg1 += 2;
-        memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x40), *arg1, 2);
-        *arg1 += 2;
+    if (op == LAND_OP_BUZZER_SPAN) {
+        memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x34), *pp, 2);
+        *pp += 2;
+        memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x40), *pp, 2);
+        *pp += 2;
         if (gLandBuzzer->unk32 == 0) {
             if (gLandBuzzer->unk40[0] == -1) {
                 gLandBuzzer->unk31 = 1;
@@ -2070,184 +2070,184 @@ static s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
         gLandBuzzer->unk32++;
         return 1;
     }
-    if (arg0 == 0xB4) {
-        memcpy(sp18, *arg1, 2);
-        *arg1 += 2;
+    if (op == 0xB4) {
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
         if (gLandLastOp == LAND_OP_LAND_ACTOR) {
-            gLandActor->unk23 = sp18[0];
+            gLandActor->unk23 = shorts[0];
         } else if (gLandLastOp == LAND_OP_PLATFORM) {
-            arg2->act.unk23 = sp18[0];
+            plat->act.unk23 = shorts[0];
         }
         return 1;
     }
-    if (arg0 == LAND_OP_CAMERA_PASSES) {
+    if (op == LAND_OP_CAMERA_PASSES) {
         if (gLandLastOp == LAND_OP_LAND_ACTOR) {
             gLandActor->flags |= 0x20000000;
         } else if (gLandLastOp == LAND_OP_PLATFORM) {
-            arg2->act.flags |= 0x20000000;
+            plat->act.flags |= 0x20000000;
         }
         return 1;
     }
-    if (arg0 == LAND_OP_EXIT) {
-        memcpy(sp18, *arg1, 2);
-        *arg1 += 2;
-        memcpy(&sp18[1], *arg1, 2);
-        *arg1 += 2;
-        arg2->unk18 = sp18[0];
-        if (sp18[1] == 0) {
-            arg2->act.alpha = 0;
-            arg2->flags |= PLAT_FLAG_INTANGIBLE;
-            jfree(&arg2->act.planes);
+    if (op == LAND_OP_EXIT) {
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
+        memcpy(&shorts[1], *pp, 2);
+        *pp += 2;
+        plat->unk18 = shorts[0];
+        if (shorts[1] == 0) {
+            plat->act.alpha = 0;
+            plat->flags |= PLAT_FLAG_INTANGIBLE;
+            jfree(&plat->act.planes);
         }
         return 1;
     }
-    if (arg0 == LAND_OP_CATAPULT) {
-        arg2->cat = jalloc(0x24, 1, "Plat_Cat");
-        if (arg2->spin == NULL) {
-            arg2->spin = jalloc(0x98, 1, "Plat_Spin");
-            arg2->spin->axes.b[0] = 1;
+    if (op == LAND_OP_CATAPULT) {
+        plat->cat = jalloc(0x24, 1, "Plat_Cat");
+        if (plat->spin == NULL) {
+            plat->spin = jalloc(0x98, 1, "Plat_Spin");
+            plat->spin->axes.b[0] = 1;
         } else {
             debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-            memZero(arg2->spin, 0x98);
+            memZero(plat->spin, 0x98);
         }
-        arg2->spin->damping = 1.0f;
-        memcpy(&arg2->cat->unk20, *arg1, 2);
-        *arg1 += 2;
-        memcpy(arg2->cat, *arg1, 0xC);
-        *arg1 += 0xC;
-        memcpy(&arg2->cat->unk0C, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->cat->unk10, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->cat->unk1C, *arg1, 4);
-        *arg1 += 4;
-        arg2->cat->unk14 = 1;
+        plat->spin->damping = 1.0f;
+        memcpy(&plat->cat->unk20, *pp, 2);
+        *pp += 2;
+        memcpy(plat->cat, *pp, 0xC);
+        *pp += 0xC;
+        memcpy(&plat->cat->unk0C, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->cat->unk10, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->cat->unk1C, *pp, 4);
+        *pp += 4;
+        plat->cat->unk14 = 1;
         return 1;
     }
-    if (arg0 == LAND_OP_CARRY) {
-        arg2->flags |= PLAT_FLAG_CARRIES;
-        memcpy(&arg2->unk5C, *arg1, 0xC);
-        *arg1 += 0xC;
+    if (op == LAND_OP_CARRY) {
+        plat->flags |= PLAT_FLAG_CARRIES;
+        memcpy(&plat->unk5C, *pp, 0xC);
+        *pp += 0xC;
         return 1;
     }
-    if (arg0 == LAND_OP_CARRY_PULL) {
-        arg2->flags |= PLAT_FLAG_CARRIES;
-        memcpy(&arg2->unk5C, *arg1, 0xC);
-        *arg1 += 0xC;
-        memcpy(&arg2->unk68, *arg1, 4);
-        *arg1 += 4;
+    if (op == LAND_OP_CARRY_PULL) {
+        plat->flags |= PLAT_FLAG_CARRIES;
+        memcpy(&plat->unk5C, *pp, 0xC);
+        *pp += 0xC;
+        memcpy(&plat->unk68, *pp, 4);
+        *pp += 4;
         return 1;
     }
-    if (arg0 == LAND_OP_TELEPORT) {
-        memcpy(sp18, *arg1, 4);
-        *arg1 += 4;
-        tgt = platFind(sp18[1]);
-        if (tgt != NULL || sp18[1] == 0) {
+    if (op == LAND_OP_TELEPORT) {
+        memcpy(shorts, *pp, 4);
+        *pp += 4;
+        target = platFind(shorts[1]);
+        if (target != NULL || shorts[1] == 0) {
             tele = jalloc(0x18, 1, "Plat_Tele");
-            if (sp18[1] != 0) {
-                tele->target = tgt;
+            if (shorts[1] != 0) {
+                tele->target = target;
             }
-            memcpy(&tele->unk10, *arg1, 2);
-            *arg1 += 2;
-            memcpy(&tele->unk12, *arg1, 2);
-            *arg1 += 2;
-            memcpy(tele, *arg1, 0xC);
-            *arg1 += 0xC;
+            memcpy(&tele->unk10, *pp, 2);
+            *pp += 2;
+            memcpy(&tele->unk12, *pp, 2);
+            *pp += 2;
+            memcpy(tele, *pp, 0xC);
+            *pp += 0xC;
             tele->on = 1;
-            tele->unk0C = sp18[0];
-            arg2->tele = tele;
+            tele->unk0C = shorts[0];
+            plat->tele = tele;
         } else {
             debugPrint(sprintf(gDebugBuf,
                 "WARNING!! Platform %d cannot TELEPORT - no such target tag %d\n",
-                gPlatList.count, sp18[1]));
+                gPlatList.count, shorts[1]));
         }
         return 1;
     }
-    if (arg0 == LAND_OP_FAN) {
-        arg2->fan = jalloc(0x20, 1, "Plat_Fan");
-        memcpy(&arg2->fan->on, *arg1, 2);
-        *arg1 += 2;
-        memcpy(arg2->fan, *arg1, 0xC);
-        *arg1 += 0xC;
-        memcpy(&arg2->fan->strength, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->fan->unk14, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->fan->unk18, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->fan->unk1C, *arg1, 4);
-        *arg1 += 4;
+    if (op == LAND_OP_FAN) {
+        plat->fan = jalloc(0x20, 1, "Plat_Fan");
+        memcpy(&plat->fan->on, *pp, 2);
+        *pp += 2;
+        memcpy(plat->fan, *pp, 0xC);
+        *pp += 0xC;
+        memcpy(&plat->fan->strength, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->fan->unk14, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->fan->unk18, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->fan->unk1C, *pp, 4);
+        *pp += 4;
         return 1;
     }
-    if (arg0 == LAND_OP_MAGNET) {
-        arg2->fan = jalloc(0x20, 1, "Plat_Magnet");
-        memcpy(&arg2->fan->on, *arg1, 2);
-        *arg1 += 2;
-        memcpy(arg2->fan, *arg1, 0xC);
-        *arg1 += 0xC;
-        memcpy(&arg2->fan->strength, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->fan->unk14, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->fan->unk18, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->fan->unk1C, *arg1, 4);
-        *arg1 += 4;
-        if (arg2->fan->on != 0) {
-            arg2->act.flags |= 0x400;
+    if (op == LAND_OP_MAGNET) {
+        plat->fan = jalloc(0x20, 1, "Plat_Magnet");
+        memcpy(&plat->fan->on, *pp, 2);
+        *pp += 2;
+        memcpy(plat->fan, *pp, 0xC);
+        *pp += 0xC;
+        memcpy(&plat->fan->strength, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->fan->unk14, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->fan->unk18, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->fan->unk1C, *pp, 4);
+        *pp += 4;
+        if (plat->fan->on != 0) {
+            plat->act.flags |= 0x400;
         }
         return 1;
     }
-    if (arg0 == LAND_OP_REST) {
-        arg2->rest = jalloc(0x20, 1, "Plat_Rest");
-        memcpy(sp18, *arg1, 2);
-        *arg1 += 2;
-        arg2->rest->unk17 = sp18[0];
-        memcpy(&arg2->rest->facing, *arg1, 4);
-        *arg1 += 4;
+    if (op == LAND_OP_REST) {
+        plat->rest = jalloc(0x20, 1, "Plat_Rest");
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
+        plat->rest->unk17 = shorts[0];
+        memcpy(&plat->rest->facing, *pp, 4);
+        *pp += 4;
         if (gLandRestCount == 0 || D_801EAA55[gSaveSlotIndex * 0x1C] != 2) {
-            arg2->rest->armed = 1;
-            arg2->rest->sizeTarget = 1.0f;
+            plat->rest->armed = 1;
+            plat->rest->sizeTarget = 1.0f;
         }
         if (++gLandRestCount == 1) {
             if ((u8)gGameState[0].level < 8) {
                 idx = gGameState[0].prevWorld - 1;
                 switch (idx) {
                 case 0:
-                    arg2->act.pos.x = 0.0f;
-                    arg2->act.pos.y = 0.0f;
-                    arg2->act.pos.z = 1253.0f;
-                    arg2->rest->facing = angleWrap(3.141592741f);
+                    plat->act.pos.x = 0.0f;
+                    plat->act.pos.y = 0.0f;
+                    plat->act.pos.z = 1253.0f;
+                    plat->rest->facing = angleWrap(3.141592741f);
                     break;
                 case 1:
-                    arg2->act.pos.x = -1086.0f;
-                    arg2->act.pos.y = 0.0f;
-                    arg2->act.pos.z = 630.0f;
-                    arg2->rest->facing = angleWrap(8.341592789f);
+                    plat->act.pos.x = -1086.0f;
+                    plat->act.pos.y = 0.0f;
+                    plat->act.pos.z = 630.0f;
+                    plat->rest->facing = angleWrap(8.341592789f);
                     break;
                 case 2:
-                    arg2->act.pos.x = 1117.0f;
-                    arg2->act.pos.y = 0.0f;
-                    arg2->act.pos.z = 636.0f;
-                    arg2->rest->facing = angleWrap(4.271592617f);
+                    plat->act.pos.x = 1117.0f;
+                    plat->act.pos.y = 0.0f;
+                    plat->act.pos.z = 636.0f;
+                    plat->rest->facing = angleWrap(4.271592617f);
                     break;
                 case 3:
-                    arg2->act.pos.x = -1092.0f;
-                    arg2->act.pos.y = 0.0f;
-                    arg2->act.pos.z = -623.0f;
-                    arg2->rest->facing = angleWrap(7.341592789f);
+                    plat->act.pos.x = -1092.0f;
+                    plat->act.pos.y = 0.0f;
+                    plat->act.pos.z = -623.0f;
+                    plat->rest->facing = angleWrap(7.341592789f);
                     break;
                 case 4:
-                    arg2->act.pos.x = 1110.0f;
-                    arg2->act.pos.y = 0.0f;
-                    arg2->act.pos.z = -631.0f;
-                    arg2->rest->facing = angleWrap(5.231592655f);
+                    plat->act.pos.x = 1110.0f;
+                    plat->act.pos.y = 0.0f;
+                    plat->act.pos.z = -631.0f;
+                    plat->rest->facing = angleWrap(5.231592655f);
                     break;
                 case 5:
-                    arg2->act.pos.x = -10.0f;
-                    arg2->act.pos.y = 0.0f;
-                    arg2->act.pos.z = -1250.0f;
-                    arg2->rest->facing = angleWrap(6.301592827f);
+                    plat->act.pos.x = -10.0f;
+                    plat->act.pos.y = 0.0f;
+                    plat->act.pos.z = -1250.0f;
+                    plat->rest->facing = angleWrap(6.301592827f);
                     break;
                 }
             }
@@ -2256,171 +2256,171 @@ static s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
              * memory dependences sw D -> lw 0x54(s1) (needs D /s, see decl) and
              * sw 4(v0) -> lb 0x801E7531 (needs the array read below). With both, the
              * four insns form a dependence chain and sched1 cannot reorder them. */
-            gPlayer.unk508 = arg2;
-            arg2->rest->camPos.x = 0.0f;
+            gPlayer.unk508 = plat;
+            plat->rest->camPos.x = 0.0f;
             if (gGameState[0].level == 0x29) {
-                arg2->rest->camPos.y = 0.0f;
+                plat->rest->camPos.y = 0.0f;
             } else {
-                arg2->rest->camPos.y = 195.0f;
+                plat->rest->camPos.y = 195.0f;
             }
-            arg2->rest->camPos.z = 169.0f;
-            vec3RotateY(&arg2->rest->camPos.x, &arg2->rest->camPos.x, arg2->rest->facing);
-            arg2->rest->camPos.x += arg2->act.pos.x;
-            arg2->rest->camPos.y += arg2->act.pos.y;
-            arg2->rest->camPos.z += arg2->act.pos.z;
-            arg2->rest->countdown = 0x41;
-            gCamEye.pos = arg2->rest->camPos;
-            arg2->rest->armed = 0;
+            plat->rest->camPos.z = 169.0f;
+            vec3RotateY(&plat->rest->camPos.x, &plat->rest->camPos.x, plat->rest->facing);
+            plat->rest->camPos.x += plat->act.pos.x;
+            plat->rest->camPos.y += plat->act.pos.y;
+            plat->rest->camPos.z += plat->act.pos.z;
+            plat->rest->countdown = 0x41;
+            gCamEye.pos = plat->rest->camPos;
+            plat->rest->armed = 0;
         }
         return 1;
     }
-    if (arg0 == LAND_OP_CRUMB) {
-        arg2->crumb = jalloc(0x34, 1, "Plat_Crumb");
-        memcpy(&arg2->crumb->breakAt, *arg1, 2);
-        *arg1 += 2;
-        memcpy(&arg2->crumb->fallAt, *arg1, 2);
-        *arg1 += 2;
-        memcpy(&arg2->crumb->weight, *arg1, 4);
-        *arg1 += 4;
-        arg2->crumb->home = *(Vec3f *)&arg2->act.pos.x;
+    if (op == LAND_OP_CRUMB) {
+        plat->crumb = jalloc(0x34, 1, "Plat_Crumb");
+        memcpy(&plat->crumb->breakAt, *pp, 2);
+        *pp += 2;
+        memcpy(&plat->crumb->fallAt, *pp, 2);
+        *pp += 2;
+        memcpy(&plat->crumb->weight, *pp, 4);
+        *pp += 4;
+        plat->crumb->home = *(Vec3f *)&plat->act.pos.x;
         return 1;
     }
-    if (arg0 == LAND_OP_CRUMB_SOUND) {
-        memcpy(sp18, *arg1, 6);
-        *arg1 += 6;
-        arg2->crumb->sfx.sound = sp18[0];
-        arg2->crumb->sfx.level = sp18[1];
-        arg2->crumb->sfx.baseLevel = sp18[1];
-        arg2->crumb->sfx.pitch = sp18[2];
+    if (op == LAND_OP_CRUMB_SOUND) {
+        memcpy(shorts, *pp, 6);
+        *pp += 6;
+        plat->crumb->sfx.sound = shorts[0];
+        plat->crumb->sfx.level = shorts[1];
+        plat->crumb->sfx.baseLevel = shorts[1];
+        plat->crumb->sfx.pitch = shorts[2];
         return 1;
     }
-    if (arg0 == LAND_OP_BOUNCE) {
-        memcpy(sp18, *arg1, 2);
-        *arg1 += 2;
-        if (sp18[0] & 1) {
-            arg2->unk74[0] = 1;
+    if (op == LAND_OP_BOUNCE) {
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
+        if (shorts[0] & 1) {
+            plat->unk74[0] = 1;
         }
-        if (sp18[0] & 2) {
-            arg2->unk74[1] = 1;
+        if (shorts[0] & 2) {
+            plat->unk74[1] = 1;
         }
-        if (sp18[0] & 4) {
-            arg2->unk74[2] = 1;
+        if (shorts[0] & 4) {
+            plat->unk74[2] = 1;
         }
-        memcpy(&arg2->unk70, *arg1, 4);
-        *arg1 += 4;
+        memcpy(&plat->unk70, *pp, 4);
+        *pp += 4;
         return 1;
     }
-    if (arg0 == LAND_OP_HARMFUL) {
-        memcpy(sp18, *arg1, 2);
-        *arg1 += 2;
-        if (sp18[0] != 0) {
-            arg2->flags |= PLAT_FLAG_HARMFUL;
+    if (op == LAND_OP_HARMFUL) {
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
+        if (shorts[0] != 0) {
+            plat->flags |= PLAT_FLAG_HARMFUL;
         }
-        arg2->flags |= 8;
+        plat->flags |= 8;
         return 1;
     }
-    if (arg0 == LAND_OP_PUSH) {
-        arg2->push = jalloc(8, 1, "Plat_Push");
-        memcpy(sp18, *arg1, 2);
-        *arg1 += 2;
-        if (sp18[0] & 1) {
-            arg2->push->axes[0] = 1;
+    if (op == LAND_OP_PUSH) {
+        plat->push = jalloc(8, 1, "Plat_Push");
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
+        if (shorts[0] & 1) {
+            plat->push->axes[0] = 1;
         }
-        if (sp18[0] & 2) {
-            arg2->push->axes[1] = 1;
+        if (shorts[0] & 2) {
+            plat->push->axes[1] = 1;
         }
-        if (sp18[0] & 4) {
-            arg2->push->axes[2] = 1;
+        if (shorts[0] & 4) {
+            plat->push->axes[2] = 1;
         }
-        memcpy(&arg2->push->unk04, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->act.damping, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->maxSpeed, *arg1, 4);
-        *arg1 += 4;
+        memcpy(&plat->push->unk04, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->act.damping, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->maxSpeed, *pp, 4);
+        *pp += 4;
         return 1;
     }
-    if (arg0 == LAND_OP_CONF) {
-        arg2->conf = jalloc(0x18, 1, "Plat_Conf");
-        memcpy(arg2->conf, *arg1, 0xC);
-        *arg1 += 0xC;
-        memcpy(&arg2->conf->bounds[3], *arg1, 0xC);
-        *arg1 += 0xC;
+    if (op == LAND_OP_CONF) {
+        plat->conf = jalloc(0x18, 1, "Plat_Conf");
+        memcpy(plat->conf, *pp, 0xC);
+        *pp += 0xC;
+        memcpy(&plat->conf->bounds[3], *pp, 0xC);
+        *pp += 0xC;
         return 1;
     }
     return 0;
 }
 
-static s32 landOpPlatOrbit(s16 arg0, u8 **arg1, Plat *arg2) {
-    u16 sp10[8];
-    f32 sp20[2];
-    PlatOrbit *p;
+static s32 landOpPlatOrbit(s16 op, u8 **pp, Plat *plat) {
+    u16 shorts[8];
+    f32 offset[2];
+    PlatOrbit *orbit;
     s32 i;
     s32 j;
     s32 v;
 
-    if (arg0 == LAND_OP_ORBIT_SOUND) {
-        memcpy(sp10, *arg1, 6);
-        *arg1 += 6;
-        arg2->orbit->sfx.sound = sp10[0];
-        arg2->orbit->sfx.level = (s16)sp10[1];
-        arg2->orbit->sfx.baseLevel = (s16)sp10[1];
-        arg2->orbit->sfx.pitch = sp10[2];
+    if (op == LAND_OP_ORBIT_SOUND) {
+        memcpy(shorts, *pp, 6);
+        *pp += 6;
+        plat->orbit->sfx.sound = shorts[0];
+        plat->orbit->sfx.level = (s16)shorts[1];
+        plat->orbit->sfx.baseLevel = (s16)shorts[1];
+        plat->orbit->sfx.pitch = shorts[2];
         return 1;
     }
-    if (arg0 == LAND_OP_ORBIT_STOP_SOUND) {
-        memcpy(sp10, *arg1, 6);
-        *arg1 += 6;
-        arg2->orbit->stopSfx = sp10[0];
-        arg2->orbit->unk44 = (s16)sp10[1];
-        arg2->orbit->unk48 = sp10[2];
+    if (op == LAND_OP_ORBIT_STOP_SOUND) {
+        memcpy(shorts, *pp, 6);
+        *pp += 6;
+        plat->orbit->stopSfx = shorts[0];
+        plat->orbit->unk44 = (s16)shorts[1];
+        plat->orbit->unk48 = shorts[2];
         return 1;
     }
-    if (arg0 == LAND_OP_ORBIT) {
-        arg2->orbit = jalloc(0x4C, 1, "Plat_Orbit");
-        memcpy(sp10, *arg1, 2);
-        *arg1 += 2;
-        arg2->orbit->axes[(s16)sp10[0]] = 1;
-        if (arg2->path == 0 || arg2->path->numPoints < 2) {
-            memcpy(&arg2->orbit->centre.x, *arg1, 0xC);
-            *arg1 += 0xC;
-            memcpy(arg2->orbit, *arg1, 4);
-            *arg1 += 4;
+    if (op == LAND_OP_ORBIT) {
+        plat->orbit = jalloc(0x4C, 1, "Plat_Orbit");
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
+        plat->orbit->axes[(s16)shorts[0]] = 1;
+        if (plat->path == 0 || plat->path->numPoints < 2) {
+            memcpy(&plat->orbit->centre.x, *pp, 0xC);
+            *pp += 0xC;
+            memcpy(plat->orbit, *pp, 4);
+            *pp += 4;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot orbit - more than one point specified\n", gPlatList.count));
         }
         j = 0;
         for (i = 0; i < 3; i++) {
-            if (arg2->orbit->axes[i] == 0) {
-                sp20[j] = (&arg2->act.pos.x)[i] - (&arg2->orbit->centre.x)[i];
+            if (plat->orbit->axes[i] == 0) {
+                offset[j] = (&plat->act.pos.x)[i] - (&plat->orbit->centre.x)[i];
                 j++;
             }
         }
-        sqrtf(sp20[0] * sp20[0] + sp20[1] * sp20[1]);
-        arg2->orbit->startAngle = arg2->orbit->angle = atan2Table(sp20[1], sp20[0]);
+        sqrtf(offset[0] * offset[0] + offset[1] * offset[1]);
+        plat->orbit->startAngle = plat->orbit->angle = atan2Table(offset[1], offset[0]);
         return 1;
     }
-    if (arg0 == LAND_OP_ORBITPAUSE) {
-        if (arg2->orbit->flip == 0.0f) {
-            memcpy(&arg2->orbit->pause, *arg1, 2);
-            *arg1 += 2;
-            memcpy(sp10, *arg1, 2);
-            *arg1 += 2;
-            arg2->orbit->numStops = sp10[0];
-            p = arg2->orbit;
-            p->nextStop = (p->numStops - 1 >= 2) ? 1 : (p->numStops - 1);
+    if (op == LAND_OP_ORBITPAUSE) {
+        if (plat->orbit->flip == 0.0f) {
+            memcpy(&plat->orbit->pause, *pp, 2);
+            *pp += 2;
+            memcpy(shorts, *pp, 2);
+            *pp += 2;
+            plat->orbit->numStops = shorts[0];
+            orbit = plat->orbit;
+            orbit->nextStop = (orbit->numStops - 1 >= 2) ? 1 : (orbit->numStops - 1);
 
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot ORBITPAUSE - ORBITFLIP already specified\n", gPlatList.count));
         }
         return 1;
     }
-    if (arg0 == LAND_OP_ORBITFLIP) {
-        if (arg2->orbit->numStops == 0) {
-            memcpy(&arg2->orbit->pause, *arg1, 2);
-            *arg1 += 2;
-            memcpy(&arg2->orbit->flip, *arg1, 4);
-            *arg1 += 4;
+    if (op == LAND_OP_ORBITFLIP) {
+        if (plat->orbit->numStops == 0) {
+            memcpy(&plat->orbit->pause, *pp, 2);
+            *pp += 2;
+            memcpy(&plat->orbit->flip, *pp, 4);
+            *pp += 4;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot ORBITFLIP - ORBITPAUSE already specified\n", gPlatList.count));
         }
@@ -2429,526 +2429,526 @@ static s32 landOpPlatOrbit(s16 arg0, u8 **arg1, Plat *arg2) {
     return 0;
 }
 
-static s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
-    f32 sp20[9];
-    u16 sp48[8];
-    Vec3f sp58;
-    Vec3f sp68;
-    f32 sp78;
-    f32 sp7C;
-    f32 sp80;
-    f32 sp84;
-    PlatSpin *p;
+static s32 landOpPlatSpin(s16 op, u8 **pp, Plat *plat) {
+    f32 floats[9];
+    u16 shorts[8];
+    Vec3f root;
+    Vec3f tip;
+    f32 accel;
+    f32 limit;
+    f32 angle;
+    f32 maxTurn;
+    PlatSpin *spin;
     s32 i;
     s32 j;
-    f32 t;
+    f32 turn;
 
-    if (arg0 == LAND_OP_SPIN_SOUND) {
-        memcpy(sp48, *arg1, 6);
-        *arg1 += 6;
-        arg2->spin->sfx.sound = sp48[0];
-        arg2->spin->sfx.level = (s16)sp48[1];
-        arg2->spin->sfx.baseLevel = (s16)sp48[1];
-        arg2->spin->sfx.pitch = sp48[2];
+    if (op == LAND_OP_SPIN_SOUND) {
+        memcpy(shorts, *pp, 6);
+        *pp += 6;
+        plat->spin->sfx.sound = shorts[0];
+        plat->spin->sfx.level = (s16)shorts[1];
+        plat->spin->sfx.baseLevel = (s16)shorts[1];
+        plat->spin->sfx.pitch = shorts[2];
         return 1;
     }
-    if (arg0 == LAND_OP_SPIN_STOP_SOUND) {
-        memcpy(sp48, *arg1, 6);
-        *arg1 += 6;
-        arg2->spin->stopSfx = sp48[0];
-        arg2->spin->unk90 = (s16)sp48[1];
-        arg2->spin->unk94 = sp48[2];
+    if (op == LAND_OP_SPIN_STOP_SOUND) {
+        memcpy(shorts, *pp, 6);
+        *pp += 6;
+        plat->spin->stopSfx = shorts[0];
+        plat->spin->unk90 = (s16)shorts[1];
+        plat->spin->unk94 = shorts[2];
         return 1;
     }
-    if (arg0 == LAND_OP_SELF_RIGHTING) {
-        if (arg2->spin == NULL) {
-            arg2->spin = jalloc(0x98, 1, "Plat_Spin");
+    if (op == LAND_OP_SELF_RIGHTING) {
+        if (plat->spin == NULL) {
+            plat->spin = jalloc(0x98, 1, "Plat_Spin");
         } else {
             debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-            memZero(arg2->spin, 0x98);
+            memZero(plat->spin, 0x98);
         }
-        memcpy(&arg2->spin->damping, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->spin->unk70, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->spin->accel, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->spin->limit, *arg1, 4);
-        *arg1 += 4;
-        arg2->act.flags |= 0x4000;
-        arg2->flags |= PLAT_FLAG_SELF_RIGHTING;
+        memcpy(&plat->spin->damping, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->spin->unk70, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->spin->accel, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->spin->limit, *pp, 4);
+        *pp += 4;
+        plat->act.flags |= 0x4000;
+        plat->flags |= PLAT_FLAG_SELF_RIGHTING;
         return 1;
     }
-    if (arg0 == LAND_OP_SPINPAUSE) {
-        memcpy(sp48, *arg1, 4);
-        *arg1 += 4;
-        if (arg2->spin->flip == 0.0f) {
-            arg2->spin->numStops = sp48[0];
-            arg2->spin->pause = sp48[1];
-            p = arg2->spin;
-            p->nextStop = (p->numStops - 1 >= 2) ? 1 : (p->numStops - 1);
+    if (op == LAND_OP_SPINPAUSE) {
+        memcpy(shorts, *pp, 4);
+        *pp += 4;
+        if (plat->spin->flip == 0.0f) {
+            plat->spin->numStops = shorts[0];
+            plat->spin->pause = shorts[1];
+            spin = plat->spin;
+            spin->nextStop = (spin->numStops - 1 >= 2) ? 1 : (spin->numStops - 1);
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot SPINPAUSE - SPINFLIP already specified\n", gPlatList.count));
         }
         return 1;
     }
-    if (arg0 == LAND_OP_SPINFLIP) {
-        if (arg2->spin->numStops == 0) {
-            memcpy(&arg2->spin->pause, *arg1, 2);
-            *arg1 += 2;
-            memcpy(&arg2->spin->flip, *arg1, 4);
-            *arg1 += 4;
+    if (op == LAND_OP_SPINFLIP) {
+        if (plat->spin->numStops == 0) {
+            memcpy(&plat->spin->pause, *pp, 2);
+            *pp += 2;
+            memcpy(&plat->spin->flip, *pp, 4);
+            *pp += 4;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot SPINFLIP - SPINPAUSE already specified\n", gPlatList.count));
         }
         return 1;
     }
-    if (arg0 == LAND_OP_SPIN_LIMIT) {
-        memcpy(&arg2->spin->limit, *arg1, 4);
-        *arg1 += 4;
+    if (op == LAND_OP_SPIN_LIMIT) {
+        memcpy(&plat->spin->limit, *pp, 4);
+        *pp += 4;
         return 1;
     }
-    if (arg0 == LAND_OP_SPIN) {
-        if (arg2->spin == NULL) {
-            arg2->spin = jalloc(0x98, 1, "Plat_Spin");
+    if (op == LAND_OP_SPIN) {
+        if (plat->spin == NULL) {
+            plat->spin = jalloc(0x98, 1, "Plat_Spin");
         } else {
             debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-            memZero(arg2->spin, 0x98);
+            memZero(plat->spin, 0x98);
         }
-        memcpy(sp48, *arg1, 2);
-        *arg1 += 2;
-        arg2->spin->axes.b[(s16)sp48[0]] = 1;
-        memcpy((f32 *)((s16)sp48[0] * 4 + (s32)arg2->spin + 0x38), *arg1, 4);
-        *arg1 += 4;
-        arg2->spin->unk30 = (&arg2->spin->angle.x)[(s16)sp48[0]];
-        memcpy(arg2->spin, *arg1, 4);
-        *arg1 += 4;
-        arg2->spin->damping = 1.0f;
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
+        plat->spin->axes.b[(s16)shorts[0]] = 1;
+        memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);
+        *pp += 4;
+        plat->spin->unk30 = (&plat->spin->angle.x)[(s16)shorts[0]];
+        memcpy(plat->spin, *pp, 4);
+        *pp += 4;
+        plat->spin->damping = 1.0f;
         return 1;
     }
-    if (arg0 == 0x80) {
-        if (arg2->spin == NULL) {
-            arg2->spin = jalloc(0x98, 1, "Plat_Spin");
+    if (op == 0x80) {
+        if (plat->spin == NULL) {
+            plat->spin = jalloc(0x98, 1, "Plat_Spin");
         } else {
             debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-            memZero(arg2->spin, 0x98);
+            memZero(plat->spin, 0x98);
         }
-        memcpy(sp48, *arg1, 2);
-        *arg1 += 2;
-        memcpy(&sp78, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&sp7C, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&sp80, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&sp84, *arg1, 4);
-        *arg1 += 4;
-        memcpy(sp20, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&sp48[1], *arg1, 2);
-        *arg1 += 2;
-        arg2->spin->axes.b[(s16)sp48[0]] = 1;
-        (&arg2->spin->angle.x)[(s16)sp48[0]] = arg2->spin->unk30 = (&arg2->spin->goal.x)[(s16)sp48[0]] = sp80;
-        if (sp78 > 0.0f) {
-            arg2->spin->seek[(s16)sp48[0]] = 1;
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
+        memcpy(&accel, *pp, 4);
+        *pp += 4;
+        memcpy(&limit, *pp, 4);
+        *pp += 4;
+        memcpy(&angle, *pp, 4);
+        *pp += 4;
+        memcpy(&maxTurn, *pp, 4);
+        *pp += 4;
+        memcpy(floats, *pp, 4);
+        *pp += 4;
+        memcpy(&shorts[1], *pp, 2);
+        *pp += 2;
+        plat->spin->axes.b[(s16)shorts[0]] = 1;
+        (&plat->spin->angle.x)[(s16)shorts[0]] = plat->spin->unk30 = (&plat->spin->goal.x)[(s16)shorts[0]] = angle;
+        if (accel > 0.0f) {
+            plat->spin->seek[(s16)shorts[0]] = 1;
         }
-        arg2->flags |= PLAT_FLAG_TURN_CAPPED;
-        arg2->spin->damping = sp20[0];
-        arg2->spin->accel = sp78;
-        arg2->spin->limit = sp7C;
-        arg2->spin->maxTurn = sp84;
-        arg2->spin->unk70 = (s16)sp48[1];
-        arg2->spin->unk10 |= 3;
+        plat->flags |= PLAT_FLAG_TURN_CAPPED;
+        plat->spin->damping = floats[0];
+        plat->spin->accel = accel;
+        plat->spin->limit = limit;
+        plat->spin->maxTurn = maxTurn;
+        plat->spin->unk70 = (s16)shorts[1];
+        plat->spin->unk10 |= 3;
         return 1;
     }
-    if (arg0 == 0x81) {
-        if (arg2->spin == NULL) {
-            arg2->spin = jalloc(0x98, 1, "Plat_Spin");
+    if (op == 0x81) {
+        if (plat->spin == NULL) {
+            plat->spin = jalloc(0x98, 1, "Plat_Spin");
         } else {
             debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-            memZero(arg2->spin, 0x98);
+            memZero(plat->spin, 0x98);
         }
-        memcpy(sp48, *arg1, 2);
-        *arg1 += 2;
-        memcpy(&sp78, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->spin->limit, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->spin->unk24, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->spin->maxTurn, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->spin->damping, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->spin->unk70, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->spin->unk10, *arg1, 2);
-        *arg1 += 2;
-        arg2->spin->axes.b[(s16)sp48[0]] = 1;
-        if (sp78 > 0.0f) {
-            arg2->spin->seek[(s16)sp48[0]] = 1;
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
+        memcpy(&accel, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->spin->limit, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->spin->unk24, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->spin->maxTurn, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->spin->damping, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->spin->unk70, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->spin->unk10, *pp, 2);
+        *pp += 2;
+        plat->spin->axes.b[(s16)shorts[0]] = 1;
+        if (accel > 0.0f) {
+            plat->spin->seek[(s16)shorts[0]] = 1;
         }
-        arg2->flags |= PLAT_FLAG_TURN_CAPPED;
-        arg2->spin->accel = sp78;
+        plat->flags |= PLAT_FLAG_TURN_CAPPED;
+        plat->spin->accel = accel;
         return 1;
     }
-    if (arg0 == LAND_OP_LOOKATHAND) {
-        if (arg2 != NULL) {
-            if (arg2->spin == NULL) {
-                arg2->spin = jalloc(0x98, 1, "Plat_Spin");
+    if (op == LAND_OP_LOOKATHAND) {
+        if (plat != NULL) {
+            if (plat->spin == NULL) {
+                plat->spin = jalloc(0x98, 1, "Plat_Spin");
             } else {
                 debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-                memZero(arg2->spin, 0x98);
+                memZero(plat->spin, 0x98);
             }
-            arg2->spin->axes.b[1] = 1;
-            memcpy(&arg2->spin->damping, *arg1, 4);
-            *arg1 += 4;
-            arg2->flags |= PLAT_FLAG_LOOK_AT_HAND;
-            memcpy(&arg2->spin->accel, *arg1, 4);
-            *arg1 += 4;
-            arg2->spin->seek[1] = 1;
+            plat->spin->axes.b[1] = 1;
+            memcpy(&plat->spin->damping, *pp, 4);
+            *pp += 4;
+            plat->flags |= PLAT_FLAG_LOOK_AT_HAND;
+            memcpy(&plat->spin->accel, *pp, 4);
+            *pp += 4;
+            plat->spin->seek[1] = 1;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have LOOKATHAND without PLATFORM\n"));
         }
         return 1;
     }
-    if (arg0 == LAND_OP_LOOKATBALL) {
-        if (arg2 != NULL) {
-            if (arg2->spin == NULL) {
-                arg2->spin = jalloc(0x98, 1, "Plat_Spin");
+    if (op == LAND_OP_LOOKATBALL) {
+        if (plat != NULL) {
+            if (plat->spin == NULL) {
+                plat->spin = jalloc(0x98, 1, "Plat_Spin");
             } else {
                 debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-                memZero(arg2->spin, 0x98);
+                memZero(plat->spin, 0x98);
             }
-            arg2->spin->axes.b[1] = 1;
-            memcpy(&arg2->spin->damping, *arg1, 4);
-            *arg1 += 4;
-            arg2->flags |= PLAT_FLAG_LOOK_AT_BALL;
-            memcpy(&arg2->spin->accel, *arg1, 4);
-            *arg1 += 4;
-            arg2->spin->seek[1] = 1;
+            plat->spin->axes.b[1] = 1;
+            memcpy(&plat->spin->damping, *pp, 4);
+            *pp += 4;
+            plat->flags |= PLAT_FLAG_LOOK_AT_BALL;
+            memcpy(&plat->spin->accel, *pp, 4);
+            *pp += 4;
+            plat->spin->seek[1] = 1;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have LOOKATBALL without PLATFORM\n"));
         }
         return 1;
     }
-    if (arg0 == LAND_OP_SPRING) {
-        if (arg2->spin == NULL) {
-            arg2->spin = jalloc(0x98, 1, "Plat_Spin");
+    if (op == LAND_OP_SPRING) {
+        if (plat->spin == NULL) {
+            plat->spin = jalloc(0x98, 1, "Plat_Spin");
         } else {
             debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-            memZero(arg2->spin, 0x98);
+            memZero(plat->spin, 0x98);
         }
-        memcpy(sp48, *arg1, 2);
-        *arg1 += 2;
-        arg2->spin->axes.b[(s16)sp48[0]] = 1;
-        memcpy((f32 *)((s16)sp48[0] * 4 + (s32)arg2->spin + 0x38), *arg1, 4);
-        *arg1 += 4;
-        arg2->spin->unk30 = (&arg2->spin->angle.x)[(s16)sp48[0]];
-        memcpy(&arg2->spin->spring, *arg1, 4);
-        *arg1 += 4;
-        arg2->spin->damping = 1.0f;
-        memcpy(sp20, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&sp48[1], *arg1, 2);
-        *arg1 += 2;
-        for (i = 0; i < (s16)sp48[1]; i++) {
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
+        plat->spin->axes.b[(s16)shorts[0]] = 1;
+        memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);
+        *pp += 4;
+        plat->spin->unk30 = (&plat->spin->angle.x)[(s16)shorts[0]];
+        memcpy(&plat->spin->spring, *pp, 4);
+        *pp += 4;
+        plat->spin->damping = 1.0f;
+        memcpy(floats, *pp, 4);
+        *pp += 4;
+        memcpy(&shorts[1], *pp, 2);
+        *pp += 2;
+        for (i = 0; i < (s16)shorts[1]; i++) {
             for (j = 0; j < 3; j++) {
-                (&arg2->spin->turn.x)[j] -= angleDiff((&arg2->spin->angle.x)[j], 0.0f) / arg2->spin->spring;
-                (&arg2->spin->angle.x)[j] += (&arg2->spin->turn.x)[j];
-                (&arg2->spin->angle.x)[j] = angleWrap((&arg2->spin->angle.x)[j]);
-                t = (&arg2->spin->turn.x)[j];
-                if (t > 0.0f) {
+                (&plat->spin->turn.x)[j] -= angleDiff((&plat->spin->angle.x)[j], 0.0f) / plat->spin->spring;
+                (&plat->spin->angle.x)[j] += (&plat->spin->turn.x)[j];
+                (&plat->spin->angle.x)[j] = angleWrap((&plat->spin->angle.x)[j]);
+                turn = (&plat->spin->turn.x)[j];
+                if (turn > 0.0f) {
                 } else {
-                    t = -t;
+                    turn = -turn;
                 }
-                if (t <= 0.0005) {
-                    (&arg2->spin->turn.x)[j] = 0.0f;
+                if (turn <= 0.0005) {
+                    (&plat->spin->turn.x)[j] = 0.0f;
                 }
             }
         }
-        sp58.x = 0.0f;
-        sp58.y = -arg2->halfExt.y;
-        sp58.z = 0.0f;
-        vec3RotateAxis(&sp58, &sp58, arg2->spin->unk30, ((s8 *)sp48)[1]);
-        sp68 = sp58;
-        sp68.x = sp68.x * 0.82;
-        sp68.y = sp68.y * 0.82;
-        sp68.z = sp68.z * 0.82;
-        sp58.x += arg2->act.pos.x;
-        sp58.y += arg2->act.pos.y;
-        sp58.z += arg2->act.pos.z;
-        sp68.x += arg2->act.pos.x;
-        sp68.y += arg2->act.pos.y;
-        sp68.z += arg2->act.pos.z;
-        if (sp20[0] != 0.0f) {
-            arg2->blur = jalloc(0x580, 1, "Blur");
-            arg2->blur->unk578 = sp20[0];
-            blurAdd(arg2->blur);
-            blurStart(arg2->blur, &sp58, &sp68, 0xFF, 0, 0x14, 0x14);
-            arg2->blur->unk577 = 0xFF;
+        root.x = 0.0f;
+        root.y = -plat->halfExt.y;
+        root.z = 0.0f;
+        vec3RotateAxis(&root, &root, plat->spin->unk30, ((s8 *)shorts)[1]);
+        tip = root;
+        tip.x = tip.x * 0.82;
+        tip.y = tip.y * 0.82;
+        tip.z = tip.z * 0.82;
+        root.x += plat->act.pos.x;
+        root.y += plat->act.pos.y;
+        root.z += plat->act.pos.z;
+        tip.x += plat->act.pos.x;
+        tip.y += plat->act.pos.y;
+        tip.z += plat->act.pos.z;
+        if (floats[0] != 0.0f) {
+            plat->blur = jalloc(0x580, 1, "Blur");
+            plat->blur->unk578 = floats[0];
+            blurAdd(plat->blur);
+            blurStart(plat->blur, &root, &tip, 0xFF, 0, 0x14, 0x14);
+            plat->blur->unk577 = 0xFF;
         }
         return 1;
     }
-    if (arg0 == LAND_OP_SPIN_SNAPS) {
-        memcpy(&arg2->spin->snaps, *arg1, 2);
-        *arg1 += 2;
+    if (op == LAND_OP_SPIN_SNAPS) {
+        memcpy(&plat->spin->snaps, *pp, 2);
+        *pp += 2;
         return 1;
     }
     return 0;
 }
 
-static s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor) {
-    u16 sp18[8];
-    f32 sp28[6];
-    u8 **arg1 = argPtr;
-    Plat *arg2 = actor;
+static s32 landOpPlatPath(s16 op, u8 **ppArg, Plat *platArg) {
+    u16 shorts[8];
+    f32 point[6];
+    u8 **pp = ppArg;
+    Plat *plat = platArg;
 
-    if (arg0 == LAND_OP_SOUND) {
-        memcpy(sp18, *arg1, 6);
-        *arg1 += 6;
-        arg2->sfx.sound = sp18[0];
-        arg2->sfx.level = (s16)sp18[1];
-        arg2->sfx.baseLevel = (s16)sp18[1];
-        arg2->sfx.pitch = sp18[2];
+    if (op == LAND_OP_SOUND) {
+        memcpy(shorts, *pp, 6);
+        *pp += 6;
+        plat->sfx.sound = shorts[0];
+        plat->sfx.level = (s16)shorts[1];
+        plat->sfx.baseLevel = (s16)shorts[1];
+        plat->sfx.pitch = shorts[2];
         return 1;
     }
-    if (arg0 == LAND_OP_POINT_SOUND) {
-        memcpy(sp18, *arg1, 6);
-        *arg1 += 6;
-        arg2->path->stops[arg2->path->numPoints - 1]->arriveSfx = sp18[0];
-        arg2->path->stops[arg2->path->numPoints - 1]->unk10 = (s16)sp18[1];
-        arg2->path->stops[arg2->path->numPoints - 1]->unk14 = sp18[2];
+    if (op == LAND_OP_POINT_SOUND) {
+        memcpy(shorts, *pp, 6);
+        *pp += 6;
+        plat->path->stops[plat->path->numPoints - 1]->arriveSfx = shorts[0];
+        plat->path->stops[plat->path->numPoints - 1]->unk10 = (s16)shorts[1];
+        plat->path->stops[plat->path->numPoints - 1]->unk14 = shorts[2];
         return 1;
     }
-    if (arg0 == LAND_OP_LOOKATPOINT) {
-        if (arg2 != NULL) {
-            if (arg2->spin == NULL) {
-                arg2->spin = jalloc(0x98, 1, "Plat_Spin");
+    if (op == LAND_OP_LOOKATPOINT) {
+        if (plat != NULL) {
+            if (plat->spin == NULL) {
+                plat->spin = jalloc(0x98, 1, "Plat_Spin");
             } else {
                 debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-                memZero(arg2->spin, 0x98);
+                memZero(plat->spin, 0x98);
             }
-            memcpy(&arg2->spin->damping, *arg1, 4);
-            *arg1 += 4;
-            memcpy(&arg2->spin->accel, *arg1, 4);
-            *arg1 += 4;
-            arg2->flags |= PLAT_FLAG_LOOK_AT_POINT;
-            arg2->spin->seek[1] = 1;
-            arg2->spin->axes.b[1] = 1;
-            arg2->spin->goal.y = arg2->spin->angle.y =
-                angleWrap(atan2Table(arg2->path->stops[0]->pos.x - arg2->path->stops[1]->pos.x,
-                                            arg2->path->stops[0]->pos.z - arg2->path->stops[1]->pos.z));
+            memcpy(&plat->spin->damping, *pp, 4);
+            *pp += 4;
+            memcpy(&plat->spin->accel, *pp, 4);
+            *pp += 4;
+            plat->flags |= PLAT_FLAG_LOOK_AT_POINT;
+            plat->spin->seek[1] = 1;
+            plat->spin->axes.b[1] = 1;
+            plat->spin->goal.y = plat->spin->angle.y =
+                angleWrap(atan2Table(plat->path->stops[0]->pos.x - plat->path->stops[1]->pos.x,
+                                            plat->path->stops[0]->pos.z - plat->path->stops[1]->pos.z));
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have LOOKATPOINT without PLATFORM\n"));
         }
         return 1;
     }
-    if (arg0 == LAND_OP_GOFORWARDS) {
-        if (arg2 != NULL) {
-            if (arg2->spin == NULL) {
-                arg2->spin = jalloc(0x98, 1, "Plat_Spin");
+    if (op == LAND_OP_GOFORWARDS) {
+        if (plat != NULL) {
+            if (plat->spin == NULL) {
+                plat->spin = jalloc(0x98, 1, "Plat_Spin");
             } else {
                 debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-                memZero(arg2->spin, 0x98);
+                memZero(plat->spin, 0x98);
             }
-            memcpy(&arg2->spin->damping, *arg1, 4);
-            *arg1 += 4;
-            memcpy(&arg2->spin->accel, *arg1, 4);
-            *arg1 += 4;
-            memcpy(&arg2->act.damping, *arg1, 4);
-            *arg1 += 4;
-            memcpy(&arg2->spin->bank, *arg1, 4);
-            *arg1 += 4;
-            if (arg2->spin->bank != 0.0f) {
-                arg2->spin->seek[2] = 1;
+            memcpy(&plat->spin->damping, *pp, 4);
+            *pp += 4;
+            memcpy(&plat->spin->accel, *pp, 4);
+            *pp += 4;
+            memcpy(&plat->act.damping, *pp, 4);
+            *pp += 4;
+            memcpy(&plat->spin->bank, *pp, 4);
+            *pp += 4;
+            if (plat->spin->bank != 0.0f) {
+                plat->spin->seek[2] = 1;
             }
-            arg2->flags |= PLAT_FLAG_LOOK_AT_POINT | PLAT_FLAG_GO_FORWARDS;
-            arg2->spin->seek[1] = 1;
-            arg2->spin->seek[0] = 1;
-            arg2->spin->axes.b[1] = 1;
-            arg2->spin->goal.y = arg2->spin->angle.y =
-                angleWrap(atan2Table(arg2->path->stops[0]->pos.x - arg2->path->stops[1]->pos.x,
-                                            arg2->path->stops[0]->pos.z - arg2->path->stops[1]->pos.z));
+            plat->flags |= PLAT_FLAG_LOOK_AT_POINT | PLAT_FLAG_GO_FORWARDS;
+            plat->spin->seek[1] = 1;
+            plat->spin->seek[0] = 1;
+            plat->spin->axes.b[1] = 1;
+            plat->spin->goal.y = plat->spin->angle.y =
+                angleWrap(atan2Table(plat->path->stops[0]->pos.x - plat->path->stops[1]->pos.x,
+                                            plat->path->stops[0]->pos.z - plat->path->stops[1]->pos.z));
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have GOFORWARDS without PLATFORM\n"));
         }
         return 1;
     }
-    if (arg0 == LAND_OP_POSITION) {
+    if (op == LAND_OP_POSITION) {
         f32 temp;
 
-        memcpy(&arg2->act.pos, *arg1, 0xC);
-        *arg1 += 0xC;
+        memcpy(&plat->act.pos, *pp, 0xC);
+        *pp += 0xC;
         temp = gLandPlatLift;
-        if (arg2->parent != NULL) {
-            arg2->act.pos.x += arg2->parent->act.pos.x;
-            arg2->act.pos.y += arg2->parent->act.pos.y;
-            arg2->act.pos.z += arg2->parent->act.pos.z;
+        if (plat->parent != NULL) {
+            plat->act.pos.x += plat->parent->act.pos.x;
+            plat->act.pos.y += plat->parent->act.pos.y;
+            plat->act.pos.z += plat->parent->act.pos.z;
         }
-        arg2->act.prevPos = arg2->act.pos;
-        platSetupPlanes(arg2, temp);
+        plat->act.prevPos = plat->act.pos;
+        platSetupPlanes(plat, temp);
         return 1;
     }
-    if (arg0 == LAND_OP_POINT) {
-        memcpy(sp18, *arg1, 2);
-        *arg1 += 2;
-        memcpy(sp28, *arg1, 0xC);
-        *arg1 += 0xC;
-        platAddPathPoint(arg2, sp28[0], sp28[1], sp28[2], (s16)sp18[0]);
+    if (op == LAND_OP_POINT) {
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
+        memcpy(point, *pp, 0xC);
+        *pp += 0xC;
+        platAddPathPoint(plat, point[0], point[1], point[2], (s16)shorts[0]);
         return 1;
     }
-    if (arg0 == LAND_OP_START_STOP) {
-        memcpy(sp18, *arg1, 2);
-        *arg1 += 2;
-        arg2->path->reached = sp18[0];
-        arg2->path->target = sp18[0];
-        arg2->act.pos = *(Vec3f *)arg2->path->stops[(s16)sp18[0]];
-        arg2->act.prevPos = arg2->act.pos;
-        arg2->path->wait = arg2->path->stops[(s16)sp18[0]]->wait;
+    if (op == LAND_OP_START_STOP) {
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
+        plat->path->reached = shorts[0];
+        plat->path->target = shorts[0];
+        plat->act.pos = *(Vec3f *)plat->path->stops[(s16)shorts[0]];
+        plat->act.prevPos = plat->act.pos;
+        plat->path->wait = plat->path->stops[(s16)shorts[0]]->wait;
         return 1;
     }
-    if (arg0 == LAND_OP_MAX_SPEED) {
-        memcpy(&arg2->maxSpeed, *arg1, 4);
-        *arg1 += 4;
+    if (op == LAND_OP_MAX_SPEED) {
+        memcpy(&plat->maxSpeed, *pp, 4);
+        *pp += 4;
         return 1;
     }
-    if (arg0 == LAND_OP_PATH_ACCEL) {
-        if (arg2->path == NULL) {
-            arg2->path = jalloc(0x5C, 1, "Plat_Path");
+    if (op == LAND_OP_PATH_ACCEL) {
+        if (plat->path == NULL) {
+            plat->path = jalloc(0x5C, 1, "Plat_Path");
         }
-        memcpy(&arg2->path->accel, *arg1, 4);
-        *arg1 += 4;
+        memcpy(&plat->path->accel, *pp, 4);
+        *pp += 4;
         return 1;
     }
     return 0;
 }
 
-static s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2) {
-    u16 sp18[8];
-    Spike *p;
+static s32 landOpPlatProps(s16 op, u8 **pp, Plat *plat) {
+    u16 shorts[8];
+    Spike *spike;
     s32 i;
     s32 j;
-    u8 v;
+    u8 surf;
 
-    if (arg0 == LAND_OP_ANIM) {
-        if (arg2->act.model != NULL) {
-            if (arg2->act.model->anim != NULL) {
-                arg2->act.anim = jalloc(0x50, 1, "PlatAnim");
-                animReset(&arg2->act);
+    if (op == LAND_OP_ANIM) {
+        if (plat->act.model != NULL) {
+            if (plat->act.model->anim != NULL) {
+                plat->act.anim = jalloc(0x50, 1, "PlatAnim");
+                animReset(&plat->act);
             }
         }
-        animPlay(&arg2->act, 0, 1, 0, 0);
+        animPlay(&plat->act, 0, 1, 0, 0);
     }
-    if (arg0 == LAND_OP_FLOATS) {
-        arg2->act.flags |= 0x200000;
+    if (op == LAND_OP_FLOATS) {
+        plat->act.flags |= 0x200000;
         return 1;
     }
-    if (arg0 == LAND_OP_ADVANCE) {
-        memcpy(sp18, *arg1, 2);
-        *arg1 += 2;
+    if (op == LAND_OP_ADVANCE) {
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
         if (gLandLastOp == LAND_OP_PLATFORM) {
-            for (i = 0; i < (s16)sp18[0]; i++) {
-                platUpdate(arg2);
+            for (i = 0; i < (s16)shorts[0]; i++) {
+                platUpdate(plat);
             }
         } else if (gLandLastOp == LAND_OP_VENT) {
-            for (i = 0; i < (s16)sp18[0]; i++) {
+            for (i = 0; i < (s16)shorts[0]; i++) {
                 ventUpdate(gLandVent);
             }
         }
         return 1;
     }
-    if (arg0 == LAND_OP_INTANGIBLE) {
-        arg2->flags |= PLAT_FLAG_INTANGIBLE;
-        jfree(&arg2->act.planes);
+    if (op == LAND_OP_INTANGIBLE) {
+        plat->flags |= PLAT_FLAG_INTANGIBLE;
+        jfree(&plat->act.planes);
         return 1;
     }
-    if (arg0 == LAND_OP_DEST) {
-        arg2->dest = jalloc(0x10, 1, "Plat_Dest");
-        memcpy(sp18, *arg1, 2);
-        *arg1 += 2;
-        if (sp18[0] & 1) {
-            arg2->flags |= PLAT_FLAG_BREAKABLE;
+    if (op == LAND_OP_DEST) {
+        plat->dest = jalloc(0x10, 1, "Plat_Dest");
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
+        if (shorts[0] & 1) {
+            plat->flags |= PLAT_FLAG_BREAKABLE;
         }
-        if (sp18[0] & 2) {
-            arg2->flags |= PLAT_FLAG_BOWLING_BREAKS;
+        if (shorts[0] & 2) {
+            plat->flags |= PLAT_FLAG_BOWLING_BREAKS;
         }
-        if (sp18[0] & 4) {
-            arg2->flags |= PLAT_FLAG_QUIET_DESTROY;
+        if (shorts[0] & 4) {
+            plat->flags |= PLAT_FLAG_QUIET_DESTROY;
         }
-        memcpy(arg2->dest, *arg1, 4);
-        *arg1 += 4;
-        memcpy(&arg2->dest->model, *arg1, 4);
-        *arg1 += 4;
-        memcpy(gLandModelName, *arg1, 8);
-        *arg1 += 8;
-        objFind(&arg2->dest->model, (s32)arg2->dest->model, (u8 *)&gLandRestCount + 8, 1);
+        memcpy(plat->dest, *pp, 4);
+        *pp += 4;
+        memcpy(&plat->dest->model, *pp, 4);
+        *pp += 4;
+        memcpy(gLandModelName, *pp, 8);
+        *pp += 8;
+        objFind(&plat->dest->model, (s32)plat->dest->model, (u8 *)&gLandRestCount + 8, 1);
         return 1;
     }
-    if (arg0 == LAND_OP_DEST_SOUND) {
-        memcpy(sp18, *arg1, 6);
-        *arg1 += 6;
-        arg2->dest->burstSfx = sp18[0];
-        arg2->dest->unk08 = (s16)sp18[1];
-        arg2->dest->unk0C = sp18[2];
+    if (op == LAND_OP_DEST_SOUND) {
+        memcpy(shorts, *pp, 6);
+        *pp += 6;
+        plat->dest->burstSfx = shorts[0];
+        plat->dest->unk08 = (s16)shorts[1];
+        plat->dest->unk0C = shorts[2];
         return 1;
     }
-    if (arg0 == LAND_OP_FALLS) {
-        arg2->act.flags |= 1;
+    if (op == LAND_OP_FALLS) {
+        plat->act.flags |= 1;
         return 1;
     }
-    if (arg0 == LAND_OP_PATH_REVERSES) {
-        arg2->flags |= PLAT_FLAG_PATH_REVERSES;
+    if (op == LAND_OP_PATH_REVERSES) {
+        plat->flags |= PLAT_FLAG_PATH_REVERSES;
         return 1;
     }
-    if (arg0 == LAND_OP_SURFACE) {
-        memcpy(sp18, *arg1, 2);
-        *arg1 += 2;
+    if (op == LAND_OP_SURFACE) {
+        memcpy(shorts, *pp, 2);
+        *pp += 2;
         if (gLandLastOp == LAND_OP_PLATFORM) {
-            v = sp18[0];
-            for (j = 0; j < arg2->act.model->root->mesh->count; j++) {
+            surf = shorts[0];
+            for (j = 0; j < plat->act.model->root->mesh->count; j++) {
                 /* (j << 7) - (j << 3) == j * 0x78.  Written with shifts because
                  * fold() canonicalises PLUS_EXPR(ptr, MULT_EXPR) by swapping the
                  * multiply to the front, which emits "addu $v0,$a0,$v0"; the ROM
                  * has "addu $v0,$v0,$a0". */
-                ((PolyInfo *)((u8 *)arg2->act.planes + ((j << 7) - (j << 3))))->surf = v;
+                ((PolyInfo *)((u8 *)plat->act.planes + ((j << 7) - (j << 3))))->surf = surf;
             }
         } else {
-            gLandActor->timer = sp18[0];
+            gLandActor->timer = shorts[0];
         }
         return 1;
     }
-    if (arg0 == LAND_OP_ID) {
-        memcpy(&arg2->id, *arg1, 2);
-        *arg1 += 2;
+    if (op == LAND_OP_ID) {
+        memcpy(&plat->id, *pp, 2);
+        *pp += 2;
         return 1;
     }
-    if (arg0 == LAND_OP_SPIKE) {
-        p = jalloc(0xC, 1, "spike");
-        p->plat = arg2;
-        arg2->flags |= PLAT_FLAG_INTANGIBLE;
-        p->prev = NULL;
-        jfree(&arg2->act.planes);
-        spikeAdd(p);
+    if (op == LAND_OP_SPIKE) {
+        spike = jalloc(0xC, 1, "spike");
+        spike->plat = plat;
+        plat->flags |= PLAT_FLAG_INTANGIBLE;
+        spike->prev = NULL;
+        jfree(&plat->act.planes);
+        spikeAdd(spike);
     }
-    if (arg0 == LAND_OP_SCALE) {
-        if (arg2->path == NULL || arg2->path->numPoints == 0) {
-            memcpy(&arg2->act.scale, *arg1, 0xC);
-            *arg1 += 0xC;
+    if (op == LAND_OP_SCALE) {
+        if (plat->path == NULL || plat->path->numPoints == 0) {
+            memcpy(&plat->act.scale, *pp, 0xC);
+            *pp += 0xC;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d has scale after first point\n", gPlatList.count));
         }
         return 1;
     }
-    if (arg0 == LAND_OP_STR) {
-        arg2->str = jalloc(0x28, 1, "Plat_Str");
-        memcpy(&arg2->str->b, *arg1, 0xC);
-        *arg1 += 0xC;
-        memcpy(&arg2->str->steps, *arg1, 2);
-        *arg1 += 2;
-        memcpy(&arg2->str->hold, *arg1, 2);
-        *arg1 += 2;
-        arg2->str->phase = 1;
+    if (op == LAND_OP_STR) {
+        plat->str = jalloc(0x28, 1, "Plat_Str");
+        memcpy(&plat->str->b, *pp, 0xC);
+        *pp += 0xC;
+        memcpy(&plat->str->steps, *pp, 2);
+        *pp += 2;
+        memcpy(&plat->str->hold, *pp, 2);
+        *pp += 2;
+        plat->str->phase = 1;
         return 1;
     }
     return 0;

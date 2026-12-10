@@ -758,7 +758,7 @@ __inline void powerUpLoadModel(Actor *a, s32 idx, f32 scale) {
     }
 }
 
-/* Takes power-up `arg0` for `arg1` frames (the timers collectsUpdate runs
+/* Takes power-up `kind` for `time` frames (the timers collectsUpdate runs
  * down are gPlayerStats[5 + kind]): a negative time is set as it is, a
  * positive one is added to a timer already running, and only a fresh timer
  * goes on to switch the effect on. Kinds 0..2 swap the model Glover carries
@@ -782,10 +782,10 @@ __inline void powerUpLoadModel(Actor *a, s32 idx, f32 scale) {
  *    the last in the ROM (0x8018D1DC), behind case 14.
  *  - D_8028FBB0 and D_802902D0 are arrays of two (include/player.h has
  *    the evidence, which is this function's and powerUpEnd's). */
-void powerUpStart(s32 arg0, s32 arg1) {
+void powerUpStart(s32 kind, s32 time) {
     s32 i;
 
-    if (arg0 == 11 && gBallState.growth == 0.0f) {
+    if (kind == 11 && gBallState.growth == 0.0f) {
         func_801B392C(5);
         *D_8029F438 = gBallTextures[5]->pixels;
         *D_8029F96C = gBallTextures[5]->palette;
@@ -800,17 +800,17 @@ void powerUpStart(s32 arg0, s32 arg1) {
         }
         return;
     }
-    if (arg0 > 0) {
-        if (arg1 < 0) {
-            gPlayerStats[5 + arg0] = arg1;
-        } else if (gPlayerStats[5 + arg0] != 0) {
-            gPlayerStats[5 + arg0] += arg1;
+    if (kind > 0) {
+        if (time < 0) {
+            gPlayerStats[5 + kind] = time;
+        } else if (gPlayerStats[5 + kind] != 0) {
+            gPlayerStats[5 + kind] += time;
             return;
         } else {
-            gPlayerStats[5 + arg0] = arg1;
+            gPlayerStats[5 + kind] = time;
         }
     }
-    switch (arg0) {
+    switch (kind) {
     case -1:
         gBall.shadow->alphaTo = 0xFF;
         for (i = 7; i < 13; i++) {
@@ -844,7 +844,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
     case POWERUP_FAST:
         gPlayerActor.beh->accel = 10.0f;
         gPlayerActor.beh->moveSpeed = 10.0f;
-        powerUpLoadModel(&gPlayer.unk2DC, arg0, 0.2f);
+        powerUpLoadModel(&gPlayer.unk2DC, kind, 0.2f);
         func_801B760C(&gPlayerActor.pos);
         sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
         break;
@@ -875,26 +875,26 @@ void powerUpStart(s32 arg0, s32 arg1) {
         powerUpEnd(11);
     case 11:
         if (gBallState.unk104 == 0) {
-            func_801B392C(arg0 - 6);
-            *D_8029F438 = gBallTextures[arg0 - 6]->pixels;
-            *D_8029F96C = gBallTextures[arg0 - 6]->palette;
-            *D_8029F45C = gBallTextures[arg0 - 6]->pixels;
-            *D_8029FA5C = gBallTextures[arg0 - 6]->palette;
-            *D_8029F968 = gBallTextures[arg0 - 6]->pixels;
-            *D_8029F5D0 = gBallTextures[arg0 - 6]->palette;
+            func_801B392C(kind - 6);
+            *D_8029F438 = gBallTextures[kind - 6]->pixels;
+            *D_8029F96C = gBallTextures[kind - 6]->palette;
+            *D_8029F45C = gBallTextures[kind - 6]->pixels;
+            *D_8029FA5C = gBallTextures[kind - 6]->palette;
+            *D_8029F968 = gBallTextures[kind - 6]->pixels;
+            *D_8029F5D0 = gBallTextures[kind - 6]->palette;
         }
         gBall.flags &= ~gBall.beh->flags;
-        gBall.beh = &gActBeh[arg0 - 6];
+        gBall.beh = &gActBeh[kind - 6];
         gBall.flags |= gBall.beh->flags;
         gBall.col->spheres[0].unk1C = gBall.beh->sphereRadius;
         gBall.shadow->alphaTo = 0xFF;
-        ballSetKind(arg0 - 6);
+        ballSetKind(kind - 6);
         if (gGameState[0].level == 0x1C) {
             gBall.damping = 1.0f;
         } else {
             gBall.damping = gBall.beh->damping;
         }
-        if (arg0 == 12) {
+        if (kind == 12) {
             for (i = 0; i < 4; i++) {
                 gBallHitMarks[i].alpha = 0;
             }
@@ -912,7 +912,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
         if (func_8015C4C8() == 0) {
             gBallState.unk1A = 50;
         }
-        powerUpLoadModel(&gBallState.unk020, arg0, 0.2f);
+        powerUpLoadModel(&gBallState.unk020, kind, 0.2f);
         break;
     case POWERUP_VANISH:
         nmeReleaseBall();
@@ -922,21 +922,21 @@ void powerUpStart(s32 arg0, s32 arg1) {
         if (func_8015C4C8() == 0) {
             gBallState.unk1A = 50;
         }
-        powerUpLoadModel(&gBallState.unk020, arg0, 0.2f);
+        powerUpLoadModel(&gBallState.unk020, kind, 0.2f);
         break;
     case POWERUP_RBLADES:
     case POWERUP_DEATH:
     case POWERUP_FROG:
     default:
         for (i = 0; i < 3; i++) {
-            if (i != arg0) {
+            if (i != kind) {
                 powerUpEnd(i);
             }
         }
-        if (arg0 != 0) {
-            powerUpLoadModel(&gPlayer.unk1F8, arg0, 0.2f);
+        if (kind != 0) {
+            powerUpLoadModel(&gPlayer.unk1F8, kind, 0.2f);
         }
-        gPlayerStats[PSTAT_POTION] = arg0;
+        gPlayerStats[PSTAT_POTION] = kind;
         break;
     }
     if (gBall.beh->squashMax == 0.0f) {
@@ -944,7 +944,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
     }
 }
 
-/* Ends power-up `arg0`: the pickups of that kind that are away come back
+/* Ends power-up `kind`: the pickups of that kind that are away come back
  * in ten frames, its timer is cleared and what powerUpStart switched on is
  * undone. BulletKind 11 with the ball already armed (gBallState.growth) only puts
  * the ball back to the kind it had.
@@ -971,13 +971,13 @@ void powerUpStart(s32 arg0, s32 arg1) {
  *  - cases 3 and 4: the order of the stores to unrelated objects is not the
  *    ROM's order of statements; these are the orders, of 12 and 120 built,
  *    that give it. */
-void powerUpEnd(s32 arg0) {
-    Vec3f sp10;
+void powerUpEnd(s32 kind) {
+    Vec3f pos;
     struct ActCol *col;
     Collect *n;
     s32 i;
 
-    if (arg0 == 11 && gBallState.growth != 0.0f) {
+    if (kind == 11 && gBallState.growth != 0.0f) {
         gBallState.growth = 0.0f;
         *D_8029F438 = gBallTextures[gBallState.kind]->pixels;
         *D_8029F96C = gBallTextures[gBallState.kind]->palette;
@@ -995,14 +995,14 @@ void powerUpEnd(s32 arg0) {
         }
         return;
     }
-    if (gPlayerStats[5 + arg0] != 0) {
+    if (gPlayerStats[5 + kind] != 0) {
         for (n = gCollectList.sentinel.prev; n != &gCollectList.sentinel; n = n->prev) {
-            if (n->kind == arg0 && n->timer < 0) {
+            if (n->kind == kind && n->timer < 0) {
                 n->timer = -11;
             }
         }
-        gPlayerStats[5 + arg0] = 0;
-        switch (arg0) {
+        gPlayerStats[5 + kind] = 0;
+        switch (kind) {
         case POWERUP_DEATH:
             gPlayerStats[PSTAT_POTION] = POWERUP_NONE;
             gCheatsOn &= ~0x4000;
@@ -1069,9 +1069,9 @@ void powerUpEnd(s32 arg0) {
             col->spheres[0].unk00.y = 0.0f;
             gPlayerActor.rot.x = gPlayerActor.targetRot.x = col->spheres[0].unk00.y;
             eulerToQuat(&gPlayerActor.orient, &gPlayerActor.rot.x);
-            sp10 = gPlayerActor.pos;
-            sp10.y += 10.0f;
-            func_801B760C(&sp10);
+            pos = gPlayerActor.pos;
+            pos.y += 10.0f;
+            func_801B760C(&pos);
             gPads[gPadPort].ignore[0] = 1;
             gPads[gPadPort].ignore[1] = 1;
             break;
@@ -1145,15 +1145,15 @@ void powerUpEndAll(void) {
     }
 }
 
-Collect *collectNew(s16 type, Vec3f *pos, s16 arg2, s16 arg3) {
+Collect *collectNew(s16 kind, Vec3f *pos, s16 respawn, s16 time) {
     Collect *n;
     void *plat;
 
     n = jalloc(0x100, 1, "Collect");
-    n->kind = type;
+    n->kind = kind;
     n->act.pos = *pos;
-    n->respawn = arg2;
-    n->time = arg3;
+    n->respawn = respawn;
+    n->time = time;
     objFind(&n->act.model, crcString(gPowerUpModels[n->kind]), NULL, 1);
     actorAllocParts(&n->act, 0xC);
     animPlay(&n->act, 0, 1, 0, 0.0f);
@@ -1187,8 +1187,8 @@ __inline void gainLife(void) {
     sfxPlay(0x10D, 100, 0x80, 0x80);
 }
 
-void garibCollected(Vec3f *pos, s16 arg1, s16 arg2) {
-    sfxPlayAt(arg2, pos, 100, arg1);
+void garibCollected(Vec3f *pos, s16 pitch, s16 sound) {
+    sfxPlayAt(sound, pos, 100, pitch);
     if (++gPlayerStats[1] % 10 == 0 && gPlayerStats[PSTAT_HEALTH] < 3) {
         gPlayerStats[PSTAT_HEALTH]++;
         gHudMeters[2].value = 0x800;
