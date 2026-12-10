@@ -163,7 +163,7 @@ segments:
       - [0x1840, .rodata, code_80117020]
       - [0x1A6C, rodata, main_rdata_r6z]
       - [0x1A70, .rodata, code_80118B70]
-      # Run 7's debris, by itself: run 8's pair is main_rdata_r8pre.
+      # Run 7's debris, by itself.
       - [0x1C24, rodata, main_rdata_r7z]
       # code_8011C7F0's read-only data -- rodata run 9, vram
       # 0x80100DC0..0x80101890, the largest run in the ROM at 0xAD0 bytes.
@@ -192,12 +192,9 @@ segments:
       # ends are 16-aligned, so the .align 3 before the 5.8 double at
       # 0x80100D30 resolves without a pad -- GNU as resolves .align against the
       # section start.
-      # The 0x24-byte "$Revision:" pair is peeled into its own asm subsegment,
-      # the same move main_rdata2pre and main_rdata2a1pre make above. Nothing
-      # references it, so splat cannot migrate it into a function's chunk --
-      # and once func_8011AB30 became C there was no pragma left to carry it.
-      - [0x1C30, rodata, main_rdata_r8pre]
-      - [0x1C54, .rodata, code_8011AB30]
+      # The run starts with the object's "$Revision:" pair, written as the two
+      # `#ident` lines at the head of src/code_8011AB30.c.
+      - [0x1C30, .rodata, code_8011AB30]
       - [0x1DC0, .rodata, code_8011C7F0]
       # Run 10 -- src/code_8012ACC0.c (ROM 0x2890..0x2998, vram
       # 0x80101890..0x80101998), cut AT the "$Revision:" pair, which is
