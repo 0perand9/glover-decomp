@@ -141,3 +141,31 @@ Define each in its .c (explicit initialiser, `.data`), delete ONLY that
   is correct as is (the ROM shows it was a global).
 - sched.c's twin stacks: static where measured neutral, global where the ROM
   pins it; the asymmetry is documented, not changed.
+
+## Group B: what is left, with the measurements (2026-12-10)
+- Declarations a header can take, blocked only by other groups' local
+  declarations of a conflicting type (each measured byte-identical, objcheck
+  185/185, with the header prototype and every local dropped; not landed):
+  - `void actorUpdate(Actor *actor);`, `void modelAllocSprites(MdlNode *node);`,
+    `void modelUnlinkSprites(MdlNode *node, s32 release);`,
+    `void modelFreeDeform(MdlNode *node);` in actor.h: main.c (A) has
+    `actorUpdate(void *)`, cheat.c / game.c / menu.c (C) `void *` locals; every
+    call passes an Actor * / MdlNode * already (nme.c's call becomes
+    `&gNmes[idx].actor`).
+  - `void actorTopPlane(Actor *actor, struct ObjPlane **best, s32 *bestIdx);` in
+    ball.h: water.c (A) declares `Vec3f **best`; with its local `Poly *plane`
+    and `vec3AccScaled(&a->vel, &plane->n, ...)` it is identical.
+  - `void powerUpStart(s32 kind, s32 time);` in collect.h: cameo.c, cheat.c,
+    game.c (C) declare `(s16, s32)`.
+- Not attempted: findFloor (its definition's fourth parameter is collide.c's
+  own view `Ctx` of ActCol, A's record; callers use void ** for the platform);
+  blurStart/blurAdd/blurAddSeg and ventAdd/ventUpdate/buzzerAdd (landload.c
+  and player.c pass their own views, Blur / Vent / Buzzer, of worldobj.c's
+  records; the 2026-12-09 ruling keeps Blur and BlurTrail separate).
+- `levelExitRequest(5)` stays a literal in levplat.c and player.c: game.h's
+  name EXIT_TIME_UP is the clock's case only, and these are the bonus levels'
+  ends (and a life lost in one); reason 5 is "the score screen, then the
+  wayroom". A wider name is C's to choose.
+- linker_scripts/rom.ld still names the four deleted .objdata pieces
+  (801EFD44, 801EFDB8, 801F0228, 801F2180): the lines match nothing now and
+  the link is identical; rom.ld is not a group-B file.
