@@ -85,7 +85,7 @@ typedef struct {
     /* 0x1C */ u8   *bankBase;
     /* 0x20 */ void *sounds;
     /* 0x24 */ void *soundPrios;
-    /* 0x28 */ s32   unk28;
+    /* 0x28 */ s32   numMesgs;
     /* 0x2C */ s32   unk2C;
     /* 0x30 */ s32   maxUpdates;
     /* 0x34 */ s32   outputRate;

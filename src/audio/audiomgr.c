@@ -299,10 +299,10 @@ s32 amHandleFrameMsg(AudioInfo *info, AudioInfo *lastInfo) {
 }
 
 void amHandleDoneMsg(AudioInfo *info) {
-    static s32 D_801F4184 = TRUE;
+    static s32 firstTime = TRUE;
 
-    if ((osAiGetLength() >> 2) == 0 && D_801F4184 == FALSE) {
-        D_801F4184 = FALSE;
+    if ((osAiGetLength() >> 2) == 0 && firstTime == FALSE) {
+        firstTime = FALSE;
     }
 }
 
