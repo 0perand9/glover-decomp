@@ -641,7 +641,7 @@ void nmeUpdateOpec(Nme *o) {
     f32 m;
     Vec3f pos;
     Vec3f vel;
-    NmeAi *c = &o->ai;
+    NmeAi *ai = &o->ai;
 
     if (o->actor.flags & 0x4000000) {
         if (gBall.owner != &gPlayerActor || gPlayer.unk23 != 0) {
@@ -653,7 +653,7 @@ void nmeUpdateOpec(Nme *o) {
     if (o->actor.anim->seg == 5) {
         d1 = vec3Dist(&gBall.pos, &o->actor.pos);
         dist = vec3Dist(&gPlayerActor.pos, &o->actor.pos);
-        m = (d1 < dist) ? d1 : dist;                     /* min into temp: keeps one c.le.s */
+        m = (d1 < dist) ? d1 : dist;                     /* min into temp: keeps one ai.le.s */
         if (m <= 160.0f) {
             animPlay(&o->actor, 0xA, 0, 0, 0.0f);
         }
@@ -723,7 +723,7 @@ void nmeUpdateOpec(Nme *o) {
                 }
                 bulletFire(&o->actor, 3, 0);
             }
-            c->pause = 1;                               /* sh 0x194($s2), $s2 = &o->ai */
+            ai->pause = 1;                               /* sh 0x194($s2), $s2 = &o->ai */
         } else {
             o->actor.targetRot.y = o->ai.heading;
             if (o->actor.anim->seg == 11) {

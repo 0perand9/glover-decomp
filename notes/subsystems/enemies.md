@@ -22,8 +22,9 @@ word: "NMEInitInstruction", "NMEADDNORMAL", "NME_FACEPLAYER") and `bullet`
 
 Other enemy-side globals: `gNmeTypeCounts[59]` (live enemies per type),
 `gNmeFrogModel` ("nmefrog.ndo"), `gNmeGaribGroup` (where killed enemies'
-garibs go), `gNmeChainedSteps`, the ribbon colour `gNmeRibbonR/G/B/Spread`,
-`gNmeSpinPeriod`, `gEffectTime` (600: what a bullet's effect adds), and
+garibs go), and the file-local statics `sNmeChainedSteps`, the ribbon colour
+`sNmeRibbonR/G/B/Spread`, `sNmeSpinPeriod`, `sEffectTime` (600: what a bullet's
+effect adds); and
 `gModeFrames` (D_802004E0, the frames-in-this-mode counter the whole game
 reads; enemies was given it as its heaviest reader).
 
@@ -66,8 +67,8 @@ reads; enemies was given it as its heaviest reader).
 | 1 | move to a point on the ground (`nmeMoveToXZ`) | 14 | set `cooldown` |
 | 2 | `nmeTurnToward` | 15 | `nmeStartAttack` |
 | 3 | `nmeWander` (random points in a box) | 16 | wait for the animation, then `nmeEndAttack` |
-| 4 | an animation with dust (func_80193988) | 17 | `nmeCharge` |
-| 5, 6 | func_80194CC8 (opec fires bullet 3) | 18 | go to step |
+| 4 | an animation with dust (`nmeAnimDust`) | 17 | `nmeCharge` |
+| 5, 6 | `nmeTypeAction` (opec fires bullet 3) | 18 | go to step |
 | 7 | play an animation | 20 / 21 | loop back / set `loopCount` |
 | 8 | `nmeFacePlayer` | 22 | move along a direction |
 | 9 | `nmeFollowPlayer` | 23 | `nmeJump` |
@@ -116,20 +117,19 @@ sprite kinds ("" names). Their routines are `bullet<Model>End` /
 
 ## Left unnamed, and why
 
-- func_80193988 (opcode 4), func_80194CC8 (opcodes 5/6): what the opcode is
-  for is not shown beyond the animation numbers it plays.
-- func_801A28AC (nmeUpdateSpank starts gNmes[1] and [2]'s attack at step 2),
-  func_801A5EDC (two particles beside nmeUpdateEvilGlove): which enemies
-  and what effect is level knowledge, not code.
-- func_801AAB3C (kind 9's onEnd), func_801AACD4 / func_801AC2F4 (kind 13's),
-  func_801AAD50 (onEnd of kinds 2, 8 and 14): sprite kinds with no name.
+- Named in the refactor (feat/clean-enemies, notes/names/enemies.tsv):
+  nmeAnimDust / nmeTypeAction (opcodes 4, 5/6), nmeStartHelperAttacks,
+  nmeTrailParticles, the sprite-kind routines bulletSoundEnd (kind 9),
+  bulletRingEnd / bulletWaterUpdate (kind 13), bulletPuffEnd (kinds 2, 8, 14).
 - func_801AE204, func_801AE2E8 (particle helpers used by player/physics).
 - NmeAi.unk188/unk18C/unk190 (each routine uses them its own way),
   unk19C (nmePlace's arg4, stored for the reset), unk1A8, unk1C4/unk1C8
   (nmeCheckBlocked's step limits: sign of the comparison not settled);
   Bullet.unk15E/unk163; BulletKind.unk94/unkA8/unkAC (go into physics'
   ActBeh); NmeType is complete.
-- nmetype.c's .data/.bss (D_801F01B0.., D_8029F110..): tuning values and
+- nmetype.c's .data/.bss: most now named after the routine that uses them
+  (sRobes*, sEvilGlove*, sEvilRobot*, sHubChick*, ...); the rest (D_801F01B4,
+  D_801F01C8.., D_8029F118, D_8029F158) are tuning values and
   state of single routines (cannon, robes, robot, spank, babyspk, evilglove,
   evilrobot, hubchicken), to be named with those routines' reading.
 - The offset aliases in linker_scripts/hardcoded_syms.txt (D_801EFDE8,
@@ -151,3 +151,19 @@ sprite kinds ("" names). Their routines are `bullet<Model>End` /
   unk30 radius, unk34 position, unk58 velocity, unk78/unk84 rotation and
   wanted rotation (unk84.y heading), unkBC scale, unkC8 model,
   unkD4->unk02 the enemy's index in gNmes (-1 for a bullet).
+
+## The code after the refactor (2026-12-10, feat/clean-enemies)
+
+- Enums: the enemy types `NME_X0`..`NME_NMEFROG`, `NME_TYPE_COUNT`
+  (include/nme.h); the opcodes `NME_OP_*`, the ai flag bits `NME_FLAG_*`
+  and the effect timers `NME_EFFECT_*` (include/nmeai.h); the model bullet
+  kinds `BULLET_*` and the routine typedefs `BulletEndFn`/`BulletUpdateFn`
+  (include/bullet.h).
+- What only one file uses is `static`; the headers hold the public API.
+  Not static: gNmeTypeCounts (the .bss rule keeps nme.c's whole run in
+  nme.h, and a static first in the block would move behind the header's
+  two), gEvilRobotPartCooldown (a static would sit a byte low), the
+  non-static `__inline` functions the ROM has both open-coded and at their
+  own address.
+- The matching measurements that were the files' comments are in
+  notes/matching/{nme,nmeai,nmetype,bullet}.md.
