@@ -5,7 +5,7 @@ evidence, the two aggregates the object recovers, and the measurements behind
 the spellings. Function names in the older text are the address names
 (func_8011AB30 is the carnival bonus level's, ...; notes/names/world.tsv).
 
-## /* The head of this object's .rodata run: the unreferenced "
+## The object: carve, seams, assembler level, the recovered aggregates
 
 vram 0x8011AB30-0x8011C720 (0x1BF0 bytes, 7 functions), -O2.
 
