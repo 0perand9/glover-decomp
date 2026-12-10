@@ -167,7 +167,7 @@ holder/holdSphere/holdOffset, released by ballRelease.
 retype.py (and so rename.py member rows) misses accesses in declaration
 initialisers (`Plat *p = a->unkD8->...`) and some inside macro arguments
 (`VSUB(&a->unk58, ...)`). They fail to compile, so objcheck finds them; the
-physics batches fixed 21 such lines by hand (code_801AE510.c,
+physics batches fixed 35 such lines by hand (code_801AE510.c,
 code_80155B90.c, code_80133900.c, code_80191120.c, code_8019A990.c,
 code_801A8E30.c, code_80150110.c). After a merge, re-running the table
 will meet them again in any file that still spells the old names: compile,
