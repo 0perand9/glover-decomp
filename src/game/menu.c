@@ -25,6 +25,7 @@
  */
 #include "common.h"
 #include "types.h"
+#include "PR/os_system.h"
 #include "actor.h"
 #include "anim.h"
 #include "cameo.h"
@@ -299,7 +300,7 @@ static s32 logoScreens(MenuInput *input, State *state) {
         gMenuBackdrop->unk4C = 10;
         backdropLink(gMenuBackdrop);
         texFind(&gMenuBackdrop->tex,
-                      crcString((D_80000300 == 0) ? "n64.bmp" : "licence.bmp"), 1);
+                      crcString((D_80000300 == OS_TV_PAL) ? "n64.bmp" : "licence.bmp"), 1);
         gMenuBackdrop->unk58 = 0x400;
         gMenuBackdrop->unk5A = 0x400;
         gFog.r = 0;
@@ -322,7 +323,7 @@ static s32 logoScreens(MenuInput *input, State *state) {
         screenFadeOut();
     }
     if (sLogoTick > 125 && screenFadeIsOut() != 0 && sLogoScreen == 0) {
-        if (D_80000300 != 0) {
+        if (D_80000300 != OS_TV_PAL) {
             goto done;
         }
         sLogoScreen = 1;
@@ -439,7 +440,7 @@ void killTitle(void) {
     actorFree(&gCamEye);
     actorFree(&gCamera.lookAt);
     jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
-    objBankLoad(0);
+    objBankLoad(OBJ_BANK_SYSTEM);
     camInit();
 }
 
@@ -730,7 +731,7 @@ void doMenu(void) {
         if (gMenuState != MENU_LOGOS) {
             if (gMenuKeepBanks == 0) {
                 texBankLoad(TEX_BANK_TITLE);
-                objBankLoad(70);
+                objBankLoad(OBJ_BANK_TITLE);
             }
             gMenuKeepBanks = 0;
             pclInit();
@@ -819,7 +820,7 @@ s32 menuNavigate(MenuInput *input, State *state) {
     switch (input->code) {
     case MENU_INPUT_DOWN:
         if ((u32)state->cur < sMenuItemCount - 1) {
-            sfxPlay(0xD4, 100, 0x80, 0x80);
+            sfxPlay(SFX_MENU_MOVE, 100, 0x80, 0x80);
         }
         state->cur++;
         while (state->items[state->cur].kind == MENU_ITEM_SKIP) {
@@ -831,7 +832,7 @@ s32 menuNavigate(MenuInput *input, State *state) {
         break;
     case MENU_INPUT_UP:
         if ((u32)state->cur > gFgSwingStage[4]) {
-            sfxPlay(0xD4, 100, 0x80, 0x80);
+            sfxPlay(SFX_MENU_MOVE, 100, 0x80, 0x80);
         }
         if (state->cur == 0) {
             state->cur = 1;
@@ -871,14 +872,14 @@ s32 menuNavigate(MenuInput *input, State *state) {
             gMenuNextState = state->items[state->cur].next;
             gBannerSwayOff = 0x1F;
         }
-        sfxPlay(0xD8, 100, 0x80, 0x80);
+        sfxPlay(SFX_MENU_SELECT, 100, 0x80, 0x80);
         gMenuCursor.scaleX = 700;
         gMenuCursor.scaleY = 700;
         sMenuCursorScale = 300.0f;
         return 1;
     case MENU_INPUT_BACK:
         gMenuNextState = MENU_TITLE;
-        sfxPlay(0xD9, 100, 0x80, 0x80);
+        sfxPlay(SFX_MENU_BACK, 100, 0x80, 0x80);
         return 1;
     case MENU_INPUT_NONE:
         break;
