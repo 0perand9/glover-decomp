@@ -296,7 +296,7 @@ dlabel D_80269F88
     .space 0xCC
 dlabel D_8026A054
     .space 0x4
-dlabel D_8026A058
+dlabel gPlaneActorList
     .space 0x8
 dlabel D_8026A060
     .space 0x4
