@@ -1,14 +1,17 @@
 # Glover (USA) matching decompilation
 #
 # Primary targets:
-#   make split     - disassemble baserom.z64 into asm/ + assets/ (run once, or after
-#                    editing glover.yaml), and extract the asset files into
-#                    assets_dump/ if they are not there yet
-#   make           - build build/glover.z64 (the asset region from assets_dump/rom_files)
+#   make           - build build/glover.z64 from the tracked source, the layout
+#                    linker_scripts/rom.ld, and two things extracted once from
+#                    baserom.z64 (on the first make): the asset files
+#                    (assets_dump/) and the IPL3 boot code (boot_dump/)
+#   make split     - disassemble baserom.z64 into asm/ (a development aid for
+#                    reading and matching code; the build does not use it)
 #   make verify    - build, then prove the result is byte-identical to baserom.z64
 #   make progress  - report how much of the ROM is decompiled to C
 #   make clean     - remove build output
-#   make distclean - also remove split output (never assets_dump/: it holds edits)
+#   make distclean - also remove split output (never assets_dump/ or boot_dump/:
+#                    they are what the ROM is built from, and may hold edits)
 
 BASENAME  := glover
 BASEROM   := baserom.z64
@@ -158,19 +161,23 @@ COMM_IN_ORDER_CMD = awk 'BEGIN { FS = "[\t,]+" } /^\t\.l?comm\t/ { s = $$4 + 0; 
 # before it is switched on: gas allocates those as it meets them.
 SDK_COMM_IN_ORDER :=
 SDK_COMM_IN_ORDER_CMD = awk 'BEGIN { FS = "[\t,]+" } /^\t\.comm\t/ { s = $$4 + 0; a = 1; k = 0; while (a < s && a < 16) { a *= 2; k++ }; printf "\t.globl\t%s\n\t.section\t.bss\n\t.align\t%d\n%s:\n\t.space\t%d\n", $$3, k, $$3, s; next } { print }' build/$*.fixed.s > build/$*.fixed2.s && mv build/$*.fixed2.s build/$*.fixed.s
-# The *_auto.txt fragments are pure symbol assignments emitted by splat for
-# addresses it could not attribute to a split section (mostly .bss). They must
-# be fed to ld alongside the main script or the link fails on undefined refs.
-#
-# Except the addresses into the asset region (D_B0xxxxxx): those come from the
-# asset pack, $(ASSETS_SYMS), which assigns each name the address its file has
-# in the region being linked. tools/asset_syms.py copies splat's file without
-# them (and fails on any other script that still holds an asset address as a
-# number), so each has one definition and it moves with its file.
-AUTO_SYMS := build/undefined_syms_auto.ld \
-             linker_scripts/undefined_funcs_auto.txt \
-             linker_scripts/hardcoded_syms.txt \
-             build/assets_syms.ld
+# The symbol scripts linked beside the layout. Every symbol an object
+# references is defined by an object, except:
+#   * linker_scripts/hardcoded_syms.txt: tracked, commented assignments --
+#     addresses outside every object (the boot area, the RAM below the code
+#     the game lays out by hand, the heap above .bss) and second names for
+#     symbols objects define (aliases and offsets from a definition);
+#   * $(ASSETS_SYMS): the asset region's names (D_B0xxxxxx), which the asset
+#     pack assigns from the region actually linked, so they move with the
+#     files;
+#   * build/assets_check.ld: the ASSERT that the layout puts the region where
+#     the pack laid it out. tools/asset_syms.py writes it, and fails if any
+#     other script assigns an asset name or a raw asset address.
+# splat's undefined_*_auto.txt (written by `make split`) are not read.
+# The pack's names come first: hardcoded_syms.txt aliases two of them.
+SYM_SCRIPTS  = $(ASSETS_SYMS) \
+               linker_scripts/hardcoded_syms.txt \
+               build/assets_check.ld
 
 # --- the asset region ----------------------------------------------------------
 # ROM 0xF6680 to the end of the cartridge is built from the extracted asset
@@ -235,7 +242,7 @@ IPL3_O    := build/ipl3.o
 # objects whose commons happen to be declared smallest-alignment-first. See
 # notes/IO_REST_NOTES.md for io/leodiskinit.c, the one carved object where the
 # two orders disagree.
-LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(AUTO_SYMS),-T $(f)) \
+LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(SYM_SCRIPTS),-T $(f)) \
            -G 0 --sort-common=ascending \
            --no-check-sections --accept-unknown-input-arch \
            -Map $(MAP)
@@ -258,7 +265,7 @@ C_FILES   := $(shell find -L src -name '*.c' 2>/dev/null)
 # files as it meets them, so no object goes on the command line).
 O_FILES   := $(shell grep -oE 'build/[^ ()]+\.o' $(LDSCRIPT) | awk '!seen[$$0]++')
 
-.PHONY: all split verify progress clean distclean check-tools objcheck \
+.PHONY: all split verify progress clean distclean check-tools objcheck symcheck \
         assets-extract assets-pack assets-verify assets-views
 
 all: $(TARGET)
@@ -269,6 +276,8 @@ split: $(BASEROM) $(ASSET_MANIFEST)
 	$(PYTHON) -m splat split glover.yaml
 
 # --- assemble ----------------------------------------------------------------
+# splat's disassembly (asm/, from `make split`) is not part of the link; this
+# assembles one of its files on request, to compare against.
 build/%.s.o: %.s
 	@mkdir -p $(dir $@)
 	$(AS) $(ASFLAGS) -o $@ $<
@@ -1262,19 +1271,12 @@ build/src/libultra/gu/lookathil.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad
 build/src/libultra/gu/cosf.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
 build/src/libultra/gu/sinf.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
 
-# Raw binary blobs (assets, and any region not yet classified) are wrapped into
-# relocatable objects so the linker can place them verbatim. The blob must land
-# in .data because that is the section the linker script pulls from.
-build/%.bin.o: %.bin
-	@mkdir -p $(dir $@)
-	$(OBJCOPY) -I binary -O elf32-big -B mips $< $@
-
 # --- link + extract ----------------------------------------------------------
 # The layout writes the gap rule out and places each piece of
 # $(LINKER_DEBRIS) and of $(UNOWNED_BSS) behind the object it follows;
 # --check then fails the link if a piece is missing or landed anywhere but the
 # address in its name.
-$(ELF): $(O_FILES) $(LDSCRIPT) $(AUTO_SYMS) tools/link_fill.py
+$(ELF): $(O_FILES) $(LDSCRIPT) $(SYM_SCRIPTS) tools/link_fill.py
 	@mkdir -p $(dir $@)
 	$(LD) $(LDFLAGS) -o $@
 	$(PYTHON) tools/link_fill.py --check $(MAP) --fill $(LINKER_DEBRIS) --fill $(UNOWNED_BSS) \
@@ -1301,6 +1303,13 @@ verify: $(TARGET)
 # changes, which must not move a byte of any object.
 objcheck: $(foreach f,$(C_FILES),build/$(f).o)
 	@$(PYTHON) notes/reconcile/objcheck.py check
+
+# Compare the linked ELF's symbol table with a trusted build's: every symbol
+# at the same address, .bss included, which `make verify` (ROM bytes) cannot
+# see. make symcheck REF=path/to/old/glover.elf
+symcheck: $(ELF)
+	@test -n "$(REF)" || { echo "usage: make symcheck REF=path/to/trusted/glover.elf"; exit 2; }
+	@$(PYTHON) tools/symcheck.py $(REF) $(ELF) --nm $(NM)
 
 verify-quick: $(TARGET)
 	@echo "$(BASEROM_SHA1)  $(TARGET)" | sha1sum -c - >/dev/null \
@@ -1339,11 +1348,10 @@ $(IPL3_O): $(IPL3)
 $(ASSETS_O): $(ASSETS_BIN)
 	$(OBJCOPY) -I binary -O elf32-big -B mips $< $@
 
-build/undefined_syms_auto.ld: linker_scripts/undefined_syms_auto.txt $(ASSETS_SYMS) \
-                              linker_scripts/undefined_funcs_auto.txt \
-                              linker_scripts/hardcoded_syms.txt tools/asset_syms.py
-	$(PYTHON) tools/asset_syms.py $(ASSETS_SYMS) $< -o $@ \
-	  --check linker_scripts/undefined_funcs_auto.txt linker_scripts/hardcoded_syms.txt
+build/assets_check.ld: $(ASSETS_SYMS) linker_scripts/hardcoded_syms.txt $(LDSCRIPT) \
+                       tools/asset_syms.py $(ASSET_TOOL_PY)
+	$(PYTHON) tools/asset_syms.py $(ASSETS_SYMS) -o $@ \
+	  --check linker_scripts/hardcoded_syms.txt $(LDSCRIPT)
 
 # assets-extract dumps every asset to $(ASSET_DUMP)/ with the browsable views
 # (open index.html there). It refuses to overwrite an existing dump, whose
