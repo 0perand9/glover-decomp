@@ -54,11 +54,12 @@ char *gMsgLevelEnd[3][LANG_COUNT] = {
 };
 
 /* "TIME UP" -- levelcode.c, and game.c's eowScn, which
- * indexes it [gGameState[0].prevWorld][lang]: for a nonzero unk04 that reads
- * past its end into gMsgLevelNames. It is a table of its own all the same: the next
- * table's first string lies ABOVE this one's in .rodata, which is where a
- * new initialiser's strings start. */
-char *gMsgTimeUp[LANG_COUNT] = { "TIME UP", "TEMPS ECOULE", "ZEIT ABGELAUFEN" };
+ * indexes it [gGameState[0].prevWorld][lang]: for a nonzero prevWorld that
+ * reads past its end into gMsgLevelNames. It is a table of its own all the
+ * same: the next table's first string lies ABOVE this one's in .rodata, which
+ * is where a new initialiser's strings start. One row of a [][3] table,
+ * because that is how eowScn reads it; the .data is the same 12 bytes. */
+char *gMsgTimeUp[1][LANG_COUNT] = { { "TIME UP", "TEMPS ECOULE", "ZEIT ABGELAUFEN" } };
 /* The six world names, then the five stage names of a world -- records.c:
  * recordsUpdate rows 0..5, recordsDrawTimes rows 6..10 (it once had the stage
  * names as a D_801EABF0 of their own; their strings lie below the world

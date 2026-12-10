@@ -95,15 +95,15 @@ struct CreditLine {
 };
 
 /* The tables of src/game/messages.c, in its order. Not here: gMsgTipSays
- * (worldobj.c reads it as u8 *) and gMsgTimeUp (game.c reads it as rows
- * of a [][3] table, levelcode.c as one row); each keeps its own
- * declaration until those files agree with the definition. */
+ * (worldobj.c reads it as u8 *; it keeps its own declaration until it agrees
+ * with the definition). */
 extern char *gMsgPressStart[LANG_COUNT];
 extern char *gMsgNoController[LANG_COUNT];
 extern char *gMsgPause[LANG_COUNT];
 extern char *gMsgGame[LANG_COUNT];
 extern char *gMsgOver[LANG_COUNT];
 extern char *gMsgLevelEnd[][LANG_COUNT];
+extern char *gMsgTimeUp[][LANG_COUNT];
 extern char *gMsgLevelNames[][LANG_COUNT];
 extern char *gMsgLevelDone[][LANG_COUNT];
 extern char *gMsgCutsceneTitles[][LANG_COUNT];

@@ -139,8 +139,7 @@ extern Level gLevels[];
 
 extern LevelBest gBestTimes[];
 
-extern u8 D_801F92F8[];
-extern char *gMsgTimeUp[];
+extern ScreenSpr D_801F92F8;
 
 
 
@@ -324,7 +323,7 @@ void levelCodeUpdate(void) {
         if (gMusicSong != gGameState[0].world * 4 + 0x1E) {
             musicPlay(gGameState[0].world * 4 + 0x1E);
         }
-        textPrint(0xA0, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), 1, gMsgTimeUp[gGameState[0].language], 1);
+        textPrint(0xA0, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), 1, gMsgTimeUp[0][gGameState[0].language], 1);
     }
     if (gTimeUpTimer != 0) {
         gTimeUpTimer--;

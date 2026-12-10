@@ -1884,7 +1884,6 @@ static f32    sEowWaveSpread;
 static f32    sEowWaveHeight;
 static s32    sEowWellX[3];
 static s32    sEowDoneX[3];
-extern char  *gMsgTimeUp[][3];
 
 /* The end-of-world screen. Tick 1 builds it (the level-end bookkeeping, the
  * world's name split into letters, the backdrop, the two title boxes and the
