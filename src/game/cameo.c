@@ -32,6 +32,7 @@
 #include "main.h"
 #include "maths.h"
 #include "menu.h"
+#include "messages.h"
 #include "nme.h"
 #include "nmeai.h"
 #include "nmetype.h"
@@ -54,10 +55,6 @@
 #ident "$Revision: 1.49 $"
 
 extern struct ScreenSpr D_801F92F8;
-/* Two text tables: a line per language at 0x801EAB30, and a three-line
- * message at 0x801EAB3C (gMsgPause, src/game/game.c, follows it). */
-extern char *gMsgPressStart[];
-extern char *gMsgNoController[];
 
 /* This object's .data: one word, used by game.c and landload.c, not here.
  * Ownership is by position only (owner ruling 2026-12-09, second set;

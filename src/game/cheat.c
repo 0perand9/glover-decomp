@@ -25,6 +25,7 @@
 #include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -45,6 +46,7 @@
 #include "player.h"
 #include "records.h"
 #include "screen.h"
+#include "sequencer.h"
 #include "shadow.h"
 #include "sound.h"
 #include "texbank.h"
@@ -139,16 +141,13 @@ extern BallKind gActBehFlags[];
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-void sndStop(s32 arg0, s32 arg1);
 static s32 cheatButtonDigit(void);
 static s8 cheatMatch(void);
 void cheatThrow(u8 id, u8 show);
 static s32 cheatAllowed(s32 id);
-s32  crcString(u8 *name);
 void modelAllocSprites(void *arg0);
 void modelUnlinkSprites(void *arg0, s32 arg1);
 void powerUpStart(s16 arg0, s32 arg1);
-void powerUpEnd(s32 arg0);
 void gloverAddEffectTime(s16 arg0);
 int  sprintf(char *dst, const char *fmt, ...);
 

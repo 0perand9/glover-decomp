@@ -23,7 +23,9 @@
 #include "cameo.h"
 #include "camera.h"
 #include "cheat.h"
+#include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "draw.h"
 #include "game.h"
 #include "input.h"
@@ -90,7 +92,6 @@ typedef struct Unk80299244 {
 } Unk80299244;
 extern Unk80299244 *D_80299244;
 
-extern Pad gPads[];
 
 /* This object's .data, in the ROM's order (the order of the definitions is
  * the layout). gClockDelay and gTimeUpTimer are game.c's too. */
@@ -139,14 +140,12 @@ extern Level gLevels[];
 extern LevelBest gBestTimes[];
 
 extern u8 D_801F92F8[];
-extern char *gMsgGo[];
 extern char *gMsgTimeUp[];
 
 
 
 
 
-extern OSContPad gContPads[];
 
 
 #ifndef MIN
@@ -160,9 +159,6 @@ extern OSContPad gContPads[];
 
 
 f32 sqrtf(f32 x);
-s32 crcString(char *name);
-void ballDestroy(void);
-void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
 void actorUpdate(Actor *a);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
@@ -176,13 +172,8 @@ static void wayroomUpdate(void);
 static void spaceBoss2Update(void);
 static void flythru2Update(void);
 void screenObjAdd(void *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void powerUpEnd(s32 arg0);
-void colourPuffRing(Vec3f *v);
 f32 atan2Table(f32 y, f32 x);
-void creditsPageDraw(void);
-void creditsPageInit(void);
 f32 findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
-Water *waterFind(s32 id);
 static void platGoToStop(Plat *o, s32 stop);
 static void platIdGoToStop(s16 id, s16 stop);
 
