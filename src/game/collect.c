@@ -93,8 +93,6 @@ int abs(int x);
 void powerUpStart(s32 kind, s32 time);
 void pclBurst(Vec3f *pos, s32 n, s16 kind);
 
-extern Texture *gGloveTex[2];      /* Glover's two skin textures; `void *` in src/game/player.c */
-
 /* Three registries, each a circular list whose sentinel is a whole node in
  * the list record, with the count behind it. */
 
