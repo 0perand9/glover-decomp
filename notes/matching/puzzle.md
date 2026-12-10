@@ -60,7 +60,7 @@ takes it), the same record read as a centre and a radius at +0x18 (27,
 What conditionTest reads of a platform's parts (include/platform.h has the
 tags; the layouts are src/game/platform.c's).
 
-## sqrtf
+## A comment for a declaration since moved to a header
 
 The pickup and garib registries of src/game/collect.c (its ListB and
 ListC), as far as conditionTest walks them and actionDo sets up the
