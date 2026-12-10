@@ -6,7 +6,7 @@ Apply a table of renames across the tree, byte-neutrally.
     rename.py apply TABLE.tsv...     apply every row not applied yet
     rename.py apply --merge T.tsv    the same after a merge, where a row may be
                                      half applied (old and new name both present)
-    rename.py status TABLE.tsv...    applied / pending / absent, per row (a member
+    rename.py status TABLE.tsv...    applied / pending / absent / noline, per row (a member
                                      row by its own struct's definition)
 
 The tables live in notes/names/*.tsv so that a rename can be re-applied
@@ -334,13 +334,18 @@ def defined_in_src(name, texts):
     return False
 
 
-def linker_additions(rows, texts):
+def linker_additions(rows, texts, need_asm=True):
     """Lines to append to symbol_addrs.txt for address-named symbols the asm still uses.
     Nothing for a row whose new name already has a line (a row half applied by
     a merge: the line came in with the other branch). An address no object
     defines (splat lists it in undefined_*_auto.txt, e.g. a fixed RDRAM
     address) gets a line without `defined:True`, so that the next split emits
-    the new name there instead."""
+    the new name there instead.
+
+    Rows already applied are checked the same way, under either spelling: a
+    merge conflict at the end of symbol_addrs.txt resolved to one side drops
+    the other side's lines, and the old name then comes back in the asm (or
+    the new one is left undefined) until the line is added again."""
     cand = [r for r in rows if r.kind in ("func", "var", "static") and ADDR.match(r.old)
             and not sym_line(r.old, texts[SYMS]) and not sym_line(r.new, texts[SYMS])]
     if not cand:
@@ -349,18 +354,21 @@ def linker_additions(rows, texts):
     for f in AUTO:
         if os.path.exists(f):
             auto += open(f).read()
-    used = asm_mentions([r.old for r in cand])
+    used = asm_mentions([r.old for r in cand] + [r.new for r in cand])
     if used is None:
-        sys.exit("rename.py: no asm/ to check which symbols the assembly uses; run make split first")
+        if need_asm:
+            sys.exit("rename.py: no asm/ to check which symbols the assembly uses; run make split first")
+        print("rename.py: no asm/: symbol_addrs.txt lines checked without the assembly")
+        used = set()
     out = []
     for r in cand:
         addr = ADDR.match(r.old).group(1)
         func = " // type:func" if r.old.startswith("func_") else ""
-        if sym_line(r.old, auto):
+        if sym_line(r.old, auto) or sym_line(r.new, auto):
             out.append("%s = 0x%s;%s" % (r.new, addr, func))
-        elif r.old in used:
+        elif r.old in used or r.new in used:
             out.append("%s = 0x%s;%s // defined:True" % (r.new, addr, func))
-        elif not defined_in_src(r.old, texts):
+        elif not defined_in_src(r.old, texts) and not defined_in_src(r.new, texts):
             # Referenced only from C and defined nowhere: an address outside
             # every segment (a framebuffer, a fixed RDRAM buffer) that the old
             # name reached through undefined_*_auto.txt. Without a line the
@@ -515,7 +523,13 @@ def main(argv):
     texts = {p: open(p).read() for p in source_files() + [SYMS, HARD]}
     state = classify(rows, texts)
     if cmd == "status":
+        missing = set(ln.split()[0] for ln in linker_additions(
+            [r for r in rows if state[r] in ("applied", "pending")], texts, need_asm=False))
         for r in rows:
+            if r.new in missing:
+                print("%-8s %-7s %-24s -> %-28s %s" % ("noline", r.kind, r.old, r.new,
+                                                       "(symbol_addrs.txt needs a line: apply adds it)"))
+                continue
             st = member_state(r, texts) if r.kind == "member" else state[r]
             print("%-8s %-7s %-24s -> %-28s %s" % (st, r.kind, r.old, r.new, r.scope or ""))
         return
@@ -528,7 +542,7 @@ def main(argv):
     if cmd == "check":
         print("rename.py: %d row(s) to apply, %d already applied" % (len(todo), len(done)))
         return
-    adds = linker_additions(todo, texts)
+    adds = linker_additions(todo + done, texts)
     changed = apply_words(todo, texts)
     for p, t in changed.items():
         open(p, "w").write(t)

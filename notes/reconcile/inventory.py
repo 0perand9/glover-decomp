@@ -861,11 +861,28 @@ def preprocess(path):
     return p.stdout, pragmas
 
 
+def pp_lines(txt):
+    """{(file, line): text} of the preprocessed text, by its line markers: what
+    the parser's coordinates (line, column) refer to."""
+    out = {}
+    f, ln = None, 0
+    for s in txt.split("\n"):
+        m = re.match(r'^#\s*(\d+)\s+"([^"]*)"', s)
+        if m:
+            ln, f = int(m.group(1)), m.group(2)
+            continue
+        out[(f, ln)] = s
+        ln += 1
+    return out
+
+
 def load(path):
     txt, pragmas = preprocess(path)
-    ast = CParser().parse(fix_text(txt), path)
+    txt = fix_text(txt)
+    ast = CParser().parse(txt, path)
     tu = TU(path)
     tu.pragmas = pragmas
+    tu.pp = pp_lines(txt)
     tu.cur = None
     tu.run(ast)
     return tu
