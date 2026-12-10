@@ -39,3 +39,8 @@ Spellings:
   undefined_syms_auto.txt.
 
 -G 0 for gas (Makefile); cc1 already had -G0. Verified from a clean split.
+
+Shift test (`SHIFT_DATA0=801ED400 SHIFT_DATA_END=801ED66C`,
+notes/stitchfree/shift_result_8014A5C0.txt): every symbol moved +16
+(`D_801ED403` as an offset), 184 of 184 references followed, no raw word
+holds an address of the block.
