@@ -65,7 +65,7 @@ typedef struct { u8 unk00[0x50]; } ModeEntry;
 typedef struct {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
+    /* 0x08 */ s32 vStart;
     /* 0x0C */ s32 unk0C;
     /* 0x10 */ s32 unk10;
 } ModeInfo;
@@ -251,7 +251,7 @@ void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount) {
     if (D_80000300 == 0) {
         memcpy(&fld, &D_801F47B8[viMode], 0x14);
         memcpy(D_80292C18, &D_801F47B8[viMode], 0x14);
-        fld.unk08 = (vStart << 16) + vEnd;
+        fld.vStart = (vStart << 16) + vEnd;
         memcpy(&D_801F47B8[viMode], &fld, 0x14);
         osViSetYScale(yScale);
         D_80292C10 = viMode;

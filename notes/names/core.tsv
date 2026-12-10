@@ -401,3 +401,6 @@ func	func_8010D39C	snHostCommand	-	posts a command and three arguments to the ma
 func	func_8010D470	snStrSize	-	the length of a string counting its terminator; PCopen/PCcreat send that many bytes
 var	D_801E5840	gSnMemMap	-	the memory map (MemRegion: end, flags) snMemTransfer walks; defined in src/game/memmap.c
 var	D_801F5680	gSnDelayCount	-	snDelay's counter (volatile)
+
+# ===== Refactor step 2 (clean-core) =====
+member	unk08	vStart	ModeInfo	schedCreate builds it as (0x3C << 16) + 0x258 into a copy of an OSViMode's first OSViFieldRegs (D_801F47B8 = D_801F4790 + 0x28), the VI vStart register; notes/matching/sched.md
