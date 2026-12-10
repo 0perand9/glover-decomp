@@ -816,6 +816,7 @@ def fix_text(txt):
     i, n = 0, len(txt)
     instr = False
     quote = ""
+    held = 0            # raw newlines folded into the current literal
     while i < n:
         c = txt[i]
         if instr:
@@ -825,8 +826,16 @@ def fix_text(txt):
                 continue
             if c == quote:
                 instr = False
+                out.append(c)
+                i += 1
+                # give the folded newlines back after the literal, so that the
+                # lines below keep their numbers (the parser's coordinates)
+                out.append("\n" * held)
+                held = 0
+                continue
             if c == "\n":
                 out.append("\\n")       # a string literal continued over a raw newline
+                held += 1
                 i += 1
                 continue
         elif c in "\"'":
