@@ -137,6 +137,7 @@ extern s16 D_801EC878;
  * func_80151FD0 loads into (Actor.unkC8 is the same type). (code_801425D0.c) */
 extern Kind D_801F0330[];
 
+extern ObjB D_801F69D0[6];
 /* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. (code_8018B310.c) */
 extern Meter D_80284DC0[];
 
@@ -179,7 +180,6 @@ extern Difficulty D_801E7500[];
 /* The game-state record; see Unk801E7530 in structs.h for what is and is not
  * established about it. */
 extern Unk801E7530 D_801E7530[];
-
 
 extern s16 D_801E7620;
 extern s16 D_801E7658;
