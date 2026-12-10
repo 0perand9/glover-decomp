@@ -321,14 +321,12 @@ segments:
       # with the literals its functions use, in original source order.
       - [0x6BA0, .rodata, code_80139D70]
       # code_80139D70's run ends at 0x6D54 (func_8013F358's 0.5f). The twelve
-      # bytes there are code_8013FBC0's build stamp and the 0x24 bytes behind
-      # them its "$Revision:" pair.
+      # bytes there are code_8013FBC0's build stamp, not the compiler's.
       - [0x6D54, rodata, main_rdata2a]
       # Run 19 -- src/code_8013FBC0.c, the Jalloc heap allocator (ROM
-      # 0x6D84..0x6F44, vram 0x80105D84..0x80105F44). Cut at the first literal,
-      # pair + 0x24, as code_8011AB30's run is: the 12-byte stamp and the
-      # 0x24-byte "$Revision:" pair at 0x6D54 stay at the tail of main_rdata2a,
-      # where spimdisasm already carries them inside D_80105D50. The run is
+      # 0x6D60..0x6F44, vram 0x80105D60..0x80105F44). Cut AT its "$Revision:"
+      # pair (two `#ident` lines in the .c); the 12-byte stamp under it
+      # (0x6D54) is main_rdata2a. The run is
       # eighteen strings and NOTHING ELSE -- no float, no double, no jump
       # table -- so nothing in it needs more than .align 2 and its 4-mod-8
       # start costs nothing. All eighteen are referenced, only from
@@ -345,7 +343,7 @@ segments:
       # literal to sprintf, and six of the eighteen strings are shared (by
       # two functions, or by two call sites in one), which one object can
       # only do with one copy of the literal: the bytes have to be cc1's.
-      - [0x6D84, .rodata, code_8013FBC0]
+      - [0x6D60, .rodata, code_8013FBC0]
       # 0x6F44 is run 20's unreferenced 12-byte build stamp, all words. It was
       # the tail of main_rdata2a (inside D_80105F20) until the run above was
       # cut out. The "$Revision:" pair behind it (0x6F50, 0x24 bytes) used to

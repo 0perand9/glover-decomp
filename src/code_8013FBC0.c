@@ -1,3 +1,9 @@
+/* The head of this object's .rodata run (run 19): the unreferenced
+ * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
+ * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
