@@ -112,9 +112,9 @@ s32 gSfxRange = 800;
 s32 gSfxReverb = 0;
 /* How many slots hold a sound handle; how many cues of the running table
  * have started; the table running. */
-s32 gSfxSlotsPlaying = 0;
-u16 gCueCount = 0;
-Cue *gCueTable = NULL;
+static s32 gSfxSlotsPlaying = 0;
+static u16 gCueCount = 0;
+static Cue *gCueTable = NULL;
 /* The two cue tables, each closed by an entry whose start is -1 (the test
  * cueUpdate stops on). The handles are zero until a cue plays.
  * src/game/game.c starts them (cueTableSet) and declares them u8[]. */
@@ -690,7 +690,7 @@ s32 sfxPlayAt(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
  * conflicting with it.  The 0.0f copied into `d` and `t = max - d` both
  * qualify.  With arg4 as the distance the zero conflicts with it (arg4 is
  * still live in the other arm) and stays in $f2: 136/142 LCS. */
-s32 sfxPlayAtRadius(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
+static s32 sfxPlayAtRadius(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     Vec3f sp18;
     f32 vol;
     f32 d;

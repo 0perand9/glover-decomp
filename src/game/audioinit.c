@@ -113,12 +113,13 @@ extern s32 gSfxPrios[];
 /* This object's .data, vram 0x801E7750: what sndInit returns. It is
  * referenced by this function alone; behind it are twelve bytes of linker
  * debris up to the next object. */
-s32 gAudioHeapUsed = 0;
+static s32 gAudioHeapUsed = 0;
 
-/* This object's .bss, vram 0x801FA940..0x801FA988, the one block it fills.
- * Not declared in any header (its type is this file's); no other
- * file uses it. */
-AudioConfig gAudioConfig;
+/* This object's .bss, vram 0x801FA940..0x801FA988, the one block it fills;
+ * no other file uses it. static: alone in the block, so it lands on the
+ * object's 16-byte start under either alignment rule (notes/BSS_ALIGNMENT.md;
+ * symcheck: same address). */
+static AudioConfig gAudioConfig;
 extern s32 sndInit(AudioConfig *config);
 extern void sndLoadBank(void *bank, u8 *romAddr);
 
