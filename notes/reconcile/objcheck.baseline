@@ -1293,7 +1293,7 @@
 ".rodata": "1 2 40 16 638327bfbd82302a",
 ".text": "1 6 10d8 16 68a4bd8b4399eade"
 },
-"symbols": "22 2d7c2011af63492b"
+"symbols": "7 2edfa490012ff3b2"
 },
 "build/src/game/screen.c.o": {
 "functions": {
