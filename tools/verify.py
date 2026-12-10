@@ -124,7 +124,10 @@ class SegmentMap:
             if m:
                 vram = int(m.group(1), 0)
                 continue
-            m = re.match(r"\s*-\s*\[(0x[0-9a-fA-F]+)\]", ln)
+            # The end of the segment list, at the segments' own indent. A
+            # one-element "- [0x...]" further in is a subsegment end marker
+            # (in front of a linker-fill gap, notes/LINKER_FILL.md).
+            m = re.match(r"^ {0,2}-\s*\[(0x[0-9a-fA-F]+)\]", ln)
             if m and start is not None:
                 self.segs.append((start, name, vram))
                 self.segs.append((int(m.group(1), 0), "<end>", None))

@@ -16,6 +16,10 @@ TARGET    := build/$(BASENAME).z64
 ELF       := build/$(BASENAME).elf
 MAP       := build/$(BASENAME).map
 LDSCRIPT  := linker_scripts/$(BASENAME).ld
+# What the link reads: splat's script with the original linker's gap rule
+# applied (tools/link_fill.py; notes/LINKER_FILL.md).
+LDSCRIPT_FILLED := build/$(BASENAME).ld
+LINKER_DEBRIS   := src/sn/linker_debris.s
 BASEROM_SHA1 := 270be17b3c8da9b88a7b99c2a545b0bce16837f4
 
 # Toolchain. Override CROSS= if you have your own mips binutils on PATH.
@@ -215,7 +219,7 @@ ASSETS_O       := build/assets.o
 # objects whose commons happen to be declared smallest-alignment-first. See
 # notes/IO_REST_NOTES.md for io/leodiskinit.c, the one carved object where the
 # two orders disagree.
-LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(AUTO_SYMS),-T $(f)) \
+LDFLAGS := -T $(LDSCRIPT_FILLED) $(foreach f,$(AUTO_SYMS),-T $(f)) \
            -G 0 --sort-common=ascending \
            --no-check-sections --accept-unknown-input-arch \
            -Map $(MAP)
@@ -237,10 +241,12 @@ LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(AUTO_SYMS),-T $(f)) \
 ARMIPS     ?= armips
 RSP_UCODES := rspboot gspF3DEX_fifo gspSprite2D aspMain
 RSP_O_FILES := $(foreach n,$(RSP_UCODES),build/rsp/$(n).o)
-# SN's hand-written exception code, src/sn/*.s, placed by glover.yaml's
-# `o` segment at 0x8010D860. Kept out of build/src/ on purpose:
-# tools/progress.py counts anything under build/src/ as C.
-SN_O_FILES := build/sn/exception.o
+# SN's hand-written exception code, src/sn/exception.s, placed by
+# glover.yaml's `o` segment at 0x8010D860, and the SN linker's debris between
+# objects, src/sn/linker_debris.s, placed piece by piece by tools/link_fill.py.
+# Kept out of build/src/ on purpose: tools/progress.py counts anything under
+# build/src/ as C.
+SN_O_FILES := build/sn/exception.o build/sn/linker_debris.o
 C_FILES   := $(shell find -L src -name '*.c' 2>/dev/null)
 S_FILES   := $(shell find -L asm -name '*.s' -not -path 'asm/nonmatchings/*' 2>/dev/null)
 # assets/assets.bin is what splat wrote for the asset region before it became
@@ -1257,9 +1263,18 @@ build/%.bin.o: %.bin
 	$(OBJCOPY) -I binary -O elf32-big -B mips $< $@
 
 # --- link + extract ----------------------------------------------------------
-$(ELF): $(O_FILES) $(LDSCRIPT) $(AUTO_SYMS)
+# The gap rule: ". = ALIGN(16);" in front of every input statement of the
+# main segment's loaded sections, and each piece of $(LINKER_DEBRIS) behind
+# the object it follows. --check then fails the link if a piece landed
+# anywhere but the address in its name.
+$(LDSCRIPT_FILLED): $(LDSCRIPT) glover.yaml $(LINKER_DEBRIS) tools/link_fill.py
+	@mkdir -p $(dir $@)
+	$(PYTHON) tools/link_fill.py $(LDSCRIPT) $@ --yaml glover.yaml --fill $(LINKER_DEBRIS)
+
+$(ELF): $(O_FILES) $(LDSCRIPT_FILLED) $(AUTO_SYMS)
 	@mkdir -p $(dir $@)
 	$(LD) $(LDFLAGS) -o $@ $(O_FILES)
+	$(PYTHON) tools/link_fill.py --check $(MAP) --fill $(LINKER_DEBRIS) || { rm -f $@; exit 1; }
 
 # The asset region begins inside the megabyte (ROM 0x1000-0x101000) the
 # CIC-6102 boot code checksums, so the header's two CRC words are recomputed

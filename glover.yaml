@@ -62,14 +62,24 @@ segments:
     # .bss is NOLOAD so its position costs no ROM bytes, but c subsegments
     # declare one and splat requires every used section to be listed here.
     section_order: [".rodata", ".text", ".data", ".bss"]
-    # No alignment padding inside this segment. .text ends at vram 0x801D41CC,
-    # which is not 16-byte aligned, so the default SUBALIGN(16) would insert 4
-    # bytes of padding before .rodata -- shifting every rodata reference by 4
-    # and pushing the assets segment 16 bytes late.
-    # SUBALIGN(1) overrides the alignment each input section declares for
-    # itself. Without it ld inserts *fill* bytes before .rodata, because the
-    # assembler marks that section 8-byte aligned while it must land on the
-    # non-aligned address 0x801D41CC to match.
+    # SUBALIGN(1): every input section is placed at the address the script
+    # gives it, whatever alignment its object declares. The alignment the
+    # original linker applied is put back as an explicit rule instead:
+    # tools/link_fill.py writes ". = ALIGN(16);" in front of every input
+    # statement of .main's .rodata/.text/.data and places the linker's debris
+    # from src/sn/linker_debris.s (notes/LINKER_FILL.md). The rule cannot be
+    # SUBALIGN(16): that would also force each debris piece, which starts
+    # where the object in front of it ends, onto the line, and splat applies
+    # the same SUBALIGN to .main_bss, whose statics are 8/4/2-aligned
+    # (notes/BSS_ALIGNMENT.md).
+    #
+    # So the gaps between objects have no subsegments. Where the subsegment
+    # in front of a gap is one splat extracts by extent (an asm or data
+    # blob), a one-element end marker "- [0x...]" stops it at the gap. Older
+    # comments below that name a filler, pad or seam blob (main_rdata*,
+    # main_data_r*, main_seam_*, main1*, main2*, pad_*) describe where those
+    # bytes used to be cut; they are now the ALIGN's zeros or a piece of
+    # src/sn/linker_debris.s named for its address.
     subalign: 1
     # Emit each object's .bss input statement as "<obj>(.bss COMMON .scommon)"
     # instead of "<obj>(.bss)". A global tentative definition (`OSPiHandle
@@ -92,12 +102,10 @@ segments:
       # object's. The twelve zero bytes behind the table pad to 16 and stay
       # in main_rdata.
       - [0x1040, .rodata, code_8010C920]
-      - [0x1064, rodata, main_rdata]
       # Run 1, ROM 0x1070..0x1094: a bare "$Revision:" pair, src/code_801E5840.c's
       # by the inference that file states; twelve zero bytes behind it up to
       # run 2.
       - [0x1070, .rodata, code_801E5840]
-      - [0x1094, rodata, main_rdata_r1z]
       # Run 2 -- src/code_8010E0D0.c (ROM 0x10A0..0x1220, vram
       # 0x801000A0..0x80100220), cut pair to pair. Both ends are 16-aligned,
       # so the .align 3 ahead of each 8-aligned double and of
@@ -155,16 +163,10 @@ segments:
       # outside it. Run 5's debris ("char_tra", 0x80100838) and run 6's own
       # (07170C00 at 0x80100A6C) are asm subsegments like the others.
       - [0x1220, .rodata, code_80110520]
-      - [0x13FC, rodata, main_rdata_r3z]
       - [0x1400, .rodata, code_80112830]
-      - [0x15F8, rodata, main_rdata_r4z]
       - [0x1600, .rodata, code_80114740]
-      - [0x1838, rodata, main_rdata_r5z]
       - [0x1840, .rodata, code_80117020]
-      - [0x1A6C, rodata, main_rdata_r6z]
       - [0x1A70, .rodata, code_80118B70]
-      # Run 7's debris, by itself.
-      - [0x1C24, rodata, main_rdata_r7z]
       # code_8011C7F0's read-only data -- rodata run 9, vram
       # 0x80100DC0..0x80101890, the largest run in the ROM at 0xAD0 bytes.
       # The cut is at the $Revision: pair, not at pair - 0xC: the twelve bytes
@@ -209,13 +211,11 @@ segments:
       # 0x0A000102) belong to no symbol and stay at the head of main_rdata1b
       # with run 11's pair.
       - [0x2890, .rodata, code_8012ACC0]
-      - [0x2998, rodata, main_rdata1b]
       # Run 11 -- src/code_8012C2B0.c (ROM 0x29A0..0x29C4): the bare pair,
       # two `#ident` lines; the object has no literals. The twelve bytes
       # behind it (75 00 F2 F1 12 00 09 00 61 10 53 10) are debris up to run
       # 12 and stay in main_rdata1b_r11z.
       - [0x29A0, .rodata, code_8012C2B0]
-      - [0x29C4, rodata, main_rdata1b_r11z]
       # Run 12 -- src/code_8012C5E0.c (ROM 0x29D0..0x2F70, vram
       # 0x801019D0..0x80101F70), cut AT the "$Revision:" pair, which is
       # 16-aligned. The twelve bytes in front of it stay at the tail of
@@ -251,29 +251,19 @@ segments:
       # Claimed because eleven of the object's thirteen functions load a
       # pooled constant, name a string or go through the jump table.
       - [0x29D0, .rodata, code_8012C5E0]
-      - {start: 0x2F63, type: bin, name: main_rdata1b_r12z, linker_section_order: .rodata}
       # Run 13 -- src/code_801326F0.c (ROM 0x2F70..0x2F94): its pair and
       # nothing else, two `#ident` lines. The twelve bytes behind it,
       # "ic_string<ch", are linker debris up to run 14's pair.
       - [0x2F70, .rodata, code_801326F0]
-      - [0x2F94, rodata, main_rdata1b_r13]
       # Run 14 -- src/code_80132940.c (ROM 0x2FA0..0x2FC9): its pair, cut AT
       # the pair, and "GVR8", the string of D_801EAB2C's initialiser.
       - [0x2FA0, .rodata, code_80132940]
-      # Seven bytes behind "GVR8\0" up to run 15's pair: "unnamed", linker
-      # debris, starting 1 mod 4 -- a bin in .rodata order, as r12z above.
-      - {start: 0x2FC9, type: bin, name: main_rdata1b_r14z, linker_section_order: .rodata}
       # Run 15 -- src/code_801EAB30.c, the object with no text (ROM
       # 0x2FD0..0x6902, vram 0x80101FD0..0x80105902): its pair and the
       # strings of every message table, which that file's initialisers emit
       # in this order. Its .data is the sibling at 0xEBB30 below. Cut AT the
       # pair, which is 16-aligned. notes/code_801EAB30_DATA.md.
       - [0x2FD0, .rodata, code_801EAB30]
-      # The fourteen bytes behind run 15's last string, up to run 16's pair:
-      # 7110 0300 7310 0300 7510 1200 0900, not zero and starting 2 mod 4, so
-      # neither an .align nor a rodata subsegment can supply them (the
-      # main_rdata1b_r12z case above); a bin in .rodata order, as there.
-      - {start: 0x6902, type: bin, name: main_rdata1b_r15z, linker_section_order: .rodata}
       # Run 16 -- src/code_80133900.c (ROM 0x6910..0x6938, vram
       # 0x80105910..0x80105938), cut AT the "$Revision:" pair, which is
       # 16-aligned: the pair (two `#ident` lines) and ONE literal, the -1.0f
@@ -282,10 +272,6 @@ segments:
       # `c` segment): whichever reading holds, run 16 belongs to the object
       # func_80133BD0 is in, and in the staged reading that is code_80133900.
       - [0x6910, .rodata, code_80133900]
-      # The eight bytes behind the literal, 00000000 06000102: fill up to run
-      # 17's 16-aligned pair, not zero, so no .align can supply them. They
-      # belong to neither object.
-      - [0x6938, rodata, main_rdata1b_r16z]
       # Run 17 -- src/code_80133E60.c (ROM 0x6940..0x6B9C, vram
       # 0x80105940..0x80105B9C), cut AT the "$Revision:" pair, which is
       # 16-aligned. The twelve bytes in front of it (ROM 0x6934) are not a
@@ -313,16 +299,10 @@ segments:
       # constant (func_801366E8 alone loads 124 of them) and none of the four
       # can be built from C until the object owns the run.
       - [0x6940, .rodata, code_80133E60]
-      # The four fill bytes at 0x6B9C, by themselves: they belong to neither
-      # object.
-      - [0x6B9C, rodata, main_rdata1b_r17z]
       # This file's read-only data, run 18: its "$Revision:" pair (two
       # `#ident` lines in the .c), then three switch jump tables interleaved
       # with the literals its functions use, in original source order.
       - [0x6BA0, .rodata, code_80139D70]
-      # code_80139D70's run ends at 0x6D54 (func_8013F358's 0.5f). The twelve
-      # bytes there are code_8013FBC0's build stamp, not the compiler's.
-      - [0x6D54, rodata, main_rdata2a]
       # Run 19 -- src/code_8013FBC0.c, the Jalloc heap allocator (ROM
       # 0x6D60..0x6F44, vram 0x80105D60..0x80105F44). Cut AT its "$Revision:"
       # pair (two `#ident` lines in the .c); the 12-byte stamp under it
@@ -344,12 +324,6 @@ segments:
       # two functions, or by two call sites in one), which one object can
       # only do with one copy of the literal: the bytes have to be cc1's.
       - [0x6D60, .rodata, code_8013FBC0]
-      # 0x6F44 is run 20's unreferenced 12-byte build stamp, all words. It was
-      # the tail of main_rdata2a (inside D_80105F20) until the run above was
-      # cut out. The "$Revision:" pair behind it (0x6F50, 0x24 bytes) used to
-      # ride here too; it is the head of code_801425D0's run now, emitted by
-      # that file's two `#ident` lines.
-      - [0x6F44, rodata, main_rdata2a_r20pre]
       # code_801425D0's read-only data (ROM 0x6F50..0x70E4, vram
       # 0x80105F50..0x801060E4: the "$Revision:" pair, then the literals from
       # 0x6F74). Boundary derived, not guessed: the 12
@@ -362,20 +336,12 @@ segments:
       # .align 3 -- the two 8-byte constants are typed as f32 pairs in
       # symbol_addrs.txt to keep spimdisasm from emitting one.
       - [0x6F50, .rodata, code_801425D0]
-      # The block ends at 0x70E4, which is 4 mod 16. The remainder of the old
-      # main_rdata2a run contains .double entries whose .align 3 GNU as
-      # resolves against the section start, so the main piece must start
-      # 16-aligned (the same peel main_rdata2pre does above): the 12 bytes at
-      # 0x70E4 are the next object's unreferenced build stamp, all words, and
-      # 0x70F0 is its 16-aligned "$Revision:" rcsid pair.
-      - [0x70E4, rodata, main_rdata2a1pre]
       # Run 21 -- src/code_80145680.c (ROM 0x70F0..0x7151): its pair (two
       # `#ident` lines), two file names, two floats, two li.d doubles at
       # 4 mod 8 and "Text", in the order its functions first use them. The
       # pool ends off a word boundary; the 15 bytes behind it (three bytes of
       # unzeroed fill and code_80147000's 12-byte stamp) are a `bin`.
       - [0x70F0, .rodata, code_80145680]
-      - {start: 0x7151, type: bin, name: main_rdata2a1z, linker_section_order: .rodata}
       # Run 22 -- src/code_80147000.c (ROM 0x7160..0x7434, vram
       # 0x80106160..0x80106434), the vector/quaternion maths object, cut AT its
       # "$Revision:" pair (two `#ident` lines in the .c). Closed both ways:
@@ -388,7 +354,6 @@ segments:
       # The upper cut is 0x7434: the twelve bytes there are code_8014A5C0's
       # build stamp, not the compiler's, in a blob of their own.
       - [0x7160, .rodata, code_80147000]
-      - [0x7434, rodata, main_rdata2a1c]
       # code_8014A5C0 (the HUD/sprite cluster) owns 0x7440..0x75F4 (0x7434 before
       # its "$Revision:" pair became `#ident` lines, see the cut below), the run the
       # `c` segment comment below already derives from the rcsid markers. It was
@@ -412,9 +377,6 @@ segments:
       # `#ident` lines; the twelve-byte build stamp under it (0x7434) is not
       # the compiler's and is the blob main_rdata2a1c.
       - [0x7440, .rodata, code_8014A5C0]
-      # 0x75F4 is the next object's unreferenced 12-byte build stamp, not the
-      # compiler's.
-      - [0x75F4, rodata, main_rdata2a1b]
       # Run 24's object, code_8014F400, owns 0x7600..0x7890: its "$Revision:"
       # pair (two `#ident` lines), func_8014F510's texture-bank names and
       # messages, its 19-entry jump table and func_8014FCF8's format string,
@@ -429,10 +391,6 @@ segments:
       # Renamed from code_8014FE88 when that object's UNALIGNED head (8 mod
       # 16) was corrected to 0x80150110.
       - [0x7890, .rodata, code_80150110]
-      # The pool ends off a word boundary, at 0x7E9B behind the NUL of
-      # func_80155AE4's string; the five bytes up to run 26's pair are
-      # unzeroed fill.
-      - {start: 0x7E9B, type: bin, name: main_rdata2c, linker_section_order: .rodata}
       # Run 26 -- src/code_80155B90.c (ROM 0x7EA0..0x81B4, vram
       # 0x80106EA0..0x801071B4), cut AT the "$Revision:" pair, which is
       # 16-aligned (the twelve bytes below it, 0x7E94, are the tail of run
@@ -456,7 +414,6 @@ segments:
       # their own, so that they do not ride in a function's .s and vanish
       # when it becomes C.
       - [0x7EA0, .rodata, code_80155B90]
-      - [0x81B4, rodata, main_rdata2c_r27]
       # Run 27 -- src/code_8015C350.c (ROM 0x81C0..0x8498, vram
       # 0x801071C0..0x80107498), cut AT the "$Revision:" pair as
       # notes/MAIN1D_CARVE.md prescribes: the pair is 16-aligned, so every
@@ -480,10 +437,6 @@ segments:
       # into func_80162A38's .s and vanish the day that function becomes C,
       # which is the 4-byte-deficit shift HANDOFF.md warns about, here 8.
       - [0x81C0, .rodata, code_8015C350]
-      # The eight fill bytes described above, by themselves: they belong to
-      # neither object, and as a standalone subsegment they are emitted just
-      # ahead of the next .rodata-owning object's run, which is where they are.
-      - [0x8498, rodata, main_rdata2c_r28]
       # Run 28 -- src/code_80162BE0.c (ROM 0x84A0..0x870C, vram
       # 0x801074A0..0x8010770C), cut AT the "$Revision:" pair, which is
       # 16-aligned, so every .align 3 in the block resolves the same
@@ -507,9 +460,6 @@ segments:
       # inside this subsegment they would ride on D_80107708's symbol into
       # func_80165230's .s and vanish the day that function becomes C.
       - [0x84A0, .rodata, code_80162BE0]
-      # The four fill bytes at 0x870C, by themselves, for the same reason as
-      # the eight at 0x8498.
-      - [0x870C, rodata, main_rdata2c_r28z]
       # Run 29 -- src/code_80165340.c (ROM 0x8710..0x9570, vram
       # 0x80107710..0x80108570), cut pair to pair as notes/MAIN1D_CARVE.md
       # prescribes. Both ends are 16-aligned, so every .align 3 in the block
@@ -662,18 +612,7 @@ segments:
       # and is carried as a symbol of its own. Entries in symbol_addrs.txt
       # name the string owners and cut the 4-mod-8 doubles.
       - [0xAA50, .rodata, code_80191120]
-      # Run 41's last word (0x8010A47C, 0x00078404): debris between
-      # func_801971A8's last literal and run 42's pair, the original linker's
-      # unzeroed fill up to the next object's 16-byte boundary. It is nobody's
-      # source, so it is a `rodata` filler of its own, flushed ahead of the
-      # next .rodata-owning object like main_rdata_r3z above (it was a
-      # D_8010A47C pragma at the end of src/code_80191120.c).
-      - [0xB47C, rodata, main_rdata2c_r41z]
       - [0xB480, .rodata, code_80197360]
-      # Run 42's last word (0x8010A82C, 0x00083C44): the same kind of debris,
-      # between func_8019A668's 90.0f and run 43's pair (it was a D_8010A82C
-      # pragma at the end of src/code_80197360.c).
-      - [0xB82C, rodata, main_rdata2c_r42z]
       # Run 43, code_8019A990's (ROM 0xB830..0xC0E0, vram 0x8010A830..
       # 0x8010B0E0), cut pair to pair; both ends 16-aligned. In order: the
       # "$Revision:" pair (unreferenced; two `#ident` lines in the .c), then each
@@ -683,36 +622,11 @@ segments:
       # as a symbol of its own. Entries in symbol_addrs.txt cut the 4-mod-8
       # doubles on function boundaries.
       - [0xB830, .rodata, code_8019A990]
-      # Run 43's last word (0x8010B0DC, 0x0002178A): the same kind of debris,
-      # between func_801A6170's last 20.0f and run 44's pair (it was a
-      # D_8010B0DC pragma at the end of src/code_8019A990.c).
-      - [0xC0DC, rodata, main_rdata2c_r43z]
       - [0xC0E0, .rodata, code_801A6820]
-      # The tails of runs 44, 46, 47 and 48 (0x8010B1F4, 12 bytes; 0x8010BAB4,
-      # 12; 0x8010BCBC, 4; 0x8010BDA8, 8): what the period linker left in its
-      # buffer when it padded each run up to the next object's 16-byte
-      # boundary. They are no object's data, so each is a `rodata` filler of
-      # its own, flushed ahead of the next .rodata-owning object like
-      # main_rdata_r3z above (they were the last pragma of
-      # src/code_801A6820.c, code_801AE510.c, code_801B4010.c and
-      # code_801B6370.c).
-      - [0xC1F4, rodata, main_rdata2c_r44z]
       - [0xC200, .rodata, code_801A8E30]
-      # The eight bytes between run 45's last literal (func_801AE348's pool
-      # ends at 0xC568) and run 46's 16-aligned pair: 000A92B6 000A8FB0.
-      # Nothing in .text names them and they are not a literal of either
-      # object -- the linker's fill, the same debris the note above quotes
-      # below run 45's pair. A subsegment of their own, as at 0x81B4 and
-      # 0x8498, so that no source file has to carry them; standalone, it is
-      # emitted just ahead of the next .rodata-owning object's run, which is
-      # where they are. Word-aligned start, two whole words.
-      - [0xC568, rodata, main_rdata2c_r46]
       - [0xC570, .rodata, code_801AE510]
-      - [0xCAB4, rodata, main_rdata2c_r46z]
       - [0xCAC0, .rodata, code_801B4010]
-      - [0xCCBC, rodata, main_rdata2c_r47z]
       - [0xCCC0, .rodata, code_801B6370]
-      - [0xCDA8, rodata, main_rdata2c_r48z]
       - [0xCDB0, .rodata, code_801B7B40]
       # Run 50 -- src/code_801BB710.c (ROM 0xCF40..0xD064, vram
       # 0x8010BF40..0x8010C064), cut AT the "$Revision:" pair, which is
@@ -728,12 +642,6 @@ segments:
       # make the asm function's literals migrate into its .s are in
       # symbol_addrs.txt.
       - [0xCF40, .rodata, code_801BB710]
-      # The rest, up to the first gu/ run: an unreferenced 12-byte
-      # "XXZP6AXXZ@Z" at 0x8010C064 and then, from 0x8010C070, a 0x100-byte
-      # 0..8 lookup table and atan/log series coefficients -- library data
-      # whose seam has not been established. No .align 3 in it, so starting
-      # at 4 mod 8 is harmless.
-      - [0xD064, rodata, main_rdata2c2f]
       # libgcc's __udivmoddi4 owns the 0x100-byte table: ROM 0xD070..0xD170,
       # vram 0x8010C070..0x8010C170. It is libgcc2.c's __clz_tab (significant
       # bits per byte, 0..8), a static of the object that holds the 64-bit
@@ -877,8 +785,6 @@ segments:
       # symbol was the only source of the pad byte anyone had found; `pad` is
       # the other source, and it needs no bytes from the object.
       - [0xD610, .rodata, libaudio/save]
-      - [0xD61B, pad, pad_rodata_D61B]
-      - [0xD61C, rodata, main_rdata2c2_savez]
       # synthesizer.c's own .rodata run: ROM 0xD620..0xD660, three per-function
       # pools in function order -- 1e6/0.5 for _timeToSamplesNoRound, the same
       # pair again for _timeToSamples, then "EX"+"synthesizer.c" for
@@ -969,8 +875,6 @@ segments:
       # in .text lower down -- are a `rodata` blob of their own. See save.c's
       # run above for why this replaced the blob the .c used to carry.
       - [0xD6B0, .rodata, libultra/io/sirawwrite]
-      - [0xD6C1, pad, pad_rodata_D6C1]
-      - [0xD6C4, rodata, main_rdata2c2_sirawwritez]
       # si/sirawdma.c: pool 0xD6D0..0xD6DF ("EX" + "sirawdma.c"), fifteen bytes,
       # plus the one padding byte at 0xD6DF that takes the run to 0xD6E0.
       # That byte is why this object and pirawread.c were mutually exclusive
@@ -1004,8 +908,6 @@ segments:
       # surfaces as thousands of "jump to a non-instruction-aligned address"
       # errors in unrelated files.
       - [0xD710, .rodata, libultra/io/epirawread]
-      - [0xD721, pad, pad_rodata_D721]
-      - [0xD724, rodata, main_rdata2c2_epirawreadz]
       # libc/xprintf.c's .rodata, ROM 0xD730..0xD8B0, vram
       # 0x8010C730..0x8010C8B0. Four pieces: _Printf's " +-#0" flag string, the
       # {1,2,4,8,0x10,0} bit table it indexes with the offset strchr returns
@@ -1023,7 +925,6 @@ segments:
       # .align directive. cc1's run ends exactly on 0xD8A8, a word boundary,
       # so they are a `rodata` blob of their own and nothing pads.
       - [0xD730, .rodata, libultra/libc/xprintf]
-      - [0xD8A8, rodata, main_rdata2c2_xprintfz]
       # libc/xldtob.c's .rodata since 2026-10-30: the powers-of-ten ladder at
       # 0x8010C8B0, "NaN"/"Inf" at 0x8010C8F8/0x8010C8FC (file-scope statics,
       # in declaration order), then _Ldtob's pooled 1.0 and 1e8 at C900/C908.
@@ -1190,27 +1091,11 @@ segments:
       # RODATA: run 2, ROM 0x10A0..0x1220, claimed above as a .rodata
       # subsegment.
       - [0xF0D0, c, code_8010E0D0]
-      # "len\0__im" -- _tcslen next to the PE __imp_ thunk prefix.
-      - [0x11518, asm, main_seam_80110518]
       - [0x11520, c, code_80110520]
-      # One word, 0x0A00CCA8. find_boundaries.py does NOT report this seam
-      # because the word decodes as a syntactically valid `j`; its target is
-      # 0x800332A0, which is not in the ROM's address space, so it cannot be
-      # code. Run 3's last reference is at 0x80112724 and run 4's first at
-      # 0x80112868, which brackets it, and 0x80112830 is a prologue.
-      - [0x1382C, asm, main_seam_8011282C]
       - [0x13830, c, code_80112830]
-      # "ength.__" -- the tail of _tcslen/wcslen next to __imp_.
-      - [0x15738, asm, main_seam_80114738]
       - [0x15740, c, code_80114740]
-      # "cspbrk._" -- _tcscspn/_tcspbrk.
-      - [0x18018, asm, main_seam_80117018]
       - [0x18020, c, code_80117020]
-      # "tcstok._" -- _tcstok.
-      - [0x19B68, asm, main_seam_80118B68]
       - [0x19B70, c, code_80118B70]
-      # Three words, "$5.........." -- the tail of an ".idata$5" section name.
-      - [0x1BB24, asm, main_seam_8011AB24]
       - [0x1BB30, c, code_8011AB30]
       # Hand-written assembly, NOT a C object: a TLB-programming reset stub
       # (addi $a3,$zero,0x1080 / mtc0 $a3,$0 / mtc0 $v0,$1 / mtc0 $v1,$2 /
@@ -1228,19 +1113,11 @@ segments:
       # rspbootTextStart/rspbootTextEnd, which replace D_8011C720/D_8011C7F0.
       - [0x1D720, o, rsp/rspboot]
       - [0x1D7F0, c, code_8011C7F0]
-      # "INK 4.20" -- the LINK 4.20 version banner.
-      - [0x2BCB8, asm, main_seam_8012ACB8]
       - [0x2BCC0, c, code_8012ACC0]
-      - [0x2D2A8, asm, main_seam_8012C2A8]
       - [0x2D2B0, c, code_8012C2B0]
-      - [0x2D5D8, asm, main_seam_8012C5D8]
       - [0x2D5E0, c, code_8012C5E0]
-      - [0x336E4, asm, main_seam_801326E4]
       - [0x336F0, c, code_801326F0]
-      - [0x33934, asm, main_seam_80132934]
       - [0x33940, c, code_80132940]
-      # "D.dll/  " -- a DLL filename fragment from the import table.
-      - [0x348F8, asm, main_seam_801338F8]
       # [0x80133900, 0x80133E60), 1376 bytes, SIX functions, all -O2: the
       # actor animation player, the last of the old main2z blob, now C
       # (src/code_80133900.c).
@@ -1335,17 +1212,6 @@ segments:
       # SPLAT MIS-SPLITS THIS OBJECT 9 -> 22 (-O0 loop epilogues); the extents
       # are in linker_scripts/symbol_addrs.txt.
       - [0x34E60, c, code_80133E60]
-      # FILL, proof, and the fill spimdisasm turned into a function: twelve
-      # NON-ZERO bytes "30C02E69 64617461 24340000" -- ASCII ".idata$4", the
-      # PE/COFF import-table section name -- after func_80139ACC's jr $ra at
-      # 0x80139C2C and its delay slot at 0x80139C30. tools/find_boundaries.py
-      # has reported this one from the start; what was missing was a reason to
-      # believe the object above it is an object (see below). splat calls the
-      # blob "func_80139C34" and swallows the real function at 0x80139C40 into
-      # it; there is no 0x03E00008 in the blob, and a compiled function always
-      # returns. Its own asm segment splits them, and splat then names
-      # func_80139C40 by itself.
-      - [0x3AC34, asm, main2z2]
       # A THREE-FUNCTION OBJECT THAT EMITS NO rcsid PAIR: [0x80139C40,
       # 0x80139D70), 304 bytes. func_80139C40 loads the CRC-32 polynomial
       # 0x04C11DB7 and a base of 0x80000000, i.e. it is a checksum routine
@@ -1378,10 +1244,6 @@ segments:
       # so it need not include the header that carries the pair -- the same
       # reason MAIN_CARVE gives for the SN host-comms layer lower down.
       - [0x3AC40, c, code_80139C40]
-      # code_80139C40's one word of .text alignment padding at 0x80139D6C,
-      # after func_80139D14's delay slot. SUBALIGN(1): nothing emits it once
-      # func_80139D14 is C. Same rule as main1b2 at 0x046674.
-      - [0x03AD6C, asm, main2z_pad]
       # A contiguous run of 24 functions (vram 0x80145680-0x80146FF4) taken as a
       # single translation unit. Undecompiled members stay as GLOBAL_ASM pragmas
       # inside the .c, so functions convert one at a time without new files.
@@ -1389,11 +1251,6 @@ segments:
       # at func_80139ED4, which creates and starts func_8013EB18 -- the game
       # main thread, which runs the subsystem init sequence.
       - [0x03AD70, c, code_80139D70]
-      # main1b is now ONLY the 8-byte SN object record at vram 0x8013FBB8
-      # (".idata" debris), which pads code_80139D70's object up to the 16-byte
-      # boundary at 0x8013FBC0. Its own asm segment because splat silently
-      # DROPS a trailing data symbol at the end of a `c` segment.
-      - [0x040BB8, asm, main1b]
       # RUN 19'S OBJECT, WHOLE: [0x8013FBC0, 0x801425C8), 13 functions, 10760
       # bytes. Previously the whole of asm/main1b, with no translation unit.
       #
@@ -1435,14 +1292,6 @@ segments:
       # switch through `jr $reg` at 0x80141A70; that word is `j 0x80141938`
       # and the object has no jump table.
       - [0x040BC0, c, code_8013FBC0]
-      # The 8 bytes at 0x0435C8 (vram 0x801425C8) are this object's trailing
-      # .text padding up to the 16-byte boundary at 0x801425D0 -- the same
-      # kind of SN record as the one at 0x8013FBB8 below. splat calls the blob
-      # "func_801425C8"; it is not code. Its own asm segment for the same
-      # reason as main1b: splat DROPS a trailing data symbol at the end of a
-      # `c` segment, and once the last function is no longer a GLOBAL_ASM
-      # pragma nothing else emits the bytes.
-      - [0x0435C8, asm, main1b3]
       # Model/actor asset-loading cluster: 12 contiguous functions,
       # vram 0x801425D0-0x80145674. Boundary derived, not guessed:
       #   * Lower seam: every function from 0x8013FBC0 up to and including the
@@ -1463,26 +1312,7 @@ segments:
       # so strings and floats are referenced as externs. No function in the
       # range contains a jump table, so nothing is blocked by that.
       - [0x0435D0, c, code_801425D0]
-      # The 12 bytes at 0x046674 are this TU's .text tail: one word of
-      # alignment padding after the last function, then the 8-byte SN
-      # object-seam marker between this TU and code_80145680 -- the same kind
-      # of record as the one at 0x0435C8 that marks this TU's lower seam. All
-      # of it must live in an asm segment. The marker must, because splat
-      # silently DROPS a trailing data symbol that falls at the end of a `c`
-      # segment (it emits one .s per function into asm/nonmatchings and data
-      # blobs are not functions), which cost exactly those 8 bytes and shifted
-      # every later symbol down by 8. The padding word must, because the
-      # linker script uses SUBALIGN(1) and so adds no padding of its own:
-      # while the last function was a GLOBAL_ASM pragma the word rode along
-      # inside its .s, but once that function is C nothing emits it. Same rule
-      # as the lower seam, whose padding stays in main1b.
-      - [0x046674, asm, main1b2]
       - [0x046680, c, code_80145680]
-      # main2 is now ONLY the 12-byte SN object record "03012600 00000200
-      # 00000000" at vram 0x80146FF4, which pads code_80145680's object up to
-      # the 16-byte boundary at 0x80147000. Its own asm segment because splat
-      # silently DROPS a trailing data symbol at the end of a `c` segment.
-      - [0x047FF4, asm, main2]
       # RUN 22'S OBJECT, WHOLE: [0x80147000, 0x8014A5C0), 57 functions -- the
       # vector/matrix/quaternion maths layer. 13772 bytes that had no TU.
       #
@@ -1559,10 +1389,6 @@ segments:
       # Full record in notes/TU_MAP.md and
       # notes/nearmiss/README_split_code_8014A5C0.md section 5.
       - [0x04B5C0, c, code_8014A5C0]
-      # 12 bytes of unreferenced data sitting in .text after the last function.
-      # Left as asm so the c segment stays pure code -- and because splat
-      # silently drops a trailing data symbol at the end of a c segment.
-      - [0x0503F4, asm, main2b]
       # RUN 24'S OBJECT, WHOLE: [0x8014F400, 0x80150110), 4 functions --
       # func_8014F400, func_8014F510, func_8014FCF8, func_8014FE88.
       #
@@ -1619,12 +1445,6 @@ segments:
       # to the object start at 0x80155B90. The record sits at the head of
       # main1c, which is where it belongs.
       - [0x051110, c, code_80150110]
-      # main1c is now ONLY the 12-byte SN object record
-      # "14000000 03000000 0A000000" at vram 0x80155B84, which pads run 25's
-      # object up to the 16-byte boundary at 0x80155B90. Its own asm segment
-      # because splat silently DROPS a trailing data symbol at the end of a
-      # `c` segment, and because it is not code.
-      - [0x056B84, asm, main1c]
       # RUN 26'S OBJECT, WHOLE: [0x80155B90, 0x8015C34C), 15 functions.
       #
       # This replaces `code_8015B524`, which was a PARTIAL carve of this same
@@ -1668,13 +1488,6 @@ segments:
       # Its rodata is run 26, ROM 0x7EA0..0x81B4, the ".rodata, code_80155B90"
       # subsegment above.
       - [0x056B90, c, code_80155B90]
-      # The four-byte SN object record at 0x8015C34C (0x00001700), padding this
-      # object's .text up to the 16-byte boundary at 0x8015C350. Its own asm
-      # segment because splat silently DROPS a trailing data symbol that falls
-      # at the end of a `c` segment. splat calls it "func_8015C34C"; it is not
-      # code and was a permanent GLOBAL_ASM pragma inside code_8015B524.c
-      # (now code_80155B90.c) until this seam was established.
-      - [0x05D34C, asm, main1c2]
       # New object, head of run 27's TU. Derived from two oracles that were not
       # used to derive each other:
       #   * the SN record above marks 0x8015C350 as an object start, and
@@ -1713,45 +1526,9 @@ segments:
       # splat silently DROPS a trailing data symbol at the end of a `c`
       # segment.
       - [0x05D350, c, code_8015C350]
-      # FILL, proof. func_80162B60's jr $ra is at 0x80162BCC and its delay
-      # slot at 0x80162BD0, so the zero word at 0x80162BD4 and the two
-      # non-zero words after it are padding up to 0x80162BE0 -- not a delay
-      # slot, and not one word, so not a SLOT bet.
-      #
-      # The segment starts at the zero word, not at the first non-zero one.
-      # The linker script uses SUBALIGN(1) and adds no padding of its own, so
-      # while func_80162B60 was a GLOBAL_ASM pragma that word rode inside its
-      # .s, and nothing emits it once the function is C: the whole image
-      # above shifts down by 4. Same rule as main1b2 at 0x046674.
-      - [0x063BD4, asm, main1d1]
       - [0x063BE0, c, code_80162BE0]
-      # FILL, proof: eight bytes of ASCII "      0 " after func_80165230's
-      # jr $ra and its delay slot. splat calls the blob "func_80165338" and
-      # swallows the real function at 0x80165340 into it; the blob contains no
-      # 0x03E00008, and a compiled function always returns.
-      - [0x066338, asm, main1d2]
       - [0x066340, c, code_80165340]
-      # FILL, proof -- and the one case where the word count matters. One
-      # NON-ZERO word, 0x00000300, sits at 0x801779BC. func_8017797C's jr $ra
-      # is at 0x801779B4 and its delay slot is the zero word at 0x801779B8, so
-      # the delay slot is already accounted for. cc1's nop is always
-      # 0x00000000, so a non-zero word above a spent delay slot is linker
-      # fill. A lone ZERO word here would have been a SLOT bet; this is a
-      # proof. splat again swallows the real function at 0x801779C0.
-      - [0x0789BC, asm, main1d3]
       - [0x0789C0, c, code_801779C0]
-      # FILL, proof, and INVISIBLE to tools/find_boundaries.py -- it proposes
-      # no boundary here. Eight bytes, "24360000 00000000", after
-      # func_80179524's jr $ra (0x80179800) and its delay slot. 0x24360000
-      # decodes as `addiu $s6, $at, 0`, so the tool's is_code() accepts it and
-      # rule 2 discards the fill with it: exactly the bug that hid 0x8019A990
-      # in main1f (notes/BOUNDARY_CANDIDATES.md). What condemns it as code:
-      # splat labels the pair "func_80179808" and there is no 0x03E00008 in
-      # it, it is the target of no j, jal or branch anywhere in the ROM, and
-      # no ROM word anywhere equals its address -- so it is unreachable. cc1
-      # has no reason to emit `addiu $s6,$at,0`; $at is the assembler's own
-      # temporary and never a source in compiled code.
-      - [0x07A808, asm, main1d4]
       - [0x07A810, c, code_80179810]
       # Startup cluster: the subsystem-init functions the game main thread
       # (func_8013EB18) calls. 31 splat pieces are really 12 functions -- the
@@ -1784,17 +1561,6 @@ segments:
       - [0x080200, c, code_8017F25C]
       # func_801802E0 is -O2 while everything above it is -O0, so it cannot be
       # the same object. The TU boundary is here.
-      # The eight bytes at 0x801802D8 are code_8017F25C's trailing FILL, not a
-      # function. splat could not disassemble them and fell back to calling
-      # them a "handwritten function", which put a GLOBAL_ASM pragma for
-      # func_801802D8 in that .c -- the one pragma the notes recorded as
-      # permanently un-decompilable ASCII data. It is neither permanent nor a
-      # function: the words are 20202020 37323920, the text "    729 ", left
-      # in the linker's buffer and emitted as alignment fill after the
-      # preceding function's jr $ra and its delay slot. 0x801802E0 below is
-      # 16-aligned and starts a real prologue, so this is a pad and that
-      # boundary is proved rather than a flush bet.
-      - [0x0812D8, asm, pad_801802D8]
       # The object runs to 0x80180A7C: func_801802E0 and the four functions
       # that used to sit in main1e (func_80180370, func_801804A0,
       # func_80180534, func_80180644) are one translation unit, the frame
@@ -1824,11 +1590,6 @@ segments:
       # exclude a seam at either. find_boundaries.py proposes nothing in the
       # range.
       - [0x0812E0, c, code_801802E0]
-      # The 4-byte "_fin" object record at 0x81A7C, the seam between the
-      # profiler object and the lower parser object. It must stay in an asm
-      # segment (splat silently drops a trailing data symbol at the end of a
-      # c segment).
-      - [0x081A7C, asm, main1e]
       # Level/object script parser, LOWER object: seven functions,
       # vram 0x80180A80..0x80182090, owning rodata run 34 declared above.
       # Its lower seam is the "_fin" record at 0x80180A7C; its upper seam is
@@ -1853,12 +1614,6 @@ segments:
       # 0x9AA0, which func_80180A80, func_80180B78, func_80181B4C and
       # func_80181DC8 all do.
       - [0x083090, c, code_80182090]
-      # Eight bytes of "_imp_??_" between the last function of the cluster and
-      # the next object. They are not code and belong to no function, so splat
-      # emits them only while creating the .c from scratch -- a fresh split
-      # against an existing .c drops them and the build loses 8 bytes. Carved
-      # as their own asm subsegment they are emitted every time.
-      - [0x089F88, asm, main1e2]
       # New translation unit: the two doubly-linked "registry" modules plus the
       # light/camera code that follows them, vram 0x80188F90-0x8018A9C8.
       # Both seams are marked in the ROM itself. SN's linker left a few bytes of
@@ -1873,11 +1628,6 @@ segments:
       # real work, and values stay in $s0-$s7 across calls.
       # No jump tables and no indirect jumps anywhere in the range.
       - [0x089F90, c, code_80188F90]
-      # The "@streamb" object-seam record. It must live in an asm segment: splat
-      # silently DROPS a trailing data symbol that falls at the end of a c
-      # segment, because it emits one .s per function and a data blob is not a
-      # function. Left at the head of main1f, which is where it already was.
-      - [0x08B9C8, asm, main1f]
       #
       # ==== main1f carved: fourteen game objects, 0x8018A9D0-0x801BC70C ====
       #
@@ -1912,56 +1662,20 @@ segments:
       # inside a c subsegment (splat emits one .s per function and silently
       # drops a trailing data symbol).
       - [0x08B9D0, c, code_8018A9D0]
-      # FILL proof for 0x8018B310, and one tools/find_boundaries.py MISSES:
-      # the single word 0x5C8B0200 here is opcode 0x17 (BGTZL), which requires
-      # rt == 0 and has rt = 11, so it is not an instruction -- spimdisasm says
-      # so too, emitting ".word 0x5C8B0200 /* invalid instruction */".
-      # find_boundaries' is_code() only tests the primary opcode, so it reads
-      # this word as code and throws the fill away. See notes/BOUNDARY_CANDIDATES.md.
-      - [0x08C30C, asm, pad_8018B30C]
       - [0x08C310, c, code_8018B310]
-      # "?str"
-      - [0x08F37C, asm, pad_8018E37C]
       - [0x08F380, c, code_8018E380]
-      # "@QAEAAV1"
-      - [0x08F658, asm, pad_8018E658]
       - [0x08F660, c, code_8018E660]
-      # "ackfail@stdi"
-      - [0x092114, asm, pad_80191114]
       - [0x092120, c, code_80191120]
-      # One word of zero pad. This is NOT check_boundaries' SLOT case: the
-      # delay slot of func_801971A8's "jr $ra" at 0x80197354 is the nop at
-      # 0x80197358, which is inside the function, and the word at 0x8019735C is
-      # a second zero word after it. A delay slot cannot account for two.
-      - [0x09835C, asm, pad_8019735C]
       - [0x098360, c, code_80197360]
-      # Eight bytes of fill that spimdisasm disassembled and splat therefore
-      # labelled "func_8019A988": the words are 0000C800 00000000, i.e.
-      # "sll $t9, $zero, 0" and a zero, and there is no jr $ra -- a compiled
-      # function always returns, so this is not one. find_boundaries misses it
-      # for the same reason as 0x8018B30C.
-      - [0x09B988, asm, pad_8019A988]
       - [0x09B990, c, code_8019A990]
-      # "  `.L....3.1"
-      - [0x0A7814, asm, pad_801A6814]
       - [0x0A7820, c, code_801A6820]
-      # " . `.ida" -- also labelled as a function by splat, also with no jr $ra.
-      - [0x0A9E28, asm, pad_801A8E28]
       - [0x0A9E30, c, code_801A8E30]
-      # 00000800 00000700 -- "sll $zero, $zero, 28" writes $zero with a nonzero
-      # shift amount, which cc1 does not emit. No jr $ra either.
-      - [0x0AF508, asm, pad_801AE508]
       - [0x0AF510, c, code_801AE510]
       - [0x0B5010, c, code_801B4010]
-      - [0x0B7364, asm, pad_801B6364]
       - [0x0B7370, c, code_801B6370]
-      # "ta$5"
-      - [0x0B8B34, asm, pad_801B7B34]
       - [0x0B8B40, c, code_801B7B40]
-      # 00000800 00000700 8C003F3F -- the third word is "lw $zero, 0x3F3F($zero)".
-      - [0x0BC704, asm, pad_801BB704]
       - [0x0BC710, c, code_801BB710]
-      # One zero word of pad, then RSP microcode from 0x801BC710 to 0x801BF800.
+      # RSP microcode from 0x801BC710 to 0x801BF800.
       # That part is RSP vector code, not CPU code, and is not decompilation
       # work: COP2 opcodes (0x4Axxxxxx), the RSP's lqv/sqv loads, and 171
       # j/jal whose targets are IMEM addresses (0x040010xx-0x04001FFF) against
@@ -1996,7 +1710,6 @@ segments:
       #   gspF3DEX_fifo  F3DEX 1.21, fifo        0x801BC710  0x1430 bytes
       #   gspSprite2D    Sprite2D 2.0H, XBUS     0x801BDB40   0xEA0
       #   aspMain        the SDK audio ucode     0x801BE9E0   0xE20
-      - [0x0BD70C, asm, pad_801BC70C]
       - [0x0BD710, o, rsp/gspF3DEX_fifo]
       - [0x0BEB40, o, rsp/gspSprite2D]
       - [0x0BF9E0, o, rsp/aspMain]
@@ -2025,23 +1738,19 @@ segments:
       # without the name appearing in any C; the alias is already in
       # linker_scripts/hardcoded_syms.txt. 8-byte pad above it.
       - [0x0C5030, asm, libultra/gu/sqrtf]
-      - [0x0C5038, asm, pad_801C4038]
+      - [0xC5038]
       - [0x0C5040, c, libultra/gu/cosf]
       - [0x0C5190, c, libultra/gu/lookat]
-      - [0x0C5894, asm, pad_801C4894]
       # gu/lookathil.c: guLookAtHiliteF (0x801C48A0, 609 instructions) and
       # guLookAtHilite (0x801C5224), no pad between them -- landed as C with
       # its five pooled doubles (0xD2A0). Bounded by the 12-byte pad at
       # 0x801C4894 below and the 8-byte pad at 0x801C52F8 above, so both its
       # seams are proofs.
       - [0x0C58A0, c, libultra/gu/lookathil]
-      - [0x0C62F8, asm, pad_801C52F8]
       - [0x0C6300, c, libultra/gu/mtxutil]
       - [0x0C6580, c, libultra/gu/mtxcatf]
-      - [0x0C6708, asm, pad_801C5708]
       - [0x0C6710, c, libultra/gu/mtxcatl]
       - [0x0C6810, c, libultra/gu/perspective]
-      - [0x0C6B88, asm, pad_801C5B88]
       # gu/rotate.c: guRotateF (0x801C5B90, 87 words) and guRotate
       # (0x801C5CEC, 94 words), plus the 12-byte pad at 0x801C5E64. Landed
       # 2026-10-30 on the SDK's ORIGINAL arm of the text -- xxsine/yxsine/
@@ -2050,17 +1759,13 @@ segments:
       # 100/181. Its 16-byte .data run (the pi/180 float at 0x801F43A0)
       # is now carved out of main_data below.
       - [0x0C6B90, c, libultra/gu/rotate]
-      - [0x0C6E64, asm, pad_801C5E64]
       - [0x0C6E70, c, libultra/gu/normalize]
-      - [0x0C6F18, asm, pad_801C5F18]
       - [0x0C6F20, c, libultra/gu/scale]
-      - [0x0C6FFC, asm, pad_801C5FFC]
       - [0x0C7000, c, libultra/gu/sinf]
       # gu/translate.c: guTranslateF (0x801C61A0) + guTranslate (0x801C61F4),
       # landed as C. The 12-byte pad at 0x801C6264 and func_801C6270 onwards
       # are not part of this carve.
       - [0x0C71A0, c, libultra/gu/translate]
-      - [0x0C7264, asm, pad_801C6264]
       # gu/usprite.c: guSprite2DInit, vram 0x801C6270-0x801C62B0 (ROM
       # 0xC7270-0xC72B0), one leaf of 16 instructions and the whole object.
       # It fills a uSprite member by member; both of its callers follow the
@@ -2088,7 +1793,7 @@ segments:
       # os/getcount.s: osGetCount. Hand-written. PROVED -- "mfc0 $v0, $9" reads
       # the CP0 Count register and no other SDK function does that. 4-byte pad.
       - [0x0C72B0, asm, libultra/os/getcount]
-      - [0x0C72BC, asm, pad_801C62BC]
+      - [0xC72BC]
       # os/invaldcache.s: osInvalDCache. Hand-written. PROVED by its three cache
       # ops -- 0x15 (Hit-Writeback-Invalidate D), 0x11 (Hit-Invalidate D) and
       # 0x01 (Index-Writeback-Invalidate D) -- over DCACHE_SIZE 0x2000 with a
@@ -2124,17 +1829,16 @@ segments:
       # (Hit-Writeback D) over a 16-byte line, same skeleton as invaldcache.
       # 12-byte pad.
       - [0x0C7470, asm, libultra/os/writebackdcache]
-      - [0x0C74E4, asm, pad_801C64E4]
+      - [0xC74E4]
       # os/writebackdcacheall.s: osWritebackDCacheAll. Hand-written, 10
       # instructions, the unconditional index-writeback loop over all 0x2000
       # bytes with no argument handling at all. 8-byte pad.
       - [0x0C74F0, asm, libultra/os/writebackdcacheall]
-      - [0x0C7518, asm, pad_801C6518]
+      - [0xC7518]
       # os/createmesgqueue.c: osCreateMesgQueue. Compiled C. Nine instructions
       # storing __osThreadTail (0x801F43F0) into both the mtqueue and fullqueue
       # heads, then validCount = 0, first = 0, msgCount and msg. 12-byte pad.
       - [0x0C7520, c, libultra/os/createmesgqueue]
-      - [0x0C7544, asm, pad_801C6544]
       # os/createthread.c: osCreateThread. Compiled C. Plants the address of
       # __osCleanupThread (0x801C6F60, inside exceptasm.s) as the new thread's
       # return address, fills the context, and appends to __osActiveQueue under
@@ -2151,20 +1855,18 @@ segments:
       # 0x801C6C84, __osEnqueueThread 0x801C6D8C, __osPopThread 0x801C6DD4 and
       # __osDispatchThread 0x801C6DE4. 4-byte pad.
       - [0x0C7620, asm, libultra/os/exceptasm]
-      - [0x0C7F6C, asm, pad_801C6F6C]
+      - [0xC7F6C]
       # os/interrupt.s: __osDisableInt and __osRestoreInt. Hand-written. PROVED
       # -- both do "mfc0 $t, $12", clear resp. OR back the SR IE bit, "mtc0",
       # and return the old mask. 4-byte pad.
       - [0x0C7F70, asm, libultra/os/interrupt]
-      - [0x0C7FAC, asm, pad_801C6FAC]
+      - [0xC7FAC]
       # os/destroythread.c: osDestroyThread. Compiled C. 4-byte pad.
       - [0x0C7FB0, c, libultra/os/destroythread]
-      - [0x0C807C, asm, pad_801C707C]
       # os/gettime.c: osGetTime. Compiled C -- calls osGetCount and folds it
       # into the 64-bit software counter base at 0x802AD5E0 that timerintr.c
       # maintains. 12-byte pad.
       - [0x0C8080, c, libultra/os/gettime]
-      - [0x0C8104, asm, pad_801C7104]
       # os/initialize.c: osInitialize, ONE function, 0x801C7110-0x801C7320.
       # Compiled C. Installs the exception vectors at 0x80000000/0x80/0x100/
       # 0x180 from __osException, reads the ROM header through osPiRawReadIo,
@@ -2178,14 +1880,14 @@ segments:
       # os/getsr.s: __osGetSR. Hand-written, three instructions:
       # "mfc0 $v0, $12; jr $ra; nop". 4-byte pad.
       - [0x0C8320, asm, libultra/os/getsr]
-      - [0x0C832C, asm, pad_801C732C]
+      - [0xC832C]
       # os/invalicache.s: osInvalICache. Hand-written. The instruction cache
       # twin of invaldcache: cache 0x10 (Hit-Invalidate I) and 0x00
       # (Index-Invalidate I) over ICACHE_SIZE 0x4000 with a 32-byte line. The
       # 0x4000/0x20 pair is what distinguishes it from the D-cache routines.
       # 12-byte pad.
       - [0x0C8330, asm, libultra/os/invalicache]
-      - [0x0C83A4, asm, pad_801C73A4]
+      - [0xC83A4]
       # os/setfpccsr.s: __osSetFpcCsr. Hand-written, four instructions:
       # "cfc1 $v0, $31; ctc1 $a0, $31; jr $ra; nop" -- read the old FP control/
       # status and install the new one. FLUSH against setsr.s above it.
@@ -2201,10 +1903,9 @@ segments:
       # EntryHi. The fixed index-31 / fixed-0xC0000000 pair is the remote
       # debugger window and nothing else. 8-byte pad.
       - [0x0C83D0, asm, libultra/os/maptlbrdb]
-      - [0x0C8428, asm, pad_801C7428]
+      - [0xC8428]
       # os/recvmesg.c: osRecvMesg. Compiled C. 12-byte pad.
       - [0x0C8430, c, libultra/os/recvmesg]
-      - [0x0C8554, asm, pad_801C7554]
       # os/sendmesg.c: osSendMesg. Compiled C. End is FLUSH against
       # seteventmesg.c.
       - [0x0C8560, c, libultra/os/sendmesg]
@@ -2212,40 +1913,33 @@ segments:
       # __osEventStateTab entry (0x802AD560) that exceptasm.s's send_mesg
       # reads. 4-byte pad.
       - [0x0C8690, c, libultra/os/seteventmesg]
-      - [0x0C86EC, asm, pad_801C76EC]
       # os/setthreadpri.c: osSetThreadPri. Compiled C. 8-byte pad.
       - [0x0C86F0, c, libultra/os/setthreadpri]
-      - [0x0C87B8, asm, pad_801C77B8]
       # os/settimer.c: osSetTimer. Compiled C. 12-byte pad.
       - [0x0C87C0, c, libultra/os/settimer]
-      - [0x0C8854, asm, pad_801C7854]
       # os/startthread.c: osStartThread. Compiled C. 8-byte pad.
       # Landed 2026-10-30: the missing 70th word was never in the C -- it is
       # old gas never swapping the first instruction after a noreorder block
       # into the next branch's delay slot; fixup_asm pass
       # _old_gas_no_swap_after_noreorder now emulates that under --sdk.
       - [0x0C8860, c, libultra/os/startthread]
-      - [0x0C8978, asm, pad_801C7978]
       # os/stopthread.c: osStopThread. Compiled C. 12-byte pad.
       - [0x0C8980, c, libultra/os/stopthread]
-      - [0x0C8A34, asm, pad_801C7A34]
       # os/thread.c: __osDequeueThread, thirteen instructions, and the
       # reference's thread.c holds exactly this one function. Compiled C.
       # 12-byte pad.
       - [0x0C8A40, c, libultra/os/thread]
-      - [0x0C8A74, asm, pad_801C7A74]
       # os/timerintr.c: four functions, 0x801C7A80-0x801C7D78, no pads between
       # them, and the reference file holds exactly those four in that order:
       # __osTimerServicesInit 0x801C7A80, __osTimerInterrupt 0x801C7AD4,
       # __osSetTimerIntr 0x801C7C10, __osInsertTimer 0x801C7C70. Compiled C.
       # 8-byte pad.
       - [0x0C8A80, c, libultra/os/timerintr]
-      - [0x0C8D78, asm, pad_801C7D78]
       # os/setcompare.s: __osSetCompare. Hand-written. PROVED -- "mtc0 $a0,
       # $11" writes the CP0 Compare register, which only this function does.
       # 4-byte pad, and above it sits os/virtualtophysical.c.
       - [0x0C8D80, asm, libultra/os/setcompare]
-      - [0x0C8D8C, asm, pad_801C7D8C]
+      - [0xC8D8C]
 
       # os/virtualtophysical.c: osVirtualToPhysical, vram 0x801C7D90-0x801C7DE4.
       # One function, which is the whole object. The symbol was already named in
@@ -2258,7 +1952,6 @@ segments:
       # __osSetCompare, three instructions of hand-written assembly), 12-byte pad
       # at 0x801C7DE4 above.
       - [0x0C8D90, c, libultra/os/virtualtophysical]
-      - [0x0C8DE4, asm, pad_801C7DE4]
       # os/probetlb: __osProbeTLB, vram 0x801C7DF0-0x801C7EA8, the only caller of
       # which is osVirtualToPhysical just below. Hand-written assembly, not C:
       # it drives tlbp and tlbr directly, uses $at freely, allocates $t0-$t5
@@ -2267,7 +1960,7 @@ segments:
       # pragma would misrepresent it as a compiled object. 12-byte pad below,
       # 8-byte pad above.
       - [0x0C8DF0, asm, libultra/os/probetlb]
-      - [0x0C8EA8, asm, pad_801C7EA8]
+      - [0xC8EA8]
       # libaudio's drvrnew.c: the constructors for every stage of the synthesis
       # graph, vram 0x801C7EB0-0x801C86DC (ROM 0xC8EB0-0xC96DC), eight
       # functions -- _init_lpfilter, alFxNew, alEnvmixerNew, alLoadNew,
@@ -2287,7 +1980,6 @@ segments:
       # libaudio/drvrnew` subsegment above) and its .data (0x801F4420-
       # 0x801F45B0, the six effect parameter tables, cut out of main_data_a).
       - [0x0C8EB0, c, libaudio/drvrnew]
-      - [0xC96DC, asm, pad_801C86DC]
       # libaudio's load.c: the wave loader every physical voice begins with,
       # vram 0x801C86E0-0x801C91E4 (ROM 0xC96E0-0xCA1E4), four functions --
       # alAdpcmPull, alRaw16Pull, alLoadParam and the static _decodeChunk both
@@ -2303,7 +1995,6 @@ segments:
       # pooled constants -- so it needs no rodata subsegment and cannot name
       # itself; the file name is the reference decompilations'.
       - [0xC96E0, c, libaudio/load]
-      - [0xCA1E4, asm, pad_801C91E4]
       # libaudio's auxbus.c: the auxiliary (wet) mixing bus, vram
       # 0x801C91F0-0x801C92FC (ROM 0xCA1F0-0xCA2FC), two functions. They are
       # one object, not two, even though alAuxBusParam starts flush on a
@@ -2317,7 +2008,6 @@ segments:
       # decompilations'; the function names are fixed by the DMEM addresses the
       # pull handler clears, 0x6C0 and 0x800 = AL_AUX_L_OUT/AL_AUX_R_OUT.
       - [0xCA1F0, c, libaudio/auxbus]
-      - [0xCA2FC, asm, pad_801C92FC]
       # libaudio's env.c (the ALEnvMixer filter), vram 0x801C9300-0x801C9D00
       # (ROM 0xCA300-0xCAD00), four functions. The object names itself:
       # func_801C9300 and func_801C9920 both pass ("EX", "env.c", ...) to the
@@ -2357,7 +2047,6 @@ segments:
       # -O2: no $fp frame anywhere, arguments are copied into $s0-$s5 and
       # $f20+ and held across calls, and delay slots carry real work.
       - [0xCA300, c, libaudio/env]
-      - [0xCB028, asm, pad_801CA028]
       # The assert handler, vram 0x801CA030-0x801CA038 (ROM 0xCB030-0xCB038).
       # Two words -- "jr $ra" and its delay nop -- so the handler every assert
       # in the SDK libraries calls does nothing at all. Both seams are real
@@ -2368,7 +2057,6 @@ segments:
       # the ROM -- it sits inside the libaudio run, and the reference
       # decompilations keep __assert in a debug/ directory of its own.
       - [0xCB030, c, libultra/debug/assert]
-      - [0xCB038, asm, pad_801CA038]
       # libaudio's filter.c: alFilterNew alone, vram 0x801CA040-0x801CA05C
       # (ROM 0xCB040-0xCB05C). Seven instructions installing a filter's
       # (handler, setParam) pair and its type into the shared ALFilter header,
@@ -2378,7 +2066,6 @@ segments:
       # are only 4-aligned. No .rodata, .data or .bss of its own, so the file
       # name comes from the reference decompilations rather than from the ROM.
       - [0xCB040, c, libaudio/filter]
-      - [0xCB05C, asm, pad_801CA05C]
       # libaudio's mainbus.c: the main (dry) mixing bus, vram
       # 0x801CA060-0x801CA1D0 (ROM 0xCB060-0xCB1D0), two functions. One object
       # for the same reason auxbus.c is: alMainBusNew at 0x801C863C hands
@@ -2403,7 +2090,6 @@ segments:
       # 0x801CA478 is FILLED with "addiu $sp, $sp, 0x18".
       # It owns the .rodata run at ROM 0xD580..0xD5B0 -- see that subsegment.
       - [0xCB1D0, c, libaudio/resample]
-      - [0xCB47C, asm, pad_801CA47C]
       # libaudio's reverb.c (the ALFx filter), vram 0x801CA480-0x801CB054
       # (ROM 0xCB480-0xCC054), eight functions. The object names itself:
       # func_801CA480 passes ("EX", "reverb.c", ...) to the assert handler at
@@ -2438,7 +2124,6 @@ segments:
       # -O2: no $fp frame, values held in $s0-$s7 and $f20+ across calls,
       # delay slots filled.
       - [0xCB480, c, libaudio/reverb]
-      - [0xCC054, asm, main1f1c]
       # libaudio's save.c: the ALSave filter's pull and param handlers, vram
       # 0x801CB060-0x801CB188 (ROM 0xCC060-0xCC188). The object names itself:
       # func_801CB060 passes ("EX", "save.c", 34) to the assert handler at
@@ -2462,7 +2147,6 @@ segments:
       # $s0-$s5 and held across the indirect call to the source filter, and
       # delay slots carry real work.
       - [0xCC060, c, libaudio/save]
-      - [0xCC188, asm, pad_801CB188]
       # libaudio's sl.c: the library's open/close pair plus its two list
       # primitives, vram 0x801CB190-0x801CB23C (ROM 0xCC190-0xCC23C), four
       # functions.
@@ -2480,13 +2164,11 @@ segments:
       # global lands in .bss and that segment is not carved, so ownership of
       # the word is not decided here.
       - [0xCC190, c, libaudio/sl]
-      - [0xCC23C, asm, pad_801CB23C]
       # libaudio's heapinit.c: alHeapInit alone, vram 0x801CB240-0x801CB274
       # (ROM 0xCC240-0xCC274). Both seams are real pads -- 4 bytes below and 12
       # above -- so this one function is provably the whole object, which is
       # also how the reference decompilations lay the heap out.
       - [0xCC240, c, libaudio/heapinit]
-      - [0xCC274, asm, pad_801CB274]
       # libaudio's heapalloc.c: alHeapDBAlloc alone, vram 0x801CB280-0x801CB2C8
       # (ROM 0xCC280-0xCC2C8). Both seams are real pads -- 12 bytes below and 8
       # above (src/copy.c sits over it).
@@ -2496,12 +2178,10 @@ segments:
       # even though it was compiled with asserts ON. Those are separate
       # switches, and this is the object that shows it most plainly.
       - [0xCC280, c, libaudio/heapalloc]
-      - [0xCC2C8, asm, pad_801CB2C8]
       # First function decompiled to C. Carved out of the monolithic asm so it
       # is built from src/copy.c instead. ROM 0xCC2D0..0xCC304 = vram
       # 0x801CB2D0, 13 instructions.
       - [0xCC2D0, c, copy]
-      - [0xCC304, asm, main_after]
       # libaudio's synthesizer.c (the ALSynth), vram 0x801CB310-0x801CB9A8
       # (ROM 0xCC310-0xCC9A8), ten functions. The object names itself:
       # func_801CB8F8 passes ("EX", "synthesizer.c", ...) to the assert
@@ -2535,7 +2215,6 @@ segments:
       # -O2: no $fp frame, values held in $s0-$s7 and $f20+ across calls,
       # delay slots filled.
       - [0xCC310, c, libaudio/synthesizer]
-      - [0xCC9A8, asm, main_after0b]
       # libaudio's synaddplayer.c: alSynAddPlayer alone, vram
       # 0x801CB9B0-0x801CBA00 (ROM 0xCC9B0-0xCCA00). A list push onto
       # drvr->head bracketed by osSetIntMask(1)/osSetIntMask(saved), copying
@@ -2584,9 +2263,7 @@ segments:
       # declaring osSetIntMask belongs to the os/ carve, not this one. The map
       # had it as alSynGetPriority/alSynFreeVoice, which it is not.
       - [0xCCBE0, c, libaudio/synstopvoice]
-      - [0xCCC5C, asm, pad_801CBC5C]
       - [0xCCC60, c, libaudio/synstartvoice]
-      - [0xCCCF4, asm, pad_801CBCF4]
       # Pad-proved starts in this run: 0x801CBC60 (4 bytes below), 0x801CBD00
       # (12) and 0x801CBE50 (8). Flush bets: 0x801CBBE0, 0x801CBD90 and
       # 0x801CBEE0, each of which ends the previous function exactly on the
@@ -2596,7 +2273,6 @@ segments:
       # file.
       - [0xCCD00, c, libaudio/synsetpitch]
       - [0xCCD90, c, libaudio/synsetvol]
-      - [0xCCE48, asm, pad_801CBE48]
       - [0xCCE50, c, libaudio/synsetfxmix]
       - [0xCCEE0, c, libaudio/synsetpan]
       # libaudio's synallocfx.c: alSynAllocFX alone, vram
@@ -2609,7 +2285,6 @@ segments:
       # ends exactly on the line); the upper seam is a real 12-byte pad at
       # 0x801CC004, above which the sprite library's small objects begin.
       - [0xCCF70, c, libaudio/synallocfx]
-      - [0xCD004, asm, pad_801CC004]
       # ---- the sprite library's three one-function objects below sprite.c --
       # spColor, spClearAttribute and spScale, each its own object because a
       # run of nops pads each one out to the next 16-byte boundary and
@@ -2622,17 +2297,14 @@ segments:
       # sp/color.c: spColor, vram 0x801CC010-0x801CC028, six instructions.
       # 12-byte pad below (pad_801CC004), 8-byte pad above.
       - [0xCD010, c, sp/color]
-      - [0xCD028, asm, pad_801CC028]
       # sp/clearattribute.c: spClearAttribute, vram 0x801CC030-0x801CC044,
       # five instructions. 8-byte pad below, 12-byte pad above.
       - [0xCD030, c, sp/clearattribute]
-      - [0xCD044, asm, pad_801CC044]
       # sp/spscale.c: spScale, vram 0x801CC050-0x801CC0CC, 31 instructions.
       # 12-byte pad below; above, the single nop at 0x801CC0CC that puts
       # sprite.c on its boundary (a real pad -- spScale's jr is at 0x801CC0C4
       # and its delay slot at 0x801CC0C8).
       - [0xCD050, c, sp/spscale]
-      - [0xCD0CC, asm, pad_801CC0CC]
       # The N64 SDK sprite library's sprite.c: eight functions, vram
       # 0x801CC0D0-0x801CE2E4 (ROM 0xCD0D0-0xCF2E4). The object names itself:
       # func_801CD578 passes "EX" and "sprite.c" to the assert handler at
@@ -2670,13 +2342,6 @@ segments:
       # spilled, values stay in $s0-$s7 and $f20-$f24 across the calls, and
       # delay slots carry real work.
       - [0xCD0D0, c, sp/sprite]
-      # sprite.c's 12 bytes of .text alignment padding, which put the next
-      # object on a 16-byte boundary. It has to live in an asm segment: the
-      # linker script uses SUBALIGN(1) and adds no padding of its own, so
-      # while the last function is a GLOBAL_ASM pragma the words ride inside
-      # its .s, but nothing emits them once it becomes C. Same rule as
-      # main1b2 at 0x046674.
-      - [0xCF2E4, asm, main_after1b]
       # --- The audio-interface and RSP accessors of the SDK's io library. ---
       # Neither oracle that works lower down reaches here: the last $Revision
       # rcsid stamp is at ROM 0xCF40, and there is no SN object record anywhere
@@ -2701,13 +2366,11 @@ segments:
       # emits any rodata at all. That both assigns the run and corroborates the
       # flush seam below it.
       - [0xCF300, c, libultra/io/aisetfreq]
-      - [0xCF428, asm, pad_801CE428]
       # io/aisetnextbuf.c: osAiSetNextBuffer, 0x801CE430-0x801CE4C4. Identified
       # by libultra's hardware workaround -- the static byte at 0x801F46F0 that
       # backs the buffer pointer up by 0x2000, and is then recomputed as
       # "(bufPtr + size) is a multiple of 0x2000". Real pads on both sides.
       - [0xCF430, c, libultra/io/aisetnextbuf]
-      - [0xCF4C4, asm, pad_801CE4C4]
       # io/ai.c: __osAiDeviceBusy, 0x801CE4D0-0x801CE4E4. 12-byte pads on both
       # sides, so the ROM proves this predicate is its OWN object -- pads never
       # occur inside an object anywhere in this library. Both reference
@@ -2715,17 +2378,14 @@ segments:
       # file name comes from; the object itself emits no rodata and so spells
       # nothing.
       - [0xCF4D0, c, libultra/io/ai]
-      - [0xCF4E4, asm, pad_801CE4E4]
       # io/sptask.c: osSpTaskLoad (0x801CE4F0) and osSpTaskStartGo (0x801CE6FC),
       # 0x801CE4F0-0x801CE728. One object, not two: there is no pad between the
       # two functions. osSpTaskStartGo is named outright by its constant --
       # __osSpSetStatus(0x125) is CLR_HALT|CLR_BROKE|CLR_SSTEP|SET_INTR_BREAK.
       - [0xCF4F0, c, libultra/io/sptask]
-      - [0xCF728, asm, pad_801CE728]
       # io/sp.c: __osSpDeviceBusy, 0x801CE730-0x801CE748, masking SP_STATUS with
       # 0x1C (DMA_BUSY|DMA_FULL|IO_FULL). 8-byte pads both sides.
       - [0xCF730, c, libultra/io/sp]
-      - [0xCF748, asm, pad_801CE748]
       # io/spsetstat.c: __osSpSetStatus, 0x801CE750-0x801CE760. 8-byte pad
       # below; the upper seam is FLUSH -- __osSpSetPc begins at 0x801CE760 with
       # no pad. Taken because these are two distinct accessors and because the
@@ -2760,13 +2420,11 @@ segments:
       # across four calls, delay slots filled (two annulled branches carry the
       # SP_RD_LEN/SP_WR_LEN register setup).
       - [0xCF790, c, libultra/io/sprawdma]
-      - [0xCF888, asm, main_after1b2]
       # io/sptaskyield.c: osSpTaskYield, 0x801CE890-0x801CE8AC -- a single call
       # to __osSpSetStatus(0x400), the set-SIG0 yield request. Both sides are
       # closed against already-carved objects: the 8-byte pad below ends
       # sprawdma.c, the 4-byte pad above begins flags.c.
       - [0xCF890, c, libultra/io/sptaskyield]
-      - [0xCF8AC, asm, pad_801CE8AC]
       # io/sptaskyielded.c: osSpTaskYielded, ROM 0xCF8B0..0xCF8FC, 19
       # instructions. This was carved earlier as src/flags.c with its function
       # unnamed; naming the SP accessors identified it. Its callee is
@@ -2776,7 +2434,6 @@ segments:
       # now closed against named objects -- sptaskyield.c below, spgetstat.c
       # above.
       - [0xCF8B0, c, libultra/io/sptaskyielded]
-      - [0xCF8FC, asm, main_after2]
       # io/spgetstat.c: __osSpGetStatus, 0x801CE900-0x801CE910. 4-byte pad
       # below; FLUSH above, where the VI chain starts.
       - [0xCF900, c, libultra/io/spgetstat]
@@ -2791,7 +2448,6 @@ segments:
       # 0x801F4764 (__osViNext, the one every setter writes).
       # io/vigetcurrframebuf.c: osViGetCurrentFramebuffer, 0x801CE910-0x801CE948.
       - [0xCF910, c, libultra/io/vigetcurrframebuf]
-      - [0xCF948, asm, pad_801CE948]
       # io/vi.c: __osViInit, 0x801CE950-0x801CEA54. Bzeroes two context records,
       # points 0x801F4760/0x801F4764 at them, picks one of the three OSViMode
       # tables at 0x801F54D0/0x801F5520/0x801F5570 by reading osTvType out of
@@ -2799,11 +2455,9 @@ segments:
       # The file is vi.c rather than viinit.c because the object owns those two
       # pointers as well as the function.
       - [0xCF950, c, libultra/io/vi]
-      - [0xCFA54, asm, pad_801CEA54]
       # io/vigetnextframebuf.c: osViGetNextFramebuffer, 0x801CEA60-0x801CEA98 --
       # vigetcurrframebuf.c instruction for instruction, off __osViNext.
       - [0xCFA60, c, libultra/io/vigetnextframebuf]
-      - [0xCFA98, asm, pad_801CEA98]
       # io/vimgr.c: osCreateViManager (0x801CEAA0) and viMgrMain (0x801CEC38),
       # 0x801CEAA0-0x801CEDD0. One object: no pad between them, and
       # osCreateViManager takes viMgrMain's address as the thread entry, which
@@ -2824,35 +2478,28 @@ segments:
       # part of the VI manager, and one function per object is this library's
       # rule everywhere it can be checked.
       - [0xCFDD0, c, libultra/os/getthreadpri]
-      - [0xCFDE8, asm, pad_801CEDE8]
       # io/vigetcurrcontext.c: __osViGetCurrentContext, 0x801CEDF0-0x801CEDFC.
       # Three instructions returning __osViCurr.
       - [0xCFDF0, c, libultra/io/vigetcurrcontext]
-      - [0xCFDFC, asm, pad_801CEDFC]
       # io/visetevent.c: osViSetEvent, 0x801CEE00-0x801CEE58 -- stores (queue,
       # message, retraceCount) to __osViNext +0x10/+0x14/+0x02. Those three
       # stores are what pin those three context fields.
       - [0xCFE00, c, libultra/io/visetevent]
-      - [0xCFE58, asm, pad_801CEE58]
       # io/visetmode.c: osViSetMode, 0x801CEE60-0x801CEEAC. The tell is that it
       # ASSIGNS the state halfword (to 1) instead of or-ing a bit into it, which
       # no other setter in this directory does.
       - [0xCFE60, c, libultra/io/visetmode]
-      - [0xCFEAC, asm, pad_801CEEAC]
       # io/visetspecial.c: osViSetSpecialFeatures, 0x801CEEB0-0x801CF014 -- the
       # long run of per-feature set/clear pairs over the context's control word,
       # including the 0xFFFEFFFF clear no other object here performs.
       - [0xCFEB0, c, libultra/io/visetspecial]
-      - [0xD0014, asm, pad_801CF014]
       # io/visetyscale.c: osViSetYScale, 0x801CF020-0x801CF064 -- stores its f32
       # argument to __osViNext +0x24, the second of the two twelve-byte scale
       # sub-structures, and or-s 0x04 into the state.
       - [0xD0020, c, libultra/io/visetyscale]
-      - [0xD0064, asm, pad_801CF064]
       # io/viswapbuf.c: osViSwapBuffer, 0x801CF070-0x801CF0B4 -- stores to
       # __osViNext +0x04 and or-s 0x10 into the state.
       - [0xD0070, c, libultra/io/viswapbuf]
-      - [0xD00B4, asm, pad_801CF0B4]
       # io/viswapcontext.c: __osViSwapContext, 0x801CF0C0-0x801CF3AC. The only
       # object in this region that writes the whole VI register block,
       # 0xA4400004 through 0xA4400034. It owns the .rodata run at 0x8010C690
@@ -2860,12 +2507,10 @@ segments:
       # at 0x8010C680 and sirawread.c's at 0x8010C6A0 -- exactly the .text band
       # this object occupies, and it is the only rodata-emitting object in it.
       - [0xD00C0, c, libultra/io/viswapcontext]
-      - [0xD03AC, asm, pad_801CF3AC]
       # io/viblack.c: osViBlack, 0x801CF3B0-0x801CF40C -- sets or clears 0x20 in
       # the state depending on its u8 argument. The 4-byte pad above it runs
       # straight into sirawread.c, closing the chain.
       - [0xD03B0, c, libultra/io/viblack]
-      - [0xD040C, asm, pad_801CF40C]
       # The N64 SDK's si/sirawread.c: one function, __osSiRawReadIo, vram
       # 0x801CF410-0x801CF4A0 (ROM 0xD0410-0xD04A0). The object names itself:
       # func_801CF410 passes ("EX", "sirawread.c", 51) and ("EX",
@@ -2933,7 +2578,6 @@ segments:
       #   * devmgr.c also holds one function, not two: there is a single
       #     jr $ra in 0x801D13E0..0x801D1798.
       - [0xD04A0, c, libultra/io/si]
-      - [0xD04B8, asm, pad_801CF4B8]
       # si/sirawwrite.c: one function, __osSiRawWriteIo, vram
       # 0x801CF4C0-0x801CF52C (ROM 0xD04C0-0xD052C). Names itself via
       # ("EX", "sirawwrite.c", 52) at 0x801CF4E0; its rodata run is ROM
@@ -2954,9 +2598,7 @@ segments:
       # delay slots filled (including an annulled bnel carrying the -1
       # return).
       - [0xD04C0, c, libultra/io/sirawwrite]
-      - [0xD052C, asm, pad_801CF52C]
       - [0xD0530, c, libultra/io/contreaddata]
-      - [0xD070C, asm, pad_801CF70C]
       # si/sirawdma.c: one function, __osSiRawStartDma, vram
       # 0x801CF710-0x801CF7C8 (ROM 0xD0710-0xD07C8). Names itself via
       # ("EX", "sirawdma.c", 55) at 0x801CF730; rodata run ROM 0xD6D0..0xD6E0
@@ -2973,17 +2615,12 @@ segments:
       # calls, delay slots filled (two annulled branches carry the register
       # setup for the SI_PIF_ADDR_{RD,WR}64B selection).
       - [0xD0710, c, libultra/io/sirawdma]
-      - [0xD07C8, asm, pad_801CF7C8]
       - [0xD07D0, c, libultra/io/siacs]
-      - [0xD08B8, asm, pad_801CF8B8]
       - [0xD08C0, c, libultra/io/controller]
-      - [0xD0BCC, asm, pad_801CFBCC]
       - [0xD0BD0, c, libultra/io/conteepprobe]
-      - [0xD0C44, asm, pad_801CFC44]
       - [0xD0C50, c, libultra/io/conteepwrite]
       - [0xD1030, c, libultra/io/conteepread]
       - [0xD1280, c, libultra/io/conteeplongwrite]
-      - [0xD1364, asm, pad_801D0364]
       - [0xD1370, c, libultra/io/conteeplongread]
       # pi/pirawread.c: one function, __osPiRawReadIo, vram
       # 0x801D03E0-0x801D0474 (ROM 0xD13E0-0xD1474). Names itself via
@@ -3009,25 +2646,17 @@ segments:
       # call, and the PI_STATUS busy-wait is the unrolled form gcc produces
       # for the do/while spelling of the SDK's WAIT_ON_IOBUSY macro.
       - [0xD13E0, c, libultra/io/pirawread]
-      - [0xD1474, asm, pad_801D0474]
       - [0xD1480, c, libultra/io/pimgr]
       - [0xD1610, c, libultra/io/pirawdma]
       - [0xD16E0, c, libultra/io/epirawdma]
-      - [0xD18AC, asm, pad_801D08AC]
       - [0xD18B0, c, libultra/io/epidma]
-      - [0xD1944, asm, pad_801D0944]
       - [0xD1950, c, libultra/os/jammesg]
-      - [0xD1A84, asm, pad_801D0A84]
       - [0xD1A90, c, libultra/io/pigetcmdq]
       - [0xD1AB0, c, libultra/io/cartrominit]
-      - [0xD1B84, asm, pad_801D0B84]
       - [0xD1B90, c, libultra/io/leodiskinit]
-      - [0xD1C84, asm, pad_801D0C84]
       - [0xD1C90, c, libultra/io/leointerrupt]
       - [0xD2320, c, libultra/io/driverominit]
-      - [0xD23DC, asm, pad_801D13DC]
       - [0xD23E0, c, libultra/io/devmgr]
-      - [0xD2798, asm, pad_801D1798]
       # ---- the last three os/ objects, vram 0x801D17A0-0x801D1878 ---------
       # os/resetglobalintmask.c: __osResetGlobalIntMask. NOTE the region map
       # has this object and the next one SWAPPED. This one clears bits and
@@ -3035,7 +2664,6 @@ segments:
       # 0x401" before the "and", which is "~(mask & ~OS_IM_RCP)" by De Morgan
       # -- that is the reset. 8-byte pads both ends, both pad-proved.
       - [0x0D27A0, c, libultra/os/resetglobalintmask]
-      - [0x0D27E8, asm, pad_801D17E8]
       # os/setglobalintmask.c: __osSetGlobalIntMask. A plain "or" with no
       # mention of OS_IM_RCP, and two instructions shorter than the clearing
       # twin -- the two missing ones are exactly that nor/ori pair. End is
@@ -3049,12 +2677,9 @@ segments:
       # the reference's thread.c declares them in. Start FLUSH, 8-byte pad
       # above.
       - [0x0D2830, c, libultra/os/yieldthread]
-      - [0x0D2878, asm, pad_801D1878]
       - [0xD2880, c, libultra/io/epirawread]
       - [0xD2A10, c, libultra/io/epirawwrite]
-      - [0xD2B54, asm, pad_801D1B54]
       - [0xD2B60, c, libultra/io/piacs]
-      - [0xD2C48, asm, pad_801D1C48]
       # io/pidma.c: osPiStartDma, vram 0x801D1C50-0x801D1CF8 (ROM
       # 0xD2C50-0xD2CF8), one function of 42 instructions and the whole
       # object. The plain seven-argument PI DMA entry point: message types 11
@@ -3068,7 +2693,6 @@ segments:
       # three lines replace the asm subsegment main_after2e, which held
       # exactly pad + function + pad. No rodata, data or bss.
       - [0xD2C50, c, libultra/io/pidma]
-      - [0xD2CF8, asm, pad_801D1CF8]
       # libc/bcopy.s: bcopy, vram 0x801D1D00-0x801D201C (ROM 0xD2D00-0xD301C).
       # Hand-written assembly, not C, and kept as an `asm` subsegment for that
       # reason -- 199 instructions with no stack frame at all, free use of $at,
@@ -3079,7 +2703,7 @@ segments:
       # Both seams are pad-proofs: the 8-byte pad at 0x801D1CF8 that ends
       # osPiStartDma below, and the 4-byte pad at 0x801D201C above.
       - [0xD2D00, asm, libultra/libc/bcopy]
-      - [0xD301C, asm, pad_801D201C]
+      - [0xD301C]
       # libc/bzero.s: bzero, vram 0x801D2020-0x801D20C0 (ROM 0xD3020-0xD30C0).
       # Hand-written assembly for the same reasons -- 40 instructions, no
       # frame, $at used freely, and an `swl` to handle the unaligned head that
@@ -3107,7 +2731,6 @@ segments:
       # Emits no .rodata, .data or .bss and references none: the rodata run
       # after epirawread.c's assert pair is 0x8010C730, which is _Printf's.
       - [0xD30C0, c, libultra/libc/string]
-      - [0xD3144, asm, pad_801D2144]
       # libc/sprintf.c: sprintf plus the static output callback it hands to
       # _Printf, vram 0x801D2150-0x801D21DC (ROM 0xD3150-0xD31DC). Both seams
       # are pad-proofs -- string.c's twelve nops at 0x801D2144 below, one nop
@@ -3117,7 +2740,6 @@ segments:
       # address with lui/addiu %hi/%lo, and nothing else in the ROM refers to
       # it. Emits no rodata; the next run is _Printf's " +-#0" at 0x8010C730.
       - [0xD3150, c, libultra/libc/sprintf]
-      - [0xD31DC, asm, pad_801D21DC]
       # libc/xprintf.c: _Printf and _Putfld, vram 0x801D21E0-0x801D2C0C (ROM
       # 0xD31E0-0xD3C0C). The object names itself through the rodata it owns:
       # _Printf loads " +-#0" at 0x8010C730 and passes it to strchr to classify
@@ -3131,7 +2753,6 @@ segments:
       # stays in main_rdata2c2d and moves into a ".rodata, libultra/libc/
       # xprintf" subsegment only when the C is written.
       - [0xD31E0, c, libultra/libc/xprintf]
-      - [0xD3C0C, asm, pad_801D2C0C]
       # libc/xlitob.c: _Litob, vram 0x801D2C10-0x801D2E54 (ROM 0xD3C10-0xD3E54).
       # One function, pad-proved both sides (one nop at 0x801D2C0C below,
       # twelve at 0x801D2E54 above). It is the integer conversion _Putfld's
@@ -3142,7 +2763,6 @@ segments:
       # 0x801F5650 and 0x801F5664 (lower case, and the upper-case one selected
       # when the character is 'X'), and memcpy's the digits out.
       - [0xD3C10, c, libultra/libc/xlitob]
-      - [0xD3E54, asm, pad_801D2E54]
       # libc/ldiv.c: ldiv, lldiv, vram 0x801D2E60-0x801D3018 (ROM
       # 0xD3E60-0xD4018). Both seams are pad-proofs: the twelve nops at
       # 0x801D2E54 ending _Litob below, the eight at 0x801D3018 padding up to
@@ -3154,7 +2774,6 @@ segments:
       # multiplying the quotient back and applying the C89 truncation fixup.
       # Emits no rodata and references none.
       - [0xD3E60, c, libultra/libc/ldiv]
-      - [0xD4018, asm, pad_801D3018]
       # libc/xldtob.c: _Ldtob, _Ldunscale, _Genld, vram 0x801D3020-0x801D3A98
       # (ROM 0xD4020-0xD4A98). Three functions, no padding between any of them.
       # The object names itself through its rodata run at 0x8010C8B0: the nine
@@ -3167,7 +2786,6 @@ segments:
       # Carved with all three functions still as GLOBAL_ASM, so the rodata
       # stays in main_rdata2c2d for now.
       - [0xD4020, c, libultra/libc/xldtob]
-      - [0xD4A98, asm, pad_801D3A98]
       # libgcc's __divdi3, vram 0x801D3AA0-0x801D3B38. Signed 64-bit divide:
       # it records the sign of each operand, negates in place with the
       # two-word negu/sltu/subu sequence, calls __udivmoddi4 at 0x801D3B60
@@ -3177,12 +2795,6 @@ segments:
       # Pad-proved below (eight nops at 0x801D3A98); above, the eight bytes at
       # 0x801D3B38 are an SN object record, so that seam is proved too.
       - [0xD4AA0, c, libgcc/divdi3]
-      # The eight bytes at 0x801D3B38 are an SN object record ("tor@DU?$",
-      # stale linker-buffer text), so the seam under __udivdi3 is proved. This
-      # is the twelfth such record and it sits exactly at the address
-      # SDK_REGION_MAP gave as the top of the range it had searched, which is
-      # why the region map reported the oracle dead here.
-      - [0xD4B38, asm, pad_801D3B38]
       # libgcc's __udivdi3, vram 0x801D3B40-0x801D3B60. NOT the SDK's ll.c:
       # 0x801D3AA0/0x801D3B40/0x801D3B60/0x801D41A0 are the compiler's own
       # 64-bit runtime (__divdi3, __udivdi3, __udivmoddi4, __umoddi3 -- the
@@ -3200,17 +2812,9 @@ segments:
       # Flush against __udivdi3 below; the four bytes at 0x801D419C above are
       # an SN object record ("$bas") and stay in an asm segment of their own.
       - [0xD4B60, c, libgcc/udivmoddi4]
-      - [0xD519C, asm, pad_801D419C]
       # libgcc's __umoddi3, vram 0x801D41A0-0x801D41CC, the last code in the
       # image. Named by cc1 ("ull % base" in _Litob is a call site).
       - [0xD51A0, c, libgcc/umoddi3]
-      # GNU as resolves .align relative to the *section* start, not the absolute
-      # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
-      # every .align 3 before a double lands 4 bytes off and as inserts padding.
-      # Peeling these 4 bytes into their own section makes the main rodata
-      # section start at 0x801D41D0 (16-aligned), so section-relative and
-      # absolute alignment agree and the .align directives become no-ops.
-      - [0xD51CC, data, main_data_pre]
       # The three text-less objects at the bottom of .data
       # (notes/LOW_DATA_TABLES.md): src/code_801D41D0.c, the arc-cosine
       # table, ROM 0xD51D0..0xDEE12, whose fourteen zero bytes of padding
@@ -3221,11 +2825,8 @@ segments:
       # placed as the fillers are, hoisted in front of the next sibling with
       # text.
       - [0xD51D0, .data, code_801D41D0]
-      - {start: 0xDEE12, type: bin, name: main_data_t1z, linker_section_order: .data}
       - [0xDEE20, .data, code_801DDE20]
-      - [0xE6838, data, main_data_t2z]
       - [0xE6840, .data, code_801E5840]
-      - [0xE6888, data, main_data]
       # src/code_8012C2B0.c's .data, ROM 0xE86C0..0xE86C8: the LZSS output
       # cursor and length, two zero words. Debris on both sides; the eight
       # bytes above ("p@locale") are main_data_r11d. notes/code_8012C2B0_DATA.md.
@@ -3237,18 +2838,13 @@ segments:
       # ROM 0xE7630..0xE76A4. notes/code_8010E0D0_DATA.md and the three
       # others; notes/LOWER_DATA_SEAMS.md has the seams.
       - [0xE6890, .data, code_8010E0D0]
-      - [0xE759C, data, main_data_r2d]
       - [0xE75A0, .data, code_80110520]
-      - [0xE75BC, data, main_data_r3d]
       - [0xE75C0, .data, code_80112830]
-      - {start: 0xE762D, type: bin, name: main_data_r4d, linker_section_order: .data}
       - [0xE7630, .data, code_80114740]
-      - [0xE76A4, data, main_data_r5d]
       # src/code_80117020.c's .data, ROM 0xE76B0..0xE76BC: three words between
       # debris ("ey_get@G$0A@" below; "f_it" above, main_data_r6d).
       # notes/code_80117020_DATA.md.
       - [0xE76B0, .data, code_80117020]
-      - [0xE76BC, data, main_data_r6d]
       # src/code_80118B70.c's .data, ROM 0xE76C0..0xE7730, and
       # src/code_8011AB30.c's, ROM 0xE7730..0xE7784: flush against each
       # other on the 16-byte boundary (no debris; the two objects' references
@@ -3256,7 +2852,6 @@ segments:
       # notes/code_80118B70_DATA.md, notes/code_8011AB30_DATA.md.
       - [0xE76C0, .data, code_80118B70]
       - [0xE7730, .data, code_8011AB30]
-      - [0xE7784, data, main_data_r8d]
       # src/code_8011C7F0.c's .data, ROM 0xE7790..0xE86A6, vram 0x801E6790..
       # 0x801E76A6: the best times and their defaults, the levels, the
       # worlds, the captions, the difficulties, the state record and about
@@ -3267,31 +2862,25 @@ segments:
       # in .data order, as main_rdata1b_r12z is in .rodata.
       # notes/code_8011C7F0_DATA.md.
       - [0xE7790, .data, code_8011C7F0]
-      - {start: 0xE86A6, type: bin, name: main_data_r9d, linker_section_order: .data}
       # src/code_8012ACC0.c's .data, ROM 0xE86B0..0xE86B4: one pointer,
       # between debris ("AEXW4eve" below, "@@Z?_Clocpt" above, main_data_r10d).
       # notes/code_8012ACC0_DATA.md.
       - [0xE86B0, .data, code_8012ACC0]
-      - [0xE86B4, data, main_data_r10d]
       - [0xE86C0, .data, code_8012C2B0]
-      - [0xE86C8, data, main_data_r11d]
       # src/code_8012C5E0.c's .data, ROM 0xE86D0..0xE874C: debris on both
       # sides ("p@locale" below, "ng@G" above, main_data_r12d).
       # notes/code_8012C5E0_DATA.md.
       - [0xE86D0, .data, code_8012C5E0]
-      - [0xE874C, data, main_data_r12d]
       # src/code_801326F0.c's .data, ROM 0xE8750..0xE8754: D_801E7750, one
       # s32. 16-aligned; the twelve bytes behind it ("har_traits@G") are
       # linker debris, main_data_r13d.
       - [0xE8750, .data, code_801326F0]
-      - [0xE8754, data, main_data_r13d]
       # src/code_801E7760.c, the sound effects' streams and tables, a
       # text-less object: ROM 0xE8760..0xEB9D4, vram 0x801E7760..0x801EA9D4.
       # Debris on both sides (twelve bytes each), so its own object; see
       # that file and notes/code_801E7760_DATA.md. The twelve bytes above it
       # ("V?$allocator") are main_data_r14d.
       - [0xE8760, .data, code_801E7760]
-      - [0xEB9D4, data, main_data_r14d]
       # src/code_80132940.c's .data, ROM 0xEB9E0..0xEBB30, vram
       # 0x801EA9E0..0x801EAB30: the save layer's persistent state (the EEPROM
       # flag, the high scores and their defaults, the save slots and their
@@ -3333,16 +2922,10 @@ segments:
       # code_80133E60's, "aits..llocator" debris above it (main_data_r18).
       # notes/code_80139D70_DATA.md.
       - [0xED7A0, .data, code_80139D70]
-      # Four bytes peeled off the filler so that it starts 8-aligned: it holds
-      # two .doubles (0x801ED3A8, 0x801ED3B0), which gas aligns to 8 against
-      # the section start, and 0x801EC7FC is 4 mod 8 (the main_data_pre move).
-      - [0xED7FC, data, main_data_r18pre]
-      - [0xED800, data, main_data_r18]
       # src/code_801425D0.c's .data, ROM 0xED810..0xED8F4, between debris
       # ("aits..llocator" below, "00V?$ostream" above, main_data_r20d).
       # notes/code_801425D0_DATA.md.
       - [0xED810, .data, code_801425D0]
-      - [0xED8F4, data, main_data_r20d]
       # src/code_80145680.c's .data, ROM 0xED900..0xEE3C0: the two fonts
       # (character maps, glyph offsets, Bitmap tables, FontInfo), the text
       # sprite and its settings, behind the debris "$ostream" and in front of
@@ -3352,12 +2935,10 @@ segments:
       # zero vector, identity and +Y quaternions, and the random-number
       # state, up to the debris at 0x801ED3F8 (notes/code_80147000_DATA.md).
       - [0xEE3C0, .data, code_80147000]
-      - [0xEE3F4, data, main_data_r20e]
       # src/code_8014A5C0.c's .data, ROM 0xEE400..0xEE66C: the fog, a colour
       # table, eight render-state display lists and the HUD's settings,
       # between the debris "DD@Z..?do" and "@?$c" (notes/code_8014A5C0_DATA.md).
       - [0xEE400, .data, code_8014A5C0]
-      - [0xEE66C, data, main_data_r20f]
       # src/code_80182090.c's power-up model-name table, ROM 0xF0D08..0xF0D44,
       # vram 0x801EFD08..0x801EFD44: fifteen `char *` into the fourteen
       # strings at the head of that object's rodata run (0x80108BC4..
@@ -3383,54 +2964,42 @@ segments:
       # code_80150110's .data: the one word at 0x801ED670, fenced by fill on
       # both sides (notes/DATA_HIGH_EXTENTS.md).
       - [0xEE670, .data, code_80150110]
-      - [0xEE674, data, main_data_r25z]
       # src/code_80155B90.c's .data, ROM 0xEE680..0xEE8E4: between two runs of
       # linker fill, owner by position (notes/DATA_HIGH_EXTENTS.md).
       - [0xEE680, .data, code_80155B90]
-      - [0xEE8E4, data, main_data_r26z]
       # src/code_8015C350.c's .data, ROM 0xEE8F0..0xEFB6C: the actor
       # behaviours and three words, between two runs of linker fill; owner by
       # position only (notes/DATA_HIGH_EXTENTS.md).
       - [0xEE8F0, .data, code_8015C350]
-      - [0xEFB6C, data, main_data_r27z]
       # code_80162BE0's .data, ROM 0xEFB70..0xEFBC8, vram
       # 0x801EEB70..0x801EEBC8: the camera's state and zoom tables
       # (notes/DATA_HIGH_EXTENTS.md). Fenced by fill on both sides; its last
       # two bytes end off a word boundary and stay in main_data_r28z.
       - [0xEFB70, .data, code_80162BE0]
-      - [0xEFBC8, data, main_data_r28z]
       # code_80165340's .data, ROM 0xEFBD0..0xF047C, vram
       # 0x801EEBD0..0x801EF47C: the player's tuning and the 45x45 state
       # transition table (notes/DATA_HIGH_EXTENTS.md). Fill on both sides.
       - [0xEFBD0, .data, code_80165340]
-      - [0xF047C, data, main_data_r29z]
       # code_801779C0's .data, ROM 0xF0480..0xF0C74, vram
       # 0x801EF480..0x801EFC74: the positioned-sound range, the cue state and
       # the two cue tables (notes/DATA_HIGH_EXTENTS.md). The fill behind it
       # ("nip@H@@H@Z.?") stays in main_data_r30z.
       - [0xF0480, .data, code_801779C0]
-      - [0xF0C74, data, main_data_r30z]
       - [0xF0C80, .data, code_80179810]
-      - [0xF0C88, data, main_data_r31z]
       - [0xF0C90, .data, code_8017F25C]
-      - [0xF0CA0, data, main_data_r33z]
       - [0xF0CB0, .data, code_80180A80]
       # code_80182090's block starts directly behind code_80180A80's, with
       # no fill between: the three Vec3f and the level-state words in front
       # of its model-name table are its own (notes/DATA_HIGH_EXTENTS.md).
       - [0xF0CC0, .data, code_80182090]
-      - [0xF0D44, data, main_data_r18b]
       # Three one-object blocks between code_80182090's and code_80191120's,
       # each after fill and on a 16-byte boundary (notes/DATA_HIGH_EXTENTS.md):
       # code_80188F90's counter, code_8018B310's garib tables (its last s16,
       # 0x801EFDB8, ends off a word boundary in front of fill and stays in
       # main_data_r39z) and code_8018E380's reach.
       - [0xF0D50, .data, code_80188F90]
-      - [0xF0D54, data, main_data_r36z]
       - [0xF0D60, .data, code_8018B310]
-      - [0xF0DB8, data, main_data_r39z]
       - [0xF0DC0, .data, code_8018E380]
-      - [0xF0DC4, data, main_data_r40z]
       # src/code_80191120.c's enemy model-name table, ROM 0xF10A8..0xF1194,
       # vram 0x801F00A8..0x801F0194: 59 `u8 *` into the 53 strings at the head
       # of that object's rodata run (0x80109A74..0x80109D04), again in reverse
@@ -3439,49 +3008,41 @@ segments:
       # the 59 enemy-type records ahead of the names, and four words behind
       # them (notes/DATA_HIGH_EXTENTS.md); ROM 0xF0DD0..0xF11A4.
       - [0xF0DD0, .data, code_80191120]
-      - [0xF11A4, data, main_data_r18c]
       # src/code_8019A990.c's .data, ROM 0xF11B0..0xF1228, vram
       # 0x801F01B0..0x801F0228 (notes/DATA_HIGH_EXTENTS.md). Its last
       # variable, the s16[3] at 0x801F0228, ends off a word boundary in front
       # of two bytes of fill, so it stays in main_data_r41z.
       - [0xF11B0, .data, code_8019A990]
-      - [0xF1228, data, main_data_r41z]
       # src/code_801A6820.c's .data, ROM 0xF1230..0xF1278, vram
       # 0x801F0230..0x801F0278: a halfword and the shadow quad D_801F0238
       # (notes/DATA_HIGH_EXTENTS.md). Its two bytes at 0x801F0278 end off a
       # word boundary in front of fill and stay in main_data_r43z.
       - [0xF1230, .data, code_801A6820]
-      - [0xF1278, data, main_data_r43z]
       # src/code_801A8E30.c's .data, ROM 0xF1280..0xF2A88, vram
       # 0x801F0280..0x801F1A88: the bullets' sprite descriptions, the thirty
       # bullet kinds, the palette and the tuning words
       # (notes/DATA_HIGH_EXTENTS.md). The unreferenced 0.008f and the fill
       # "    " behind it stay in main_data_r45z.
       - [0xF1280, .data, code_801A8E30]
-      - [0xF2A88, data, main_data_r45z]
       # src/code_801AE510.c's .data, ROM 0xF2A90..0xF2AF8, vram
       # 0x801F1A90..0x801F1AF8 (notes/DATA_HIGH_EXTENTS.md). Behind it a zero
       # word and the fill word 400030C0 stay in main_data_r46z.
       - [0xF2A90, .data, code_801AE510]
-      - [0xF2AF8, data, main_data_r46z]
       # src/code_801B4010.c's .data, ROM 0xF2B00..0xF2B18, vram
       # 0x801F1B00..0x801F1B18 (notes/DATA_HIGH_EXTENTS.md). The eight bytes
       # behind it read as fill.
       - [0xF2B00, .data, code_801B4010]
-      - [0xF2B18, data, main_data_r47z]
       # src/code_801B6370.c's .data, ROM 0xF2B20..0xF30E4, vram
       # 0x801F1B20..0x801F20E4: the particle system's switch and its three
       # tables (notes/DATA_HIGH_EXTENTS.md). The twelve bytes behind it,
       # zeros and the fill word 00004010, stay in main_data_r48z.
       - [0xF2B20, .data, code_801B6370]
-      - [0xF30E4, data, main_data_r48z]
       # src/code_801B7B40.c's .data, ROM 0xF30F0..0xF3180, vram
       # 0x801F20F0..0x801F2180 (notes/DATA_HIGH_EXTENTS.md). The byte at
       # 0x801F2180 (D_801F2180) is the object's too but stays in the filler
       # behind it: the fifteen bytes after it are not, and a `data` filler
       # cannot start off a word boundary.
       - [0xF30F0, .data, code_801B7B40]
-      - [0xF3180, data, main_data_r49z]
       # src/code_801BB710.c's .data, ROM 0xF3190..0xF363C, vram
       # 0x801F2190..0x801F263C: the cheat-code state and the 26-record code
       # table. Extent and evidence: notes/DATA_HIGH_EXTENTS.md. The word in
@@ -3489,19 +3050,16 @@ segments:
       # fill and stay in the fillers; above it, from 0x801F2640, is the RSP
       # microcode's data, not a game object's. Same chain as the tables above.
       - [0xF3190, .data, code_801BB710]
-      # main_data_r50z is now the one fill word at 0x801F263C (00004810).
-      # Above it, the microcodes' DMEM data (notes/MICROCODE.md), each the
-      # .data half of the object whose text is placed at 0x801BC710 up:
-      # gspF3DEX_fifo 0x801F2640 and gspSprite2D 0x801F2E40, 0x800 bytes
-      # each (the game's gfx tasks pass ucode_data_size 0x800,
-      # code_80139D70.c), and aspMain 0x801F3E00, 0x2C0 bytes up to
-      # code_801BF800's table. The 0x7C0 zero bytes 0x801F3640..0x801F3E00
-      # between the second and third are not shown to belong to either: no
-      # task, pointer or table reaches them. They stay a filler.
-      - [0xF363C, data, main_data_r50z]
+      # The microcodes' DMEM data (notes/MICROCODE.md), each the .data half
+      # of the object whose text is placed at 0x801BC710 up: gspF3DEX_fifo
+      # 0x801F2640 and gspSprite2D 0x801F2E40, 0x800 bytes each (the game's
+      # gfx tasks pass ucode_data_size 0x800, code_80139D70.c), and aspMain
+      # 0x801F3E00, 0x2C0 bytes up to code_801BF800's table. The 0x7C0 zero
+      # bytes 0x801F3640..0x801F3E00 between the second and third are not
+      # shown to belong to either (notes/LINKER_FILL.md): they are the
+      # piece .unowned.801F3640 in src/sn/linker_debris.s.
       - { start: 0xF3640, type: o, name: rsp/gspF3DEX_fifo, section: .data }
       - { start: 0xF3E40, type: o, name: rsp/gspSprite2D, section: .data }
-      - [0xF4640, data, main_data_801F3640]
       - { start: 0xF4E00, type: o, name: rsp/aspMain, section: .data }
       # The IDO audio objects' .data (notes/IDO_AUDIO.md). Below 0x801F40C0
       # is the audio microcode's data (code_801C2C10 passes 0x801F3E00 as
