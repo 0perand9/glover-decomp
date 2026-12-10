@@ -159,6 +159,8 @@ void gloverAddEffectTime(s16 effect);
 void nmeEffectEnd(Nme *o, s16 effect);
 void gloverEffectEnd(s16 effect);
 void bulletFreeHoming(void);
+void bulletUpdateAll(void);
+void bulletFlash(Vec3f *pos);
 void pclSpawnShort(s16 kind, Vec3f *pos, Vec3f *vel, s32 arg3);
 
 /* loadCommonModels's globals. The model handles are ActSkel * because that is what
