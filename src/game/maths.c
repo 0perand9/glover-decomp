@@ -655,15 +655,15 @@ void vec3RotateAxis(Vec3f *dst, Vec3f *src, f32 angle, s8 axis) {
     s8 v;
 
     switch (axis) {
-        case 0:
+        case AXIS_X:
             u = 1;
             v = 2;
             break;
-        case 1:
+        case AXIS_Y:
             u = 2;
             v = 0;
             break;
-        case 2:
+        case AXIS_Z:
             u = 0;
             v = 1;
             break;

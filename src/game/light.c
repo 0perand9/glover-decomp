@@ -321,7 +321,7 @@ static void lightTurn(LightNode *n) {
     }
     dir.x = dir.y = 0.0f;
     dir.z = 127.0f;
-    vec3RotateAxis(&dir, &dir, n->angle[0], 0);
+    vec3RotateAxis(&dir, &dir, n->angle[0], AXIS_X);
     vec3RotateY(&dir, &dir, n->angle[1]);
     n->dir.x = dir.x;
     n->dir.y = dir.y;

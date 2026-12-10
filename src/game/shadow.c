@@ -698,7 +698,7 @@ void shadowsDraw(void) {
                 } else if (garib->unk5C < garib->unk5D) {
                     garib->unk5C = (garib->unk5C + 10 < garib->unk5D) ? (u8)(garib->unk5C + 10) : garib->unk5D;
                 }
-                if (garib->state != 0 && garib->height != -1.0f) {
+                if (garib->state != GARIB_HIDDEN && garib->height != -1.0f) {
                     if (garib->camDistSq > 324900.0f) {
                         garib->unk5D = 0;
                     } else {
@@ -753,7 +753,7 @@ void shadowsProbe(void) {
     }
     for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
         for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-            if (!(n->camDistSq > 360000.0f) && n->state != 0 && n->unk0F == 1) {
+            if (!(n->camDistSq > 360000.0f) && n->state != GARIB_HIDDEN && n->unk0F == 1) {
                 n->height = findFloor(&n->spr.pos, &n->plane, &plat, NULL);
             }
         }
@@ -803,7 +803,7 @@ void footprintStep(s16 side) {
             pcl->spr.anim.desc.scaleStart *= 0.5;
             pcl->spr.anim.desc.scaleEnd *= 0.5;
             if (randInt(10) < 5) {
-                pcl->spr.flags |= 2;
+                pcl->spr.flags |= SPR_FLAG_FLIP_X;
             }
         }
     } else if (gPlayerActor.stats->waterState == 0) {
@@ -811,14 +811,14 @@ void footprintStep(s16 side) {
             if (gPlayerActor.col->planes[0] == NULL) {
                 return;
             }
-            if (gPlayerActor.col->planes[0]->surf != 10 && gPlayerActor.col->planes[0]->surf != 11) {
+            if (gPlayerActor.col->planes[0]->surf != SURF_SNOW && gPlayerActor.col->planes[0]->surf != SURF_SNOW_SLIPPERY) {
                 return;
             }
             alpha = gFootprintAlpha;
         } else {
             alpha = MIN(gPlayer.unk572, 40);
         }
-        if (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->surf == 5) {
+        if (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->surf == SURF_WATER) {
             return;
         }
         fp = jalloc(0x90, 1, "Footprint");

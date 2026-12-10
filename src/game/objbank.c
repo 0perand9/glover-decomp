@@ -296,282 +296,282 @@ void objBankLoad(s32 bank) {
     i = -1;
     j = 0;
     switch (bank) {
-    case 71:
+    case OBJ_BANK_TWEEN:
         sp14 = D_B03CB680;
         sp18 = D_B03CFB40;
         sprintf(D_802846F8, "TWEEN");
         break;
-    case 0:
+    case OBJ_BANK_SYSTEM:
         sp14 = D_B047D680;
         sp18 = D_B047DA80;
         sprintf(D_802846F8, "SYSTEM");
         break;
-    case 67:
+    case OBJ_BANK_WAYROOM:
         sp14 = D_B0402540;
         sp18 = D_B040A540;
         sprintf(D_802846F8, "WAYROOM");
         break;
-    case 66:
+    case OBJ_BANK_OUTRO:
         sp14 = D_B046B180;
         sp18 = D_B047D680;
         sprintf(D_802846F8, "OUTRO");
         break;
-    case 68:
+    case OBJ_BANK_PRESENTATION:
         sp14 = D_B047DA80;
         sp18 = D_B0485880;
         sprintf(D_802846F8, "PRESENTATION");
         break;
-    case 69:
+    case OBJ_BANK_FLYTHRU:
         sp14 = D_B0485880;
         sp18 = D_B0492500;
         sprintf(D_802846F8, "FLYTHRU");
         break;
-    case 65:
+    case OBJ_BANK_INTRO:
         sp14 = D_B03E15C0;
         sp18 = D_B0402540;
         sprintf(D_802846F8, "INTRO");
         break;
-    case 64:
+    case OBJ_BANK_HUB_SHARED:
         sp14 = D_B037A100;
         sp18 = D_B037EF00;
         sprintf(D_802846F8, "HUB_SHARED");
         break;
-    case 2:
+    case OBJ_BANK_HUB_PART1:
         sp14 = D_B037EF00;
         sp18 = D_B038BC40;
         sprintf(D_802846F8, "HUB_PART1");
         break;
-    case 3:
+    case OBJ_BANK_HUB_PART2:
         sp14 = D_B040A540;
         sp18 = D_B0417340;
         sprintf(D_802846F8, "HUB_PART2");
         break;
-    case 4:
+    case OBJ_BANK_HUB_PART3:
         sp14 = D_B0417340;
         sp18 = D_B04239C0;
         sprintf(D_802846F8, "HUB_PART3");
         break;
-    case 5:
+    case OBJ_BANK_HUB_PART4:
         sp14 = D_B04239C0;
         sp18 = D_B0430040;
         sprintf(D_802846F8, "HUB_PART4");
         break;
-    case 6:
+    case OBJ_BANK_HUB_PART5:
         sp14 = D_B0430040;
         sp18 = D_B043C6C0;
         sprintf(D_802846F8, "HUB_PART5");
         break;
-    case 7:
+    case OBJ_BANK_HUB_PART6:
         sp14 = D_B043C6C0;
         sp18 = D_B0448D00;
         sprintf(D_802846F8, "HUB_PART6");
         break;
-    case 8:
+    case OBJ_BANK_HUB_PART7:
         sp14 = D_B0448D00;
         sp18 = D_B0455640;
         sprintf(D_802846F8, "HUB_PART7");
         break;
-    case 9:
+    case OBJ_BANK_HUB_PART8:
         sp14 = D_B0455640;
         sp18 = D_B0462040;
         sprintf(D_802846F8, "HUB_PART8");
         break;
-    case 10:
+    case OBJ_BANK_CAVE:
         sp14 = D_B03DB380;
         sp18 = D_B03E15C0;
         sprintf(D_802846F8, "CAVE");
         break;
-    case 11:
+    case OBJ_BANK_ASSAULT_COURSE:
         sp14 = D_B0462040;
         sp18 = D_B0465DC0;
         sprintf(D_802846F8, "ASSAULT COURSE");
         break;
-    case 1:
+    case OBJ_BANK_GENERIC:
         sp14 = D_B02607C0;
         sp18 = D_B0282600;
         sprintf(D_802846F8, "GENERIC");
         break;
-    case 12:
+    case OBJ_BANK_ATLANTIS_SHARED:
         sp14 = D_B0282600;
         sp18 = D_B0287700;
         sprintf(D_802846F8, "ATLANTIS_SHARED");
         break;
-    case 13:
+    case OBJ_BANK_ATLANTIS_L1:
         sp14 = D_B0287700;
         sp18 = D_B028C700;
         sprintf(D_802846F8, "ATLANTIS_L1");
         break;
-    case 14:
+    case OBJ_BANK_ATLANTIS_L2:
         sp14 = D_B028C700;
         sp18 = D_B0293680;
         sprintf(D_802846F8, "ATLANTIS_L2");
         break;
-    case 15:
+    case OBJ_BANK_ATLANTIS_L3A:
         sp14 = D_B0293680;
         sp18 = D_B02A0200;
         sprintf(D_802846F8, "ATLANTIS_L3A");
         break;
-    case 17:
+    case OBJ_BANK_ATLANTIS_BOSS:
         sp14 = D_B02A0200;
         sp18 = D_B02B0440;
         sprintf(D_802846F8, "ATLANTIS_BOSS");
         break;
-    case 18:
+    case OBJ_BANK_ATLANTIS_BONUS:
         sp14 = D_B02B0440;
         sp18 = D_B02B1B40;
         sprintf(D_802846F8, "ATLANTIS_BONUS");
         break;
-    case 19:
+    case OBJ_BANK_CARNIVAL_SHARED:
         sp14 = D_B02B1B40;
         sp18 = D_B02B92C0;
         sprintf(D_802846F8, "CARNIVAL_SHARED");
         break;
-    case 20:
+    case OBJ_BANK_CARNIVAL_L1:
         sp14 = D_B02B92C0;
         sp18 = D_B02C5980;
         sprintf(D_802846F8, "CARNIVAL_L1");
         break;
-    case 21:
+    case OBJ_BANK_CARNIVAL_L2A:
         sp14 = D_B02C5980;
         sp18 = D_B02CCA00;
         sprintf(D_802846F8, "CARNIVAL_L2A");
         break;
-    case 23:
+    case OBJ_BANK_CARNIVAL_L3A:
         sp14 = D_B02CCA00;
         sp18 = D_B02D6980;
         sprintf(D_802846F8, "CARNIVAL_L3A");
         break;
-    case 25:
+    case OBJ_BANK_CARNIVAL_BOSS:
         sp14 = D_B02D6980;
         sp18 = D_B02E6540;
         sprintf(D_802846F8, "CARNIVAL_BOSS");
         break;
-    case 26:
+    case OBJ_BANK_CARNIVAL_BONUS:
         sp14 = D_B02E6540;
         sp18 = D_B02E8BC0;
         sprintf(D_802846F8, "CARNIVAL_BONUS");
         break;
-    case 38:
+    case OBJ_BANK_PIRATES_SHARED:
         sp14 = D_B02E8BC0;
         sp18 = D_B02EE880;
         sprintf(D_802846F8, "PIRATES_SHARED");
         break;
-    case 39:
+    case OBJ_BANK_PIRATES_L1:
         sp14 = D_B02EE880;
         sp18 = D_B02F8580;
         sprintf(D_802846F8, "PIRATES_L1");
         break;
-    case 40:
+    case OBJ_BANK_PIRATES_L2A:
         sp14 = D_B02F8580;
         sp18 = D_B0304800;
         sprintf(D_802846F8, "PIRATES_L2A");
         break;
-    case 43:
+    case OBJ_BANK_PIRATES_L3B:
         sp14 = D_B038BC40;
         sp18 = D_B0396D80;
         sprintf(D_802846F8, "PIRATES_L3B");
         break;
-    case 44:
+    case OBJ_BANK_PIRATES_BOSS:
         sp14 = D_B0304800;
         sp18 = D_B0314A40;
         sprintf(D_802846F8, "PIRATES_BOSS");
         break;
-    case 45:
+    case OBJ_BANK_PIRATES_BONUS:
         sp14 = D_B0314A40;
         sp18 = D_B0316400;
         sprintf(D_802846F8, "PIRATES_BONUS");
         break;
-    case 46:
+    case OBJ_BANK_PREHISTORIC_SHARED:
         sp14 = D_B0316400;
         sp18 = D_B0320C80;
         sprintf(D_802846F8, "PREHISTORIC_SHARED");
         break;
-    case 47:
+    case OBJ_BANK_PREHISTORIC_L1A:
         sp14 = D_B0320C80;
         sp18 = D_B0327DC0;
         sprintf(D_802846F8, "PREHISTORIC_L1A");
         break;
-    case 49:
+    case OBJ_BANK_PREHISTORIC_L2A:
         sp14 = D_B0327DC0;
         sp18 = D_B0330840;
         sprintf(D_802846F8, "PREHISTORIC_L2A");
         break;
-    case 52:
+    case OBJ_BANK_PREHISTORIC_L3B:
         sp14 = D_B0396D80;
         sp18 = D_B039E280;
         sprintf(D_802846F8, "PREHISTORIC_L3B");
         break;
-    case 53:
+    case OBJ_BANK_PREHISTORIC_BOSS:
         sp14 = D_B0330840;
         sp18 = D_B0337D80;
         sprintf(D_802846F8, "PREHISTORIC_BOSS");
         break;
-    case 54:
+    case OBJ_BANK_PREHISTORIC_BONUS:
         sp14 = D_B0337D80;
         sp18 = D_B033C5C0;
         sprintf(D_802846F8, "PREHISTORIC_BONUS");
         break;
-    case 55:
+    case OBJ_BANK_FORTRESS_SHARED:
         sp14 = D_B033C5C0;
         sp18 = D_B03458C0;
         sprintf(D_802846F8, "FORTRESS_SHARED");
         break;
-    case 56:
+    case OBJ_BANK_FORTRESS_L1A:
         sp14 = D_B03458C0;
         sp18 = D_B0351400;
         sprintf(D_802846F8, "FORTRESS_L1A");
         break;
-    case 58:
+    case OBJ_BANK_FORTRESS_L2A:
         sp14 = D_B0351400;
         sp18 = D_B035DDC0;
         sprintf(D_802846F8, "FORTRESS_L2A");
         break;
-    case 61:
+    case OBJ_BANK_FORTRESS_L3B:
         sp14 = D_B035DDC0;
         sp18 = D_B0369000;
         sprintf(D_802846F8, "FORTRESS_L3B");
         break;
-    case 63:
+    case OBJ_BANK_FORTRESS_BONUS:
         sp14 = D_B0369000;
         sp18 = D_B036CBC0;
         sprintf(D_802846F8, "FORTRESS_BONUS");
         break;
-    case 62:
+    case OBJ_BANK_FORTRESS_BOSS:
         sp14 = D_B036CBC0;
         sp18 = D_B037A100;
         sprintf(D_802846F8, "FORTRESS_BOSS");
         break;
-    case 27:
+    case OBJ_BANK_OOTW_SHARED:
         sp14 = D_B03D3D80;
         sp18 = D_B03DB380;
         sprintf(D_802846F8, "OOTW_SHARED");
         break;
-    case 29:
+    case OBJ_BANK_OOTW_L2A:
         sp14 = D_B039E280;
         sp18 = D_B03AB800;
         sprintf(D_802846F8, "OOTW_L2A");
         break;
-    case 30:
+    case OBJ_BANK_OOTW_L2B:
         sp14 = D_B03AB800;
         sp18 = D_B03B4540;
         sprintf(D_802846F8, "OOTW_L2B");
         break;
-    case 31:
+    case OBJ_BANK_OOTW_L3:
         sp14 = D_B03B4540;
         sp18 = D_B03BF440;
         sprintf(D_802846F8, "OOTW_L3");
         break;
-    case 33:
+    case OBJ_BANK_OOTW_BOSS1:
         sp14 = D_B03BF440;
         sp18 = D_B03CB680;
         sprintf(D_802846F8, "OOTW_BOSS1");
         break;
-    case 35:
+    case OBJ_BANK_OOTW_BONUS:
         sp14 = D_B03CFB40;
         sp18 = D_B03D3D80;
         sprintf(D_802846F8, "OOTW_BONUS");
         break;
-    case 70:
+    case OBJ_BANK_TITLE:
         sp14 = D_B0465DC0;
         sp18 = D_B046B180;
         sprintf(D_802846F8, "TITLE_BANK");
@@ -599,7 +599,7 @@ void objBankLoad(s32 bank) {
             break;
         }
     }
-    if (i >= 5) {
+    if (i >= OBJ_BANK_SLOTS) {
         debugPrint(sprintf(gDebugBuf, "ERROR:too many object banks
 "));
         return;
@@ -625,7 +625,7 @@ void objBankLoad(s32 bank) {
         j++;
     }
     gObjBanks[i].count = j;
-    if (bank == 0) {
+    if (bank == OBJ_BANK_SYSTEM) {
         fadeCreate();
     }
 }
@@ -655,7 +655,7 @@ void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     s32 j;
     s32 x;
 
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < OBJ_BANK_SLOTS; i++) {
         if (gObjBanks[i].data != 0) {
             x = gObjBanks[i].unk00;
             for (j = 0; j < gObjBanks[i].count; j++) {
@@ -715,7 +715,7 @@ static void objFindNode(void **out, s32 key) {
     void *x;
     void *r;
 
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < OBJ_BANK_SLOTS; i++) {
         if (gObjBanks[i].data != 0) {
             for (j = 0; j < gObjBanks[i].count; j++) {
                 x = gObjBanks[i].entries[j].obj->root;
@@ -743,7 +743,7 @@ s32 loadLandscape(s32 count) {
         osInvalDCache(&size, 4);
         osWritebackDCache(&size, 4);
         func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
-        osRecvMesg(&gDmaMesgQ, 0, 1);
+        osRecvMesg(&gDmaMesgQ, 0, OS_MESG_BLOCK);
         p = p + size.v;
         if (p >= D_B04D5890) {
             stopDrawing("loadlandscape");
@@ -755,7 +755,7 @@ s32 loadLandscape(s32 count) {
     osInvalDCache(&size, 4);
     osWritebackDCache(&size, 4);
     func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
-    osRecvMesg(&gDmaMesgQ, 0, 1);
+    osRecvMesg(&gDmaMesgQ, 0, OS_MESG_BLOCK);
     ret = jalloc(DMAGetSize(p, p + size.v), 1, "LandData");
     DMAMemory(ret, p, p + size.v);
     return ret;
@@ -772,7 +772,7 @@ s32 loadRecord(s32 count) {
         osInvalDCache(&size, 4);
         osWritebackDCache(&size, 4);
         func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
-        osRecvMesg(&gDmaMesgQ, 0, 1);
+        osRecvMesg(&gDmaMesgQ, 0, OS_MESG_BLOCK);
         p = p + size.v;
         if (p >= D_B077DE20) {
             stopDrawing("loadrecord");
@@ -784,7 +784,7 @@ s32 loadRecord(s32 count) {
     osInvalDCache(&size, 4);
     osWritebackDCache(&size, 4);
     func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
-    osRecvMesg(&gDmaMesgQ, 0, 1);
+    osRecvMesg(&gDmaMesgQ, 0, OS_MESG_BLOCK);
     p = p + 4;
     ret = jalloc(size.v, 1, "RecKey");
     DMAMemory(ret, p, p + size.v);
@@ -1048,16 +1048,16 @@ void texLoad(Texture *tex) {
     }
     switch (tex->siz) {
 
-    case 2:
+    case G_IM_SIZ_16b:
         gfx = gDisplayListHead++;
         gfx->w0 = (G_SETOTHERMODE_H << 24) | 0x000E02;
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((tex->fmt & 7) << 21) | 0xFD100000;
+            gfx->w0 = (G_SETTIMG << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = tex->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = G_RDPLOADSYNC << 24;
@@ -1069,17 +1069,17 @@ void texLoad(Texture *tex) {
             gfx->w0 = G_RDPPIPESYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | 0x00100000 | (((tex->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19) | (((tex->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = G_SETTILESIZE << 24;
             gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((tex->fmt & 7) << 21) | 0xFD100000;
+            gfx->w0 = (G_SETTIMG << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = tex->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = G_RDPLOADSYNC << 24;
@@ -1091,19 +1091,19 @@ void texLoad(Texture *tex) {
             gfx->w0 = G_RDPPIPESYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | 0x00100000 | (((tex->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19) | (((tex->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = G_SETTILESIZE << 24;
             gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         }
         break;
-    case 1:
+    case G_IM_SIZ_8b:
         gfx = gDisplayListHead++;
         gfx->w0 = (G_SETOTHERMODE_H << 24) | 0x000E02;
         gfx->w1 = 0x8000;
         gfx = gDisplayListHead++;
-        gfx->w0 = (G_SETTIMG << 24) | 0x100000;
+        gfx->w0 = (G_SETTIMG << 24) | (G_IM_SIZ_16b << 19);
         gfx->w1 = tex->palette;
         gfx = gDisplayListHead++;
         gfx->w0 = G_RDPTILESYNC << 24;
@@ -1122,10 +1122,10 @@ void texLoad(Texture *tex) {
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((tex->fmt & 7) << 21) | 0xFD100000;
+            gfx->w0 = (G_SETTIMG << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = tex->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = G_RDPLOADSYNC << 24;
@@ -1137,17 +1137,17 @@ void texLoad(Texture *tex) {
             gfx->w0 = G_RDPPIPESYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | 0x00080000 | (((tex->width + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_8b << 19) | (((tex->width + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = G_SETTILESIZE << 24;
             gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((tex->fmt & 7) << 21) | 0xFD100000;
+            gfx->w0 = (G_SETTIMG << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = tex->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = G_RDPLOADSYNC << 24;
@@ -1159,19 +1159,19 @@ void texLoad(Texture *tex) {
             gfx->w0 = G_RDPPIPESYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | 0x00080000 | (((tex->width + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_8b << 19) | (((tex->width + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = G_SETTILESIZE << 24;
             gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         }
         break;
-    case 0:
+    case G_IM_SIZ_4b:
         gfx = gDisplayListHead++;
         gfx->w0 = (G_SETOTHERMODE_H << 24) | 0x000E02;
         gfx->w1 = 0x8000;
         gfx = gDisplayListHead++;
-        gfx->w0 = (G_SETTIMG << 24) | 0x100000;
+        gfx->w0 = (G_SETTIMG << 24) | (G_IM_SIZ_16b << 19);
         gfx->w1 = tex->palette;
         gfx = gDisplayListHead++;
         gfx->w0 = G_RDPTILESYNC << 24;
@@ -1190,10 +1190,10 @@ void texLoad(Texture *tex) {
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((tex->fmt & 7) << 21) | 0xFD100000;
+            gfx->w0 = (G_SETTIMG << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = tex->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = G_RDPLOADSYNC << 24;
@@ -1205,17 +1205,17 @@ void texLoad(Texture *tex) {
             gfx->w0 = G_RDPPIPESYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_SPNOOP << 24) | (((tex->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_4b << 19) | (((tex->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = G_SETTILESIZE << 24;
             gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((tex->fmt & 7) << 21) | 0xFD100000;
+            gfx->w0 = (G_SETTIMG << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = tex->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = G_RDPLOADSYNC << 24;
@@ -1227,7 +1227,7 @@ void texLoad(Texture *tex) {
             gfx->w0 = G_RDPPIPESYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_SPNOOP << 24) | (((tex->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_4b << 19) | (((tex->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = G_SETTILESIZE << 24;

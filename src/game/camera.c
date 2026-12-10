@@ -105,11 +105,11 @@ static void camReset(void);
  * (33, 30, -48) following the player. */
 void camInit(void) {
     memZero((u8 *)&gCamEye, sizeof(Actor));
-    actorAllocParts(&gCamEye, 0x13);
+    actorAllocParts(&gCamEye, ACTOR_PART_BEH | ACTOR_PART_COL | ACTOR_PART_STATS);
     gCamEye.kind = 0;
     camReset();
     memZero((u8 *)&gCamera.lookAt, sizeof(Actor));
-    actorAllocParts(&gCamera.lookAt, 1);
+    actorAllocParts(&gCamera.lookAt, ACTOR_PART_BEH);
     gCamera.lookAt.pos.x = 33.0f;
     gCamera.lookAt.pos.y = 30.0f;
     gCamera.lookAt.pos.z = -48.0f;
@@ -129,7 +129,7 @@ static void camReset(void) {
     gCamEye.col->spheres[0].unk1C = 40.0f;
     gCamHeight = -30;
     gCamDist = 100;
-    gCamEye.flags = 0x10;
+    gCamEye.flags = ACTOR_FLAG_HIT_WORLD;
     gCamera.unk1B4 = 1;
     gCamera.unk1B8 = 0;
     gCamera.mode = 0;
@@ -248,7 +248,7 @@ void camUpdate(void) {
             }
         }
     }
-    if (gPads[gPadPort].pressed[13] != 0) {
+    if (gPads[gPadPort].pressed[PAD_CDOWN] != 0) {
         if (gCamZoomLocked == 0) {
             gCamZoom++;
             sfxPlay(0xDB, 100, 0x80, 100);
@@ -272,7 +272,7 @@ void camUpdate(void) {
         gCamEye.vel.y += sp20.y;
         gCamEye.vel.z += sp20.z;
     }
-    if (gPlayerActor.stats->state == 3 || gPlayerActor.stats->state == 5 || gPlayerActor.stats->state == 0x14) {
+    if (gPlayerActor.stats->state == PLAYER_STATE_BALL || gPlayerActor.stats->state == PLAYER_STATE_AIM_LONG || gPlayerActor.stats->state == PLAYER_STATE_ON_BALL) {
         who = &gBall;
     }
     if (gCamera.mode == 0 && gCamera.shotTimer == 0 && gCamera.wallStop == 0) {
@@ -374,7 +374,7 @@ void camUpdate(void) {
             if (gCamera.unk14C == 0) {
                 if (gCamera.wallStop == 0 && gWorldFrozen == 0 &&
                     sqrtf(gPlayerActor.vel.x * gPlayerActor.vel.x + gPlayerActor.vel.z * gPlayerActor.vel.z) > gCamRunTurnSpeed &&
-                    gPlayerActor.stats->state != 0x1D) {
+                    gPlayerActor.stats->state != PLAYER_STATE_PUSH) {
                     a = angleDiff(gCamEye.rot.y, angleWrap(gPlayerActor.rot.y));
                     if (ABS(a) > gCamRunTurnWindow && ABS(a) < 3.141592654 - gCamRunTurnWindow) {
                         if (ABS(a) < 1.570796327) {
@@ -598,14 +598,14 @@ void camSwing(void) {
     sp60.x = sp60.y = sp60.z = 0.0f;
     if (D_801EEBC8 != 0) {
         D_801EEBC8--;
-        gPads[gPadPort].ignore[10] = 1;
+        gPads[gPadPort].ignore[PAD_CLEFT] = 1;
     }
     if (D_801EEBC9 != 0) {
         D_801EEBC9--;
-        gPads[gPadPort].ignore[11] = 1;
+        gPads[gPadPort].ignore[PAD_CRIGHT] = 1;
     }
     if (gCamera.unk1AC == 1) {
-        if (gPads[gPadPort].down[11] != 0 || gPads[gPadPort].down[10] != 0) {
+        if (gPads[gPadPort].down[PAD_CRIGHT] != 0 || gPads[gPadPort].down[PAD_CLEFT] != 0) {
             sp60.x = gCamera.follow->x - gCamEye.pos.x;
             sp60.y = gCamera.follow->y - gCamEye.pos.y;
             sp60.z = gCamera.follow->z - gCamEye.pos.z;
@@ -628,12 +628,12 @@ void camSwing(void) {
         }
     }
     if (gCamera.unk1C8 == 0) {
-        if (gPads[gPadPort].down[11] != 0) {
+        if (gPads[gPadPort].down[PAD_CRIGHT] != 0) {
             sp10.x = sinf(gCamEye.rot.y - 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
             sp10.z = cosf(gCamEye.rot.y - 1.570796327) * 4.0 * 4.0;
             sp40 = sp10;
-        } else if (gPads[gPadPort].down[10] != 0) {
+        } else if (gPads[gPadPort].down[PAD_CLEFT] != 0) {
             sp10.x = sinf(gCamEye.rot.y + 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
             sp10.z = cosf(gCamEye.rot.y + 1.570796327) * 4.0 * 4.0;
@@ -677,13 +677,13 @@ void camSwing(void) {
         } else {
             gCamEye.vel.x = gCamEye.vel.y = gCamEye.vel.z = 0.0f;
             if (a > 0.0f) {
-                if (gPads[gPadPort].down[10] != 0) {
+                if (gPads[gPadPort].down[PAD_CLEFT] != 0) {
                     D_801EEBC8 = 20;
-                    gPads[gPadPort].ignore[10] = 1;
+                    gPads[gPadPort].ignore[PAD_CLEFT] = 1;
                 }
-                if (gPads[gPadPort].down[11] != 0) {
+                if (gPads[gPadPort].down[PAD_CRIGHT] != 0) {
                     D_801EEBC9 = 20;
-                    gPads[gPadPort].ignore[11] = 1;
+                    gPads[gPadPort].ignore[PAD_CRIGHT] = 1;
                 }
                 return;
             }

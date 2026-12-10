@@ -23,6 +23,7 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collide.h"
 #include "debug.h"
 #include "draw.h"
@@ -164,7 +165,7 @@ void waterActorUpdate(Water *w, Actor *a, s32 addCurrent) {
                 a->vel.z *= 0.8;
             }
             a->vel.y *= 0.85;
-            if ((a->flags & 0x4000) && a->col->planes[0] == NULL) {
+            if ((a->flags & ACTOR_FLAG_SPIN) && a->col->planes[0] == NULL) {
                 a->spin.w *= 0.9;
             }
             return;
@@ -174,7 +175,7 @@ void waterActorUpdate(Water *w, Actor *a, s32 addCurrent) {
                 if (w->level - 2.0f < prevBottom && bottom <= w->level - 2.0f) {
                     waterRipples(a->pos.x, w->level, a->pos.z, (s32)(a->radius / 8.0f + 1.0f), 2, NULL, gTexAiRipple, 0x400);
                     if (a == &gBall) {
-                        sfxPlayAt(3, &a->pos, 0x28, 0x80);
+                        sfxPlayAt(SFX_STEP_WATER, &a->pos, 0x28, 0x80);
                     }
                 }
             } else if (a->vel.y < 0.0f && a->pos.y < w->level) {
@@ -183,7 +184,7 @@ void waterActorUpdate(Water *w, Actor *a, s32 addCurrent) {
             }
         }
         if (w->level <= prevBottom) {
-            if (a->flags & 0x80) {
+            if (a->flags & ACTOR_FLAG_ONE_HIT) {
                 a->timer = 1;
                 return;
             }
@@ -203,7 +204,7 @@ void waterActorUpdate(Water *w, Actor *a, s32 addCurrent) {
                     }
                     return;
                 }
-                if (gPlayerActor.stats->state != 0x14 && gPlayerActor.stats->state != 3) {
+                if (gPlayerActor.stats->state != PLAYER_STATE_ON_BALL && gPlayerActor.stats->state != PLAYER_STATE_BALL) {
                     if (-a->vel.y * 1.3 < a->speed && sqrtf(a->vel.x * a->vel.x + a->vel.z * a->vel.z) > 5.0f) {
                         waterRipples(a->pos.x, w->level, a->pos.z, 2.0f, 1, NULL, gTexAiRipple, 0x400);
                         a->vel.x *= 0.8;
@@ -223,15 +224,15 @@ void waterActorUpdate(Water *w, Actor *a, s32 addCurrent) {
             a->vel.y = a->vel.y + MIN(lift, gWaterLiftMax);
         }
     } else if ((a->flags & 0x200000) && prevBottom < w->level && a->stats != NULL && a->stats->unk0A != 0) {
-        if (a == &gBall || a->kind == 4) {
+        if (a == &gBall || a->kind == ACTOR_KIND_PROJECTILE) {
             /* read once; landed on the blanket instruction and still open
              * (HANDOFF.md, rulings of 2026-12-09): notes/matching/water.md */
             Actor *g = &gPlayerActor;
 
             if (a == &gBall && g->stats->state == 0xE) {
                 playerSetState(0xF);
-            } else if (a->stats->waterState != 0) {
-                if (a->kind == 4 || gPlayerActor.stats->state != 0xE) {
+            } else if (a->stats->waterState != WATER_OUT) {
+                if (a->kind == ACTOR_KIND_PROJECTILE || gPlayerActor.stats->state != 0xE) {
                     a->stats->unk0A = 0;
                     a->vel.y *= 0.8;
                 }
@@ -277,7 +278,7 @@ void waterSplash(f32 y, Actor *a, Vec3f *dir, s16 flag) {
         v = MIN(MAX(v, 1.0f), 5.0f);
         w = v * 20.0f;
         waterRipples(pos.x, pos.y, pos.z, v, 1, dir, gTexAiRipple, 0x400);
-        if (a->kind != 4 && w >= 40.0f) {
+        if (a->kind != ACTOR_KIND_PROJECTILE && w >= 40.0f) {
             sfxPlayAt(a->vel.y > 0.0f ? 3 : 2, &a->pos, w, 0x80);
         }
     }
@@ -299,7 +300,7 @@ void meshAnimateAll(void) {
     s32 i;
 
     for (a = gActors.sentinel.next; a != &gActors.sentinel; a = a->next) {
-        if (a->planes != NULL && a->planes->surf == 12) {
+        if (a->planes != NULL && a->planes->surf == SURF_RIPPLE) {
             a->alpha = a->alpha - (a->alpha - 0x50) / 2.5;
         }
         if (a->model->root->flags.h.h32 & MDL_FLAG_UV_ANIM) {
@@ -313,7 +314,7 @@ void meshAnimateAll(void) {
         }
     }
     for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
-        if ((plat->flags & 0x200) && plat->pull == 0.0f) {
+        if ((plat->flags & PLAT_FLAG_CARRIES) && plat->pull == 0.0f) {
             if (gModeFrames < 12 || plat->act.model->root->unk00 < gModeFrames) {
                 meshScrollUv(&plat->act, -plat->carry.z, -plat->carry.x);
                 plat->act.model->root->unk00 = gModeFrames;
@@ -360,11 +361,11 @@ void waterUpdate(void) {
             }
         }
         if (a->stats != NULL) {
-            a->stats->waterState = 0;
+            a->stats->waterState = WATER_OUT;
         }
     }
     if (gPlayer.unk518 != NULL) {
-        gPlayer.unk518->act.stats->waterState = 0;
+        gPlayer.unk518->act.stats->waterState = WATER_OUT;
     }
     for (w = gWaters.sentinel.prev; w != &gWaters.sentinel; w = w->prev) {
         if (w->level != w->levelTo) {
@@ -539,7 +540,7 @@ static void underwaterUpdate(void) {
     if (gEyeUnderwater) {
         sndSetFxMix(gMusic.handle, 0x3C);
         sndSetVolume(gMusic.handle, 0x37);
-        if (!(gCheatsOn & 0x400)) {
+        if (!(gCheatsOn & CHEAT_BIT(CHEAT_FISH_EYE))) {
             gViewFovTarget = 0x46;
         }
         if (gPlayerActor.stats->waterState == WATER_UNDER) {
@@ -567,7 +568,7 @@ static void underwaterUpdate(void) {
         if (!wasUnder) {
             gUnderwaterPhase = -gModeFrames;
         }
-        vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(20.0f, gModeFrames, gUnderwaterPhase) / 10.0f, 2);
+        vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(20.0f, gModeFrames, gUnderwaterPhase) / 10.0f, AXIS_Z);
         for (light = gLights.list.sentinel.next; light != &gLights.list.sentinel; light = light->next) {
             light->angleTo[0] = angleWrap(light->angleTo[1] + 0.05);
             light->angleTo[1] = angleWrap(light->angleTo[1] + 0.1);
@@ -575,7 +576,7 @@ static void underwaterUpdate(void) {
     } else {
         sndSetFxMix(gMusic.handle, 0);
         sndSetVolume(gMusic.handle, 0x50);
-        if (!(gCheatsOn & 0x400)) {
+        if (!(gCheatsOn & CHEAT_BIT(CHEAT_FISH_EYE))) {
             if (gGameState[0].level < LEVEL_INTRO) {
                 gViewFovTarget = 0x2D;
             } else {
@@ -621,7 +622,7 @@ s32 waterTestActor(Actor *a, Water *w, s32 wake) {
     s32 ret = 0;
 
     if (boxContainsRaised(&w->box, &a->pos, a->radius)) {
-        if (a == &gPlayerActor && gPlayerActor.stats->state == 3) {
+        if (a == &gPlayerActor && gPlayerActor.stats->state == PLAYER_STATE_BALL) {
             return 0;
         }
         if (w->level <= a->pos.y + a->radius && a->prevPos.y + a->radius < w->level) {
@@ -637,7 +638,7 @@ s32 waterTestActor(Actor *a, Water *w, s32 wake) {
             ret = 1;
         }
     }
-    if (a->stats != NULL && a->stats->waterState != 0) {
+    if (a->stats != NULL && a->stats->waterState != WATER_OUT) {
         ret = 1;
     }
     return ret;
