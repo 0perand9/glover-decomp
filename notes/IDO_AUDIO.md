@@ -122,11 +122,11 @@ misplaced one changes code bytes):
 Not the game's rules (`notes/STITCH_FREE.md`): cc1's objects put commons in
 .comm and need COMM_IN_ORDER; none of that applies here.
 
-## Status (2026-12-09, second round)
+## Status (2026-12-10)
 
 | object | functions in C | still GLOBAL_ASM |
 |---|---|---|
-| code_801BF800 | 91 of 93 | func_801C15B8, func_801C1C1C |
+| code_801BF800 | 92 of 93 | func_801C1C1C |
 | code_801C2C10 | 7 of 7 | -- |
 | code_801C3710 | 9 of 9 | -- (func_801C3758 landed on the owner's ruling) |
 
@@ -155,3 +155,12 @@ Things found on the way that the C relies on:
   code.** `a = b = x;` gives ugen a temporary in a $t register; two
   statements reading the same global give uopt a common subexpression in
   $v0. func_801C0300's `syn.maxVVoices`/`syn.maxPVoices` need the latter.
+* **ugen's temporaries come from a queue, and their numbering records the
+  order things were generated.** In func_801C15B8 the same instructions came
+  out with every $t register after 0x23C renamed; the `cc -S` output (the
+  ugen layer, before as1 schedules) showed the first five registers the ROM
+  spends at the transpose (t6..t0) all belong to the base-pitch store, so
+  that store was generated first, though as1 then interleaves the two. Two
+  more such rotations were a value computed into a variable before the call
+  that takes it (the FX mix) and the order of four stores. Read the `-S`
+  output's register sequence against the ROM's before trying spellings.

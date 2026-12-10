@@ -41,8 +41,6 @@
  * instructions (26/28 against 28/28).
  *
  * Still GLOBAL_ASM, with the best attempt of each in notes/nearmiss/ido_audio/:
- *   func_801C15B8  the track step; 230/273, temporaries numbered differently
- *                  from 0x23C on.
  *   func_801C1C1C  pitch: 52/75, the f32 parameter is homed in $f14 in the
  *                  ROM and $f12 in every spelling tried.
  *
@@ -158,6 +156,8 @@ typedef struct SeqTrack {
 } SeqTrack;
 
 typedef u8 *(*SeqHandler)(struct SeqTrack *t, u8 *p);
+
+extern SeqHandler D_801F40C0[];
 
 typedef struct SeqSong {
     /* 0x00 */ s32 numTracks;
@@ -1209,7 +1209,118 @@ s32 func_801C1338(void *player) {
     return D_802AB050;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C15B8.s")
+void func_801C15B8(SeqTrack *t, s32 voice) {
+    u8 *p = t->unk004;
+    u8 cmd;
+    s32 note;
+    u16 sound;
+    SeqBank *bank;
+    u32 start;
+    ALWaveTable *wave;
+    u8 mix;
+
+    if (p != NULL) {
+        cmd = *p;
+        while (cmd >= 0x80) {
+            p = D_801F40C0[cmd & 0x7F](t, p + 1);
+            if (p == NULL) {
+                break;
+            }
+            cmd = *p;
+        }
+    }
+    t->unk004 = p;
+    if (p != NULL) {
+        t->unk04C = t->unk050;
+        note = *t->unk004++;
+        if (t->unk0CE) {
+            t->unk0B7 = *t->unk004++;
+        } else {
+            t->unk0B7 = t->unk0CF;
+        }
+        if (t->unk0A8) {
+            if (!t->unk0B3) {
+                t->unk096 = t->unk0A8;
+            } else {
+                t->unk0B3 = 0;
+                cmd = *t->unk004++;
+                if (cmd < 0x80) {
+                    t->unk096 = cmd;
+                } else {
+                    t->unk096 = ((cmd & 0x7F) << 8) + *t->unk004++;
+                }
+            }
+        } else {
+            cmd = *t->unk004++;
+            if (cmd < 0x80) {
+                t->unk096 = cmd;
+            } else {
+                t->unk096 = ((cmd & 0x7F) << 8) + *t->unk004++;
+            }
+        }
+        start = t->unk03C;
+        t->unk03C += t->unk096 << 8;
+        t->unk0A6 = 0;
+        t->unk0CD = 0;
+        t->unk040 = start;
+        t->unk0CC = t->unk0CB;
+        if (note != 0x60) {
+            bank = (SeqBank *)t->unk078;
+            if (t->unk080 != NULL) {
+                t->unk0AA = t->unk080[note * 4];
+                t->unk0B9 = t->unk080[note * 4 + 2] / 2;
+                func_801BF88C(t, t->song->unk10 + t->unk080[note * 4 + 1] * 7);
+                note = t->unk080[note * 4 + 3];
+            }
+            if (!t->unk0D2) {
+                func_801C1D48(t);
+            }
+            if (t->unk0D0) {
+                func_801C1FBC(t);
+            }
+            sound = t->unk0AA;
+            if (!t->unk0D3) {
+                wave = bank->waves[sound];
+                t->unk008 = (s32)wave;
+                if (t->unk0C5 && t->unk09C) {
+                    t->unk09C = 0;
+                    alSynSetVol(&D_802AB2C8.drvr, &D_802AB03C[voice], 0, D_802AB050);
+                } else {
+                    func_801C19FC(t, voice);
+                }
+            }
+            /* The transpose is tested as a float in the ROM (cvt.s.w of
+             * cmd & 0x80, c.eq.s against 0.0): an integer test builds six
+             * words short (267 of 273), an if/else ten long, and
+             * `(f32)(cmd & 0x80) ? ...` is the same bytes. The base pitch
+             * is stored before the transpose is computed: the other order
+             * gives the same instructions with ugen's temporaries rotated
+             * from here on (241 of 273). */
+            t->unk02C = bank->unk28[sound] + (f32)note;
+            cmd = t->unk0B5 * (1 - t->unk0B6);
+            t->unk02C += (cmd & 0x80) != 0.0f ? -(0x100 - cmd) : cmd;
+            /* unk0C6 first: the other way round swaps the beq's operands. */
+            if (t->unk0C6 != t->unk0C8) {
+                t->unk0C8 = t->unk0C6;
+                /* One register for the dry level and the sum ($a2): as one
+                 * expression the level is loaded into $v0 (266 of 273). */
+                mix = t->unk0C7;
+                mix += ((0x80 - mix) * t->unk0C6) >> 7;
+                alSynSetFXMix(&D_802AB2C8.drvr, &D_802AB03C[voice], mix);
+            }
+        } else if (t->unk0BF < 4) {
+            /* This order only: the other 23 rotate ugen's temporaries. */
+            t->unk0BF = 4;
+            t->unk054 = t->unk00C;
+            t->unk0C1 = 1;
+            t->unk0C9 = t->unk0C0;
+        }
+    } else if (t->unk0C5) {
+        t->unk0C5 = 0;
+        alSynSetVol(&D_802AB2C8.drvr, &D_802AB03C[voice], 0, D_802AB050);
+        alSynStopVoice(&D_802AB2C8.drvr, &D_802AB03C[voice]);
+    }
+}
 
 void func_801C19FC(SeqTrack *t, s32 voice) {
     if (t->unk0C5) {
