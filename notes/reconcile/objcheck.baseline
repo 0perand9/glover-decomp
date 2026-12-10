@@ -1886,7 +1886,7 @@
 },
 "symbols": "9 b8ccef58694e180a"
 },
-"build/src/libgcc/divdi3.c.o": {
+"build/lib/libgcc/src/divdi3.c.o": {
 "functions": {
 "__divdi3": "631872e191d7bace"
 },
@@ -1897,7 +1897,7 @@
 },
 "symbols": "1 1a6bbc38d8b88235"
 },
-"build/src/libgcc/udivdi3.c.o": {
+"build/lib/libgcc/src/udivdi3.c.o": {
 "functions": {
 "__udivdi3": "2babbd48161b175d"
 },
@@ -1908,7 +1908,7 @@
 },
 "symbols": "1 b5b305679ae19981"
 },
-"build/src/libgcc/udivmoddi4.c.o": {
+"build/lib/libgcc/src/udivmoddi4.c.o": {
 "functions": {
 "__udivmoddi4": "b337bb152bfbe6c8"
 },
@@ -1920,7 +1920,7 @@
 },
 "symbols": "1 0fbc39fb40176314"
 },
-"build/src/libgcc/umoddi3.c.o": {
+"build/lib/libgcc/src/umoddi3.c.o": {
 "functions": {
 "__umoddi3": "0ae5da8b85e80dc8"
 },

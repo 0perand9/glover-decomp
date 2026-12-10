@@ -117,8 +117,9 @@ def address(name):
             rsp |= set(elf_symbols(o))
         # ... and the names the assembly objects define (src/**/*.s: sqrtf in
         # src/libultra/gu/sqrtf.s), which no linker_scripts line gives either
-        for o in glob.glob(os.path.join(ROOT, "build", "src", "**", "*.s.o"), recursive=True):
-            rsp |= set(elf_symbols(o))
+        for d in ("src", "lib"):
+            for o in glob.glob(os.path.join(ROOT, "build", d, "**", "*.s.o"), recursive=True):
+                rsp |= set(elf_symbols(o))
         for n, v in elf_symbols(os.path.join(ROOT, "build", "glover.elf")).items():
             if n in rsp:
                 _ADDR.setdefault(n, v)
@@ -282,7 +283,10 @@ def defines_bss(obj):
 
 
 def objects():
-    return sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "build", "src", "**", "*.c.o"), recursive=True))
+    """Every C object: the game's under build/src/, the libraries' under
+    build/lib/ (notes/LIBRARIES.md)."""
+    return sorted(os.path.relpath(p, ROOT) for d in ("src", "lib")
+                  for p in glob.glob(os.path.join(ROOT, "build", d, "**", "*.c.o"), recursive=True))
 
 
 def slim(dg):
@@ -304,6 +308,10 @@ def check(which):
     base = json.load(open(BASELINE))
     objs = which or objects()
     bad = 0
+    if not which:
+        for o in sorted(set(base) - set(objs)):
+            print("GONE     %s (in the baseline, not built)" % o)
+            bad += 1
     for o in objs:
         o = os.path.relpath(os.path.join(ROOT, o), ROOT) if not os.path.isabs(o) else os.path.relpath(o, ROOT)
         if o not in base:

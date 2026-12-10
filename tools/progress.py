@@ -71,6 +71,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import components  # noqa: E402
+
 CODE_SEG_START = 0x1000
 CODE_SEG_END = 0xF6680  # end of the main linked segment (start of assets)
 
@@ -190,6 +193,10 @@ def from_map(path):
         # every byte, so keep only real input objects.
         if not (obj.endswith(".o") or "/" in obj):
             continue
+        # An archive member, build/lib/libgcc.a(udivdi3.o): the object it
+        # was built from (tools/components.py), so it is counted as its
+        # source is.
+        obj = components.object_path(obj)
         key = (obj, sec, addr)
         if key in seen:
             continue

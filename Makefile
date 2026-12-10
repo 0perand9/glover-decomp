@@ -36,6 +36,7 @@ LD      := $(CROSS)ld
 OBJCOPY := $(CROSS)objcopy
 OBJDUMP := $(CROSS)objdump
 NM      := $(CROSS)nm
+AR      := $(CROSS)ar
 
 # The build needs only the standard library (the nix shell's python3 will
 # do); the development tools want the venv beside the checkout (splat etc.).
@@ -61,7 +62,13 @@ CC1FLAGS ?= -O2 -quiet
 # comment, because in the real pipeline cpp strips those first. Preprocessing is
 # purely textual so a modern cpp is fine here; it cannot affect codegen.
 CPP      ?= cpp
-CPPFLAGS ?= -nostdinc -Iinclude -I.
+CPPFLAGS ?= -nostdinc
+# Where an object's headers come from: the game's include/ by default; each
+# library's Makefile sets its own (its public include/, the public include/
+# of any library it uses) for its objects. A quoted include also resolves
+# beside the source (-I$(dir $<) in the rule), which is where a library's
+# private headers are.
+INCLUDES := -Iinclude -I.
 
 # -mabi=32 -march=vr4300: the N64's CPU. -no-pad-sections keeps the assembler
 # from inserting alignment padding we did not ask for, which would break matching.
@@ -98,6 +105,11 @@ CPPFLAGS ?= -nostdinc -Iinclude -I.
 #     every integer multiply two instructions too long.
 ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 ASFLAGS := -EB -march=vr4300 -mabi=32 -no-pad-sections -O0 -Iinclude -I.
+# The assembler's macros (glabel, endlabel, ...): tools/asm/macro.inc, part
+# of the toolchain rather than of any component. Every hand-written .s
+# includes it, and tools/asm_processor.py puts `.include "macro.inc"` at the
+# top of every C object's assembly, so every gas run below has the directory.
+ASMACROS := -Itools/asm
 # Extra flags for tools/fixup_asm.py, set per TU. Empty for the game's own
 # code; "--sdk" for the SDK library objects, whose assembler differs.
 FIXUPFLAGS :=
@@ -262,10 +274,13 @@ ARMIPS     ?= armips
 # per piece, which the layout places behind the object each follows. Built to
 # build/sn/ and not build/src/ on purpose: tools/progress.py counts anything
 # under build/src/ as C.
-C_FILES   := $(shell find -L src -name '*.c' 2>/dev/null)
+C_FILES   := $(shell find -L src lib -name '*.c' 2>/dev/null)
 # What is linked is what the layout names, in the layout's order (ld opens the
-# files as it meets them, so no object goes on the command line).
-O_FILES   := $(shell grep -oE 'build/[^ ()]+\.o' $(LDSCRIPT) | awk '!seen[$$0]++')
+# files as it meets them, so no object goes on the command line), plus the
+# libraries' archives, whose members the layout names as archive:member and
+# ld loads by reference (see "the libraries" below). The pattern stops at a
+# ':' so a member statement is not taken for a file.
+O_FILES   := $(shell grep -oE 'build/[^ ():]+\.o' $(LDSCRIPT) | awk '!seen[$$0]++')
 
 .PHONY: all split verify progress clean distclean check-tools objcheck symcheck layout-check \
         assets-extract assets-pack assets-verify assets-views
@@ -290,7 +305,7 @@ $(SPLAT_LD): glover.yaml | $(BASEROM) $(ASSET_MANIFEST)
 # assembles one of its files on request, to compare against.
 build/%.s.o: %.s
 	@mkdir -p $(dir $@)
-	$(AS) $(ASFLAGS) -o $@ $<
+	$(AS) $(ASFLAGS) $(ASMACROS) -o $@ $<
 
 # RSP microcode: armips writes the text and data images (the source opens
 # TEXT_BIN and DATA_BIN; rspboot has no data and writes an empty one).
@@ -310,7 +325,7 @@ build/rsp/%.o: build/rsp/%.text.bin build/rsp/%.data.bin
 # has no COP0 register names), then GNU as like any other .s.
 build/sn/%.o: src/sn/%.s
 	@mkdir -p $(dir $@)
-	$(CPP) -P -undef -x assembler-with-cpp $< | $(AS) $(ASFLAGS) -o $@ -
+	$(CPP) -P -undef -x assembler-with-cpp $< | $(AS) $(ASFLAGS) $(ASMACROS) -o $@ -
 
 # The rest of the hand-written assembly, which is source like the C: the
 # cartridge header, crt0 (src/entry.s) and libultra's assembly objects. cpp
@@ -318,7 +333,7 @@ build/sn/%.o: src/sn/%.s
 # each nop included, is the file's own.
 build/src/%.s.o: src/%.s
 	@mkdir -p $(dir $@)
-	$(CPP) -P -undef -x assembler-with-cpp -Iinclude -I$(dir $<) $< | $(AS) $(ASFLAGS) -o $@ -
+	$(CPP) -P -undef -x assembler-with-cpp -Iinclude -I$(dir $<) $< | $(AS) $(ASFLAGS) $(ASMACROS) -o $@ -
 
 # C -> .s via the period cc1, then the move fixup, then assemble.
 # GCC 2.7 emits "move $d,$s"; the period assembler expanded that to addu while
@@ -340,13 +355,13 @@ build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 	# included, which the -include below reads back. Without it a header is
 	# not a prerequisite of anything: editing one rebuilt no object, and
 	# `make verify` then passed on objects compiled from the old header.
-	$(CPP) $(CPPFLAGS) -I$(dir $<) -MMD -MP -MT $@ -MF build/$*.d build/$*.stripped.c -o build/$*.i
+	$(CPP) $(CPPFLAGS) $(INCLUDES) -I$(dir $<) -MMD -MP -MT $@ -MF build/$*.d build/$*.stripped.c -o build/$*.i
 	$(CC1) build/$*.i -o build/$*.raw.s $(CC1FLAGS)
 	$(PYTHON) tools/fixup_asm.py $(FIXUPFLAGS) build/$*.raw.s build/$*.fixed.s
 	$(if $(COMM_IN_ORDER),$(COMM_IN_ORDER_CMD))
 	$(if $(SDK_COMM_IN_ORDER),$(SDK_COMM_IN_ORDER_CMD))
 	$(PYTHON) tools/asm_processor.py merge $< build/$*.fixed.s build/$*.s
-	$(AS) $(ASFLAGS_C) -o $@ build/$*.s
+	$(AS) $(ASFLAGS_C) $(ASMACROS) -o $@ build/$*.s
 
 # --- IDO -----------------------------------------------------------------------
 # Three objects were not compiled by the game's cc1 but by SGI's IDO: the audio
@@ -405,6 +420,40 @@ $(IDO_O_FILES): build/%.c.o: %.c tools/asm-processor/build.py tools/asm-processo
 # missing (it is rewritten by the recipe above every time the object builds).
 build/%.stripped.c: ;
 -include $(foreach f,$(C_FILES),build/$(f:.c=.d))
+
+# --- the libraries -------------------------------------------------------------
+# Each library is its own component (notes/LIBRARIES.md): lib/<name>/ holds
+# its sources (src/), its public headers (include/) and its build file,
+# lib/<name>/Makefile, which lists the sources, sets their flags and builds
+# the archive. They are included here, so the tree is one make graph and a
+# header edit rebuilds exactly the objects and archives it reaches; each also
+# builds alone (`make -C lib/<name>`, or `make <name>` here). Included in link
+# order: each adds its archive to LIB_ARCHIVES, which goes to ld in that
+# order after the scripts (an archive only supplies what something before it
+# needs, so a library comes after the ones that call it).
+#
+# ARCHIVE is the recipe for an archive of $^. Each object is stored under the
+# SDK's member name, its source's stem plus .o (build/lib/libultra/src/io/
+# vimgr.c.o -> vimgr.o), copied into <archive>.members/ under that name
+# because ar stores the file's own name. Members go in in prerequisite order
+# (each library lists its sources in the ROM's order), deterministically
+# (D). Two objects with one member name would make the layout's
+# archive:member statement ambiguous, so that fails.
+GLOVER_TOP   := 1
+LIB_ARCHIVES :=
+member = $(patsubst %.c.o,%.o,$(patsubst %.s.o,%.o,$(notdir $(1))))
+define ARCHIVE
+@mkdir -p $(dir $@)
+@dup="$$(printf '%s\n' $(foreach o,$^,$(call member,$(o))) | sort | uniq -d)"; \
+  if [ -n "$$dup" ]; then echo "$@: more than one object would be member $$dup"; exit 1; fi
+@rm -rf $@ $(@:.a=.members) && mkdir -p $(@:.a=.members)
+@$(foreach o,$^,cp $(o) $(@:.a=.members)/$(call member,$(o)) &&) true
+$(AR) rcsD $@ $(foreach o,$^,$(@:.a=.members)/$(call member,$(o)))
+endef
+LIBS := libgcc
+include $(foreach l,$(LIBS),lib/$(l)/Makefile)
+.PHONY: libs $(LIBS)
+libs: $(LIB_ARCHIVES)
 
 # --- per-file compiler flags -------------------------------------------------
 # The game code (roughly vram 0x8013C920-0x8015C920) was built unoptimised:
@@ -1049,31 +1098,6 @@ $(foreach f,$(SDK_LIBC_TUS),build/$(f).o): FIXUPFLAGS := --sdk
 build/src/libultra/libc/xlitob.c.o: FIXUPFLAGS := --sdk --pad-data16
 build/src/libultra/libc/xprintf.c.o: FIXUPFLAGS := --sdk --pad-data16
 
-# libgcc's __udivdi3, vram 0x801D3B40-0x801D3B60. Its own rule and not part of
-# SDK_LIBC_TUS because the assembler level differs and that difference is
-# measured, not assumed: the ROM's epilogue is "lw $ra / addiu $sp / jr $ra /
-# nop", with the stack adjustment left ahead of the jump and the delay slot
-# empty. as -O2 fills that slot and makes the function seven instructions
-# instead of eight; at -O1 it is byte-exact. Consistent with a prebuilt
-# libgcc.a assembled separately from the SDK's libraries.
-build/src/libgcc/udivdi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
-build/src/libgcc/udivdi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-build/src/libgcc/udivdi3.c.o: FIXUPFLAGS := --sdk
-# __divdi3 is still GLOBAL_ASM, so only the assembler settings matter here;
-# they are kept identical to __udivdi3's so the two agree when it is written.
-build/src/libgcc/divdi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
-build/src/libgcc/divdi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-build/src/libgcc/divdi3.c.o: FIXUPFLAGS := --sdk
-# __udivmoddi4 and __umoddi3: the same libgcc.a, the same settings. Measured on
-# both: __umoddi3's epilogue has the empty slot -O1 leaves, and __udivmoddi4
-# is 399/399 at -O1.
-build/src/libgcc/udivmoddi4.c.o: CC1FLAGS   := -O2 -G0 -quiet
-build/src/libgcc/udivmoddi4.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-build/src/libgcc/udivmoddi4.c.o: FIXUPFLAGS := --sdk
-build/src/libgcc/umoddi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
-build/src/libgcc/umoddi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-build/src/libgcc/umoddi3.c.o: FIXUPFLAGS := --sdk
-
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
@@ -1286,9 +1310,9 @@ build/src/libultra/gu/sinf.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-roda
 # $(LINKER_DEBRIS) and of $(UNOWNED_BSS) behind the object it follows;
 # --check then fails the link if a piece is missing or landed anywhere but the
 # address in its name.
-$(ELF): $(O_FILES) $(LDSCRIPT) $(SYM_SCRIPTS) tools/link_fill.py
+$(ELF): $(O_FILES) $(LIB_ARCHIVES) $(LDSCRIPT) $(SYM_SCRIPTS) tools/link_fill.py
 	@mkdir -p $(dir $@)
-	$(LD) $(LDFLAGS) -o $@
+	$(LD) $(LDFLAGS) -o $@ $(LIB_ARCHIVES)
 	$(PYTHON) tools/link_fill.py --check $(MAP) --fill $(LINKER_DEBRIS) --fill $(UNOWNED_BSS) \
 	  || { rm -f $@; exit 1; }
 

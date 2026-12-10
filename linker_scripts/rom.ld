@@ -2,9 +2,15 @@
  * Glover (USA): the whole cartridge, in ROM order.
  *
  * This is the link. `make` hands it to ld as it stands: nothing generates it
- * and nothing rewrites it. Every file named in it is an input (ld opens a file
- * an input statement names; the Makefile builds the same list), and a section
- * it does not name is discarded.
+ * and nothing rewrites it. Every object file named in it is an input (ld
+ * opens a file an input statement names; the Makefile builds the same list),
+ * and a section it does not name is discarded.
+ *
+ * The libraries are archives (notes/LIBRARIES.md), given to ld after this
+ * script, and their objects are named here as archive members:
+ * `build/lib/libgcc.a:udivdi3.o(.text)`. Such a statement opens nothing; it
+ * places the sections of a member the link loaded, and ld loads a member
+ * because something references it, as in any link against a library.
  *
  *   ROM       VRAM        size      segment
  *   000000    -              0x40   header     the cartridge header (src/header.s)
@@ -211,8 +217,8 @@ SECTIONS
         . = ALIGN(16); build/src/game/worldobj.c.o(.rodata);
         . = ALIGN(16); build/src/game/cheat.c.o(.rodata);
                        build/sn/linker_debris.o(.debris.8010C064);
-        . = ALIGN(16); build/src/libgcc/udivmoddi4.c.o(.rodata);
-        . = ALIGN(16); build/src/libgcc/umoddi3.c.o(.rodata);
+        . = ALIGN(16); build/lib/libgcc.a:udivmoddi4.o(.rodata);
+        . = ALIGN(16); build/lib/libgcc.a:umoddi3.o(.rodata);
         . = ALIGN(16); build/src/audio/sequencer.c.o(.rodata);
         . = ALIGN(16); build/src/audio/audiomgr.c.o(.rodata);
         . = ALIGN(16); build/src/audio/synth.c.o(.rodata);
@@ -357,8 +363,8 @@ SECTIONS
         . = ALIGN(16); build/src/libultra/libc/xlitob.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/libc/ldiv.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/libc/xldtob.c.o(.rodata);
-        . = ALIGN(16); build/src/libgcc/divdi3.c.o(.rodata);
-        . = ALIGN(16); build/src/libgcc/udivdi3.c.o(.rodata);
+        . = ALIGN(16); build/lib/libgcc.a:divdi3.o(.rodata);
+        . = ALIGN(16); build/lib/libgcc.a:udivdi3.o(.rodata);
         main_RODATA_END = .;
         main_RODATA_SIZE = ABSOLUTE(main_RODATA_END - main_RODATA_START);
 
@@ -619,12 +625,12 @@ SECTIONS
         . = ALIGN(16); build/src/libultra/libc/xldtob.c.o(.text);
 
         /* libgcc: 64-bit division */
-        . = ALIGN(16); build/src/libgcc/divdi3.c.o(.text);
+        . = ALIGN(16); build/lib/libgcc.a:divdi3.o(.text);
                        build/sn/linker_debris.o(.debris.801D3B38);
-        . = ALIGN(16); build/src/libgcc/udivdi3.c.o(.text);
-        . = ALIGN(16); build/src/libgcc/udivmoddi4.c.o(.text);
+        . = ALIGN(16); build/lib/libgcc.a:udivdi3.o(.text);
+        . = ALIGN(16); build/lib/libgcc.a:udivmoddi4.o(.text);
                        build/sn/linker_debris.o(.debris.801D419C);
-        . = ALIGN(16); build/src/libgcc/umoddi3.c.o(.text);
+        . = ALIGN(16); build/lib/libgcc.a:umoddi3.o(.text);
                        build/sn/linker_debris.o(.debris.801D41CC);
         main_TEXT_END = .;
         main_TEXT_SIZE = ABSOLUTE(main_TEXT_END - main_TEXT_START);
@@ -872,10 +878,10 @@ SECTIONS
         . = ALIGN(16); build/src/libultra/libc/xlitob.c.o(.data);
         . = ALIGN(16); build/src/libultra/libc/ldiv.c.o(.data);
         . = ALIGN(16); build/src/libultra/libc/xldtob.c.o(.data);
-        . = ALIGN(16); build/src/libgcc/divdi3.c.o(.data);
-        . = ALIGN(16); build/src/libgcc/udivdi3.c.o(.data);
-        . = ALIGN(16); build/src/libgcc/udivmoddi4.c.o(.data);
-        . = ALIGN(16); build/src/libgcc/umoddi3.c.o(.data);
+        . = ALIGN(16); build/lib/libgcc.a:divdi3.o(.data);
+        . = ALIGN(16); build/lib/libgcc.a:udivdi3.o(.data);
+        . = ALIGN(16); build/lib/libgcc.a:udivmoddi4.o(.data);
+        . = ALIGN(16); build/lib/libgcc.a:umoddi3.o(.data);
         main_DATA_END = .;
         main_DATA_SIZE = ABSOLUTE(main_DATA_END - main_DATA_START);
     }
@@ -1122,10 +1128,10 @@ SECTIONS
         build/src/libultra/libc/xlitob.c.o(.bss COMMON .scommon);
         build/src/libultra/libc/ldiv.c.o(.bss COMMON .scommon);
         build/src/libultra/libc/xldtob.c.o(.bss COMMON .scommon);
-        build/src/libgcc/divdi3.c.o(.bss COMMON .scommon);
-        build/src/libgcc/udivdi3.c.o(.bss COMMON .scommon);
-        build/src/libgcc/udivmoddi4.c.o(.bss COMMON .scommon);
-        build/src/libgcc/umoddi3.c.o(.bss COMMON .scommon);
+        build/lib/libgcc.a:divdi3.o(.bss COMMON .scommon);
+        build/lib/libgcc.a:udivdi3.o(.bss COMMON .scommon);
+        build/lib/libgcc.a:udivmoddi4.o(.bss COMMON .scommon);
+        build/lib/libgcc.a:umoddi3.o(.bss COMMON .scommon);
         build/src/bss_unowned.s.o(.bss.802B0D08);
         main_BSS_END = .;
         main_BSS_SIZE = ABSOLUTE(main_BSS_END - main_BSS_START);
