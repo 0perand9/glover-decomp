@@ -36,6 +36,8 @@ game does with it; `demotest.py ref` finds them (volatile.json) and the
 symbols holding them become `timing`.
 """
 
+import functools
+import glob
 import os
 import re
 import struct
@@ -48,9 +50,10 @@ VOLATILE_CLASSES = ("os", "timing", "stack", "gfx", "audio", "fb", "other")
 CLASSES = BEHAVIOUR + VOLATILE_CLASSES
 
 # Records hashed on their own at each sample, in the order a report lists them:
-# (name, size, element size for an array) from include/structs.h; a size of
-# None runs to the next named symbol. A name the build no longer has is
-# skipped (and listed in the report).
+# (name, size, element size for an array); a size of None runs to the next
+# named symbol. Names here and in VOLATILE resolve through notes/names/*.tsv
+# (any name of a rename chain finds the build's symbol). A name the build no
+# longer has under any name is skipped (and listed in the report).
 TRACKED = [
     ("gGameState", 0x60, 0), ("gModeFrames", 4, 0), ("gMenuState", 4, 0), ("gDemoMode", 4, 0),
     ("sDemoIndex", 1, 0), ("gDemoCursor", 4, 0), ("gPads", 5 * 0x190, 0x190), ("gContPads", 4 * 6, 6),
@@ -63,9 +66,9 @@ TRACKED = [
 # Symbols put in a volatile class by name (a regular expression on the whole
 # name), with a size where the next symbol is not the end of the record.
 VOLATILE = [
-    ("fb", r"D_80000430", None),            # the depth buffer (core.md)
-    ("fb", r"D_80092030", 0x25800),         # colour buffer 0
-    ("fb", r"D_800B7830", 0x25800),         # colour buffer 1
+    ("fb", r"gDepthBuffer", None),          # the depth buffer
+    ("fb", r"gFramebuffer0", 0x25800),      # colour buffer 0
+    ("fb", r"gFramebuffer1", 0x25800),      # colour buffer 1
     ("gfx", r"gGfxFifo", None),
     ("gfx", r"gGfxFrames", 2 * 0x2B230),
     ("gfx", r"gGfxTaskRecords", None),
@@ -87,6 +90,28 @@ OS_OBJ = re.compile(r"(^|/)(libultra|libaudio|libgcc|sp|sn|rsp)/|(^|/)src/code_8
 # thread runs on its own clock, so their contents at a VI are timing.
 AUDIO_ANCHORS = ("gSndPlayer", "gAudioMgr", "gAudioGlobals", "gAudioFrameCount", "gFxSettings")
 OSTHREAD_SIZE = 0x1B0
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+@functools.lru_cache(maxsize=None)
+def renames():
+    """old name -> newest name, through notes/names/*.tsv (as symcheck.py)."""
+    fwd = {}
+    for f in sorted(glob.glob(os.path.join(ROOT, "notes", "names", "*.tsv"))):
+        for ln in open(f):
+            if not ln.strip() or ln.lstrip().startswith("#"):
+                continue
+            c = [x.strip() for x in ln.rstrip("\n").split("\t")]
+            if len(c) >= 3 and c[0] in ("func", "var", "static"):
+                fwd[c[1]] = c[2]
+    out = {}
+    for o in fwd:
+        n, seen = o, set()
+        while n in fwd and n not in seen:
+            seen.add(n)
+            n = fwd[n]
+        out[o] = n
+    return out
 
 
 def read_elf_symbols(path):
@@ -176,8 +201,9 @@ class Layout:
         for name, value, size, typ in raw:
             if RAM_BASE <= value < RAM_BASE + RAM_SIZE and name not in self.addr:
                 self.addr[name] = value
+        self._init_names()
         self.writable = [(s, s + z, o) for s, z, k, o in sections if k in ("data", "bss")]
-        anchors = [self.addr[n] for n in AUDIO_ANCHORS if n in self.addr]
+        anchors = [self.sym(n) for n in AUDIO_ANCHORS if self.has(n)]
         self.audio_objs = sorted({o for s, e, o in self.writable if any(s <= a < e for a in anchors)})
         lo = min(s for s, z, k, o in sections if k == "text")
         hi = max(s + z for s, z, k, o in sections)
@@ -206,10 +232,42 @@ class Layout:
     def _in(ranges, a):
         return any(s <= a < e for s, e in ranges)
 
+    # Names resolve through notes/names/*.tsv, as symcheck's do: a scenario, a
+    # tracked record or a reference's timing symbol may spell any name of a
+    # rename chain, older or newer than the build's.
+    def _init_names(self):
+        self.ren = renames()
+        self.by_canon = {}
+        self.olds = {}
+        for o, n in self.ren.items():
+            self.olds.setdefault(n, []).append(o)
+        for k in self.addr:
+            self.by_canon.setdefault(self.canon(k), k)
+
+    def canon(self, name):
+        """The newest name of a rename chain."""
+        return self.ren.get(name, name)
+
+    def resolve(self, name):
+        """The build's own spelling of name, or None."""
+        if name in self.addr:
+            return name
+        return self.by_canon.get(self.canon(name))
+
+    def spellings(self, name):
+        """Every name of name's rename chain."""
+        c = self.canon(name)
+        return [c] + self.olds.get(c, [])
+
+    def has(self, name):
+        return self.resolve(name) is not None
+
     def sym(self, name):
-        if name not in self.addr:
-            raise KeyError("symbol %s is not in %s" % (name, self.elf_path))
-        return self.addr[name]
+        n = self.resolve(name)
+        if n is None:
+            raise KeyError("symbol %s is not in %s (nor any name notes/names/*.tsv gives it)"
+                           % (name, self.elf_path))
+        return self.addr[n]
 
     def extent(self, name):
         """[start, end) of a data symbol: to the next data symbol or the end of
@@ -232,10 +290,11 @@ class Layout:
         self.missing = []
         self.elem = {}
         for name, size, elem in TRACKED:
-            if name not in self.addr:
+            if not self.has(name):
                 self.missing.append(name)
                 continue
-            a = self.addr[name]
+            a = self.sym(name)
+            name = self.canon(name)    # the key a reference's samples are compared by
             if size is None:
                 size = min([v for v in named if v > a] + [a + 0x1000]) - a
             self.tracked.append((name, a, a + size))
@@ -252,13 +311,14 @@ class Layout:
     def _volatile_pieces(self):
         vol = []
         rules = [(cls, re.compile(pat + r"$"), size) for cls, pat, size in VOLATILE]
-        rules.append(("timing", re.compile("|".join(re.escape(n) for n in self.timing_names) + "$")
-                      if self.timing_names else None, None))
+        timing = sorted({s for n in self.timing_names for s in self.spellings(n)})
+        rules.append(("timing", re.compile("|".join(re.escape(n) for n in timing) + "$")
+                      if timing else None, None))
         for cls, rx, size in rules:
             if rx is None:
                 continue
             for n, v in self.addr.items():
-                if not rx.match(n) or self._in(self.static, v) or n.startswith("."):
+                if not any(rx.match(s) for s in self.spellings(n)) or self._in(self.static, v) or n.startswith("."):
                     continue
                 if v < 0x80100000:    # absolute symbols below the image: to the next one
                     end = min([x for x in self.addr.values() if x > v] + [0x80100000])
@@ -349,13 +409,14 @@ class Layout:
     def from_json(cls, j):
         self = cls.__new__(cls)
         self.addr = j["addr"]
+        self._init_names()
         self.data_syms = [tuple(x) for x in j["data_syms"]]
         self.writable = [tuple(x) for x in j["writable"]]
         self.static = [tuple(x) for x in j["static"]]
-        self.tracked = [tuple(x) for x in j["tracked"]]
+        self.tracked = [(self.canon(n), s, e) for n, s, e in j["tracked"]]
         self.missing = j["missing"]
         self.elf_path = j["elf"]
         self.audio_objs = j.get("audio_objs", [])
-        self.elem = j.get("elem", {})
+        self.elem = {self.canon(n): v for n, v in j.get("elem", {}).items()}
         self.set_timing(j.get("timing", ()), j.get("timing_words", ()))
         return self

@@ -80,7 +80,10 @@ Settings, forced and recorded with the references (`retro.OPTIONS`):
 Every scenario starts at power-on and runs the game's own code; the few RAM
 writes are listed. A scenario is a list of steps (`wait`, `until <expr>`,
 `press <buttons>`, `poke`, `play <input file>`); expressions read symbols
-through the build's ELF, so they follow renames.
+through the build's ELF and notes/names/*.tsv (as symcheck does), so any name
+of a rename chain, older or newer than the build's, finds the symbol; the
+tracked records, the VOLATILE names and the references' timing symbols
+resolve the same way, and record hashes are compared under the newest name.
 
 | scenario | what runs | writes |
 |---|---|---|
