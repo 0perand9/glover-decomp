@@ -1,7 +1,16 @@
-/* The head of this object's .rodata run (run 25): the unreferenced
- * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
- * lines it came from (see src/game/menu.c). They have to stay ahead of
- * everything in this file that emits rodata. */
+/*
+ * Object banks, models and their drawing. An object bank is one ROM range
+ * of models ("ObjBank"), DMA'd whole and relocated in place: every node of
+ * every model (mdlRelocate), its display list (dlRelocate) and its textures
+ * (texFind). Up to OBJ_BANK_SLOTS are loaded at a time (gObjBanks); objFind
+ * looks a model up by the crcString of its name. Also here: the level file
+ * and record loaders (loadLandscape "LandData", loadRecord "RecKey"), the
+ * mesh drawers (meshDraw, meshDrawColour2), the texture loader texLoad, and
+ * stopDrawing / startDrawing, the handshake with the graphics thread.
+ *
+ * Object boundaries and measurements: notes/matching/objbank.md.
+ */
+/* run 25 opens with this pair: it stays ahead of everything that emits rodata */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 #include "common.h"
@@ -34,61 +43,15 @@
 #include "texbank.h"
 #include "text.h"
 #include "wind.h"
-#include "PR/gbi.h"
 
-/* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801ED670
- * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The counter mdlRelocate
- * numbers the copies it names with (sprintf of "OFTC%d");
- * src/game/game.c resets it. include/objbank.h declares it. */
+/* This object's .data: the counter mdlRelocate numbers its "OFTC%d" copies
+ * with (game.c resets it). */
 s32 gOftcCount = 0;
 
-/* THIS OBJECT'S UNINITIALISED GLOBAL (the part shown): the five object
- * banks, vram [0x8028F828, 0x8028F878) (notes/DATA_HIGH_EXTENTS.md). The
- * object's block starts on the 16-byte line at 0x8028F820; what fills the
- * eight bytes in front of the table nothing references, and they are not
- * defined. include/objbank.h declares the table. */
-ObjBank gObjBanks[5];
+/* This object's .bss (the part shown): the bank slots. */
+ObjBank gObjBanks[OBJ_BANK_SLOTS];
 
-/* RUN 25'S OBJECT, WHOLE: vram [0x80150110, 0x80155B84), 15 functions.
- *
- * This file replaces src/code_8014FE88.c, whose declared head 0x8014FE88 is
- * 8 mod 16 and was one of the two UNALIGNED object starts
- * notes/TU_MAP.md condemns. Object starts in this ROM are 16-byte aligned
- * without exception -- 16 for 16 across every record-confirmed seam -- so
- * 0x8014FE88 could not have been one. texAnimatePalettes has moved into
- * src/game/texbank.c, which is run 24's object and carries the full
- * derivation; the summary is that the rcsid partition puts the 24/25 seam in
- * (0x8014FE4C, 0x80150A64], 0x80150110 is the only 16-aligned function start
- * in that window, and gPalAnimTex/gPalAnimTexCount are referenced by
- * texBanksInit/F510/FE88 and by nothing at or above 0x80150110, so the
- * three of them are one object.
- *
- * THE UPPER SEAM is record-proved and unchanged: the 12 bytes
- * "14000000 03000000 0A000000" at 0x80155B84 pad this object up to
- * 0x80155B90, where run 26's object (src/game/collide.c) begins.
- *
- * OPT LEVEL: -O0, measured for this object: `addu $fp,$sp,$zero`
- * (0x03A0F021) occurs 15 times in [0x80150110, 0x80155B90), once at the
- * head of each of the fifteen functions, and not once in
- * [0x80155B90, 0x8015C350) above it. That contrast is what proves the upper
- * seam; it says nothing about the lower one, because run 24's object is -O0
- * as well.
- *
- * BY FILL CLASS THIS SEAM IS ONLY A BET, and check_boundaries.py says so: it
- * reports SLOT, because texAnimatePalettes ends flush on the 16-byte line and the
- * lone zero word at 0x8015010C is its jr $ra's delay slot, not padding. No
- * fill was emitted here at all. Expect that row to keep reading SLOT; the
- * partition, the alignment rule and the closure argument are what make the
- * boundary a proof.
- *
- * RODATA: the declared subsegment (ROM 0x7908..0x7D60) is renamed with this
- * file. It remains a partial claim on run 25 -- the run's literals begin at
- * 0x78B4, not 0x7908 -- and is left that way deliberately.
- */
-
-
-
-
+/* A model node as the relocation code sees it (all words). */
 typedef struct Obj {
     s32 unk00;
     u8  name[0x10];
@@ -103,17 +66,6 @@ typedef struct Obj {
     struct Obj *unk34;
     struct Obj *unk38;
 } Obj;
-
-
-
-
-
-
-
-
-
-
-
 
 extern u8 D_802846F8[];
 
@@ -153,59 +105,28 @@ extern Vtx *gVtxHead;
 
 extern Gfx *gDisplayListHead;
 
-extern u8 D_80106864[];
-
-
-
 extern void osInvalDCache(void *addr, s32 len);
 extern void osWritebackDCache(void *addr, s32 len);
 extern void func_801D1C50(void *mb, s32 pri, s32 dir, void *devAddr, void *dramAddr, u32 size, void *mq);
 
 
-/* Declared here rather than from <string.h>, and deliberately without
- * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
- * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
- * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
- * prototype that conflicts with the builtin is what keeps the call. */
+/* Not <string.h>'s prototype, which this cc1 would expand inline
+ * (notes/matching/objbank.md). */
 extern void memcpy(void *dst, void *src, s32 len);
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern f32 func_801C4030(f32 arg0);
 
+static void dlRelocate(u8 *dl, s32 base, Obj *node);
+static void mdlRelocate(Obj *node, s32 base);
+static f32 meshRadius(Unk80151EC0 *mesh);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* Forward declarations for functions defined in this file,
- * generated from the definitions so they cannot drift. */
-void dlRelocate(u8 *arg0, s32 arg1, Obj *arg2);
-void mdlRelocate(Obj *arg0, s32 arg1);
-f32 meshRadius(Unk80151EC0 *arg0);
-Unk80152220 *mdlFindNode(Unk80152220 *arg0, s32 arg1);
-void meshDraw(MdlNode *arg0);
-void func_80153588(MdlNode *arg0);
-void texLoad(Texture *arg0);
-
-s32 objReloc(s32 arg0, s32 arg1) {
+/* A bank offset (the low 24 bits) made a pointer into the bank at `base`. */
+static s32 objReloc(s32 offset, s32 base) {
     s32 v;
 
-    v = arg0 & 0xFFFFFF;
-    v = v + arg1;
+    v = offset & 0xFFFFFF;
+    v = v + base;
     return v;
 }
 
@@ -215,13 +136,13 @@ s32 objReloc(s32 arg0, s32 arg1) {
  * of a G_SETTILE) or its palette (ahead of a G_RDPTILESYNC, the TLUT load).
  * For the models "gball", "cball", "GShinL", "GShinR" and the first
  * "gbl_bt" the operand's address is kept in a global as well. */
-void dlRelocate(u8 *arg0, s32 arg1, Obj *arg2) {
+static void dlRelocate(u8 *dl, s32 base, Obj *node) {
     u8 *p;
     s32 t;
     s32 *pp;
     S3 *q;
 
-    p = arg0;
+    p = dl;
     for (;;) {
         if (p[0] == 0xB8) {
             return;
@@ -230,7 +151,7 @@ void dlRelocate(u8 *arg0, s32 arg1, Obj *arg2) {
         case 0x04:
             pp = (s32 *) (p + 4);
             t = *pp;
-            t = objReloc(t, arg1);
+            t = objReloc(t, base);
             *pp = t;
             p = p + 8;
             break;
@@ -243,15 +164,15 @@ void dlRelocate(u8 *arg0, s32 arg1, Obj *arg2) {
                     *pp = q->unk1C;
                 }
                 p = p + 0x38;
-                if (arg2->name[0] == 'g' && arg2->name[1] == 'b' && arg2->name[2] == 'a' && arg2->name[3] == 'l' && arg2->name[4] == 'l' && arg2->name[5] == 0) {
+                if (node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'a' && node->name[3] == 'l' && node->name[4] == 'l' && node->name[5] == 0) {
                     D_8029F438 = pp;
-                } else if (arg2->name[0] == 'c' && arg2->name[1] == 'b' && arg2->name[2] == 'a' && arg2->name[3] == 'l' && arg2->name[4] == 'l' && arg2->name[5] == 0) {
+                } else if (node->name[0] == 'c' && node->name[1] == 'b' && node->name[2] == 'a' && node->name[3] == 'l' && node->name[4] == 'l' && node->name[5] == 0) {
                     D_8029F45C = pp;
-                } else if (arg2->name[0] == 'G' && arg2->name[1] == 'S' && arg2->name[2] == 'h' && arg2->name[3] == 'i' && arg2->name[4] == 'n' && arg2->name[5] == 'L' && arg2->name[6] == 0) {
+                } else if (node->name[0] == 'G' && node->name[1] == 'S' && node->name[2] == 'h' && node->name[3] == 'i' && node->name[4] == 'n' && node->name[5] == 'L' && node->name[6] == 0) {
                     D_8028FBB0[0] = pp;
-                } else if (arg2->name[0] == 'G' && arg2->name[1] == 'S' && arg2->name[2] == 'h' && arg2->name[3] == 'i' && arg2->name[4] == 'n' && arg2->name[5] == 'R' && arg2->name[6] == 0) {
+                } else if (node->name[0] == 'G' && node->name[1] == 'S' && node->name[2] == 'h' && node->name[3] == 'i' && node->name[4] == 'n' && node->name[5] == 'R' && node->name[6] == 0) {
                     D_8028FBB0[1] = pp;
-                } else if (D_8029F968 == 0 && arg2->name[0] == 'g' && arg2->name[1] == 'b' && arg2->name[2] == 'l' && arg2->name[3] == '_' && arg2->name[4] == 'b' && arg2->name[5] == 't' && arg2->name[6] == 0) {
+                } else if (D_8029F968 == 0 && node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'l' && node->name[3] == '_' && node->name[4] == 'b' && node->name[5] == 't' && node->name[6] == 0) {
                     D_8029F968 = pp;
                 }
             } else if (p[8] == 0xE8) {
@@ -262,15 +183,15 @@ void dlRelocate(u8 *arg0, s32 arg1, Obj *arg2) {
                     *pp = q->unk20;
                 }
                 p = p + 0x30;
-                if (arg2->name[0] == 'g' && arg2->name[1] == 'b' && arg2->name[2] == 'a' && arg2->name[3] == 'l' && arg2->name[4] == 'l' && arg2->name[5] == 0) {
+                if (node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'a' && node->name[3] == 'l' && node->name[4] == 'l' && node->name[5] == 0) {
                     D_8029F96C = pp;
-                } else if (arg2->name[0] == 'c' && arg2->name[1] == 'b' && arg2->name[2] == 'a' && arg2->name[3] == 'l' && arg2->name[4] == 'l' && arg2->name[5] == 0) {
+                } else if (node->name[0] == 'c' && node->name[1] == 'b' && node->name[2] == 'a' && node->name[3] == 'l' && node->name[4] == 'l' && node->name[5] == 0) {
                     D_8029FA5C = pp;
-                } else if (arg2->name[0] == 'G' && arg2->name[1] == 'S' && arg2->name[2] == 'h' && arg2->name[3] == 'i' && arg2->name[4] == 'n' && arg2->name[5] == 'L' && arg2->name[6] == 0) {
+                } else if (node->name[0] == 'G' && node->name[1] == 'S' && node->name[2] == 'h' && node->name[3] == 'i' && node->name[4] == 'n' && node->name[5] == 'L' && node->name[6] == 0) {
                     D_802902D0[0] = pp;
-                } else if (arg2->name[0] == 'G' && arg2->name[1] == 'S' && arg2->name[2] == 'h' && arg2->name[3] == 'i' && arg2->name[4] == 'n' && arg2->name[5] == 'R' && arg2->name[6] == 0) {
+                } else if (node->name[0] == 'G' && node->name[1] == 'S' && node->name[2] == 'h' && node->name[3] == 'i' && node->name[4] == 'n' && node->name[5] == 'R' && node->name[6] == 0) {
                     D_802902D0[1] = pp;
-                } else if (D_8029F5D0 == 0 && arg2->name[0] == 'g' && arg2->name[1] == 'b' && arg2->name[2] == 'l' && arg2->name[3] == '_' && arg2->name[4] == 'b' && arg2->name[5] == 't' && arg2->name[6] == 0) {
+                } else if (D_8029F5D0 == 0 && node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'l' && node->name[3] == '_' && node->name[4] == 'b' && node->name[5] == 't' && node->name[6] == 0) {
                     D_8029F5D0 = pp;
                 }
             } else {
@@ -284,86 +205,85 @@ void dlRelocate(u8 *arg0, s32 arg1, Obj *arg2) {
     }
 }
 
-
-
-
-void mdlRelocate(Obj *arg0, s32 arg1) {
+/* Relocate one model node and, recursively, its children and siblings. */
+static void mdlRelocate(Obj *node, s32 base) {
     s32 sp;
     s32 i;
     u8 buf[16];
 
-    sp = (s32) arg0->unk14;
+    sp = (s32) node->unk14;
     if (sp != 0) {
-        arg0->unk14 = (S1 *) objReloc((s32) arg0->unk14, arg1);
-        arg0->unk14->unk04 = objReloc(arg0->unk14->unk04, arg1);
-        if (arg0->unk14->unk00 != 0) {
-            arg0->unk14->unk08 = objReloc(arg0->unk14->unk08, arg1);
-            if (arg0->unk14->unk0C != 0) {
-                arg0->unk14->unk0C = objReloc(arg0->unk14->unk0C, arg1);
+        node->unk14 = (S1 *) objReloc((s32) node->unk14, base);
+        node->unk14->unk04 = objReloc(node->unk14->unk04, base);
+        if (node->unk14->unk00 != 0) {
+            node->unk14->unk08 = objReloc(node->unk14->unk08, base);
+            if (node->unk14->unk0C != 0) {
+                node->unk14->unk0C = objReloc(node->unk14->unk0C, base);
             }
-            if (arg0->unk14->unk10 != 0) {
-                arg0->unk14->unk10 = objReloc(arg0->unk14->unk10, arg1);
+            if (node->unk14->unk10 != 0) {
+                node->unk14->unk10 = objReloc(node->unk14->unk10, base);
                 sprintf(buf, "OFTC%d", gOftcCount++);
-                arg0->unk14->unk14 = jalloc(arg0->unk14->unk00 * 12, 1, buf);
-                memcpy((void *) arg0->unk14->unk14, (void *) arg0->unk14->unk10, arg0->unk14->unk00 * 12);
+                node->unk14->unk14 = jalloc(node->unk14->unk00 * 12, 1, buf);
+                memcpy((void *) node->unk14->unk14, (void *) node->unk14->unk10, node->unk14->unk00 * 12);
             }
-            if (arg0->unk14->unk1C != 0) {
-                arg0->unk14->unk1C = objReloc(arg0->unk14->unk1C, arg1);
+            if (node->unk14->unk1C != 0) {
+                node->unk14->unk1C = objReloc(node->unk14->unk1C, base);
             }
-            if (arg0->unk14->unk20 != 0) {
-                arg0->unk14->unk20 = (s32 *) objReloc((s32) arg0->unk14->unk20, arg1);
-                for (i = 0; i < arg0->unk14->unk00; i++) {
-                    texFind(&arg0->unk14->unk20[i], arg0->unk14->unk20[i], 1);
+            if (node->unk14->unk20 != 0) {
+                node->unk14->unk20 = (s32 *) objReloc((s32) node->unk14->unk20, base);
+                for (i = 0; i < node->unk14->unk00; i++) {
+                    texFind(&node->unk14->unk20[i], node->unk14->unk20[i], 1);
                 }
             }
         }
-        if (arg0->unk14->unk18 != 0) {
-            arg0->unk14->unk18 = objReloc(arg0->unk14->unk18, arg1);
+        if (node->unk14->unk18 != 0) {
+            node->unk14->unk18 = objReloc(node->unk14->unk18, base);
         }
     }
-    sp = (s32) arg0->unk2C;
+    sp = (s32) node->unk2C;
     if (sp != 0) {
-        arg0->unk2C = (MdlSpr *) objReloc((s32) arg0->unk2C, arg1);
-        for (i = 0; i < arg0->unk28; i++) {
-            texFind(&arg0->unk2C[i], arg0->unk2C[i].unk00, 1);
+        node->unk2C = (MdlSpr *) objReloc((s32) node->unk2C, base);
+        for (i = 0; i < node->unk28; i++) {
+            texFind(&node->unk2C[i], node->unk2C[i].unk00, 1);
         }
     }
-    sp = arg0->unk18;
+    sp = node->unk18;
     if (sp != 0) {
-        arg0->unk18 = objReloc(arg0->unk18, arg1);
+        node->unk18 = objReloc(node->unk18, base);
     }
-    sp = arg0->unk1C;
+    sp = node->unk1C;
     if (sp != 0) {
-        arg0->unk1C = objReloc(arg0->unk1C, arg1);
+        node->unk1C = objReloc(node->unk1C, base);
     }
-    sp = arg0->unk20;
+    sp = node->unk20;
     if (sp != 0) {
-        arg0->unk20 = objReloc(arg0->unk20, arg1);
+        node->unk20 = objReloc(node->unk20, base);
     }
-    sp = arg0->unk24;
+    sp = node->unk24;
     if (sp != 0) {
-        arg0->unk24 = objReloc(arg0->unk24, arg1);
+        node->unk24 = objReloc(node->unk24, base);
     }
-    sp = (s32) arg0->unk34;
+    sp = (s32) node->unk34;
     if (sp != 0) {
-        arg0->unk34 = (Obj *) objReloc((s32) arg0->unk34, arg1);
+        node->unk34 = (Obj *) objReloc((s32) node->unk34, base);
     }
-    sp = (s32) arg0->unk38;
+    sp = (s32) node->unk38;
     if (sp != 0) {
-        arg0->unk38 = (Obj *) objReloc((s32) arg0->unk38, arg1);
+        node->unk38 = (Obj *) objReloc((s32) node->unk38, base);
     }
-    if (arg0->unk18 != 0) {
-        dlRelocate(arg0->unk18, arg1, arg0);
+    if (node->unk18 != 0) {
+        dlRelocate(node->unk18, base, node);
     }
-    if (arg0->unk34 != 0) {
-        mdlRelocate(arg0->unk34, arg1);
+    if (node->unk34 != 0) {
+        mdlRelocate(node->unk34, base);
     }
-    if (arg0->unk38 != 0) {
-        mdlRelocate(arg0->unk38, arg1);
+    if (node->unk38 != 0) {
+        mdlRelocate(node->unk38, base);
     }
 }
 
-void objBankLoad(s32 arg0) {
+/* DMA object bank `bank` into a free slot and relocate its models. */
+void objBankLoad(s32 bank) {
     s32 sp10;
     u8 *sp14;
     u8 *sp18;
@@ -375,7 +295,7 @@ void objBankLoad(s32 arg0) {
 
     i = -1;
     j = 0;
-    switch (arg0) {
+    switch (bank) {
     case 71:
         sp14 = D_B03CB680;
         sp18 = D_B03CFB40;
@@ -705,25 +625,21 @@ void objBankLoad(s32 arg0) {
         j++;
     }
     gObjBanks[i].count = j;
-    if (arg0 == 0) {
+    if (bank == 0) {
         fadeCreate();
     }
 }
 
-
-
-
-
-
-f32 meshRadius(Unk80151EC0 *arg0) {
+/* The distance of a mesh's furthest vertex from its origin. */
+static f32 meshRadius(Unk80151EC0 *mesh) {
     s32 i;
     f32 max;
     f32 len;
     Vec3f *v;
 
     max = 0.0f;
-    for (i = 0; i < arg0->nVerts; i++) {
-        v = arg0->verts + i;
+    for (i = 0; i < mesh->nVerts; i++) {
+        v = mesh->verts + i;
         len = func_801C4030((v->x * v->x) + (v->y * v->y) + (v->z * v->z));
         if (len > max) {
             max = len;
@@ -732,8 +648,8 @@ f32 meshRadius(Unk80151EC0 *arg0) {
     return max;
 }
 
-
-
+/* Find the model whose key is `key` in the loaded banks (a message naming
+ * `name` when `verbose` and there is none). */
 void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     s32 i;
     s32 j;
@@ -769,24 +685,23 @@ void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     return;
 }
 
-
-
-Unk80152220 *mdlFindNode(Unk80152220 *arg0, s32 arg1) {
+/* The node of a model tree whose first word is `key`, or NULL. */
+Unk80152220 *mdlFindNode(Unk80152220 *tree, s32 key) {
     Unk80152220 *node = NULL;
 
-    node = arg0;
-    if (node->unk00 == arg1) {
+    node = tree;
+    if (node->unk00 == key) {
         return node;
     }
-    if (arg0->child != NULL) {
-        node = mdlFindNode(arg0->child, arg1);
-        if ((node != NULL) && (node->unk00 == arg1)) {
+    if (tree->child != NULL) {
+        node = mdlFindNode(tree->child, key);
+        if ((node != NULL) && (node->unk00 == key)) {
             return node;
         }
     }
-    if (arg0->next != NULL) {
-        node = mdlFindNode(arg0->next, arg1);
-        if ((node != NULL) && (node->unk00 == arg1)) {
+    if (tree->next != NULL) {
+        node = mdlFindNode(tree->next, key);
+        if ((node != NULL) && (node->unk00 == key)) {
             return node;
         }
     }
@@ -794,7 +709,7 @@ Unk80152220 *mdlFindNode(Unk80152220 *arg0, s32 arg1) {
 }
 
 
-void objFindNode(void **out, s32 arg1) {
+static void objFindNode(void **out, s32 key) {
     s32 i;
     s32 j;
     void *x;
@@ -804,7 +719,7 @@ void objFindNode(void **out, s32 arg1) {
         if (gObjBanks[i].data != 0) {
             for (j = 0; j < gObjBanks[i].count; j++) {
                 x = gObjBanks[i].entries[j].obj->root;
-                r = mdlFindNode(x, arg1);
+                r = mdlFindNode(x, key);
                 if (r != 0) {
                     *out = r;
                     return;
@@ -813,7 +728,7 @@ void objFindNode(void **out, s32 arg1) {
         }
     }
     *out = NULL;
-    debugPrint(sprintf(gDebugBuf, "Whoops, object '%X' not found!\n", arg1));
+    debugPrint(sprintf(gDebugBuf, "Whoops, object '%X' not found!\n", key));
 }
 
 
@@ -846,8 +761,6 @@ s32 loadLandscape(s32 count) {
     return ret;
 }
 
-
-
 s32 loadRecord(s32 count) {
     u8 *p;
     s32 ret;
@@ -878,9 +791,8 @@ s32 loadRecord(s32 count) {
     return ret;
 }
 
-
-
-void meshDraw(MdlNode *arg0) {
+/* Draw a node's mesh: its vertices in batches, a texture per triangle. */
+void meshDraw(MdlNode *node) {
     s32 sp10;
     s32 sp14;
     s32 sp18;
@@ -901,7 +813,7 @@ void meshDraw(MdlNode *arg0) {
     Gfx *sp54;
 
     sp18 = 0;
-    sp20 = arg0->mesh;
+    sp20 = node->mesh;
     sp24 = sp20->uvs;
     sp28 = sp20->verts;
     sp30 = sp20->tris;
@@ -941,8 +853,8 @@ void meshDraw(MdlNode *arg0) {
             if (sp1C >= 10) {
                 break;
             }
-            if (sp48 != *(arg0->mesh->textures + (sp1C + sp18) - 10)) {
-                sp48 = *(arg0->mesh->textures + (sp1C + sp18) - 10);
+            if (sp48 != *(node->mesh->textures + (sp1C + sp18) - 10)) {
+                sp48 = *(node->mesh->textures + (sp1C + sp18) - 10);
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
@@ -983,8 +895,8 @@ void meshDraw(MdlNode *arg0) {
             if (sp10 >= sp40) {
                 break;
             }
-            if (sp48 != arg0->mesh->textures[sp18]) {
-                sp48 = arg0->mesh->textures[sp18];
+            if (sp48 != node->mesh->textures[sp18]) {
+                sp48 = node->mesh->textures[sp18];
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
@@ -999,14 +911,10 @@ void meshDraw(MdlNode *arg0) {
     }
 }
 
-
-
-
-
 /* meshDraw with the mesh's second colour set (+0x18) and a pipe sync after
- * each vertex load and at the end; mdlDrawNode uses it for nodes with flag 1.
- * What the second set is (colours or normals) the code does not show. */
-void func_80153588(MdlNode *arg0) {
+ * each vertex load and at the end; mdlDrawNode uses it for MDL_FLAG_COLOUR2
+ * nodes. What the second set is (colours or normals) the code does not show. */
+void meshDrawColour2(MdlNode *node) {
     s32 sp10;
     s32 sp14;
     s32 sp18;
@@ -1027,7 +935,7 @@ void func_80153588(MdlNode *arg0) {
     Gfx *sp54;
 
     sp18 = 0;
-    sp20 = arg0->mesh;
+    sp20 = node->mesh;
     sp24 = sp20->uvs;
     sp28 = sp20->verts;
     sp30 = sp20->tris;
@@ -1069,8 +977,8 @@ void func_80153588(MdlNode *arg0) {
             if (sp1C >= 10) {
                 break;
             }
-            if (sp48 != *(arg0->mesh->textures + (sp1C + sp18) - 10)) {
-                sp48 = *(arg0->mesh->textures + (sp1C + sp18) - 10);
+            if (sp48 != *(node->mesh->textures + (sp1C + sp18) - 10)) {
+                sp48 = *(node->mesh->textures + (sp1C + sp18) - 10);
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
@@ -1110,8 +1018,8 @@ void func_80153588(MdlNode *arg0) {
             if (sp10 >= sp40) {
                 break;
             }
-            if (sp48 != arg0->mesh->textures[sp18]) {
-                sp48 = arg0->mesh->textures[sp18];
+            if (sp48 != node->mesh->textures[sp18]) {
+                sp48 = node->mesh->textures[sp18];
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
@@ -1129,20 +1037,16 @@ void func_80153588(MdlNode *arg0) {
     sp54->w1 = 0;
 }
 
-
-
-
-
 /* gDPLoadTextureBlock by the texture's pixel size, a 16-bit block load or an
  * 8- or 4-bit one behind a gDPLoadTLUT of its palette; the tile mirrors in s
  * and t while D_801EC7EC is set. */
-void texLoad(Texture *arg0) {
+void texLoad(Texture *tex) {
     Gfx *gfx;
 
-    if (arg0 == 0) {
+    if (tex == 0) {
         return;
     }
-    switch (arg0->siz) {
+    switch (tex->siz) {
 
     case 2:
         gfx = gDisplayListHead++;
@@ -1150,48 +1054,48 @@ void texLoad(Texture *arg0) {
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->pixels;
+            gfx->w0 = ((tex->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = tex->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
+            gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(arg0->width * arg0->height - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width * 2 / 8) - 1) / MAX(1, arg0->width * 2 / 8)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(tex->width * tex->height - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, tex->width * 2 / 8) - 1) / MAX(1, tex->width * 2 / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00100000 | (((arg0->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((tex->fmt & 7) << 21) | 0x00100000 | (((tex->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->pixels;
+            gfx->w0 = ((tex->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = tex->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
+            gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(arg0->width * arg0->height - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width * 2 / 8) - 1) / MAX(1, arg0->width * 2 / 8)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(tex->width * tex->height - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, tex->width * 2 / 8) - 1) / MAX(1, tex->width * 2 / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00100000 | (((arg0->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((tex->fmt & 7) << 21) | 0x00100000 | (((tex->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         }
         break;
     case 1:
@@ -1200,7 +1104,7 @@ void texLoad(Texture *arg0) {
         gfx->w1 = 0x8000;
         gfx = gDisplayListHead++;
         gfx->w0 = 0xFD100000;
-        gfx->w1 = arg0->palette;
+        gfx->w1 = tex->palette;
         gfx = gDisplayListHead++;
         gfx->w0 = 0xE8000000;
         gfx->w1 = 0;
@@ -1218,48 +1122,48 @@ void texLoad(Texture *arg0) {
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->pixels;
+            gfx->w0 = ((tex->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = tex->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
+            gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(((arg0->width * arg0->height + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width / 8) - 1) / MAX(1, arg0->width / 8)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(((tex->width * tex->height + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, tex->width / 8) - 1) / MAX(1, tex->width / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00080000 | (((arg0->width + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((tex->fmt & 7) << 21) | 0x00080000 | (((tex->width + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->pixels;
+            gfx->w0 = ((tex->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = tex->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
+            gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(((arg0->width * arg0->height + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width / 8) - 1) / MAX(1, arg0->width / 8)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(((tex->width * tex->height + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, tex->width / 8) - 1) / MAX(1, tex->width / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00080000 | (((arg0->width + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((tex->fmt & 7) << 21) | 0x00080000 | (((tex->width + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         }
         break;
     case 0:
@@ -1268,7 +1172,7 @@ void texLoad(Texture *arg0) {
         gfx->w1 = 0x8000;
         gfx = gDisplayListHead++;
         gfx->w0 = 0xFD100000;
-        gfx->w1 = arg0->palette;
+        gfx->w1 = tex->palette;
         gfx = gDisplayListHead++;
         gfx->w0 = 0xE8000000;
         gfx->w1 = 0;
@@ -1286,57 +1190,58 @@ void texLoad(Texture *arg0) {
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->pixels;
+            gfx->w0 = ((tex->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = tex->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
+            gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(((arg0->width * arg0->height + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width / 16) - 1) / MAX(1, arg0->width / 16)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(((tex->width * tex->height + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, tex->width / 16) - 1) / MAX(1, tex->width / 16)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00000000 | (((arg0->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((tex->fmt & 7) << 21) | 0x00000000 | (((tex->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->pixels;
+            gfx->w0 = ((tex->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = tex->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
+            gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(((arg0->width * arg0->height + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width / 16) - 1) / MAX(1, arg0->width / 16)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(((tex->width * tex->height + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, tex->width / 16) - 1) / MAX(1, tex->width / 16)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00000000 | (((arg0->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((tex->fmt & 7) << 21) | 0x00000000 | (((tex->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         }
         break;
     }
 }
 
-
-void stopDrawing(s32 arg0) {
+/* Ask the graphics thread to stop drawing and wait until it has; `requester`
+ * names the caller in the message. */
+void stopDrawing(s32 requester) {
     if (gDrawRequest == 1) {
-        debugPrint(sprintf(gDebugBuf, "Stop Drawing Requested from '%s'\n", arg0));
+        debugPrint(sprintf(gDebugBuf, "Stop Drawing Requested from '%s'\n", requester));
     }
     gDrawRequest = 0;
     for (;;) {
@@ -1347,10 +1252,10 @@ void stopDrawing(s32 arg0) {
     gDrawStopped = 1;
 }
 
-
-void startDrawing(s32 arg0) {
+/* Ask the graphics thread to draw again and wait until it does. */
+void startDrawing(s32 requester) {
     if (gDrawRequest == 0) {
-        debugPrint(sprintf(gDebugBuf, "Start Drawing Requested from '%s'\n", arg0));
+        debugPrint(sprintf(gDebugBuf, "Start Drawing Requested from '%s'\n", requester));
     }
     gDrawRequest = 1;
     for (;;) {

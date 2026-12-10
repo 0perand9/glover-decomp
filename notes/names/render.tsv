@@ -320,3 +320,17 @@ member	unk04	verts	Unk80151EC0	the vertices (MdlMesh.verts)
 member	unk000	planes	ActCol	the up to four planes the actor touches: camPushOffWalls and camSwing sum their normals, footprintStep reads the surface kind of [0]
 member	unk058	spheres	ActCol	the actor's eight collision spheres (Hit): shadowsProbe probes under [sphere - 1], camReset sets [0]'s radii
 member	unk178	plats	ActCol	the platforms the actor is on or against: footprintStep makes its footprint ride [0]
+#
+# --- refactor step 2 (2026-12-10) ---
+type	Obj_8014FE88	TexPalAnim	-	texAnimatePalettes' view of a Texture: the palette range palFirst..palLast it rotates by palSpeed
+type	Node_8014F510	TexRecord	-	texBankLoad's local view of a Texture record: it points pixels at the record's end (+0x24) and relocates palette
+func	func_801B760C	colourPuffRing	-	six colourPuffSpawn calls, velocity (6, 3, 0) rotated by i = 0..5 radians, all from the point 5 units from pos towards gCamEye (vec3Normalize of the difference, times 5, plus pos); ball.c calls it at the ball's position
+member	unk0C	damping	PclKind	pclSpawn stores it to both act.damping and act.beh->damping
+static	D_801F1B04	sPlaneDripKind	src/game/water.c	waterUpdate: the kind of the particle it throws off a random corner of a random plane of every actor with planes and a period (unk23); 10
+static	D_801F1B08	sPlaneDripPush	src/game/water.c	waterUpdate: that particle's start is pushed along the direction from the camera by this much (vec3AccScaled; -6.0, i.e. toward the camera)
+func	func_801A7AC4	drawSetTranslucent	-	pipe sync, then the render mode of a translucent surface (with or without fog, the same two footprintsDraw uses) and a texture-times-primitive combine, and the primitive colour white with the given alpha; drawScene calls it for each MDL_FLAG_PASS3 actor of its third pass with the actor's alpha
+func	func_801A8794	drawResetState	-	four calls: gfxInitState, gfxSetRenderMode, gfxSetupView, gfxLoadModelIdentity; drawScene calls it at the head of its third pass (modes 4/5)
+var	D_802988C0	gLightsB	-	a second lighting set (Lights, the type of gLights), emptied by lightsBInit and appended to by lightBAdd; nothing reads it. Named for what is shown: the second one
+func	func_80188FB4	lightsBInit	-	lightsInit's body over gLightsB: points the sentinel at itself, count 0
+func	func_80189098	lightBAdd	-	lightAdd's body over gLightsB, without the cap of seven
+func	func_80153588	meshDrawColour2	-	meshDraw's body over the mesh's second colour set (+0x18), with a pipe sync after each vertex load and at the end; mdlDrawNode calls it for nodes with MdlNode flag 1 (MDL_FLAG_COLOUR2)

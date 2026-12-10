@@ -376,7 +376,7 @@
 ".rodata": "1 2 26c 16 266c13fc680466b3",
 ".text": "1 6 2758 16 8382a04be2b34cf3"
 },
-"symbols": "25 50b33948e5a071b6"
+"symbols": "15 d25df6e4b40046f2"
 },
 "build/src/game/cheat.c.o": {
 "functions": {
@@ -503,7 +503,7 @@
 ".rodata": "1 2 194 16 2eb497c357a9d4be",
 ".text": "1 6 30a4 16 0c25b82aeba36fcc"
 },
-"symbols": "33 fa63ef8297ee81fa"
+"symbols": "13 6cb3eb475203a861"
 },
 "build/src/game/game.c.o": {
 "functions": {
@@ -705,7 +705,7 @@
 ".rodata": "1 2 a0 16 05c725174d89789a",
 ".text": "1 6 1a38 16 76ed542d32c4dcc4"
 },
-"symbols": "28 4ad74cd22f88f525"
+"symbols": "22 f4f3578d62e2dce8"
 },
 "build/src/game/lzss.c.o": {
 "functions": {
@@ -1052,7 +1052,7 @@
 ".rodata": "1 2 60b 16 89c745346860b044",
 ".text": "1 6 5a74 16 990c7a2f884d9973"
 },
-"symbols": "17 72be40b1cc8bbbc8"
+"symbols": "12 28f42c1900a21102"
 },
 "build/src/game/options.c.o": {
 "functions": {
@@ -1088,7 +1088,7 @@
 ".rodata": "1 2 e8 16 ba98c0660464cff6",
 ".text": "1 6 17c4 16 b70ec82394fa263a"
 },
-"symbols": "16 d63c3911198e66d3"
+"symbols": "14 72c9e4916404c9ac"
 },
 "build/src/game/platform.c.o": {
 "functions": {
@@ -1375,7 +1375,7 @@
 ".rodata": "1 2 114 16 52f1cf3d6bcae916",
 ".text": "1 6 2608 16 d8dfe7b10d2adf7d"
 },
-"symbols": "20 1d354515c431b3b5"
+"symbols": "14 3054bfc8052d08e1"
 },
 "build/src/game/slotsel.c.o": {
 "functions": {
@@ -1448,7 +1448,7 @@
 ".rodata": "1 2 290 16 a4fddb769453fa26",
 ".text": "1 6 d10 16 eef51f92951901d8"
 },
-"symbols": "8 88c2e47f94b97b56"
+"symbols": "7 160c713541e3d26d"
 },
 "build/src/game/text.c.o": {
 "functions": {
@@ -1523,7 +1523,7 @@
 ".rodata": "1 2 1fc 16 cd603b11c5dde4ca",
 ".text": "1 6 2354 16 d3bf51cf73c2adb1"
 },
-"symbols": "19 1c43494882db265c"
+"symbols": "10 f3070ccd05090a26"
 },
 "build/src/game/wind.c.o": {
 "functions": {

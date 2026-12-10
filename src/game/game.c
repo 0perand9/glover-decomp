@@ -1348,7 +1348,7 @@ __inline void func_8011FD64(void) {
 __inline void initLevelSystems(void) {
     screenSprListInit();
     lightsInit();
-    func_80188FB4();
+    lightsBInit();
     footprintListInit();
     sprListInit();
     actorListsInit();
@@ -1373,7 +1373,7 @@ __inline void initLevelSystems(void) {
 static void initLevelSystemsKeepBackdrops(void) {
     screenSprListInit();
     lightsInit();
-    func_80188FB4();
+    lightsBInit();
     footprintListInit();
     sprListInit();
     actorListsInit();

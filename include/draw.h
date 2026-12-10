@@ -2,9 +2,8 @@
 #define DRAW_H
 
 /*
- * src/game/draw.c (render): drawScene ("NEAR"), actorDraw, mdlDrawNode,
- * actorLoadModel, actorAllocParts ("ActBeh%d", "ActCol%d"), buildStatMtx
- * ("statMtx")
+ * src/game/draw.c (render): actors' sub-records and models, the draw pass
+ * (drawScene "NEAR", actorDraw), mesh UV animation.
  */
 
 #include "types.h"
@@ -128,7 +127,7 @@ typedef struct { u16 u, v; } Uv;
  * vertices, the triangles, a colour per vertex, a texture coordinate per
  * triangle corner and a saved copy of them (objbank.c copies count * 12
  * bytes from one to the other; draw.c animates the first from the
- * second, its `wave` and `base`), a second colour set (func_80153588 draws
+ * second, its `wave` and `base`), a second colour set (meshDrawColour2 draws
  * with it where meshDraw uses +0x0C) and a picture per triangle (+0x20:
  * objbank.c binds each with texFind, game.c stores
  * pictures into it).
@@ -168,6 +167,15 @@ struct MdlMesh {
  * The flags word is tested both as a full word (& 0x82) and as its halves
  * (& 8, & 0x80, |= 0x20): the ROM uses lw for one and lhu for the others,
  * which is what the union spells (draw.c). */
+/* MdlNode.flags.h.h32 */
+#define MDL_FLAG_COLOUR2     0x01 /* drawn with the second colour set */
+#define MDL_FLAG_TRANSLUCENT 0x02 /* drawn in the second (alpha) pass */
+#define MDL_FLAG_TOGGLE4     0x04 /* toggles D_801EC7E2 while drawn */
+#define MDL_FLAG_UNLIT       0x08 /* G_LIGHTING cleared, no lightsEmit */
+#define MDL_FLAG_UV_ANIM     0x20 /* its mesh's UVs animate (meshWaveUv) */
+#define MDL_FLAG_SPIN        0x40 /* rotation track driven by the frame counter */
+#define MDL_FLAG_PASS3       0x80 /* drawn in the third pass, D_801EC7E4 set */
+
 struct MdlNode {
     /* 0x00 */ s32      unk00;       /* the frame meshAnimateAll last deformed it on */
     /* 0x04 */ char     name[9];
@@ -239,9 +247,11 @@ struct ActCol {
 void actorAllocParts(Actor *actor, s32 flags);
 void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 void loadCommonModels(void);
+void buildStatMtx(void);
 void drawScene(void);
 void actorDraw(Actor *a);
 void meshScrollUv(Actor *a, f32 sx, f32 sz);
+void meshWaveUv(MdlNode *m);
 
 /* The alpha last sent to the RDP. s16 by the ROM: as u16 mdlDrawNode
  * (draw.c) changes; main.c, which had u16, is identical

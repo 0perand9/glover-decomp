@@ -2,14 +2,24 @@
 #define WATER_H
 
 /*
- * src/game/water.c (render): waterAdd/waterUpdate/waterSplash ("Water"),
- * underwaterUpdate
+ * src/game/water.c (render): bodies of water ("Water"), the actors in them
+ * and the underwater look.
  */
 
 #include "types.h"
 #include "maths.h"
 
-/* Water: one definition for 4 files (8012C5E0, 8018E660, 801A8E30, 801B4010). The text is src/game/water.c's. */
+/* What waterActorUpdate stores in an actor's ActStats.unk09. */
+enum WaterState {
+    WATER_OUT,      /* 0: cleared every frame by waterUpdate */
+    WATER_ABOVE,    /* 1: in the box, above the surface */
+    WATER_AFLOAT,   /* 2: at the surface */
+    WATER_UNDER,    /* 3: more than half its radius under */
+    WATER_FLAGGED   /* 4: an actor with flag 0x200000 */
+};
+
+/* A body of water: a box with a level surface inside it. One definition
+ * for levelcode.c, puzzle.c, bullet.c and water.c. */
 struct Water {
     /* 0x00 */ struct Water *prev;
     /* 0x04 */ struct Water *next;
@@ -22,21 +32,23 @@ struct Water {
     /* 0x3A */ s16 unk3A;
 };
 
-/* ListJ: one definition for 2 files (801A8E30, 801B4010). The text is src/game/water.c's. */
+/* The registry of bodies of water (gWaters): a sentinel and the count. */
 struct ListJ {
     /* 0x00 */ Water sentinel;
     /* 0x3C */ s32 count;
 };
 
 void waterListInit(void);
+void waterAdd(Water *w);
+void waterActorUpdate(Water *w, Actor *a, s32 addCurrent);
+void waterSplash(f32 y, Actor *a, Vec3f *dir, s16 flag);
 void meshAnimateAll(void);
 void waterUpdate(void);
-void waterWake(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
+void waterRipples(f32 x, f32 y, f32 z, f32 size, s32 count, Vec3f *dir, Texture *tex, s16 flags);
+Water *waterFind(s32 id);
+s32 waterTestActor(Actor *a, Water *w, s32 wake);
+void waterWake(Vec3f *pos, Vec3f *vel, void *plat, f32 y, f32 speed, Quat *q);
 
 extern ListJ gWaters;
-
-/* The pool of particles pclSpawn hands out; the count is declared by
- * platform.c and water.c, whose loops stop at 120. Four files. */
-extern s32 gUnderwaterPhase;
 
 #endif /* WATER_H */

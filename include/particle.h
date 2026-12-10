@@ -2,42 +2,68 @@
 #define PARTICLE_H
 
 /*
- * src/game/particle.c (render): pclInit ("SFL_Tex"), pclSpawn,
- * pclUpdateAll, pclRing*, pclBurst
+ * src/game/particle.c (render): the particle pool. Where each member was
+ * found: notes/matching/particle.md.
  */
 
 #include "types.h"
 #include "actor.h"
 #include "screen.h"
 
-/* A particle, what pclSpawn returns: an actor, four bytes and a sprite,
- * 0x120 bytes. The pool of them is gPcls[120] (two files declare the
- * count). draw.c's drawScene walks the pool by that stride and
- * draws each record whose byte at +0xE4 is set; water.c reads +0xE5.
- * The actor is shown by func_80175560, which copies the ball's 0x50-byte
- * ActBeh into the one at +0xD0, sets flags at +0x28 and an owner at +0x2C and
- * writes ActCol members through +0xD8; the sprite by func_80177888, which
- * passes +0xE8 to the sprite list's functions.
- * Ten views in nine files: Pcl in six, Rec120 in two, Obj120 and Obj. Five of
- * them had the actor's or the sprite's members flattened to their offsets in
- * the record.
- * CHOICE of name: Pcl, six files; `act` is what three of the five files that
- * had the actor as an Actor called it. */
+#define PCL_MAX       120 /* particles in the pool (gPcls) */
+#define PCL_TEX_COUNT 38  /* particle textures (gPclTex) */
+
+/* The particle kinds (gPclKinds, gPclSprites), named after the texture
+ * their sprite animates from, or what the code does with them. */
+enum PclKindId {
+    PCL_SMOKE,      /* 0: "smoke" */
+    PCL_SMK,        /* 1: "smk" */
+    PCL_PLAT,       /* 2: "plat" */
+    PCL_AI_SPL,     /* 3: "ai_spl" */
+    PCL_BURSTER,    /* 4: no sprite; shrinks, then bursts into smoke */
+    PCL_BSTAR,      /* 5: "bstar" */
+    PCL_GLOW,       /* 6: "glow" */
+    PCL_NEWISP,     /* 7: "newisp" */
+    PCL_PHOTON,     /* 8: "photon" */
+    PCL_SFAIR,      /* 9: "sfair" */
+    PCL_FARDUS,     /* 10: "fardus" */
+    PCL_FARDUS4,    /* 11: the four-frame "fardus" */
+    PCL_SFAIR2,     /* 12: "sfair" */
+    PCL_TRAJ,       /* 13: "traj", sheds PCL_TRAIL every frame */
+    PCL_POPA,       /* 14: "popa" */
+    PCL_POPB,       /* 15: "popb" */
+    PCL_P,          /* 16: "p" */
+    PCL_SPLAT,      /* 17: "splat" */
+    PCL_HEART,      /* 18: "heart" */
+    PCL_STAR,       /* 19: "star" */
+    PCL_BUBBLE,     /* 20: "bubble", pulses and wanders */
+    PCL_PUFF,       /* 21: "puff" */
+    PCL_TRAIL,      /* 22: "traj" */
+    PCL_SCORE,      /* 23: "score"; pclSpawn(PCL_SCORE + n) shows frame n */
+    PCL_KIND_COUNT,
+    PCL_NONE = PCL_KIND_COUNT /* PclKind.next: no successor */
+};
+
+/* A particle, what pclSpawn returns: an actor, four bytes and a sprite. */
 struct Pcl {
     /* 0x000 */ Actor act;
-    /* 0x0E4 */ u8    inUse;         /* in use. 801425D0 (the pool walk), 80179810, 801B4010 */
-    /* 0x0E5 */ u8    kind;         /* lbu at 0x801B50D0 */
-    /* 0x0E6 */ s16   life;         /* 80191120: sh at 0x801962C4 */
-    /* 0x0E8 */ Spr   spr;         /* 80165340 had it whole; the others by offset: +0xF8 is
-                                      * its unk0C.y (lwc1 at 0x801298D4), +0x100 its unk18 (lh
-                                      * at 0x8019C7BC), +0x114 its unk24.unk08, and so on */
+    /* 0x0E4 */ u8    inUse;
+    /* 0x0E5 */ u8    kind;        /* PclKindId */
+    /* 0x0E6 */ s16   life;
+    /* 0x0E8 */ Spr   spr;
 }; /* 0x120 */
 
-/* as src/game/screen.c (game.c) */
-/* Still assembly (particle.c). Read off the body: $a0 is compared as a signed word (slti 0x17 at 0x801B67E0); $a1 and $a2 are copied whole, three words each, to +0x34 and +0x58 of the record (0x801B6894, 0x801B67C8); $a3 and the word at 0x38($sp) are kept whole; the result is an element of gPcls[] (index * 0x120) or 0. Twelve files declared it, with five return types. */
-Pcl *pclSpawn(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
+void pclInit(void);
+Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, s32 after, s32 reuse);
+void pclRetire(Pcl *p);
+void pclUpdateAll(void);
+void pclRingScaled(Vec3f *pos, s32 n, f32 y, f32 scale);
+void pclRing(Vec3f *pos, s32 n, f32 y);
+void pclRingRandom(Vec3f *pos, s32 n, f32 y);
+void colourPuffRing(Vec3f *pos);
+void pclRing5(Vec3f *pos, f32 y);
 
-extern ActBeh gPclBeh[120];
-extern Pcl gPcls[120];
+extern ActBeh gPclBeh[PCL_MAX];
+extern Pcl gPcls[PCL_MAX];
 
 #endif /* PARTICLE_H */
