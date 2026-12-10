@@ -757,10 +757,10 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
                 o->act.unk58.y += randInt(21) - 10;
                 bulletSetup(o, 0, 0);
                 bulletLink(o);
-                o->sub[0].anim.desc.unk08 = randInt(0x100) + 0x138;
-                o->sub[0].anim.desc.unk0A = randInt(0x38) + 0x164;
-                o->sub[1].anim.desc.unk08 = randInt(0x100) + 0x138;
-                o->sub[1].anim.desc.unk0A = randInt(0x38) + 0x164;
+                o->sub[0].anim.desc.scaleStart = randInt(0x100) + 0x138;
+                o->sub[0].anim.desc.scaleEnd = randInt(0x38) + 0x164;
+                o->sub[1].anim.desc.scaleStart = randInt(0x100) + 0x138;
+                o->sub[1].anim.desc.scaleEnd = randInt(0x38) + 0x164;
                 o->act.unk28 = o->act.unk28 & ~0x20000;
             }
             break;
@@ -1066,10 +1066,10 @@ void bulletMissileEnd(Actor *b) {
         o->act.unk58.z = randInt(7) - 3;
         bulletSetup(o, 0, 0);
         bulletLink(o);
-        o->sub[0].anim.desc.unk08 = randInt(0x100) + 0xC4;
-        o->sub[0].anim.desc.unk0A = randInt(0x38) + 0xDC;
-        o->sub[1].anim.desc.unk08 = randInt(0x100) + 0xC4;
-        o->sub[1].anim.desc.unk0A = randInt(0x38) + 0xDC;
+        o->sub[0].anim.desc.scaleStart = randInt(0x100) + 0xC4;
+        o->sub[0].anim.desc.scaleEnd = randInt(0x38) + 0xDC;
+        o->sub[1].anim.desc.scaleStart = randInt(0x100) + 0xC4;
+        o->sub[1].anim.desc.scaleEnd = randInt(0x38) + 0xDC;
         o->act.unk28 = o->act.unk28 & ~0x20000;
     }
 }
@@ -1147,13 +1147,13 @@ void func_801AAD50(Actor *b) {
     Pcl *p = func_801B66D4(0xB, &b->unk40, &D_801ED3C4, 0, 0);
 
     if (p != NULL) {
-        p->unkE8.anim.desc.unk05 = 2;
+        p->unkE8.anim.desc.mode = 2;
         p->unkE8.scaleX = p->unkE8.scaleX * 3;
         p->unkE8.scaleY = p->unkE8.scaleY * 3;
         p->act.unk24 = 0;
         p->unkE6 = 0;
-        p->unkE8.anim.desc.unk0A = p->unkE8.anim.desc.unk0A * 3;
-        p->unkE8.anim.desc.unk08 = p->unkE8.anim.desc.unk08 * 3;
+        p->unkE8.anim.desc.scaleEnd = p->unkE8.anim.desc.scaleEnd * 3;
+        p->unkE8.anim.desc.scaleStart = p->unkE8.anim.desc.scaleStart * 3;
     }
 }
 
@@ -1292,8 +1292,8 @@ s32 bulletFireballUpdate(Bullet *o) {
         n->act.unk58.x = randInt(10) - 5.0f;
         n->act.unk58.y = -1.0f;
         n->act.unk58.z = 0.0f;
-        n->sub[0].anim.desc.unk08 = n->sub[0].anim.desc.unk08 * 7;
-        n->sub[1].anim.desc.unk08 = n->sub[1].anim.desc.unk08 * 7;
+        n->sub[0].anim.desc.scaleStart = n->sub[0].anim.desc.scaleStart * 7;
+        n->sub[1].anim.desc.scaleStart = n->sub[1].anim.desc.scaleStart * 7;
     }
     if (o->act.unkD8->unk188 != 0) {
         if (o->act.unkD8->unk189 == 0) {
@@ -1483,9 +1483,9 @@ s32 bulletSpiderbombUpdate(Bullet *b) {
             o->act.unk58.z = b->act.unk58.z + (randInt(4) - 2);
             o->act.unk58.y = b->act.unk58.y + 7.0f;
             bulletSetup(o, 0, 0);
-            o->sub[0].scaleX = o->sub[0].scaleY = o->sub[0].anim.desc.unk08 = o->sub[0].anim.desc.unk0A =
+            o->sub[0].scaleX = o->sub[0].scaleY = o->sub[0].anim.desc.scaleStart = o->sub[0].anim.desc.scaleEnd =
                 randInt(0x38) + 0x9C;
-            o->sub[0].anim.desc.unk04 = 0x20;
+            o->sub[0].anim.desc.frameDelay = 0x20;
             bulletLink(o);
         }
     }
@@ -1970,8 +1970,8 @@ void bulletUpdateAll(void) {
                 if (b->kind == 0x1A) {
                     o->unkE8.scaleX = o->unkE8.scaleX * 5;
                     o->unkE8.scaleY = o->unkE8.scaleY * 5;
-                    o->unkE8.anim.desc.unk08 = o->unkE8.anim.desc.unk08 * 5;
-                    o->unkE8.anim.desc.unk0A = o->unkE8.anim.desc.unk0A * 5;
+                    o->unkE8.anim.desc.scaleStart = o->unkE8.anim.desc.scaleStart * 5;
+                    o->unkE8.anim.desc.scaleEnd = o->unkE8.anim.desc.scaleEnd * 5;
                 }
             }
         }
@@ -2376,7 +2376,7 @@ void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3) {
 
     if (p != NULL) {
         p->unkE8.anim.life = 0xF;
-        p->unkE8.anim.desc.unk0E = 0xF;
+        p->unkE8.anim.desc.life = 0xF;
         p->act.unk28 = p->act.unk28 | 1;
         p->act.unk34.y = p->act.unk34.y - 5.0f;
     }
@@ -2392,24 +2392,24 @@ void bulletFlash(Vec3f *pos) {
         p->unkE8.b = 0xFF;
         p->unkE8.scaleX = p->unkE8.scaleX * 4;
         p->unkE8.scaleY = p->unkE8.scaleY * 4;
-        p->unkE8.anim.desc.unk0A = p->unkE8.anim.desc.unk0A * 0.5;
-        p->unkE8.anim.desc.unk05 = 5;
+        p->unkE8.anim.desc.scaleEnd = p->unkE8.anim.desc.scaleEnd * 0.5;
+        p->unkE8.anim.desc.mode = 5;
         p->act.unk24 = 12;
         p->unkE6 = 12;
         p->unkE8.anim.life = 6;
-        p->unkE8.anim.desc.unk0E = 6;
-        p->unkE8.anim.desc.unk08 = p->unkE8.anim.desc.unk08 * 4;
+        p->unkE8.anim.desc.life = 6;
+        p->unkE8.anim.desc.scaleStart = p->unkE8.anim.desc.scaleStart * 4;
     }
     p = func_801B66D4(0xB, pos, &D_801ED3C4, (s32)&p->unkE8, 0);
     if (p != NULL) {
         p->unkE8.scaleX = p->unkE8.scaleX * 4;
         p->unkE8.scaleY = p->unkE8.scaleY * 4;
-        p->unkE8.anim.desc.unk0A = p->unkE8.anim.desc.unk0A * 0.5;
-        p->unkE8.anim.desc.unk05 = 5;
+        p->unkE8.anim.desc.scaleEnd = p->unkE8.anim.desc.scaleEnd * 0.5;
+        p->unkE8.anim.desc.mode = 5;
         p->act.unk24 = 12;
         p->unkE6 = 12;
         p->unkE8.anim.life = 6;
-        p->unkE8.anim.desc.unk0E = 6;
-        p->unkE8.anim.desc.unk08 = p->unkE8.anim.desc.unk08 * 4;
+        p->unkE8.anim.desc.life = 6;
+        p->unkE8.anim.desc.scaleStart = p->unkE8.anim.desc.scaleStart * 4;
     }
 }

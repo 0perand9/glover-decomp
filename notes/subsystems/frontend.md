@@ -137,6 +137,7 @@ the drawn ones.
   D_801E747C (the front end's tick, 0 = set up); D_801ED400 (gFog),
   D_801ED408 (HUD inventory screen on).
 - render: D_801EC860 -> gFgObjCount (the count of gFgObjs).
+- MenuItem: ruled the frontend's; its members are named.
 - core: SaveSlot.unk00..02 (the name; unk00 0xD = empty, see
   saveSlotIsEmpty), unk11 (0 easy, 1 normal, 2 time trial), unk18/unk1A
   (sound-effect / music volume); D_801EC7F0 (demo: 1 recording, 2 playing);
@@ -145,9 +146,8 @@ the drawn ones.
   buffers (gFrameBuffer0/1 was tried: they lie outside every splat segment,
   so a symbol_addrs.txt name is not emitted and the link fails; they need
   another mechanism).
-- enemies: WidgetDesc (unk00 frames, unk04 frame delay, unk05 mode 1 loop /
-  2 once / 3 ping-pong / 4 random start / 5 still / 6 reverse / 7 frozen,
-  unk06/unk07 alpha to/from, unk08/unk0A size to/from, unk0C flags, unk0E
-  life), read by sprAnimStart/sprAnimStep.
+- WidgetDesc's members are named in frontend.tsv (the driver's ruling,
+  after enemies merged): frames, frameDelay, mode, alphaStart/alphaEnd,
+  scaleStart/scaleEnd, flags, life.
 - world: D_80284DC0 -> the HUD's nine Meters.
 - player: D_80290188 [0] is the score and [3] the lives (hudDrawStatus).

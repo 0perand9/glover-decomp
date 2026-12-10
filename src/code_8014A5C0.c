@@ -484,7 +484,7 @@ void sprLink(Spr *node, Spr *after) {
 
 void sprUnlink(Spr *node) {
     if (node->next != NULL) {
-        node->anim.desc.unk05 = 0;
+        node->anim.desc.mode = 0;
         node->prev->next = node->next;
         node->next->prev = node->prev;
         if (node->unk1C == 0) {
@@ -772,24 +772,24 @@ void backdropDraw(ObjC *n) {
 
 void sprAnimStart(Spr *self, WidgetDesc *desc, u16 arg2) {
     self->anim.desc = *desc;
-    self->flags = self->anim.desc.unk0C;
+    self->flags = self->anim.desc.flags;
     self->anim.delay = 0;
-    self->a = self->anim.desc.unk06;
-    if (self->anim.desc.unk05 == 6) {
-        self->anim.frame = self->anim.desc.unk00->unk04 - 1;
-        self->scaleX = self->scaleY = self->anim.desc.unk0A;
+    self->a = self->anim.desc.alphaStart;
+    if (self->anim.desc.mode == 6) {
+        self->anim.frame = self->anim.desc.frames->unk04 - 1;
+        self->scaleX = self->scaleY = self->anim.desc.scaleEnd;
         self->flags |= 0x10;
     } else {
         self->anim.frame = 0;
-        self->scaleX = self->scaleY = self->anim.desc.unk08;
+        self->scaleX = self->scaleY = self->anim.desc.scaleStart;
         self->flags &= 0xEF;
     }
-    self->anim.life = self->anim.desc.unk0E = arg2;
-    if (self->anim.desc.unk05 == 4) {
-        self->anim.frame = randInt(self->anim.desc.unk00->unk04);
-        self->anim.desc.unk05 = 1;
+    self->anim.life = self->anim.desc.life = arg2;
+    if (self->anim.desc.mode == 4) {
+        self->anim.frame = randInt(self->anim.desc.frames->unk04);
+        self->anim.desc.mode = 1;
     }
-    self->pic = desc->unk00->unk00[self->anim.frame];
+    self->pic = desc->frames->unk00[self->anim.frame];
 }
 
 /* The sprite's per-frame animation step.
@@ -825,20 +825,20 @@ void sprAnimStart(Spr *self, WidgetDesc *desc, u16 arg2) {
  *   WidgetDesc copy (`lhu $v1,0x10($a1)`, `lbu 0x12($a1)`, `lb 0x13($a1)`). */
 static __inline void step8(Spr *self, WidgetAnim *a, u8 from, s32 to) {
     if (from != to) {
-        if (a->desc.unk0E != 0) {
-            self->a = from + (to - from) * a->life / a->desc.unk0E;
+        if (a->desc.life != 0) {
+            self->a = from + (to - from) * a->life / a->desc.life;
         } else {
-            self->a = from + (to - from) * (a->desc.unk00->unk04 - a->frame - 1) / (a->desc.unk00->unk04 - 1);
+            self->a = from + (to - from) * (a->desc.frames->unk04 - a->frame - 1) / (a->desc.frames->unk04 - 1);
         }
     }
 }
 
 static __inline void step16(Spr *self, WidgetAnim *a, u16 from, s32 to) {
     if (from != to) {
-        if (a->desc.unk0E != 0) {
-            self->scaleX = self->scaleY = from + (to - from) * a->life / a->desc.unk0E;
+        if (a->desc.life != 0) {
+            self->scaleX = self->scaleY = from + (to - from) * a->life / a->desc.life;
         } else {
-            self->scaleX = self->scaleY = from + (to - from) * (a->desc.unk00->unk04 - a->frame - 1) / (a->desc.unk00->unk04 - 1);
+            self->scaleX = self->scaleY = from + (to - from) * (a->desc.frames->unk04 - a->frame - 1) / (a->desc.frames->unk04 - 1);
         }
     }
 }
@@ -846,36 +846,36 @@ static __inline void step16(Spr *self, WidgetAnim *a, u16 from, s32 to) {
 void sprAnimStep(Spr *self) {
     WidgetAnim *a = &self->anim;
 
-    if (self->anim.desc.unk0E != 0) {
+    if (self->anim.desc.life != 0) {
         self->anim.life--;
         if (self->anim.life == 0) {
             self->pic = 0;
-            self->anim.desc.unk05 = 0;
+            self->anim.desc.mode = 0;
             return;
         }
     }
-    if (a->desc.unk05 == 7) {
+    if (a->desc.mode == 7) {
         return;
     }
-    step8(self, a, a->desc.unk07, a->desc.unk06);
-    step16(self, a, a->desc.unk0A, a->desc.unk08);
-    if (a->desc.unk05 == 5) {
+    step8(self, a, a->desc.alphaEnd, a->desc.alphaStart);
+    step16(self, a, a->desc.scaleEnd, a->desc.scaleStart);
+    if (a->desc.mode == 5) {
         return;
     }
-    if (a->frame >= a->desc.unk00->unk04) {
-        if (a->desc.unk05 == 1) {
+    if (a->frame >= a->desc.frames->unk04) {
+        if (a->desc.mode == 1) {
             a->frame = 0;
-        } else if (a->desc.unk05 == 2) {
+        } else if (a->desc.mode == 2) {
             self->pic = 0;
             return;
         }
-    } else if (a->desc.unk05 == 6) {
+    } else if (a->desc.mode == 6) {
         if (a->frame == 0) {
             self->pic = 0;
             return;
         }
     }
-    self->pic = a->desc.unk00->unk00[a->frame];
+    self->pic = a->desc.frames->unk00[a->frame];
     if (a->delay > 0) {
         a->delay -= 0x20;
         return;
@@ -885,9 +885,9 @@ void sprAnimStep(Spr *self) {
     } else {
         a->frame++;
     }
-    a->delay += a->desc.unk04;
-    if (a->desc.unk05 == 3) {
-        if (a->frame >= a->desc.unk00->unk04) {
+    a->delay += a->desc.frameDelay;
+    if (a->desc.mode == 3) {
+        if (a->frame >= a->desc.frames->unk04) {
             self->flags |= 0x10;
             a->frame--;
         } else if (a->frame == 0) {
@@ -932,7 +932,7 @@ Spr *sprDrawList(void) {
         p = gSprs.sentinel.next;
         while (p != &gSprs.sentinel && (p->flags & 1) == 0) {
             sprDraw(p);
-            if (p->anim.desc.unk05 != 0) {
+            if (p->anim.desc.mode != 0) {
                 sprAnimStep(p);
             }
             p = p->next;
@@ -970,7 +970,7 @@ void sprDrawListFrom(Spr *arg0) {
     } else {
         while (p != &gSprs.sentinel) {
             sprDraw(p);
-            if (p->anim.desc.unk05 != 0) {
+            if (p->anim.desc.mode != 0) {
                 sprAnimStep(p);
             }
             p = p->next;

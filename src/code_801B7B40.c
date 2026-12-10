@@ -762,8 +762,8 @@ void func_801B922C(NodeN *n) {
                 for (i = 0; i < 2; i++) {
                     b->sub[i].scaleX *= 2;
                     b->sub[i].scaleY *= 2;
-                    b->sub[i].anim.desc.unk08 *= 2;
-                    b->sub[i].anim.desc.unk0A *= 2;
+                    b->sub[i].anim.desc.scaleStart *= 2;
+                    b->sub[i].anim.desc.scaleEnd *= 2;
                 }
             } else if (n->unk0C == 0x18) {
                 func_80178134(0x1B, &b->act.unk34, 0x64, 0x64);
@@ -1421,7 +1421,7 @@ void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale) {
         p->unkE8.b = D_801F20F4[i][2];
         p->unkE8.scaleY = 0;
         p->unkE8.scaleX = 0;
-        p->unkE8.anim.desc.unk08 = p->unkE8.anim.desc.unk08 * scale;
-        p->unkE8.anim.desc.unk0A = p->unkE8.anim.desc.unk0A * scale;
+        p->unkE8.anim.desc.scaleStart = p->unkE8.anim.desc.scaleStart * scale;
+        p->unkE8.anim.desc.scaleEnd = p->unkE8.anim.desc.scaleEnd * scale;
     }
 }

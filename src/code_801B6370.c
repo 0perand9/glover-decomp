@@ -345,11 +345,11 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
     p->act.unk40 = *pos;
     p->act.unk22 = p->unkE4 = 1;
     p->act.unk24 = p->unkE6 = D_801F1F04[p->unkE5].unk04 + randInt(D_801F1F04[p->unkE5].unk06);
-    if (D_801F1D84[p->unkE5].unk00 != NULL && D_801F1D84[p->unkE5].unk00->unk00 != NULL) {
+    if (D_801F1D84[p->unkE5].frames != NULL && D_801F1D84[p->unkE5].frames->unk00 != NULL) {
         sprAnimStart(&p->unkE8, &D_801F1D84[p->unkE5], p->unkE6);
         if (kind >= 0x17) {
             p->unkE8.anim.frame = kind - 0x17;
-            p->unkE8.pic = p->unkE8.anim.desc.unk00->unk00[p->unkE8.anim.frame];
+            p->unkE8.pic = p->unkE8.anim.desc.frames->unk00[p->unkE8.anim.frame];
         }
         p->unkE8.b = p->unkE8.g = p->unkE8.r = 0xFF;
         p->unkE8.offsetX = -p->unkE8.pic->unk0C / 2;
@@ -358,7 +358,7 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
         sprLink(&p->unkE8, (Spr *)arg3);
     } else {
         p->unkE8.pic = NULL;
-        p->unkE8.anim.desc.unk05 = 0;
+        p->unkE8.anim.desc.mode = 0;
         p->act.unk26 = 0x64;
     }
     if (p->act.unk28 & 0x18) {
@@ -422,7 +422,7 @@ void func_801B6B3C(void) {
                     q->unkE8.b = D_802A2000[i].unkE8.b;
                 }
             }
-            if (D_801F1D84[D_802A2000[i].unkE5].unk00 != NULL && D_801F1D84[D_802A2000[i].unkE5].unk00->unk00 != NULL &&
+            if (D_801F1D84[D_802A2000[i].unkE5].frames != NULL && D_801F1D84[D_802A2000[i].unkE5].frames->unk00 != NULL &&
                 D_802A2000[i].unkE8.pic == NULL) {
                 func_801B6A78(&D_802A2000[i]);
             } else {
@@ -469,8 +469,8 @@ void func_801B6B3C(void) {
                                 if (q != NULL) {
                                     q->unkE8.scaleX *= 2;
                                     q->unkE8.scaleY *= 2;
-                                    q->unkE8.anim.desc.unk08 *= 2;
-                                    q->unkE8.anim.desc.unk0A *= 2;
+                                    q->unkE8.anim.desc.scaleStart *= 2;
+                                    q->unkE8.anim.desc.scaleEnd *= 2;
                                 }
                             }
                         }
@@ -509,8 +509,8 @@ void func_801B70F8(Vec3f *pos, s32 n, f32 y, f32 scale) {
             }
             p->unkE8.scaleX *= scale;
             p->unkE8.scaleY *= scale;
-            p->unkE8.anim.desc.unk0A *= scale;
-            p->unkE8.anim.desc.unk08 *= scale;
+            p->unkE8.anim.desc.scaleEnd *= scale;
+            p->unkE8.anim.desc.scaleStart *= scale;
         }
     }
 }
@@ -621,8 +621,8 @@ void func_801B7764(Vec3f *pos, s32 n, s16 kind) {
             p->act.unk58.y = 8.0f;
             p->act.unk58.x *= 2;
             p->act.unk58.z *= 2;
-            p->unkE8.anim.desc.unk08 *= 2;
-            p->unkE8.anim.desc.unk0A *= 2;
+            p->unkE8.anim.desc.scaleStart *= 2;
+            p->unkE8.anim.desc.scaleEnd *= 2;
             p->unkE8.scaleX *= 2;
             p->unkE8.scaleY *= 2;
         }
@@ -659,8 +659,8 @@ void func_801B7984(Vec3f *pos, f32 y) {
             }
             p->unkE8.scaleX *= 2;
             p->unkE8.scaleY *= 2;
-            p->unkE8.anim.desc.unk0A *= 2;
-            p->unkE8.anim.desc.unk08 *= 2;
+            p->unkE8.anim.desc.scaleEnd *= 2;
+            p->unkE8.anim.desc.scaleStart *= 2;
         }
     }
 }

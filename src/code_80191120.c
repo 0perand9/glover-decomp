@@ -2408,8 +2408,8 @@ void nmeKill(Nme *o) {
             if (o->actor.unk20 == 9 && pc != NULL) {
                 pc->unkE8.scaleX *= 2;
                 pc->unkE8.scaleY *= 2;
-                pc->unkE8.anim.desc.unk08 *= 2;
-                pc->unkE8.anim.desc.unk0A *= 2;
+                pc->unkE8.anim.desc.scaleStart *= 2;
+                pc->unkE8.anim.desc.scaleEnd *= 2;
                 pc->act.unk58.x = pc->act.unk58.x * 1.6;
                 pc->act.unk58.z = pc->act.unk58.z * 1.6;
                 pc->unkE8.r = 0xFF;
@@ -2418,7 +2418,7 @@ void nmeKill(Nme *o) {
                 pc->act.unk24 = 9;
                 pc->unkE6 = 9;
                 pc->unkE8.anim.life = 9;
-                pc->unkE8.anim.desc.unk0E = 9;
+                pc->unkE8.anim.desc.life = 9;
                 pc->act.unk28 &= ~1;
                 pc->act.unk70 = 1.0f;
             }

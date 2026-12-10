@@ -360,3 +360,16 @@ member	unk14	text	Meter	the TextEntry hudDrawStatus gives unk08 as alpha (and pr
 member	unk60	font	TextEntry	textQueueAdd stores the current font (gTextFont) in it; textQueueDraw hands it to textEmit as the FontInfo
 member	unk00	name	CreditLine	the person's name ("DARREN WOOD"); creditsUpdate draws it white at x 55
 member	unk04	heading	CreditLine	the role heading ("PROGRAMMERS"), "   " ending the scroll; creditsUpdate draws it pink at x 36
+#
+# WidgetDesc (enemies' by OWNERS.md; the driver handed its members to the
+# frontend once enemies was merged): the record sprAnimStart copies into a
+# Spr and sprAnimStep runs.
+member	unk00	frames	WidgetDesc	sprAnimStart/sprAnimStep take the picture of frame i from unk00->unk00[i] and wrap or stop at unk00->unk04
+member	unk04	frameDelay	WidgetDesc	sprAnimStep adds it to the anim's delay each time it steps the frame (the delay then falls 0x20 a draw)
+member	unk05	mode	WidgetDesc	sprAnimStep: 1 loops, 2 stops at the end, 3 runs back and forth, 5 holds the frame, 6 runs backwards from the last frame and stops at 0, 7 does nothing; sprAnimStart turns 4 into 1 from a random frame; 0 (sprUnlink) is off
+member	unk06	alphaStart	WidgetDesc	sprAnimStart sets the Spr's alpha to it; sprAnimStep interpolates the alpha from it to unk07 over the life (or the frames)
+member	unk07	alphaEnd	WidgetDesc	the alpha sprAnimStep reaches as the life (or the frames) run out
+member	unk08	scaleStart	WidgetDesc	sprAnimStart sets the Spr's two scales to it (unk0A in mode 6); sprAnimStep interpolates them to unk0A
+member	unk0A	scaleEnd	WidgetDesc	the scale sprAnimStep reaches as the life (or the frames) run out
+member	unk0C	flags	WidgetDesc	sprAnimStart copies it into the Spr's flags
+member	unk0E	life	WidgetDesc	sprAnimStart stores its third argument here and in the anim's life; sprAnimStep counts the life down from it and stops the sprite at 0 (0: no life, the frames drive the interpolation)

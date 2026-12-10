@@ -4866,16 +4866,16 @@ void func_80128F74(void) {
             if (pcl != NULL) {
                 pcl->act.unk34.y += D_801E7688;
                 pcl->unkE8.pos.y += D_801E7688;
-                pcl->unkE8.anim.desc.unk08 = (f32)pcl->unkE8.anim.desc.unk08 * 0.6;
-                pcl->unkE8.anim.desc.unk0A = (f32)pcl->unkE8.anim.desc.unk0A * 0.6;
+                pcl->unkE8.anim.desc.scaleStart = (f32)pcl->unkE8.anim.desc.scaleStart * 0.6;
+                pcl->unkE8.anim.desc.scaleEnd = (f32)pcl->unkE8.anim.desc.scaleEnd * 0.6;
                 pcl->unkE8.scaleX = (f32)pcl->unkE8.scaleX * 0.6;
                 pcl->unkE8.scaleY = (f32)pcl->unkE8.scaleY * 0.6;
                 pcl->unkE8.r = 0xFF;
                 pcl->unkE8.g = 0xFF;
                 pcl->unkE8.b = 0xFF;
                 pcl->unkE8.a = 0xFF;
-                pcl->unkE8.anim.desc.unk06 = 0xFF;
-                pcl->unkE8.anim.desc.unk07 = 0x40;
+                pcl->unkE8.anim.desc.alphaStart = 0xFF;
+                pcl->unkE8.anim.desc.alphaEnd = 0x40;
             }
         }
     }
@@ -5294,8 +5294,8 @@ void func_80129AFC(void) {
             m->act.unk58.y = randInt(4) + 4;
             m->act.unk58.z = 0.0f;
             bulletSetup(m, 0, 0);
-            m->sub[0].anim.desc.unk08 = (gModeFrames * 3 - 0x3DE + randInt(0x38)) / 2;
-            m->sub[0].anim.desc.unk0A = (gModeFrames * 3 - 0x366 + randInt(0x38)) / 2;
+            m->sub[0].anim.desc.scaleStart = (gModeFrames * 3 - 0x3DE + randInt(0x38)) / 2;
+            m->sub[0].anim.desc.scaleEnd = (gModeFrames * 3 - 0x366 + randInt(0x38)) / 2;
             m->sub[0].r = D_801E76A0[0] + randInt(0x28);
             m->sub[0].g = D_801E76A0[1];
             m->sub[0].b = D_801E76A0[2] + randInt(0x28);
@@ -5319,10 +5319,10 @@ void func_80129AFC(void) {
             m->act.unk58.y = randInt(4) + 7;
             m->act.unk58.z = randInt(10) - 5;
             bulletSetup(m, 0, 0);
-            m->sub[0].anim.desc.unk08 = (randInt(0x100) + 0xD4) / 3;
-            m->sub[0].anim.desc.unk0A = (randInt(0x38) + 0x100) / 3;
-            m->sub[1].anim.desc.unk08 = (randInt(0x100) + 0xD4) / 3;
-            m->sub[1].anim.desc.unk0A = (randInt(0x38) + 0x100) / 3;
+            m->sub[0].anim.desc.scaleStart = (randInt(0x100) + 0xD4) / 3;
+            m->sub[0].anim.desc.scaleEnd = (randInt(0x38) + 0x100) / 3;
+            m->sub[1].anim.desc.scaleStart = (randInt(0x100) + 0xD4) / 3;
+            m->sub[1].anim.desc.scaleEnd = (randInt(0x38) + 0x100) / 3;
             bulletLink(m);
         }
     }

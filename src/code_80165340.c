@@ -1803,8 +1803,8 @@ void playerSetState(s32 state) {
             D_8029020C->sub[0].flags = 0;
             D_8029020C->sub[0].scaleX = D_801EEC12;
             D_8029020C->sub[0].scaleY = D_801EEC12;
-            D_8029020C->sub[0].anim.desc.unk08 = D_801EEC12;
-            D_8029020C->sub[0].anim.desc.unk0A = D_801EEC12;
+            D_8029020C->sub[0].anim.desc.scaleStart = D_801EEC12;
+            D_8029020C->sub[0].anim.desc.scaleEnd = D_801EEC12;
             sprUnlink(&D_8029020C->sub[0]);
             sprLink(&D_8029020C->sub[0], NULL);
             VSUB(&D_8029F398[0], &D_8029020C->act.unk34, &gPlayerActor.unk34);
@@ -3695,10 +3695,10 @@ void playerStateUpdate(void) {
                      * not read again; what the original had here (a variable
                      * used in code that was since removed, an inline) the ROM
                      * does not say. */
-                    sva = pp->anim.desc.unk0A +
+                    sva = pp->anim.desc.scaleEnd +
                          (s16)(((1 - i) * 0x28 - (dd = pp->scaleX - 0x30)) / 2);
-                    pp->anim.desc.unk0A = sva;
-                    pp->anim.desc.unk08 = sva;
+                    pp->anim.desc.scaleEnd = sva;
+                    pp->anim.desc.scaleStart = sva;
                     pp->scaleY = sva;
                     pp->scaleX = sva;
                 }
@@ -3925,9 +3925,9 @@ void playerStateUpdate(void) {
             for (i = 0; i < 2; i++) {
                 pq = gPlayer.thought[i];
                 if (pq != NULL) {
-                    svb = (s16)((u16)pq->anim.desc.unk0A >> 1);
-                    pq->anim.desc.unk0A = svb;
-                    pq->anim.desc.unk08 = svb;
+                    svb = (s16)((u16)pq->anim.desc.scaleEnd >> 1);
+                    pq->anim.desc.scaleEnd = svb;
+                    pq->anim.desc.scaleStart = svb;
                     pq->scaleY = svb;
                     pq->scaleX = svb;
                 }
@@ -5967,8 +5967,8 @@ void playerThoughtBubble(void *arg0) {
         gPlayer.thought[i]->b = 0xFF;
         gPlayer.thought[i]->scaleX = 0;
         gPlayer.thought[i]->scaleY = 0;
-        gPlayer.thought[i]->anim.desc.unk08 = 0;
-        gPlayer.thought[i]->anim.desc.unk0A = 0;
+        gPlayer.thought[i]->anim.desc.scaleStart = 0;
+        gPlayer.thought[i]->anim.desc.scaleEnd = 0;
     }
     sprLink(gPlayer.thought[0], NULL);
     sprLink(gPlayer.thought[1], gPlayer.thought[0]);
@@ -6029,8 +6029,8 @@ void func_80177888(Vec3f *a) {
         p->act.unk24 = 1;
         p->unkE8.scaleX = D_801EEC10;
         p->unkE8.scaleY = D_801EEC10;
-        p->unkE8.anim.desc.unk08 = D_801EEC10;
-        p->unkE8.anim.desc.unk0A = D_801EEC10;
+        p->unkE8.anim.desc.scaleStart = D_801EEC10;
+        p->unkE8.anim.desc.scaleEnd = D_801EEC10;
         sprUnlink(&p->unkE8);
         sprLink(&p->unkE8, NULL);
     }

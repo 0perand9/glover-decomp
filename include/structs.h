@@ -1410,16 +1410,16 @@ typedef struct WidgetSub {
  * one read of them is a 16-bit sum stored back, `lhu` either way
  * (0x80170430). */
 typedef struct WidgetDesc {
-    /* 0x00 */ WidgetSub *unk00;     /* lw at 0x8014ADC4 */
-    /* 0x04 */ u8  unk04;            /* sb at 0x8019C7D4, 0x801B4F3C (a Pcl's sprite) */
-    /* 0x05 */ u8  unk05;            /* lbu at 0x8014B854; sb at 0x8014ACC4 */
-    /* 0x06 */ u8  unk06;            /* lbu at 0x8019C7B0 */
-    /* 0x07 */ u8  unk07;            /* sb at 0x8019C7D0, 0x801299D0 */
-    /* 0x08 */ u16 unk08;            /* lhu at 0x8019C7A4, 0x801962A4 */
-    /* 0x0A */ u16 unk0A;            /* lhu at 0x8019C7AC, 0x801962E0 */
-    /* 0x0C */ u16 unk0C;            /* 8014A5C0 (sprAnimStart); named by it, the search found
+    /* 0x00 */ WidgetSub *frames;     /* lw at 0x8014ADC4 */
+    /* 0x04 */ u8  frameDelay;            /* sb at 0x8019C7D4, 0x801B4F3C (a Pcl's sprite) */
+    /* 0x05 */ u8  mode;            /* lbu at 0x8014B854; sb at 0x8014ACC4 */
+    /* 0x06 */ u8  alphaStart;            /* lbu at 0x8019C7B0 */
+    /* 0x07 */ u8  alphaEnd;            /* sb at 0x8019C7D0, 0x801299D0 */
+    /* 0x08 */ u16 scaleStart;            /* lhu at 0x8019C7A4, 0x801962A4 */
+    /* 0x0A */ u16 scaleEnd;            /* lhu at 0x8019C7AC, 0x801962E0 */
+    /* 0x0C */ u16 flags;            /* 8014A5C0 (sprAnimStart); named by it, the search found
                                       * no instruction of its own */
-    /* 0x0E */ u16 unk0E;            /* unsigned: lhu at 0x8014B8FC and 0x8014B954 (sprAnimStep
+    /* 0x0E */ u16 life;            /* unsigned: lhu at 0x8014B8FC and 0x8014B954 (sprAnimStep
                                       * tests it and divides by it). sh at 0x8019C808, 0x801962CC */
 } WidgetDesc; /* 0x10 */
 

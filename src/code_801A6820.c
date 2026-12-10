@@ -924,8 +924,8 @@ void func_801A87CC(s16 arg0) {
         w.z = gPlayerActor.unk58.z / 1.5;
         q = func_801B66D4(3, &v, &w, 0, 0);
         if (q != NULL) {
-            q->unkE8.anim.desc.unk08 *= 0.5;
-            q->unkE8.anim.desc.unk0A *= 0.5;
+            q->unkE8.anim.desc.scaleStart *= 0.5;
+            q->unkE8.anim.desc.scaleEnd *= 0.5;
             if (randInt(10) < 5) {
                 q->unkE8.flags |= 2;
             }
