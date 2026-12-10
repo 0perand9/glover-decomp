@@ -19,6 +19,7 @@
 #include "types.h"
 #include "PR/gbi.h"
 #include "PR/os_message.h"
+#include "PR/os_system.h"
 #include "PR/os_thread.h"
 #include "PR/os_vi.h"
 #include "actor.h"
@@ -956,7 +957,7 @@ static void gfxSendTasks(void) {
     osWritebackDCache(gGfxFrame, 0x2B230);
     i = 1;
     while (i < sGfxTaskCount) {
-        osSendMesg(gGfxTaskQ, gGfxTasks[i], 1);
+        osSendMesg(gGfxTaskQ, gGfxTasks[i], OS_MESG_BLOCK);
         gGfxTasksPending++;
         i++;
     }
@@ -1006,7 +1007,7 @@ static void gameLoop(s32 arg) {
     gGameState[0].mode = GAME_MODE_MENU;
 
     while (1) {
-        osRecvMesg(&gGameMesgQ, &msg, 1);
+        osRecvMesg(&gGameMesgQ, &msg, OS_MESG_BLOCK);
         textQueueReap();
 
         if (msg->code == SCHED_FRAME_MSG) {
@@ -1092,13 +1093,13 @@ static void controllerThread(s32 arg0) {
 
     while (1) {
         if (sControllerBusy == 0) {
-            osRecvMesg(&mq, &msg, 1);
+            osRecvMesg(&mq, &msg, OS_MESG_BLOCK);
             if (*msg == SCHED_FRAME_MSG) {
                 gFrameStartCount = osGetCount();
                 profNewFrame();
                 profStart(PROF_CONTROL, "CONTROL");
                 func_801CF530(&gSiMesgQ);
-                osRecvMesg(&gSiMesgQ, NULL, 1);
+                osRecvMesg(&gSiMesgQ, NULL, OS_MESG_BLOCK);
                 func_801CF5B8(&gContPads);
                 if (gDemoMode == 2) {
                     padReadDemo(gPadPort);
@@ -1106,7 +1107,7 @@ static void controllerThread(s32 arg0) {
                     padRead(gPadPort);
                 }
                 profStop(PROF_CONTROL);
-                if (gSaveQueue[0] != 0) {
+                if (gSaveQueue[0] != SAVE_CMD_NONE) {
                     wasBusy = sControllerBusy;
                     sControllerBusy = 1;
                     switch (gSaveQueue[0]) {
@@ -1156,7 +1157,7 @@ static void graphicsThread(s32 arg0) {
     f32 jumpDistSq;
 
     while (1) {
-        osRecvMesg(&gGfxMesgQ, &msg, 1);
+        osRecvMesg(&gGfxMesgQ, &msg, OS_MESG_BLOCK);
         switch (*msg) {
         case SCHED_FRAME_MSG:
             if (gGfxTasksPending == 0) {
@@ -1263,20 +1264,20 @@ static void measureRetrace(void) {
     s32 end;
     register f64 delta;
 
-    osRecvMesg(&gGfxMesgQ, NULL, 1);
-    osRecvMesg(&gGfxMesgQ, NULL, 1);
-    osRecvMesg(&gGfxMesgQ, NULL, 1);
-    osRecvMesg(&gGfxMesgQ, NULL, 1);
-    osRecvMesg(&gGfxMesgQ, NULL, 1);
-    osRecvMesg(&gGfxMesgQ, NULL, 1);
-    osRecvMesg(&gGfxMesgQ, NULL, 1);
-    osRecvMesg(&gGfxMesgQ, NULL, 1);
-    osRecvMesg(&gGfxMesgQ, NULL, 1);
-    osRecvMesg(&gGfxMesgQ, NULL, 1);
-    osRecvMesg(&gGfxMesgQ, NULL, 1);
-    osRecvMesg(&gGfxMesgQ, NULL, 1);
+    osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);
+    osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);
+    osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);
+    osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);
+    osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);
+    osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);
+    osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);
+    osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);
+    osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);
+    osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);
+    osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);
+    osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);
     start = osGetCount();
-    osRecvMesg(&gGfxMesgQ, NULL, 1);
+    osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);
     end = osGetCount();
 
     gRetraceTicks = end - start;
@@ -1294,7 +1295,7 @@ static void measureRetrace(void) {
         }
     }
 
-    D_80201000 = (D_80000300 == 0) ? (delta * 50.0) : (delta * 60.0);
+    D_80201000 = (D_80000300 == OS_TV_PAL) ? (delta * 50.0) : (delta * 60.0);
 }
 
 static void mainproc(void *arg0) {
@@ -1304,15 +1305,15 @@ static void mainproc(void *arg0) {
     mode = 1;
     profInit();
     switch (D_80000300) {
-    case 0:
+    case OS_TV_PAL:
         while (1) {
         }
         break;
-    case 1:
-        schedCreate(&gSched, 2, mode);
+    case OS_TV_NTSC:
+        schedCreate(&gSched, OS_VI_NTSC_LAN1, mode);
         break;
-    case 2:
-        schedCreate(&gSched, 0x1E, mode);
+    case OS_TV_MPAL:
+        schedCreate(&gSched, OS_VI_MPAL_LAN1, mode);
         break;
     }
     gFog.b = 0;
@@ -1322,7 +1323,7 @@ static void mainproc(void *arg0) {
     schedAddClient(&gSched, &gGfxClient, &gGfxMesgQ);
     gGfxTaskQ = schedGetGfxTaskQ(&gSched);
     gGfxDoneMsg = GFX_DONE_MSG;
-    osViSetSpecialFeatures(0x66);
+    osViSetSpecialFeatures(OS_VI_GAMMA_OFF | OS_VI_GAMMA_DITHER_ON | OS_VI_DIVOT_OFF | OS_VI_DITHER_FILTER_ON);
     jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
 
     gGfxTasks = gGfxTaskPtrs;
@@ -1382,7 +1383,7 @@ static void mainproc(void *arg0) {
     textLoadFonts();
     audioInit();
     stopDrawing("main");
-    objBankLoad(0);
+    objBankLoad(OBJ_BANK_SYSTEM);
     gameLoop((s32)arg0);
 }
 
@@ -1460,7 +1461,7 @@ static void levelUpdate(void) {
         ballVel = gBall.vel;
         D_8025D678 = gPlayerActor.pos;
         gBallState.unk10C &= ~8;
-        gBall.flags &= ~0x40000000;
+        gBall.flags &= ~ACTOR_FLAG_TOUCHED_PLAYER;
         actorUpdate(&gPlayerActor);
         actorUpdate(&gBall);
         gBall.prevVel = ballVel;
