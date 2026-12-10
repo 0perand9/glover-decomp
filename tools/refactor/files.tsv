@@ -49,9 +49,9 @@ code_801B4010	src/game/water.c	render	waterAdd/waterUpdate/waterSplash ("Water")
 code_801B6370	src/game/particle.c	render	pclInit ("SFL_Tex"), pclSpawn, pclUpdateAll, pclRing*, pclBurst
 code_801B7B40	src/game/worldobj.c	world	the smaller world objects: tips (tipsUpdate), vents, buzzers ("Buzzer"), blur trails ("Blur"), quake, blast, weather
 code_801BB710	src/game/cheat.c	flow	cheatEnterUpdate/cheatMatch/cheatCodeDraw ("LOCATE GARIBS")
-code_801BF800	src/audio/sequencer.c	audio	IDO-compiled music sequencer (43 event handlers, songs and effects)
-code_801C2C10	src/audio/audiomgr.c	audio	IDO-compiled audio manager, the SDK sample audiomgr's shape (include/audiomgr.h already names it)
-code_801C3710	src/audio/synth.c	audio	IDO-compiled copy of alInit/alSynNew/alSynAllocFX/alFxNew
+code_801BF800	lib/audiodrv/src/sequencer.c	audio	IDO-compiled music sequencer (43 event handlers, songs and effects)
+code_801C2C10	lib/audiodrv/src/audiomgr.c	audio	IDO-compiled audio manager, the SDK sample audiomgr's shape (include/audiomgr.h already names it)
+code_801C3710	lib/audiodrv/src/synth.c	audio	IDO-compiled copy of alInit/alSynNew/alSynAllocFX/alFxNew
 code_801D41D0	src/game/acostab.c	core	text-less: the arc-cosine table maths.c reads
 code_801DDE20	src/game/atantab.c	core	text-less: the arc-tangent table maths.c reads
 code_801E5840	src/game/memmap.c	core	text-less: the host-access memory map libsn.c reads, and run 1's $Revision pair (inferred)

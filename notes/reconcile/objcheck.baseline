@@ -1,5 +1,5 @@
 {
-"build/src/audio/audiomgr.c.o": {
+"build/lib/audiodrv/src/audiomgr.c.o": {
 "functions": {
 "func_801C2C10": "ed5b5f8479613733",
 "func_801C3040": "8d313644b0189668",
@@ -19,7 +19,7 @@
 },
 "symbols": "29 92df4af8b8b11d74"
 },
-"build/src/audio/sequencer.c.o": {
+"build/lib/audiodrv/src/sequencer.c.o": {
 "functions": {
 "func_801BF800": "b1cfef2396f7274a",
 "func_801BF824": "f0bbaf5e54c3860d",
@@ -126,7 +126,7 @@
 },
 "symbols": "116 4f1475c357ea9fab"
 },
-"build/src/audio/synth.c.o": {
+"build/lib/audiodrv/src/synth.c.o": {
 "functions": {
 "func_801C3710": "913586b74ce11625",
 "func_801C3758": "007c50f4055549d0",

@@ -219,9 +219,9 @@ SECTIONS
                        build/src/linker_debris.s.o(.debris.8010C064);
         . = ALIGN(16); build/lib/libgcc.a:udivmoddi4.o(.rodata);
         . = ALIGN(16); build/lib/libgcc.a:umoddi3.o(.rodata);
-        . = ALIGN(16); build/src/audio/sequencer.c.o(.rodata);
-        . = ALIGN(16); build/src/audio/audiomgr.c.o(.rodata);
-        . = ALIGN(16); build/src/audio/synth.c.o(.rodata);
+        . = ALIGN(16); build/lib/libaudiodrv.a:sequencer.o(.rodata);
+        . = ALIGN(16); build/lib/libaudiodrv.a:audiomgr.o(.rodata);
+        . = ALIGN(16); build/lib/libaudiodrv.a:synth.o(.rodata);
         . = ALIGN(16); build/src/libultra/gu/sqrtf.s.o(.rodata);
         . = ALIGN(16); build/src/libultra/gu/cosf.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/gu/libm_vals.s.o(.rodata);
@@ -472,9 +472,9 @@ SECTIONS
         . = ALIGN(16); build/lib/ucode/aspMain.o(.text);
 
         /* the audio sequencer, manager and synth setup (IDO 7.1) */
-        . = ALIGN(16); build/src/audio/sequencer.c.o(.text);
-        . = ALIGN(16); build/src/audio/audiomgr.c.o(.text);
-        . = ALIGN(16); build/src/audio/synth.c.o(.text);
+        . = ALIGN(16); build/lib/libaudiodrv.a:sequencer.o(.text);
+        . = ALIGN(16); build/lib/libaudiodrv.a:audiomgr.o(.text);
+        . = ALIGN(16); build/lib/libaudiodrv.a:synth.o(.text);
 
         /* libultra: gu */
         . = ALIGN(16); build/src/libultra/gu/sqrtf.s.o(.text);
@@ -735,9 +735,9 @@ SECTIONS
         . = ALIGN(16); build/lib/ucode/gspSprite2D.o(.data);
                        build/src/linker_debris.s.o(.unowned.801F3640);
         . = ALIGN(16); build/lib/ucode/aspMain.o(.data);
-        . = ALIGN(16); build/src/audio/sequencer.c.o(.data);
-        . = ALIGN(16); build/src/audio/audiomgr.c.o(.data);
-        . = ALIGN(16); build/src/audio/synth.c.o(.data);
+        . = ALIGN(16); build/lib/libaudiodrv.a:sequencer.o(.data);
+        . = ALIGN(16); build/lib/libaudiodrv.a:audiomgr.o(.data);
+        . = ALIGN(16); build/lib/libaudiodrv.a:synth.o(.data);
         . = ALIGN(16); build/src/libultra/gu/sqrtf.s.o(.data);
         . = ALIGN(16); build/src/libultra/gu/cosf.c.o(.data);
         . = ALIGN(16); build/src/libultra/gu/lookat.c.o(.data);
@@ -981,9 +981,9 @@ SECTIONS
         build/src/bss_unowned.s.o(.bss.802AAFEC);
         build/src/game/cheat.c.o(.bss COMMON .scommon);
         build/src/bss_unowned.s.o(.bss.802AB009);
-        build/src/audio/sequencer.c.o(.bss COMMON .scommon);
-        build/src/audio/audiomgr.c.o(.bss COMMON .scommon);
-        build/src/audio/synth.c.o(.bss COMMON .scommon);
+        build/lib/libaudiodrv.a:sequencer.o(.bss COMMON .scommon);
+        build/lib/libaudiodrv.a:audiomgr.o(.bss COMMON .scommon);
+        build/lib/libaudiodrv.a:synth.o(.bss COMMON .scommon);
         build/src/libultra/gu/sqrtf.s.o(.bss COMMON .scommon);
         build/src/libultra/gu/cosf.c.o(.bss COMMON .scommon);
         build/src/libultra/gu/lookat.c.o(.bss COMMON .scommon);
