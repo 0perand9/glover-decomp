@@ -231,7 +231,7 @@ void windUpdate(void) {
 }
 
 /* Walks the registry backwards from n->prev looking for a node whose id
- * Matching notes: notes/matching/wind.md. */
+ * matches (the ROM's beql: notes/matching/wind.md). */
 Wind *windFindNext(Wind *n, s32 id) {
     Wind *p;
 

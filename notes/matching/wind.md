@@ -88,7 +88,7 @@ the box loop's counter with the emitter's, which the ROM does ($s3).
 
 ## windFindNext
 
-matches. The "beql" at 0x8018B2E0 is forced rather than chosen: its delay
+The "beql" at 0x8018B2E0 is forced rather than chosen: its delay
 slot zeroes the return value, which on the fall-through path would clobber
 the sentinel address that the very next instruction copies into $a0, so
 reorg has to annul it. (Contrast buildStatMtx, where the ROM's beql is NOT
