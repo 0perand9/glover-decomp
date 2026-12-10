@@ -13,11 +13,10 @@
  * splat never saw a reference to its base address, only to interior fields. */
 D_80269F70 = 0x80269F70;
 
-/* cc1 expands sqrtf() to an inline sqrt.s plus a NaN-path call it emits as
- * "jal sqrtf", so the name has to resolve even though the ROM's copy is
- * disassembled under its address-derived name in asm/main1d.s. Same routine,
- * second name -- not a second definition. */
-sqrtf = func_801C4030;
+/* src/libultra/gu/sqrtf.s defines sqrtf; the game's files call it under its
+ * address-derived name, because a call spelled sqrtf() is expanded inline by
+ * cc1 (sqrt.s plus a NaN-path "jal sqrtf"). Same routine, second name. */
+func_801C4030 = sqrtf;
 
 /* 0x801060D8 is float 1.0 and 0x801060DC is a double 0.1 -- 4-byte aligned,
  * so it is an assembler pool entry, not a cc1 constant (cc1 always 8-aligns a
