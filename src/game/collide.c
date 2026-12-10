@@ -172,7 +172,6 @@ void actorConfineToSphere(Actor *actor, Vec3f *centre, f32 radius) {
     }
 }
 
-void bulletMissileEnd(Actor *b);
 
 /* Collide an actor with every other actor on the list, sphere against
  * sphere, and resolve each contact: damage, the touched bits, the end of a

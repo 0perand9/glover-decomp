@@ -73,7 +73,6 @@ extern WidgetDesc gPclSprites[];
 /* The kinds' per-frame and on-hit routines, defined below. */
 static void bulletBoltEnd(Actor *b);
 static void bulletGball25End(Actor *b);
-void bulletMissileEnd(Actor *b);
 static void bulletCannonEnd(Actor *b);
 static void bulletPre1toothEnd(Actor *b);
 static void bulletSoundEnd(Actor *b);
@@ -348,14 +347,11 @@ f32 sqrtf(f32 x);
  * from a pool. Without the prototype cc1 passes a double instead: two swc1 to
  * the stack and a pooled constant, 0/11. */
 
-void bulletMissileEnd(Actor *b);
 static void bulletFindTarget(Bullet *b, Vec3f *pos);
 static void bulletHit(Bullet *b, Actor *t);
 /* Still assembly (actor.c); main.c hands it the three
  * actors. */
 void actorUpdate(Actor *a);
-void nmeAddEffectTime(Actor *t, s16 effect, s16 delta);
-void gloverAddEffectTime(s16 effect);
 extern s16 D_801F18CE;
 f32 atan2Table(f32 y, f32 x);
 

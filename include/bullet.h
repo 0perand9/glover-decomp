@@ -153,6 +153,9 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 flash);
 void bulletSetup(Bullet *b, Actor *src, s16 arg2);
 /* s16: it sign-extends its argument itself before indexing the 0xC0-byte kind records (sll 16 / sra 16 at 0x801AA5C0). Seven files declared the parameter s32; every call passes a constant, and they build the same either way. */
 Bullet *bulletNew(s16 kind);
+void bulletMissileEnd(Actor *b);
+void nmeAddEffectTime(Actor *t, s16 effect, s16 delta);
+void gloverAddEffectTime(s16 effect);
 void nmeEffectEnd(Nme *o, s16 effect);
 void gloverEffectEnd(s16 effect);
 void bulletFreeHoming(void);

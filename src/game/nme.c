@@ -70,18 +70,15 @@ extern s32  sprintf(void *buf, void *fmt, ...);
 static void nmeUpdateFrogged(Nme *o);
 extern void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 extern f32  D_801EEB58;
-void nmeChangeType(Nme *o, s32 type);
 static f32 nmeHitTop(Nme *o);
 extern f32  findFloor(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
 
 static void nmeUpdate(s32 idx);
 extern void actorUpdate(Nme *o);
 static void nmeShrinkRibbons(Nme *o);
-extern void nmeAddEffectTime(Nme *o, s32 arg1, s32 arg2);
 
 extern f32  atan2Table(f32 y, f32 x);
 
-void nmeLoadType(Nme *o, s32 type);
 extern MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
 extern WidgetDesc D_801F02C0;
 
@@ -1984,7 +1981,7 @@ void nmeHit(Nme *o) {
             o->ai.flags |= NME_FLAG_HIT;
         } else {
             o->ai.effectTime[NME_EFFECT_STUN] = 0;
-            nmeAddEffectTime(o, NME_EFFECT_STUN, 100);
+            nmeAddEffectTime(&o->actor, NME_EFFECT_STUN, 100);
         }
         break;
     case NME_FUMBLE:
@@ -2005,7 +2002,7 @@ void nmeHit(Nme *o) {
                 nmeKill(o);
             } else {
                 o->ai.effectTime[NME_EFFECT_STUN] = 0;
-                nmeAddEffectTime(o, NME_EFFECT_STUN, 100);
+                nmeAddEffectTime(&o->actor, NME_EFFECT_STUN, 100);
             }
         }
         break;

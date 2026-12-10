@@ -267,7 +267,6 @@ extern f32   sinf(f32 arg0);
 extern f32   cosf(f32 arg0);
 extern f32   atan2Table(f32 y, f32 x);
 extern s32   sprintf(void *buf, void *fmt, ...);
-extern void  nmeChangeType(Nme *o, s32 idx);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */

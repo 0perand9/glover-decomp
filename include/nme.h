@@ -117,6 +117,8 @@ void nmeKill(Nme *o);
 void nmeReleaseBall(void);
 void nmeReleaseGlover(void);
 void nmeHit(Nme *o);
+void nmeLoadType(Nme *o, s32 type);
+void nmeChangeType(Nme *o, s32 type);
 void nmeSpinParticles(Vec3f *pos);
 
 /* gNmeTypes[0].scale seen as a Vec3f array (an offset in
