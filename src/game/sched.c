@@ -17,6 +17,7 @@
 #include "common.h"
 #include "types.h"
 #include "PR/os_message.h"
+#include "PR/os_system.h"
 #include "PR/os_thread.h"
 #include "PR/os_time.h"
 #include "PR/os_vi.h"
@@ -243,7 +244,7 @@ void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount) {
     osViSetMode(&D_801F4790[viMode]);
     osViBlack(1);
 
-    if (D_80000300 == 0) {
+    if (D_80000300 == OS_TV_PAL) {
         memcpy(&fld, &D_801F47B8[viMode], 0x14);
         memcpy(D_80292C18, &D_801F47B8[viMode], 0x14);
         fld.vStart = (firstLine << 16) + lastLine;
@@ -279,7 +280,7 @@ static void schedEventThread(void *sc) {
     s32 msg = 0;
 
     while (1) {
-        osRecvMesg((u8 *)sc + 0x74, &msg, 1);
+        osRecvMesg((u8 *)sc + 0x74, &msg, OS_MESG_BLOCK);
         switch (msg) {
         case VIDEO_MSG:
             sSchedRetraceCount[0]++;
@@ -306,7 +307,7 @@ static void schedEventThread(void *sc) {
                     osStopThread(gGraphicsThread);
                     osStopThread(gControllerThread);
                     osStopThread(D_80200168);
-                    if (D_80000300 == 0) {
+                    if (D_80000300 == OS_TV_PAL) {
                         memcpy(&D_801F47B8[D_80292C10], D_80292C18, 0x14);
                         osViSetYScale(1.0f);
                     }
@@ -363,7 +364,7 @@ static void schedBroadcast(Sched *sc, void *msg) {
 
     cur = sc->clientList;
     while (cur != NULL) {
-        osSendMesg(cur->msgQ, msg, 0);
+        osSendMesg(cur->msgQ, msg, OS_MESG_NOBLOCK);
         cur = cur->next;
     }
 }
@@ -376,13 +377,13 @@ static void schedAudioThread(Sched *sc) {
     s32     yielded = 0;
 
     while (1) {
-        osRecvMesg(&sc->audioTaskQ, (OSMesg *)&task, 1);
+        osRecvMesg(&sc->audioTaskQ, (OSMesg *)&task, OS_MESG_BLOCK);
         osWritebackDCacheAll();
         yielded = 0;
         gfxTask = sc->curGfxTask;
         if (gfxTask != NULL) {
             osSpTaskYield();
-            osRecvMesg(&sc->spDoneQ, &msg, 1);
+            osRecvMesg(&sc->spDoneQ, &msg, OS_MESG_BLOCK);
             if (osSpTaskYielded(&gfxTask->list)) {
                 yielded = 1;
             } else {
@@ -393,19 +394,19 @@ static void schedAudioThread(Sched *sc) {
         sc->curAudioTask = task;
         osSpTaskLoad(&task->list);
         osSpTaskStartGo(&task->list);
-        osRecvMesg(&sc->spDoneQ, &msg, 1);
+        osRecvMesg(&sc->spDoneQ, &msg, OS_MESG_BLOCK);
         sc->curAudioTask = NULL;
         profStop(PROF_MUSIC);
         if (sc->waitingGfxTask != NULL) {
-            osSendMesg(&sc->waitQ, (OSMesg)&msg, 1);
+            osSendMesg(&sc->waitQ, (OSMesg)&msg, OS_MESG_BLOCK);
         }
         if (yielded == 1) {
             osSpTaskLoad(&gfxTask->list);
             osSpTaskStartGo(&gfxTask->list);
         } else if (yielded == 2) {
-            osSendMesg(&sc->spDoneQ, (OSMesg)&msg, 1);
+            osSendMesg(&sc->spDoneQ, (OSMesg)&msg, OS_MESG_BLOCK);
         }
-        osSendMesg(task->msgQ, task->msg, 1);
+        osSendMesg(task->msgQ, task->msg, OS_MESG_BLOCK);
     }
 }
 
@@ -415,11 +416,11 @@ static void schedGfxThread(Sched *sc) {
     SCTask *task;
 
     while (1) {
-        osRecvMesg(&sc->gfxTaskQ, (OSMesg *)&task, 1);
+        osRecvMesg(&sc->gfxTaskQ, (OSMesg *)&task, OS_MESG_BLOCK);
         schedWaitFramebuffer(sc, task);
         if (sc->curAudioTask != NULL) {
             sc->waitingGfxTask = task;
-            osRecvMesg(&sc->waitQ, &msg, 1);
+            osRecvMesg(&sc->waitQ, &msg, OS_MESG_BLOCK);
             sc->waitingGfxTask = NULL;
         }
         sc->curGfxTask = task;
@@ -427,10 +428,10 @@ static void schedGfxThread(Sched *sc) {
         osSpTaskStartGo(&task->list);
         profStart(PROF_RSP, "RSP");
         profStart(PROF_RDP, "RDP");
-        osRecvMesg(&sc->spDoneQ, &msg, 1);
+        osRecvMesg(&sc->spDoneQ, &msg, OS_MESG_BLOCK);
         sc->curGfxTask = NULL;
         profStop(PROF_RSP);
-        osRecvMesg(&sc->dpDoneQ, &msg, 1);
+        osRecvMesg(&sc->dpDoneQ, &msg, OS_MESG_BLOCK);
         profStop(PROF_RDP);
         if (sc->screenBlack != 0) {
             osViBlack(0);
@@ -439,7 +440,7 @@ static void schedGfxThread(Sched *sc) {
         if (task->flags & SC_SWAPBUFFER) {
             osViSwapBuffer(task->framebuffer);
         }
-        osSendMesg(task->msgQ, task->msg, 1);
+        osSendMesg(task->msgQ, task->msg, OS_MESG_BLOCK);
     }
 }
 
@@ -453,7 +454,7 @@ static void schedWaitFramebuffer(Sched *sc, Fb *task) {
     fb = task->framebuffer;
     while (osViGetCurrentFramebuffer() == fb || osViGetNextFramebuffer() == fb) {
         schedAddClient(sc, &node, &sc->waitQ);
-        osRecvMesg(&sc->waitQ, &msg, 1);
+        osRecvMesg(&sc->waitQ, &msg, OS_MESG_BLOCK);
         schedRemoveClient(sc, &node);
     }
 }
@@ -473,7 +474,7 @@ static void schedTimerLoop(Obj_80180024 *sc) {
     schedAddClient(&gSched, &node, &mq);
     osSetTimer(&timer, 0, (D_801F43D0 * 19667) / 1000000, &mq, (OSMesg)SCHED_TIMER_MSG);
     while (1) {
-        osRecvMesg(&mq, (OSMesg *)&msg, 1);
+        osRecvMesg(&mq, (OSMesg *)&msg, OS_MESG_BLOCK);
         if (msg == SCHED_TIMER_MSG) {
             sSchedTimerCount[0]++;
             sSchedTimerCount[1]++;
