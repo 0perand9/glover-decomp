@@ -115,7 +115,7 @@ enum BulletKindId {
 /* A kind's routines (BulletKind.onEnd, .onUpdate). onEnd is run when a
  * bullet ends (its life runs out, it has no model, or it hits) and takes the
  * bullet's Actor; onUpdate is run every frame and takes the Bullet, and a
- * non-zero result ends it. bullet.c's head says how the two argument types
+ * non-zero result ends it. notes/matching/bullet.md says how the two argument types
  * were told apart. */
 typedef void (*BulletEndFn)(Actor *act);
 typedef s32 (*BulletUpdateFn)(Bullet *b);
