@@ -90,6 +90,14 @@ struct KindSpr {
     /* 0x07 */ u8 pad07;
 }; /* 0x08 */
 
+/* A kind's routines (BulletKind.onEnd, .onUpdate). onEnd is run when a
+ * bullet ends (its life runs out, it has no model, or it hits) and takes the
+ * bullet's Actor; onUpdate is run every frame and takes the Bullet, and a
+ * non-zero result ends it. bullet.c's head says how the two argument types
+ * were told apart. */
+typedef void (*BulletEndFn)(Actor *act);
+typedef s32 (*BulletUpdateFn)(Bullet *b);
+
 struct BulletKind {
     /* 0x00 */ u8  modelName[0x10];
     /* 0x10 */ struct ActSkel *model;
@@ -116,8 +124,8 @@ struct BulletKind {
     /* 0xAC */ f32 unkAC;
     /* 0xB0 */ f32 radius;
     /* 0xB4 */ u32 fireFlags;
-    /* 0xB8 */ void (*onEnd)(Actor *);
-    /* 0xBC */ s32 (*onUpdate)(Bullet *);
+    /* 0xB8 */ BulletEndFn onEnd;
+    /* 0xBC */ BulletUpdateFn onUpdate;
 };
 
 /* The block whose base address bulletSnowballEnd keeps in one register.  Its

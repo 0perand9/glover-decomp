@@ -134,13 +134,8 @@ struct NmeAi {
 void nmeAddNormal(void *stream);
 void nmeAddConditional(void *stream);
 void nmeAddAttack(void *stream);
-/* The FIFTH argument is an f32, and nmeUpdateMalcom proves it: the ROM passes a
- * pooled float constant there (lwc1 of the 1.3f at 0x8010A8D0 / swc1 0x10($sp)).  Callers
- * that pass zero show `sw $zero,0x10($sp)` instead, which is not evidence of
- * an integer parameter -- gcc 2.7's movsf stores a CONST_DOUBLE 0.0 straight
- * to memory with `sw $0`.  src/game/landload.c, src/game/nme.c and
- * src/game/screen.c all declare arg4 as s32 and match because all of their
- * call sites pass 0; they should adopt f32. (nmetype.c) */
+/* Makes step i of the running program current; unless arg2 is set, skips
+ * forward past steps whose condition fails first. */
 void nmeSetStep(Nme *o, s16 i, s32 arg2);
 void nmeExecInstruction(Nme *o);
 void nmeEndAttack(Nme *o);

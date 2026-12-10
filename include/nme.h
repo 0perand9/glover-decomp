@@ -34,21 +34,23 @@ struct Nme {
     /* 0x2C8 */ SfxSlot sfx[2];   /* `sfx` in two files */
 }; /* 0x300 */
 
-/* NmeType: one definition for 3 files (8018E660, 80191120, 8019A990). The text is src/game/nme.c's. */
+/* One enemy type's constants, gNmeTypes[type] (nme.c has the table). */
 struct NmeType {
-    /* 0x00 */ s32 aiFlags;
+    /* 0x00 */ s32 aiFlags;  /* what NmeAi.flags starts as */
     /* 0x04 */ f32 scale;
-    /* 0x08 */ s32 points;
+    /* 0x08 */ s32 points;   /* the score for a kill */
 };
 
+/* Creation and placement (the level loader, platform.c's reset). */
 void nmeClearTypeCounts(void);
 void nmeFreeModel(Nme *o, s32 idx);
 void nmeCreate(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5);
 void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
+/* The instruction handlers nmeExecInstruction (nmeai.c) calls. nmeMoveTo
+ * and nmeMoveToXZ make one frame of moving towards `pos` and return whether
+ * the enemy has arrived within `dist`. */
 void nmeStartAttack(Nme *o);
 s32 nmeMoveTo(Nme *o, Vec3f *pos, f32 dist, s32 flags);
-/* Both as src/game/nme.c defines them: one frame of moving towards
- * `v`, returning whether the enemy has arrived inside `f`. (nmetype.c) */
 s32 nmeMoveToXZ(Nme *o, Vec3f *pos, f32 dist, s32 flags);
 void func_80193988(Nme *o);
 s32 nmeTurnToward(Nme *o, Vec3f *pos);
@@ -61,6 +63,7 @@ void nmeJump(Nme *o);
 s32 nmeOrbit(Nme *o);
 void func_80194CC8(Nme *o);
 void nmeGrab(Nme *o, Vec3f *pos, s32 arg2, s32 flags);
+/* The frame, death and the grab's undoing. */
 void nmeUpdateAll(void);
 void nmeKill(Nme *o);
 void nmeReleaseBall(void);
@@ -68,22 +71,18 @@ void nmeReleaseGlover(void);
 void nmeHit(Nme *o);
 void nmeSpinParticles(Vec3f *pos);
 
+/* gNmeTypes[0].scale seen as a Vec3f array (an offset in
+ * linker_scripts/hardcoded_syms.txt; puzzle.c, ball.c and cheat.c use it). */
 extern Vec3f D_801EFDE8[];
-extern u8 *gNmeModelNames[];
-extern s32 gNmeCount;
+extern u8 *gNmeModelNames[];   /* the model file per type; the type IS the index */
+extern s32 gNmeCount;          /* gNmes in use */
 
-/* nme.c's .bss, in its order: one byte per enemy model, the
- * model of the current enemy, the enemies. */
+/* nme.c's .bss, all of it in its order (the .bss rule, include/README.md):
+ * live enemies per type, the frog model, the enemies. */
 extern u8 gNmeTypeCounts[59];
 extern struct ActSkel *gNmeFrogModel;
-
-/* The enemies (Nme, include/nme.h). THE ARRAY IS HERE, at 0x802996E8: a word in .data points at
- * it (0x801F0194), and ten files index it from this base. The ROM also has
- * the address 0x802993E8, one record lower, at three places in two matched
- * files and in cameoRunInst (still assembly): that is this array indexed
- * [n - 1] with the -1 folded into the symbol (written so, the three places
- * are byte-identical), not an object; 0x802993E8 lies inside the list at
- * 0x802993A0. */
+/* The enemies, at 0x802996E8. The ROM also forms 0x802993E8, one record
+ * lower, in three places: gNmes[n - 1] with the -1 folded into the address. */
 extern Nme gNmes[];
 
 #endif /* NME_H */
