@@ -181,7 +181,7 @@ void windUpdate(void) {
                     p->act.vel.z *= f;
                     p->act.timer = life;
                     if (randInt(2) == 0) {
-                        p->spr.flags |= 2;
+                        p->spr.flags |= SPR_FLAG_FLIP_X;
                     }
                 }
             }

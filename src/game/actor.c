@@ -45,6 +45,7 @@
 #include "sound.h"
 #include "texbank.h"
 #include "text.h"
+#include "water.h"
 #include "wind.h"
 
 
@@ -366,7 +367,7 @@ void modelAllocSprites(MdlNode *node) {
             spr->r = 0xFF;
             spr->a = 0x80;
             if (node->alpha < 0xFF) {
-                spr->flags = 1;
+                spr->flags = SPR_FLAG_LATE;
             } else {
                 spr->flags = 0;
             }
@@ -457,7 +458,7 @@ void actorUpdateRadius(Actor *actor) {
 
     max = 0.0f;
     for (i = 0; i < actor->col->sphereCount; i++) {
-        if (actor->col->spheres[i].flags & 0x10) {
+        if (actor->col->spheres[i].flags & HIT_ABSOLUTE) {
             VSUB(&offset, &actor->pos, &actor->col->spheres[i].unk00);
             reach = sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
         } else {
@@ -887,7 +888,7 @@ static s32 actorCollideAndFall(Actor *actor) {
         }
         if (actor->flags & ACTOR_FLAG_NO_SPEED_CAP) {
             minY = -100000.0f;
-        } else if (!(actor->flags & 0x200000) && actor->stats != NULL && actor->stats->waterState != 0) {
+        } else if (!(actor->flags & 0x200000) && actor->stats != NULL && actor->stats->waterState != WATER_OUT) {
             minY = -3.75f;
             grav /= 2.5;
         } else {
@@ -1168,7 +1169,7 @@ static s32 actorWarpUpdate(Actor *actor) {
             actor->prevPos = actor->pos;
             sfxPlayAt(0x13E, &actor->pos, 100, 0x80);
             if (actor == &gPlayerActor) {
-                powerUpEnd(3);
+                powerUpEnd(POWERUP_STICKY);
             }
             return 0;
         }
@@ -1228,7 +1229,7 @@ void platCarry(Vec3f *pos, Vec3f *carryPos, Vec3f *vel, Vec3f *rot, Vec3f *targe
     s32 axis;
     s32 i;
 
-    if (standOn != 0 && (standOn->flags & 0x200)) {
+    if (standOn != 0 && (standOn->flags & PLAT_FLAG_CARRIES)) {
         if (standOn->spin != 0) {
             rel.x = pos->x - standOn->act.pos.x;
             rel.y = pos->y - standOn->act.pos.y;
@@ -1248,7 +1249,7 @@ void platCarry(Vec3f *pos, Vec3f *carryPos, Vec3f *vel, Vec3f *rot, Vec3f *targe
             velRemovePush(&vel->x, &push.x);
         }
     }
-    if (hangFrom != 0 && standOn != hangFrom && (hangFrom->flags & 0x200)) {
+    if (hangFrom != 0 && standOn != hangFrom && (hangFrom->flags & PLAT_FLAG_CARRIES)) {
         platVelocityAt(&push, hangFrom, pos, 1);
         velAddPush(&vel->x, &push.x);
     }

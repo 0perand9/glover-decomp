@@ -361,7 +361,7 @@ void landLoad(s32 level) {
     gPlayer.unk518 = 0;
     D_801F19BC = 0;
     D_801F19B8 = 0;
-    if (level == 0x2A && gSavedBallLevel >= 0x2A) {
+    if (level == LEVEL_WAYROOM && gSavedBallLevel >= LEVEL_WAYROOM) {
         gSavedBallLevel = level;
     }
     if (gSavedBallLevel == level) {
@@ -839,16 +839,16 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         tip = jalloc(sizeof(Tip), 1, "tip");
         tip->state = 0;
         tip->hint = shorts[0];
-        if (gSaveSlots[gSaveSlotIndex].unk11 == 0 && tip->hint == 0xE) {
+        if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_EASY && tip->hint == 0xE) {
             tip->hint = 0x20;
         }
         tip->pos.x = x;
         tip->pos.y = y;
         tip->pos.z = z;
         tip->unkB0 = randInt(100);
-        tip->spr.flags |= 1;
+        tip->spr.flags |= SPR_FLAG_LATE;
         tip->unk2C = 0xFF;
-        if (gSaveSlots[gSaveSlotIndex].unk11 != 0 || tip->hint != 0x1F) {
+        if (gSaveSlots[gSaveSlotIndex].unk11 != DIFFICULTY_EASY || tip->hint != 0x1F) {
             tipAdd(tip);
             tip->spr.pic = gTipSprites[0];
             tip->spr.pos = tip->pos;
@@ -948,7 +948,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
             mesh->hit->unk00.y = 0.0f;
             mesh->hit->unk00.z = 0.0f;
         }
-        mesh->hit->flags = 0x10;
+        mesh->hit->flags = HIT_ABSOLUTE;
         mesh->hit->unk18 = 0;
     }
     if (op == LAND_OP_BKG_ACTOR || op == LAND_OP_LAND_ACTOR || op == LAND_OP_BKG_ACTOR_ANIM) {
@@ -1052,7 +1052,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         landRead(&bd->unk62, pp, 2);
         landRead(&bd->unk64, pp, 2);
         landRead(shorts, pp, 2);
-        if (gGameState[0].level >= 0 && gGameState[0].level < LEVEL_CAVE) {
+        if (gGameState[0].level >= LEVEL_HUB_1 && gGameState[0].level < LEVEL_CAVE) {
             bd->unk6C = D_801ED40C[gGameState[0].level][0];
             bd->unk6D = D_801ED40C[gGameState[0].level][1];
             bd->unk6E = D_801ED40C[gGameState[0].level][2];

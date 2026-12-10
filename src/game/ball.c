@@ -46,6 +46,7 @@
 #include "sound.h"
 #include "texbank.h"
 #include "text.h"
+#include "water.h"
 #include "wind.h"
 
 /* This object's .bss, in the order include/ball.h first declares it (one run
@@ -166,9 +167,9 @@ void ballInit(void) {
     Quat q;
     s32 i;
 
-    if (gSaveSlots[gSaveSlotIndex].unk11 == 0) {
+    if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_EASY) {
         gBallState.maxHits = 4;
-    } else if (gSaveSlots[gSaveSlotIndex].unk11 == 1) {
+    } else if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_NORMAL) {
         gBallState.maxHits = 3;
     } else {
         gBallState.maxHits = 2;
@@ -406,7 +407,7 @@ void ballUpdate(void) {
                 pcl->act.flags &= ~0x800000;
                 pcl->act.damping = pcl->act.beh->damping = 0.8f;
                 pcl->spr.anim.desc.alphaEnd = 0;
-                pcl->spr.flags |= 1;
+                pcl->spr.flags |= SPR_FLAG_LATE;
             }
         }
         if (gBallState.unk160 < 0) {
@@ -435,7 +436,7 @@ void ballUpdate(void) {
         (gBall.col->planes[0]->surf == SURF_SNOW || gBall.col->planes[0]->surf == SURF_SNOW_SLIPPERY) &&
         sqrtf(gBall.vel.x * gBall.vel.x + gBall.vel.z * gBall.vel.z) > 3.0f) {
         if (gBallState.growth == 0.0f) {
-            powerUpStart(0xB, 1);
+            powerUpStart(POWERUP_SNOW, 1);
         } else {
             gBall.col->spheres[0].unk1C =
                 MIN(gBall.col->spheres[0].unk1C + sGrowStep, (gGameState[0].level == LEVEL_PREHIST_BOSS) ? 40.0f : 18.0f);
@@ -464,7 +465,7 @@ void ballUpdate(void) {
                     gBall.col->planes[0]->n.y < 0.5) {
                     sfxPlayAt(0xC6, &gBall.pos, 100, 0x80);
                     actorThrowPieces(&gBall, D_8029F460, 8, 5.0f);
-                    powerUpEnd(0xB);
+                    powerUpEnd(POWERUP_SNOW);
                     gBall.pos = gPlayerActor.pos;
                     gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
                     gBall.pos = gPlayerActor.pos;
@@ -655,7 +656,7 @@ void ballDestroy(void) {
             if (gBall.col->spheres[0].unk18 > gActBehRadius[gBallState.kind].sphereRadius + 0.7) {
                 actorThrowPieces(&gBall, D_8029F460, 8, 1.0f);
             }
-            powerUpEnd(0xB);
+            powerUpEnd(POWERUP_SNOW);
         }
         if (gBallState.kind == 6 || gBallState.kind == 1 || gBallState.kind == 3) {
             ballShatter();
@@ -842,7 +843,7 @@ s32 ballPlayerOnTop(void) {
     if (gPlayerActor.vel.y > 0.0f && gPlayerActor.stats->state != PLAYER_STATE_POUND_LAND && gPlayer.unk532 == 0) {
         return 0;
     }
-    if (gBall.col->onGround == 0 && gBall.stats->waterState == 0) {
+    if (gBall.col->onGround == 0 && gBall.stats->waterState == WATER_OUT) {
         return 0;
     }
     if (!(vecXZDist(&gPlayerActor.pos, &gBall.pos) < gBall.col->spheres[0].unk18 * 0.8)) {
@@ -854,7 +855,7 @@ s32 ballPlayerOnTop(void) {
     }
     reach = gPlayerActor.radius + gBall.col->spheres[0].unk18 + 5.0;
     dy = gPlayerActor.pos.y - gBall.pos.y;
-    if (gBall.stats->waterState != 0) {
+    if (gBall.stats->waterState != WATER_OUT) {
         reach += 3.0;
     }
     if (ABS(dy) < reach) {
@@ -1162,7 +1163,7 @@ void actorRoll(Actor *actor, f32 dx, f32 dz) {
                 plat = actor->col->plats[0];
             }
             if (dx == 0.0f && dz == 0.0f) {
-                if (actor->col != NULL && actor->col->plats[1] != NULL && (actor->col->plats[1]->flags & 0x200)) {
+                if (actor->col != NULL && actor->col->plats[1] != NULL && (actor->col->plats[1]->flags & PLAT_FLAG_CARRIES)) {
                     move.x = actor->pos.x - actor->carryPos.x;
                     move.y = actor->pos.y - actor->carryPos.y;
                     move.z = actor->pos.z - actor->carryPos.z;
@@ -1176,7 +1177,7 @@ void actorRoll(Actor *actor, f32 dx, f32 dz) {
                 move.y = 0.0f;
                 move.z = dz;
             }
-            if (plat != NULL && (plat->flags & 0x200) && plat->pull == 0.0f) {
+            if (plat != NULL && (plat->flags & PLAT_FLAG_CARRIES) && plat->pull == 0.0f) {
                 if (plat->spin != NULL) {
                     vec3RotateQuat(&platMove, &plat->carry, &plat->act.orient);
                     move.x -= platMove.x;
@@ -1250,7 +1251,7 @@ void actorRollWithPlatform(Actor *actor) {
         actorRoll(actor, 0.0f, 0.0f);
         return;
     }
-    if (plat != NULL && (plat->flags & 0x200) && plat->pull == 0.0f) {
+    if (plat != NULL && (plat->flags & PLAT_FLAG_CARRIES) && plat->pull == 0.0f) {
         if (plat->spin != NULL) {
             ang = -plat->spin->angle.y;
             vx = -plat->carry.x;
@@ -1465,7 +1466,7 @@ void ballEndGrowth(void) {
     gBall.spin.xyz = gUpAxisAngle.xyz;
     gBallState.unk160 = -20;
     gBall.spin.w = 2.0f;
-    pclBurst(&gBall.pos, 5, 0x13);
+    pclBurst(&gBall.pos, 5, PCL_STAR);
 }
 
 void ballPlaceHitMarks(void) {
@@ -1492,6 +1493,6 @@ static void ballShrink(f32 pieceSpeed, f32 targetStep, f32 radiusStep) {
     gBall.col->spheres[0].unk1C -= targetStep;
     gBall.col->spheres[0].unk18 -= radiusStep;
     if (gBall.col->spheres[0].unk1C <= gActBehRadius[gBallState.kind].sphereRadius) {
-        powerUpEnd(0xB);
+        powerUpEnd(POWERUP_SNOW);
     }
 }

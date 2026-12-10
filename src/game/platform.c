@@ -1592,7 +1592,7 @@ void platRestSequence(void) {
     }
     rest = gPlayer.unk508->rest;
     if (rest->countdown == 0x41) {
-        if (gGameState[0].world != 0 && gGameState[0].level != LEVEL_WAYROOM) {
+        if (gGameState[0].world != WORLD_HUB && gGameState[0].level != LEVEL_WAYROOM) {
             gPlayerStats[PSTAT_HURT_FRAMES] = 0x46;
         }
         gCheatsOn &= ~CHEAT_BIT(CHEAT_CONTROL_BALL);
@@ -1654,7 +1654,7 @@ void platRestSequence(void) {
         if (D_801EFCF8 != 0) {
             gBall.scale.x = gBall.scale.y = gBall.scale.z = 0.0f;
         }
-        gBallState.state = 0;
+        gBallState.state = BALL_STATE_FREE;
         gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.0f;
         if (D_801EFCF8 != 0) {
             gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = 0.0f;

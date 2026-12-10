@@ -432,7 +432,7 @@ static void collectsUpdate(void) {
             n->act.scale.y = f;
             n->act.scale.z = f;
             if (n->timer == 0) {
-                pclBurst(&n->act.pos, 6, 0x13);
+                pclBurst(&n->act.pos, 6, PCL_STAR);
                 scoreAdd(300);
                 if (n->respawn == 0) {
                     collectFree(n);
@@ -563,7 +563,7 @@ __inline void powerUpLoadModel(Actor *a, s32 idx, f32 scale) {
 void powerUpStart(s32 kind, s32 time) {
     s32 i;
 
-    if (kind == 11 && gBallState.growth == 0.0f) {
+    if (kind == POWERUP_SNOW && gBallState.growth == 0.0f) {
         ballTextureMixKind(5);
         *D_8029F438 = gBallTextures[5]->pixels;
         *D_8029F96C = gBallTextures[5]->palette;
@@ -641,7 +641,7 @@ void powerUpStart(s32 kind, s32 time) {
         colourPuffRing(&gPlayerActor.pos);
         sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
         break;
-    case 12:
+    case POWERUP_CBALL:
         if (gBallState.growth != 0.0f) {
             actorThrowPieces(&gBall, D_8029F460, 8, 1.0f);
         }
@@ -650,8 +650,8 @@ void powerUpStart(s32 kind, s32 time) {
     case POWERUP_POWER:
     case POWERUP_BEARING:
     case POWERUP_BEACH:
-        powerUpEnd(11);
-    case 11:
+        powerUpEnd(POWERUP_SNOW);
+    case POWERUP_SNOW:
         if (gBallState.unk104 == 0) {
             ballTextureMixKind(kind - 6);
             *D_8029F438 = gBallTextures[kind - 6]->pixels;
@@ -672,7 +672,7 @@ void powerUpStart(s32 kind, s32 time) {
         } else {
             gBall.damping = gBall.beh->damping;
         }
-        if (kind == 12) {
+        if (kind == POWERUP_CBALL) {
             for (i = 0; i < 4; i++) {
                 gBallHitMarks[i].alpha = 0;
             }
@@ -711,7 +711,7 @@ void powerUpStart(s32 kind, s32 time) {
                 powerUpEnd(i);
             }
         }
-        if (kind != 0) {
+        if (kind != POWERUP_RBLADES) {
             powerUpLoadModel(&gPlayer.unk1F8, kind, 0.2f);
         }
         gPlayerStats[PSTAT_POTION] = kind;
@@ -733,7 +733,7 @@ void powerUpEnd(s32 kind) {
     Collect *n;
     s32 i;
 
-    if (kind == 11 && gBallState.growth != 0.0f) {
+    if (kind == POWERUP_SNOW && gBallState.growth != 0.0f) {
         gBallState.growth = 0.0f;
         *D_8029F438 = gBallTextures[gBallState.kind]->pixels;
         *D_8029F96C = gBallTextures[gBallState.kind]->palette;
@@ -820,7 +820,7 @@ void powerUpEnd(s32 kind) {
             actorUnlink(&gPlayer.unk3C0);
             gPlayerActor.flags |= ACTOR_FLAG_GRAVITY;
             gBall.flags |= ACTOR_FLAG_GRAVITY;
-            gPlayerActor.col->spheres[0].flags |= 0x20;
+            gPlayerActor.col->spheres[0].flags |= HIT_CENTRED;
             col = gPlayerActor.col;
             col->spheres[0].unk00.y = 0.0f;
             gPlayerActor.rot.x = gPlayerActor.targetRot.x = col->spheres[0].unk00.y;
@@ -828,15 +828,15 @@ void powerUpEnd(s32 kind) {
             pos = gPlayerActor.pos;
             pos.y += 10.0f;
             colourPuffRing(&pos);
-            gPads[gPadPort].ignore[0] = 1;
-            gPads[gPadPort].ignore[1] = 1;
+            gPads[gPadPort].ignore[PAD_A] = 1;
+            gPads[gPadPort].ignore[PAD_B] = 1;
             break;
         case POWERUP_BOWLING:
         case POWERUP_POWER:
         case POWERUP_BEARING:
         case POWERUP_BEACH:
-        case 11:
-        case 12:
+        case POWERUP_SNOW:
+        case POWERUP_CBALL:
             if (gBallState.unk104 == 0) {
                 ballTextureMixKind(0);
                 *D_8029F438 = gBallTextures[0]->pixels;
@@ -871,8 +871,8 @@ void powerUpEnd(s32 kind) {
                 powerUpEnd(POWERUP_POWER);
                 powerUpEnd(POWERUP_BOWLING);
                 powerUpEnd(POWERUP_BEACH);
-                powerUpEnd(11);
-                powerUpEnd(12);
+                powerUpEnd(POWERUP_SNOW);
+                powerUpEnd(POWERUP_CBALL);
                 powerUpEnd(POWERUP_BEARING);
                 gBall.col->spheres[0].unk1C = 9.0f;
                 gBall.vel = gVec3Zero;
@@ -959,7 +959,7 @@ void garibCollected(Vec3f *pos, s16 pitch, s16 sound) {
             && playerHoldsBall() == 0 && gPlayerActor.owner == NULL) {
             animPlay(&gPlayerActor, 0xD, 0, 0, 0.0f);
             gPlayerActor.targetRot.y = gCamEye.rot.y;
-            gPlayerActor.stats->state = 0x29;
+            gPlayerActor.stats->state = PLAYER_STATE_SCRIPTED;
             gPlayer.stateLock = 0x3F5;
             playerLockInput(0x14);
             gPlayerActor.vel.x *= 0.5;

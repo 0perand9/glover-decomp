@@ -64,7 +64,7 @@ void spikesUpdate(void) {
                     }
                 }
             } else if (a == &gBall) {
-                if (gBallState.state != 2) {
+                if (gBallState.state != BALL_STATE_DESTROYED) {
                     if (vec3Dist(&a->pos, &pos) < gBall.radius + 1.0 + gSpikeReach) {
                         ballDestroy();
                     }

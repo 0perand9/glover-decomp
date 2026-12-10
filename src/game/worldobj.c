@@ -129,13 +129,13 @@ void tipListInit(void) {
     gTipList.sentinel.prev = gTipList.sentinel.next = &gTipList.sentinel;
     gTipList.count = 0;
     switch (gGameState[0].language) {
-    case 0:
+    case LANG_ENGLISH:
         gTipLines = gTipsEnglish;
         break;
-    case 1:
+    case LANG_FRENCH:
         gTipLines = gTipsFrench;
         break;
-    case 2:
+    case LANG_GERMAN:
         gTipLines = gTipsGerman;
         break;
     }
@@ -209,7 +209,7 @@ void tipsUpdate(void) {
                 p->unk2C = 0x8C;
                 p->unk2D = 0x8C;
             }
-            if ((vec3Dist(&gPlayerActor.pos, &p->pos) < 20.0f && gPads[gPadPort].pressed[1] != 0)
+            if ((vec3Dist(&gPlayerActor.pos, &p->pos) < 20.0f && gPads[gPadPort].pressed[PAD_B] != 0)
                 || (gGameState[0].level == LEVEL_HUB_1 && p->hint == 0 && gModeFrames == 0x14A && gGameState[0].cameoActive != 0)
                 || (gGameState[0].level == LEVEL_ASSAULT_COURSE && p->hint == 0 && gModeFrames == 0x43)) {
                 sfxPlayAt(0x3B, &p->pos, 0x64, 0xBE);
@@ -239,7 +239,7 @@ static void tipPanelUpdate(Tip *p) {
     s32 i = 0;
     s32 line;
 
-    textSetFont(1);
+    textSetFont(TEXT_FONT_HELP);
     if (p->timer == 0) {
         gWorldFrozen = 1;
         D_802AA720.x = 80.0f;
@@ -285,7 +285,7 @@ static void tipPanelUpdate(Tip *p) {
         D_802AA828.x = 160.0f;
         D_802AA828.y = 120.0f;
     }
-    if (gPads[gPadPort].pressed[0] != 0 && p->timer >= 13 && p->timer < 1000) {
+    if (gPads[gPadPort].pressed[PAD_A] != 0 && p->timer >= 13 && p->timer < 1000) {
         sfxPlayAt(0xB4, &p->pos, 0x78, 0x78);
         i = gTipLine;
         while (gTipLines[i++].end == 0) {
@@ -327,22 +327,22 @@ static void tipPanelUpdate(Tip *p) {
     if (p->timer == 1012) {
         p->state = 2;
         gWorldFrozen = 0;
-        gPads[gPadPort].ignore[0] = 1;
+        gPads[gPadPort].ignore[PAD_A] = 1;
         screenSprUnlink(&D_802AA720);
         screenSprUnlink(&D_802AA828);
     }
     i = gTipLine;
     line = 1;
-    textPrint(0xA0, 0x41, 0xAA, 0xAA, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, gMsgTipSays[gGameState[0].language], 1);
+    textPrint(0xA0, 0x41, 0xAA, 0xAA, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, TEXT_STATE_NEW, gMsgTipSays[gGameState[0].language], TEXT_ALIGN_CENTER);
     while (gTipLines[i].end == 0) {
-        textPrint(0xA0, line++ * 0xF + 0x46, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, gTipLines[i].text, 1);
+        textPrint(0xA0, line++ * 0xF + 0x46, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, TEXT_STATE_NEW, gTipLines[i].text, TEXT_ALIGN_CENTER);
         i++;
     }
-    textPrint(0xA0, line * 0xF + 0x46, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, gTipLines[i].text, 1);
+    textPrint(0xA0, line * 0xF + 0x46, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, TEXT_STATE_NEW, gTipLines[i].text, TEXT_ALIGN_CENTER);
     if (gModeFrames & 8) {
-        textPrint(0xF5, 0xBE, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, "\xA3", 1);
+        textPrint(0xF5, 0xBE, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, TEXT_STATE_NEW, "\xA3", TEXT_ALIGN_CENTER);
     }
-    textSetFont(0);
+    textSetFont(TEXT_FONT_BIG);
 }
 
 /* The chained assignment is the ROM's store order (notes/matching/worldobj.md). */
