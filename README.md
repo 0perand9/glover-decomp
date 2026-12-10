@@ -122,6 +122,26 @@ data rather than source, each extracted from your ROM **once**, on the first
 To extract either again, delete it (`make assets-extract ASSETS_FORCE=1` for
 the assets). A clean build takes about 25 seconds.
 
+### Behaviour tests
+
+`make verify` says the ROM is the original byte for byte. `make demotest`
+says the built ROM *plays* the same: it runs `build/glover.z64` headless in
+an emulator (nixpkgs' libretro mupen64plus-next with the angrylion software
+renderer, driven from Python by `tools/demotest/`) through the game's own
+recorded demos -- the attract demos, the presentation, every level's record
+-- and a scripted input stream, and every 4 frames compares the screen and
+the game's RAM with references recorded from your ROM.
+
+```sh
+make demotest-ref     # once: references from baserom.z64 into demotest_ref/ (gitignored)
+make demotest         # all 46 scenarios, about 2 minutes on 32 cores
+make demotest-quick   # 3 scenarios, about 35 seconds
+```
+
+A failure names the first VI and the first symbol whose value differs
+(`gGravity`, then `gPlayerActor+0x5C`, ...). Design, the evidence that it
+is deterministic and that it catches real changes: `notes/DEMOTEST.md`.
+
 `make split` runs splat over the ROM and writes the disassembly to `asm/`. It
 is a development aid -- for reading code that is still being matched, and for
 the tools that work from it and from splat's symbol files

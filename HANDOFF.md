@@ -284,6 +284,33 @@ global). objcheck.py maps renamed symbols back through the tables, so its
 baseline stays valid across renames. Phase 1 named the core (about 200
 functions and globals, notes/names/core.tsv, core_modes.tsv).
 
+## Behaviour tests (2026-12-10, feat/demo-harness)
+
+`make demotest` (notes/DEMOTEST.md, `tools/demotest/`) is a second check
+beside `make verify`, never instead of it: the ROM runs headless in libretro
+mupen64plus-next (angrylion RDP, cxd4 RSP) through the recorded demos (5
+attract demos, the presentation's record 43, records 0..41 in their levels
+via the level select) and one scripted input stream, and every 4 VIs the
+screen, 9 RAM classes and 24 named records are compared with references
+from baserom.z64 (`make demotest-ref`, into gitignored `demotest_ref/`).
+
+* Behaviour = the screen, the game's .data/.bss, the heap, compared when the
+  game thread is idle ("settled"). Volatile = libultra, thread records,
+  message queues, stacks, display lists, audio-thread state, framebuffers
+  in RAM: printed, never a failure. Which is which was found by a control ROM
+  that only boots a few cycles later (`demotest.py control`, must pass).
+* A failure re-runs both ROMs in lockstep and names the exact first VI and
+  symbol. Three one-constant C changes (gravity, jump, an enemy pause) were
+  each caught at the symbol they change; a byte-identical rebuild and the
+  control pass.
+* Matching build: 46/46, ~2 min (`make demotest-quick`: ~35 s). Re-record
+  the references after a nixpkgs update changes the core (the tool warns).
+* Scenario symbols are read through build/glover.elf, so renames are
+  followed; a scenario that names a symbol the build lost fails loudly
+  (`KeyError: symbol ... is not in build/glover.elf`) -- update
+  `tools/demotest/scenarios.py` / `layout.py` with the rename.
+* The Makefile block is the file's last, self-contained.
+
 ## Where it stands
 
 ```
