@@ -11,6 +11,44 @@
 #include "PR/sp.h"
 #include "maths.h"
 
+/* WidgetDesc.mode: how sprAnimStep runs a Spr's frames. */
+enum SprAnimMode {
+    SPR_ANIM_OFF,            /* not animated; sprUnlink and a run-out life set it */
+    SPR_ANIM_LOOP,
+    SPR_ANIM_ONCE,           /* the picture goes when the frames run out */
+    SPR_ANIM_PINGPONG,       /* forwards, then backwards (SPR_FLAG_REVERSE) */
+    SPR_ANIM_RANDOM_LOOP,    /* sprAnimStart picks the first frame and makes it LOOP */
+    SPR_ANIM_STILL,          /* alpha and scale move, the frame does not */
+    SPR_ANIM_REVERSE_ONCE,   /* from the last frame down; the picture goes at frame 0 */
+    SPR_ANIM_FROZEN          /* nothing moves */
+};
+
+/* Spr.flags (sprAnimStart copies WidgetDesc.flags in). */
+#define SPR_FLAG_LATE     0x01  /* sprLink puts it behind every unflagged sprite;
+                                 * sprDrawList stops at it, sprDrawListFrom draws it,
+                                 * and the first one drawn changes the render mode */
+#define SPR_FLAG_FLIP_X   0x02  /* sprDrawRect: texture s runs backwards */
+#define SPR_FLAG_FLIP_Y   0x04  /* sprDrawRect: texture t runs backwards */
+#define SPR_FLAG_REVERSE  0x10  /* sprAnimStep steps the frame down */
+
+/* debrisSpawn's kinds. */
+enum DebrisKind {
+    DEBRIS_SPARK,        /* "sparkle", falling */
+    DEBRIS_LIVES,
+    DEBRIS_RAIN,
+    DEBRIS_SNOW,
+    DEBRIS_YES,
+    DEBRIS_NO,
+    DEBRIS_SPARK_DRIFT   /* "sparkle", slowing in y instead of falling */
+};
+
+/* ScreenDebris.flags, as debrisUpdate reads them. */
+#define DEBRIS_DRAG      0x01  /* x speed * 0.9 a tick, y too while rising */
+#define DEBRIS_GRAVITY   0x02  /* y speed - 0.5 a tick */
+#define DEBRIS_PULSE     0x04  /* scaleX swings with |sin(phase / 2)| */
+#define DEBRIS_KEEP      0x08  /* life is not counted down */
+#define DEBRIS_DRAG_Y    0x10  /* y speed * 0.9 falling too */
+
 /* A list of frames: unk00[0 .. unk04-1] are pictures. Pointers to Texture because
  * screenSprDraw stores a frame straight into a sprite's unk08 and reads
  * ->unk1C through it. */
@@ -102,7 +140,7 @@ struct Spr {
 struct SprList {
     /* 0x00 */ Spr  sentinel;
     /* 0x38 */ s32  count;
-    /* 0x3C */ s32  unk3C;           /* 8014A5C0: sw at 0x8014B23C, lw at 0x8014B31C */
+    /* 0x3C */ s32  lateModeSet;     /* sprDraw switched the render mode for the first SPR_FLAG_LATE sprite */
     /* 0x40 */ Texture *lastPic;           /* named by 8014A5C0, NO INSTRUCTION FOUND by the search */
 }; /* 0x44 */
 
@@ -278,8 +316,12 @@ struct ListC {
     /* 0x70 */ s32  count;
 }; /* 0x74 */
 
+void screenSprBuild(ScreenSpr *arg0);
 void screenSprListInit(void);
 void backdropListInit(void);
+void backdropLink(Backdrop *node);
+void screenSprUnlink(ScreenSpr *node);
+void screenSprLink(ScreenSpr *node);
 void sprListInit(void);
 void sprLink(Spr *node, Spr *after);
 void sprUnlink(Spr *node);
@@ -291,7 +333,7 @@ void backdropDrawAll(void);
  * bulletSetup with `lhu` at 0x801AA464; for an s16 parameter both loads
  * are `lh`. Every other caller passes a literal 0. The definition only
  * stores it (sh), so its own code is the same either way. */
-void sprAnimStart(Spr *self, WidgetDesc *desc, u16 arg2);
+void sprAnimStart(Spr *self, WidgetDesc *desc, u16 life);
 Spr *sprDrawList(void);
 void sprDrawListFrom(Spr *arg0);
 void backdropPlaceAll(void);
@@ -299,17 +341,19 @@ void screenFadeDraw(void);
 void screenFadeOut(void);
 void screenFadeIn(void);
 s32 screenFadeIsOut(void);
-void screenFadeSet(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);
+void screenFadeSet(s16 r, s16 g, s16 b, s16 fade, s16 arg4);
 void debrisInit(void);
-void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3);
+void debrisBurst(s32 x, s32 y, s32 count, s32 kind);
 /* Returns the slot it claimed, or NULL when all 40 are busy. (screen.c) */
-ScreenDebris *debrisSpawn(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
+ScreenDebris *debrisSpawn(s32 x, s32 y, f32 velX, f32 velY, s32 kind, s32 force);
 void debrisUpdateAll(void);
 void debrisUpdate(ScreenDebris *p);
 void debrisFree(void);
 
 extern ListB gScreenSprs;
+extern Fog gFog;
 extern u8 gShowPadSprites;
+extern u8 D_801ED40C[8][4];
 
 /* The list of sprites (SprList, include/screen.h). Four files. */
 extern SprList gSprs;

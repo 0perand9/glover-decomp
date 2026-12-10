@@ -7,7 +7,6 @@
  */
 
 #include "types.h"
-#include "screen.h"
 
 /* LevelBest: one definition for 4 files (80114740, 80118B70, 8011C7F0, 8012C5E0). The text is src/game/records.c's. */
 struct LevelBest {
@@ -15,24 +14,20 @@ struct LevelBest {
     /* 0x02 */ char name[4];
 }; /* 0x06 */
 
-/* The .bss of src/game/records.c, all of it, in address order (the .bss
- * rule). */
-extern s32 D_801F6C90;
-extern s32 D_801F6C94;
-extern s32 D_801F6C98;
-extern s32 D_801F6C9C;
-extern s16 D_801F6CA0;
-extern s32 D_801F6CA4;
-extern s32 D_801F6CA8;
-extern s32 D_801F6CAC;
+/* levelcode.c's story pages. */
+void creditsPageInit(void);
+void creditsPageDraw(void);
+/* The credits' and the records screen's handlers, states 6 and 4 of
+ * src/game/menu.c's sMenuStates. */
+s32 creditsInit(MenuInput *input, State *state);
+s32 creditsUpdate(MenuInput *input, State *state);
+s32 creditsExit(MenuInput *input, State *state);
+s32 recordsExit(MenuInput *input, State *state);
+s32 recordsInit(MenuInput *input, State *state);
+s32 recordsUpdate(MenuInput *input, State *state);
+
+/* The .bss global of src/game/records.c (the .bss rule). */
 /* 8-byte records whose first word points to text. (levelcode.c) */
 extern s32 D_801F6CB0;
-extern f32 D_801F6CB4;
-extern f32 D_801F6CB8;
-extern f32 D_801F6CBC;
-extern s32 D_801F6CC0;
-extern s32 D_801F6CC4;
-extern ScreenSpr gRecordsArrows[2];
-extern s32 D_801F6DB0;
 
 #endif /* RECORDS_H */

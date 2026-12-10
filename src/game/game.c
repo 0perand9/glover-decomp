@@ -1169,15 +1169,15 @@ void timeTrial(void) {
     textSetFont(0);
     if (sTimeTrialCount == 0) {
         switch (gGameState[0].language) {
-        case LANGUAGE_ENGLISH:
+        case LANG_ENGLISH:
             fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;
             textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 1.0f, 1.0f, 1, D_801EAD20[11][gGameState[0].language], 1);
             break;
-        case LANGUAGE_FRENCH:
+        case LANG_FRENCH:
             fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;
             textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, D_801EAD20[11][gGameState[0].language], 1);
             break;
-        case LANGUAGE_GERMAN:
+        case LANG_GERMAN:
             fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;
             textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, D_801EAD20[11][gGameState[0].language], 1);
             break;
@@ -2218,7 +2218,7 @@ static void outroSummary(void) {
         lang = &gGameState[0].language;
         sprintf(buf, "%s %d", D_801EAB78[1][*lang], n);
         scale = 0.9f;
-        if (*lang == LANGUAGE_ENGLISH) {
+        if (*lang == LANG_ENGLISH) {
             scale = 1.0f;
         }
         textPrint((s16)(sOutroSummarySlide + 160.0f), 85, 0xFF, 0xFF, 0xFF, 0xFF,
@@ -3638,7 +3638,7 @@ void selLang(void) {
     Actor *a;
 
     if (D_80000300 != 0) {
-        gGameState[0].language = LANGUAGE_ENGLISH;
+        gGameState[0].language = LANG_ENGLISH;
         gGameState[0].mode = GAME_MODE_MENU;
         D_80201004 = 0;
         gModeFrames = 0;
@@ -3647,7 +3647,7 @@ void selLang(void) {
     }
     if (gModeFrames == 0) {
         sLangTick = 0;
-        gGameState[0].language = LANGUAGE_ENGLISH;
+        gGameState[0].language = LANG_ENGLISH;
         stopDrawing("sellang");
         texBankLoad(0);
         texBankLoad(2);
@@ -3688,7 +3688,7 @@ void selLang(void) {
     if (gPads[gPadPort].stickX >= 51) {
         if (sLangRepeat == 0) {
             sLangRepeat = 5;
-            if (gGameState[0].language < LANGUAGE_GERMAN) {
+            if (gGameState[0].language < LANG_GERMAN) {
                 gGameState[0].language++;
                 sfxPlay(0xD4, 0x80, 0x78, 0x78);
             }
@@ -3696,7 +3696,7 @@ void selLang(void) {
     } else if (gPads[gPadPort].stickX < -50) {
         if (sLangRepeat == 0) {
             sLangRepeat = 5;
-            if (gGameState[0].language > LANGUAGE_ENGLISH) {
+            if (gGameState[0].language > LANG_ENGLISH) {
                 gGameState[0].language--;
                 sfxPlay(0xD4, 0x80, 0x78, 0x78);
             }
@@ -3741,7 +3741,7 @@ void selLang(void) {
     }
     if (sLangTick == 1010 || gPad0Present == 0) {
         if (D_80000300 != 0) {
-            gGameState[0].language = LANGUAGE_ENGLISH;
+            gGameState[0].language = LANG_ENGLISH;
         }
         for (i = 0; i < 3; i++) {
             screenSprUnlink(&D_801F9370[i]);

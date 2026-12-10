@@ -10,6 +10,7 @@
  */
 
 #include "types.h"
+#include "messages.h"
 #include "actor.h"
 #include "menu.h"
 #include "records.h"
@@ -136,11 +137,8 @@ enum DifficultyLevel {
 };
 
 /* gGameState[0].language (selLang). */
-enum Language {
-    LANGUAGE_ENGLISH,
-    LANGUAGE_FRENCH,
-    LANGUAGE_GERMAN
-};
+/* enum Language (LANG_ENGLISH, LANG_FRENCH, LANG_GERMAN) is in messages.h,
+ * which indexes every message table by it. */
 
 /* ---- the game-state record at 0x801E7530 ------------------------------ */
 

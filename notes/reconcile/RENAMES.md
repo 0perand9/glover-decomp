@@ -580,3 +580,12 @@ by player.c alone); the rest of the rows are player.c's statics.
 Phase 2 / refactor step 2, physics (notes/names/physics.tsv, batch 5): the
 functions, globals and statics left in actor.c, collide.c and ball.c, and
 Actor.unk4C -> carryPos; include/actor.h and include/ball.h follow the table.
+
+Refactor step 2, frontend (notes/names/frontend.tsv from "refactor step 2"):
+the variables the step made static take the `s` prefix (98 `static`
+rows continuing their address-name rows: a chain, as player.tsv has); func_8010E0D0 -> menuItemNop, func_8010E558 ->
+menuFadeWait, D_801F6C88 -> gMenuCallOnLeave, and records.c's and
+slotsel.c's file-local address names; D_801EABA8 -> gMsgLevelNames,
+D_801EADEC -> gMsgCredits (the two message tables only frontend files
+read). include/menu.h, title.h and
+records.h follow the table.
