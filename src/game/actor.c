@@ -645,17 +645,17 @@ void actorUpdate(Actor *actor) {
         actor->unk22 = 0;
         actorUnlink(actor);
         if (actor->stats != NULL && actor->stats->enemyIndex != -1 &&
-            gNmes[actor->stats->enemyIndex].ai.effectTime[2] != 0) {
+            gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_FROG] != 0) {
             nmeFreeModel((Nme *)actor, 0x3A);
             objFind(&actor->model, crcString(gNmeModelNames[gNmes[actor->stats->enemyIndex].actor.kind]),
                           gNmeModelNames[gNmes[actor->stats->enemyIndex].actor.kind], 1);
-            gNmes[actor->stats->enemyIndex].ai.flags &= ~0x10;
+            gNmes[actor->stats->enemyIndex].ai.flags &= ~NME_FLAG_FROG;
             nmeChangeType(&gNmes[actor->stats->enemyIndex], actor->kind);
             nmeSetStep(&gNmes[actor->stats->enemyIndex], 0, 1);
             actor->anim->frame = 1.0f;
             actor->unk22 = 0;
             actorUnlink(actor);
-            gNmes[actor->stats->enemyIndex].ai.effectTime[2] = 0;
+            gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_FROG] = 0;
         }
         return;
     }

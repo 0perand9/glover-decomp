@@ -302,7 +302,7 @@ void actorCollideActors(Actor *actor) {
                                     gBallState.unk10C |= 8;
                                     if (gBallState.holder != NULL && gBallState.holder->actor.stats != NULL &&
                                         gBallState.holder->actor.stats->enemyIndex != -1) {
-                                        gNmes[gBallState.holder->actor.stats->enemyIndex].ai.flags |= 8;
+                                        gNmes[gBallState.holder->actor.stats->enemyIndex].ai.flags |= NME_FLAG_HIT;
                                     }
                                 }
                             } else if (other == &gPlayerActor) {
@@ -312,16 +312,16 @@ void actorCollideActors(Actor *actor) {
                                     gBallState.unk10C |= 8;
                                     if (gBallState.holder != NULL && gBallState.holder->actor.stats != NULL &&
                                         gBallState.holder->actor.stats->enemyIndex != -1) {
-                                        gNmes[gBallState.holder->actor.stats->enemyIndex].ai.flags |= 8;
+                                        gNmes[gBallState.holder->actor.stats->enemyIndex].ai.flags |= NME_FLAG_HIT;
                                     }
                                 }
                             }
                             if (enemy != -1 && gNmes[enemy].actor.unk22 != 2) {
-                                gNmes[enemy].ai.flags |= 8;
-                                if (!(gNmes[enemy].ai.flags & 0x20)) {
+                                gNmes[enemy].ai.flags |= NME_FLAG_HIT;
+                                if (!(gNmes[enemy].ai.flags & NME_FLAG_NO_HIT)) {
                                     nmeHit(&gNmes[enemy]);
                                 }
-                                if ((gNmes[enemy].ai.flags & 1) || gNmes[enemy].ai.effectTime[2] != 0) {
+                                if ((gNmes[enemy].ai.flags & NME_FLAG_KILLABLE) || gNmes[enemy].ai.effectTime[NME_EFFECT_FROG] != 0) {
                                     nmeKill(&gNmes[enemy]);
                                     return;
                                 }
@@ -330,8 +330,8 @@ void actorCollideActors(Actor *actor) {
                         if (!soft) {
                             if (actor == &gPlayerActor && (other->flags & ACTOR_FLAG_KILLS_PLAYER) &&
                                 (other->stats == NULL || other->stats->enemyIndex == -1 ||
-                                 (!(gNmes[other->stats->enemyIndex].ai.flags & 0x400) &&
-                                  gNmes[other->stats->enemyIndex].ai.effectTime[0] == 0))) {
+                                 (!(gNmes[other->stats->enemyIndex].ai.flags & NME_FLAG_CAPTURED) &&
+                                  gNmes[other->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] == 0))) {
                                 if ((other->flags & ACTOR_FLAG_CRUSHES) && gPlayerActor.col->unk188 != 0 &&
                                     other->vel.y < -gGravity) {
                                     playerDamage(3, -1);
@@ -342,8 +342,8 @@ void actorCollideActors(Actor *actor) {
                             }
                             if (other == &gPlayerActor && (actor->flags & ACTOR_FLAG_KILLS_PLAYER) &&
                                 (actor->stats == NULL || actor->stats->enemyIndex == -1 ||
-                                 (!(gNmes[actor->stats->enemyIndex].ai.flags & 0x400) &&
-                                  gNmes[actor->stats->enemyIndex].ai.effectTime[0] == 0))) {
+                                 (!(gNmes[actor->stats->enemyIndex].ai.flags & NME_FLAG_CAPTURED) &&
+                                  gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] == 0))) {
                                 if ((actor->flags & ACTOR_FLAG_CRUSHES) && gPlayerActor.col->unk188 != 0 &&
                                     actor->vel.y < -gGravity) {
                                     playerDamage(3, -1);
@@ -356,15 +356,15 @@ void actorCollideActors(Actor *actor) {
                                 !(gPlayerActor.stats->prevState == PLAYER_STATE_POUND && gPlayer.stateFrames < 6)) {
                                 if (actor == &gPlayerActor && (other->flags & ACTOR_FLAG_HURTS_PLAYER) &&
                                     (other->stats == NULL || other->stats->enemyIndex == -1 ||
-                                     (!(gNmes[other->stats->enemyIndex].ai.flags & 0x400) &&
-                                      gNmes[other->stats->enemyIndex].ai.effectTime[0] == 0))) {
+                                     (!(gNmes[other->stats->enemyIndex].ai.flags & NME_FLAG_CAPTURED) &&
+                                      gNmes[other->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] == 0))) {
                                     playerDamage(0, 1);
                                     return;
                                 }
                                 if (other == &gPlayerActor && (actor->flags & ACTOR_FLAG_HURTS_PLAYER) &&
                                     (actor->stats == NULL || actor->stats->enemyIndex == -1 ||
-                                     (!(gNmes[actor->stats->enemyIndex].ai.flags & 0x400) &&
-                                      gNmes[actor->stats->enemyIndex].ai.effectTime[0] == 0))) {
+                                     (!(gNmes[actor->stats->enemyIndex].ai.flags & NME_FLAG_CAPTURED) &&
+                                      gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] == 0))) {
                                     playerDamage(0, 1);
                                     return;
                                 }
@@ -378,7 +378,7 @@ void actorCollideActors(Actor *actor) {
                                     bulletMissileEnd(actor);
                                 }
                                 if (other->stats == NULL || other->stats->enemyIndex == -1 ||
-                                    gNmes[other->stats->enemyIndex].ai.effectTime[0] == 0) {
+                                    gNmes[other->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] == 0) {
                                     if (other->flags & ACTOR_FLAG_BURSTS_BALL) {
                                         ballDestroy();
                                         return;
@@ -397,7 +397,7 @@ void actorCollideActors(Actor *actor) {
                                             }
                                         }
                                         if (other->kind == 8 && other->speed > 6.0f) {
-                                            gNmes[other->stats->enemyIndex].ai.effectTime[0] = 50;
+                                            gNmes[other->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] = 50;
                                         }
                                     }
                                 }
@@ -410,7 +410,7 @@ void actorCollideActors(Actor *actor) {
                                     bulletMissileEnd(other);
                                 }
                                 if (actor->stats == NULL || actor->stats->enemyIndex == -1 ||
-                                    gNmes[actor->stats->enemyIndex].ai.effectTime[0] == 0) {
+                                    gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] == 0) {
                                     if (actor->flags & ACTOR_FLAG_BURSTS_BALL) {
                                         ballDestroy();
                                         return;
@@ -429,7 +429,7 @@ void actorCollideActors(Actor *actor) {
                                             }
                                         }
                                         if (actor->kind == 8 && actor->speed > 6.0f) {
-                                            gNmes[actor->stats->enemyIndex].ai.effectTime[0] = 50;
+                                            gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] = 50;
                                         }
                                     }
                                 }

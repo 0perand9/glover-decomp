@@ -3095,7 +3095,7 @@ static void playerStateUpdate(void) {
                         D_802901FC = 1;
                     }
                 }
-                if ((gNmes[i].ai.flags & 0x400) != 0) {
+                if ((gNmes[i].ai.flags & NME_FLAG_CAPTURED) != 0) {
                     ta = (f32)gPlayer.stateFrames / (D_801EEC04 + D_801EEC04);
                     vec3Combine(&gNmes[i].actor.pos, &D_8029020C->act.pos, ta,
                                   &gNmes[i].actor.pos, 1.0f - ta);
@@ -3146,7 +3146,7 @@ static void playerStateUpdate(void) {
         }
         if (D_801EEC04 + D_801EEC04 + 1.0f <= (f32)gPlayer.stateFrames) {
             for (i = 0; i < gNmeCount; i++) {
-                if ((gNmes[i].ai.flags & 0x400) != 0) {
+                if ((gNmes[i].ai.flags & NME_FLAG_CAPTURED) != 0) {
                     nmeKill(&gNmes[i]);
                     gainLife();
                     sfxPlayAt(0x6F, &gPlayerActor.pos, 100, 0xA0);
@@ -3376,8 +3376,8 @@ static void playerStateUpdate(void) {
                     }
                 }
                 for (i = 0; i < gNmeCount; i++) {
-                    if ((gNmes[i].ai.flags & 0x40) != 0 &&
-                        (gNmes[i].ai.flags & 0x80) == 0) {
+                    if ((gNmes[i].ai.flags & NME_FLAG_HAS_GARIB) != 0 &&
+                        (gNmes[i].ai.flags & NME_FLAG_GARIB_DROPPED) == 0) {
                         v = vec3Dist(&gNmes[i].actor.pos,
                                           &gPlayerActor.pos);
                         if (v < nearest) {
@@ -5049,7 +5049,7 @@ static void playerRideUpdate(void) {
     /* `trackRot` is read unassigned when the rotation track has fewer than two
      * keys: the ROM's own (the standing ruling on uninitialised reads the ROM
      * performs). [M32] */
-    if (gNmes[gPlayerActor.owner->stats->enemyIndex].ai.flags & 0x10) {
+    if (gNmes[gPlayerActor.owner->stats->enemyIndex].ai.flags & NME_FLAG_FROG) {
         seat.y = sy * 4.0f + py * 0.05;
     } else {
         seat.y = sy * 21.0f + py * 0.05;
@@ -5195,7 +5195,7 @@ void playerRestoreGlove(void) {
     gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.0f;
     playerToIdle();
     for (i = 0; i < gNmeCount; i++) {
-        gNmes[i].ai.flags &= ~0x400;
+        gNmes[i].ai.flags &= ~NME_FLAG_CAPTURED;
         if (gNmes[i].actor.unk22 == 10) {
             gNmes[i].actor.unk22 = 1;
         }
@@ -5283,7 +5283,7 @@ static void playerFootprintUpdate(void) {
             }
         }
         for (i = 0; i < gNmeCount; i++) {
-            if (!(gNmes[i].ai.flags & 0x20) && gNmes[i].actor.unk22 == 1) {
+            if (!(gNmes[i].ai.flags & NME_FLAG_NO_HIT) && gNmes[i].actor.unk22 == 1) {
                 if ((!(gNmes[i].actor.flags & 0x100) && gNmes[i].actor.pos.y > centre.y &&
                      ABS(gNmes[i].actor.pos.y - centre.y - gNmes[i].actor.radius) <= 25.0f) ||
                     ABS(gNmes[i].actor.pos.y - centre.y - gNmes[i].actor.shadow->groundDist) <= 10.0f) {

@@ -530,7 +530,7 @@ void landLoad(s32 level) {
         } else if (op == LAND_OP_NME_BOUNDS) {
             landRead(&gNmes[gNmeCount - 1].ai.bounds, &p, 0x18);
         } else if (op == 0xBA) {
-            gNmes[gNmeCount - 1].ai.flags |= 4;
+            gNmes[gNmeCount - 1].ai.flags |= NME_FLAG_NO_BLOCK_CHECK;
         } else if (op == LAND_OP_NME_START) {
             nmeSetStep(&gNmes[gNmeCount - 1], 0, 0);
         } else if (op == LAND_OP_NME_NORMAL) {
