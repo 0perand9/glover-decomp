@@ -86,9 +86,9 @@ through the build's ELF, so they follow renames.
 |---|---|---|
 | `boot` | logos, the presentation (level 0x2B, which plays **recorded demo 43** through `padReadDemo`), the title level 0x2C, "PRESS START" | none |
 | `attract` | Start, the title menu left alone for its 600 idle ticks, the attract cycle starting demo 0 | none |
-| `demo-10` `demo-16` `demo-20` `demo-25` `demo-30` | the five **attract demos**, each played to its end and back to the title: `titleDemoStart` -> `stNewLevel(level)` -> `loadRecord(level)` -> `padReadDemo` | `gDemoIndex` (which demo) and `gTitleIdleTimer` = 30 (instead of waiting 600 ticks) |
+| `demo-10` `demo-16` `demo-20` `demo-25` `demo-30` | the five **attract demos**, each played to its end and back to the title: `titleDemoStart` -> `stNewLevel(level)` -> `loadRecord(level)` -> `padReadDemo` | `sDemoIndex` (which demo) and `sTitleIdleTimer` = 30 (instead of waiting 600 ticks) |
 | `flythru` | the sixth attract entry, the fly-through | the same two |
-| `rec-NN` (37 of them: every level 0..41 the attract cycle does not play) | **recorded demo NN in level NN**, by the developers' own route: the title's hidden level-select item, the level select (mode 2), `gDemoMode` 2 (what the title's debug button toggles), so `stNewLevel` loads the level's record | `gCheatsOn` bit 23 (shows the item), `gLevelSelectCursor`, `gDemoMode` = 2 |
+| `rec-NN` (37 of them: every level 0..41 the attract cycle does not play) | **recorded demo NN in level NN**, by the developers' own route: the title's hidden level-select item, the level select (mode 2), `gDemoMode` 2 (what the title's debug button toggles), so `stNewLevel` loads the level's record | `gCheatsOn` bit 23 (shows the item), `sLevelSelectCursor`, `gDemoMode` = 2 |
 | `practice` | PRACTICE from the title (level 9), then **a scripted input stream**, `inputs/practice.txt`: the analogue stick, jumps, the double jump, crouch, B, a pound, R -- what the demos (buttons only) do not exercise | none |
 
 What the 44 records are (`assets_dump/rom_files/reckeys/NN.bin`, NN = the
@@ -134,7 +134,7 @@ At every 4th VI, in each run:
 
   Code, rodata and linker debris are not sampled (`make verify`'s job).
 * **24 tracked records**, hashed on their own and named in reports:
-  `gGameState`, `gModeFrames`, `gMenuState`, `gDemoMode`, `gDemoIndex`,
+  `gGameState`, `gModeFrames`, `gMenuState`, `gDemoMode`, `sDemoIndex`,
   `gDemoCursor`, `gPads`, `gContPads`, `gRandSeed`, `gPlayer`,
   `gPlayerActor`, `gPlayerStats`, `gBall`, `gCamera`, `gCamEye`, `gNmes`,
   `gBullets`, `gPcls`, `gActors`, `gPlatList`, `gCollectList`, `gSprs`,
@@ -252,8 +252,8 @@ stNewLevel, code_8011C7F0.c -- the report names where the value lives.)
   (a fixed nixpkgs revision in a `tools/demotest/core.nix`) would make
   references portable between machines -- owner's call.
 * **Scenario writes.** The attract demos are selected by writing
-  `gDemoIndex` and shortening `gTitleIdleTimer`; the level records by
-  `gCheatsOn` bit 23, `gLevelSelectCursor` and `gDemoMode`. Everything after
+  `sDemoIndex` and shortening `sTitleIdleTimer`; the level records by
+  `gCheatsOn` bit 23, `sLevelSelectCursor` and `gDemoMode`. Everything after
   those writes is the game's code path (`titleDemoStart`/`levelSelect` ->
   `stNewLevel` -> `loadRecord` -> `padReadDemo`). The alternative for the
   attract demos, letting the cycle run, costs ~20,000 VIs before demo 30.

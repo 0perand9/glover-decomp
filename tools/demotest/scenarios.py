@@ -26,7 +26,7 @@ Every scenario starts with BOOT: the logos, then the presentation (level
 0x2B, which plays recorded demo 43 through padReadDemo), then the title
 level 0x2C with "PRESS START". The game's own attract cycle, from the title
 menu (front-end state 1) with no input: 600 menu ticks idle -> state 7,
-titleDemoStart, demo gDemoIndex (0..4 = levels 10, 16, 20, 25, 30, each
+titleDemoStart, demo sDemoIndex (0..4 = levels 10, 16, 20, 25, 30, each
 replaying its recorded input; 5 = the fly-through), back to the title.
 """
 
@@ -52,13 +52,13 @@ END_OF_DEMO = [
 
 
 def attract_demo(index):
-    """The title's demo `index`, by its own attract path: gDemoIndex set to
+    """The title's demo `index`, by its own attract path: sDemoIndex set to
     the demo wanted and the idle countdown shortened to 30 menu ticks (the
     only two writes); titleDemoStart, stNewLevel, loadRecord and padReadDemo
     then run as in the game."""
     return TO_MENU + [
-        ("poke", "sym('gDemoIndex')", ">B", index),
-        ("poke", "sym('gTitleIdleTimer')", ">i", 30),
+        ("poke", "sym('sDemoIndex')", ">B", index),
+        ("poke", "sym('sTitleIdleTimer')", ">i", 30),
     ] + END_OF_DEMO
 
 
@@ -77,7 +77,7 @@ def level_record(level, hold=None):
         ("until", "mode() == 2", 1500),                     # the level select
         ("until", "s16('gGameState', 0xC) == 0", 3000),     # faded in
         ("wait", 30),
-        ("poke", "sym('gLevelSelectCursor')", ">i", level),
+        ("poke", "sym('sLevelSelectCursor')", ">i", level),
         ("wait", 10),
         ("poke", "sym('gDemoMode')", ">i", 2),
         ("press", "A", 6),
@@ -103,8 +103,8 @@ SCENARIOS = {
     "demo-25": attract_demo(3),
     "demo-30": attract_demo(4),
     "flythru": TO_MENU + [
-        ("poke", "sym('gDemoIndex')", ">B", 5),
-        ("poke", "sym('gTitleIdleTimer')", ">i", 30),
+        ("poke", "sym('sDemoIndex')", ">B", 5),
+        ("poke", "sym('sTitleIdleTimer')", ">i", 30),
         ("until", "mode() == 4 and level() == 0x2C", 3000),
         ("wait", 2400),
     ],

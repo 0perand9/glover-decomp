@@ -53,7 +53,7 @@ CLASSES = BEHAVIOUR + VOLATILE_CLASSES
 # skipped (and listed in the report).
 TRACKED = [
     ("gGameState", 0x60, 0), ("gModeFrames", 4, 0), ("gMenuState", 4, 0), ("gDemoMode", 4, 0),
-    ("gDemoIndex", 1, 0), ("gDemoCursor", 4, 0), ("gPads", 5 * 0x190, 0x190), ("gContPads", 4 * 6, 6),
+    ("sDemoIndex", 1, 0), ("gDemoCursor", 4, 0), ("gPads", 5 * 0x190, 0x190), ("gContPads", 4 * 6, 6),
     ("gRandSeed", 4, 0), ("gPlayer", 0x5AC, 0), ("gPlayerActor", 0xE4, 0), ("gPlayerStats", 25 * 4, 4),
     ("gBall", 0xE4, 0), ("gCamera", 0x1D0, 0), ("gCamEye", 0xE4, 0), ("gNmes", 30 * 0x300, 0x300),
     ("gBullets", None, 0), ("gPcls", 120 * 0x120, 0x120), ("gActors", None, 0), ("gPlatList", None, 0),
