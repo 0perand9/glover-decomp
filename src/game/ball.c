@@ -304,9 +304,6 @@ f32 cosf(f32 x);
 void powerUpStart(s16 arg0, s32 arg1);
 void pclBurst(Vec3f *arg0, s32 arg1, s32 arg2);
 void powerUpEnd(s32 arg0);
-void actorRoll(Actor *a, f32 b, f32 c);
-void ballShatter(void);
-void ballDestroy(void);
 static void ballShrink(f32 arg0, f32 arg1, f32 arg2);
 int sprintf(char *dst, const char *fmt, ...);
 s32 crcString(char *name);
@@ -483,7 +480,6 @@ void ballHit(void) {
 
 void playerLoseLife(void);
 f32 sqrtf(f32 x);
-void actorSquash(Actor *a, Vec3f *dir, f32 speed, f32 max);
 
 #define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)
 /* A vector copied through two addresses, as the header's vector macros take
@@ -1286,14 +1282,6 @@ void func_801B1E48(void) {
     func_801B1B4C(&gPlayerActor.pos, &sp10);
 }
 
-/* gBallHoldOffset and gBallHoldTarget (defined above) are how far the ball is held
- * above (or sunk below) the hand, now and where it is heading;
- * playerScaleSize eases the second, and each frame the first moves half the
- * way to it, at most gBallHoldStep either way. gBallHoldHeight is the full hold
- * height, lower with the power-up gPlayerStats[9]. */
-
-#define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)
-
 /* The ball while the player carries it: by the player's animation
  * (ActAnim.unk02) the hold height is steered -- raised for a throw (0x10,
  * with the ball's spin damped), dropped for a slam (0x38, 0x40), bounced
@@ -1471,7 +1459,6 @@ s32 func_801B2AF0(void) {
 
 void actorTopPlane(Actor *o, Plane **best, s32 *bestIdx);
 void quatSlerp(Quat *from, Quat *to, f32 t, Quat *res);
-f32 sqrtf(f32 x);
 
 /* The ball's spin from its motion (dx, dz). A rolling ball (flag 0x4000)
  * touching a surface turns about the axis plane x direction, by distance /
@@ -1756,19 +1743,6 @@ void ballShatter(void) {
  * 2pi/n from pi with a little jitter, and is scaled by `speed`.  The mode-6
  * test is inverted against intuition but is the ROM's: the non-player case
  * and mode 6 both get 100. */
-void powerUpEnd(s32 arg0);
-void actorRoll(Actor *a, f32 b, f32 c);
-void ballShatter(void);
-void ballDestroy(void);
-static void ballShrink(f32 arg0, f32 arg1, f32 arg2);
-int sprintf(char *dst, const char *fmt, ...);
-s32 crcString(char *name);
-void quatToAxisAngle(Quat *dst, Quat *src);
-
-#define ABS(x) ((x) > 0.0f ? (x) : -(x))
-#define MIN(a, b) ((a) < (b) ? (a) : (b))
-#define MAX(a, b) ((a) > (b) ? (a) : (b))
-
 void actorThrowPieces(Actor *a, struct ActSkel *model, s32 n, f32 speed) {
     s32 i;
     f32 step;

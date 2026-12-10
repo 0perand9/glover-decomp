@@ -36,9 +36,13 @@ struct SurfType {
     /* 0x18 */ f32 unk18;
 };
 
-/* Defined in collide.c on a view of its own; what it is handed here is
- * Glover's actor. (bullet.c) */
 void actorConfineToSphere(Actor *obj, Vec3f *arg1, f32 arg2);
+void actorCollideActors(Actor *a);
+f32 polysFromMesh(MdlMesh *mesh, Vec3f *pos, struct ObjPlane *polys, Vec3f *scale, Quat *rot, s32 arg5);
+void polyDropSharedEdges(s32 n, struct ObjPlane *polys, s32 i);
+void actorCollideWorld(Actor *a);
+void polyInit(struct ObjPlane *arg0);
+void polyUpdate(struct ObjPlane *arg0);
 void actorPlaceSpheres(Actor *obj);
 
 extern f32 gGravity;

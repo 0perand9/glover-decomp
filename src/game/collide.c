@@ -199,19 +199,14 @@ typedef struct Holder {
 
 extern f32 sqrtf(f32);
 
-
-
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3);
 static f32 polyFloorDist(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3);
-void polyInit(Poly *arg0);
-void polyUpdate(Poly *arg0);
 void vec3Reflect(Vec3f *arg0, Vec3f *arg1);
 static f32 polyEdgeDist(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3);
 
 extern void quatToMtx(Quat *q, f32 *m);
-void polyDropSharedEdges(s32 n, Poly *polys, s32 i);
 
 
 /* The head of this object's .rodata run (rcsid run 26): the unreferenced
@@ -253,13 +248,7 @@ void actorConfineToSphere(Actor *obj, Vec3f *arg1, f32 arg2) {
     }
 }
 
-/* An actor's collision block as actorCollideActors reads it: the eight spheres
- * (Hit, include/draw.h), the resting flag, the per-frame bits it sets and
- * the sphere count. */
 void bulletMissileEnd(Actor *b);
-void ballHit(void);
-void ballDestroy(void);
-void actorSquash(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 
 /* Collides actor a with every actor of the gActors list, sphere against
  * sphere, and resolves each contact.
@@ -1222,16 +1211,11 @@ static f32 polyEdgeDist(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
     return 0.0f;
 }
 
-/* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
- * actor.c has it. */
-
-extern Texture *gTexBlastRing;
-
 void waterSplash(f32 y, Actor *a, Vec3f *dir, s16 flag);
 void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Texture *arg6, s16 arg7);
-void ballShatter(void);
+/* Defined in actor.c, which takes the platform through a view of its own
+ * (`Surf`), so no header declares it. */
 s32 actorTouchWarp(Actor *arg0, Plat *arg1);
-void platVelocityAt(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
 void quatToAxisAngle(Quat *dst, Quat *src);
 f32 atan2Table(f32 y, f32 x);
 

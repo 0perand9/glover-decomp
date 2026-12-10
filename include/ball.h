@@ -85,18 +85,32 @@ struct BallState {
                                      * hits (ballHit) */
 };
 
+void ballInit(void);
 void func_801AEB0C(void *arg0);
+void ballHit(void);
+void ballUpdate(void);
+void ballDestroy(void);
 void ballSetLost(s32 arg0);
+void actorSquash(Actor *a, Vec3f *dir, f32 speed, f32 max);
 void ballRelease(s16 arg0);
 void func_801B13CC(void);
 f32 func_801B1498(void);
 f32 func_801B150C(void);
+s32 ballPlayerOnTop(void);
+void func_801B182C(void);
 void func_801B1E48(void);
+void ballCarry(void);
 void func_801B2A1C(void);
+s32 func_801B2AF0(void);
+void actorRoll(Actor *a, f32 dx, f32 dz);
+void actorRollWithPlatform(Actor *a);
+void ballShatter(void);
 void actorThrowPieces(Actor *a, struct ActSkel *model, s32 n, f32 speed);
 void func_801B392C(s32 arg0);
 void ballBlendPalette(s32 arg0, s32 arg1, f32 arg2);
+void ballSetKind(s32 arg0);
 void ballEndGrowth(void);
+void ballPlaceHitMarks(void);
 
 extern f32 D_801F1A94;
 extern s16 D_801F1A98[];

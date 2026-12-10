@@ -300,23 +300,14 @@ extern f32   cosf(f32 arg0);
 extern f32   atan2Table(f32 y, f32 x);
 extern void  powerUpEnd(s32 arg0);
 extern s32   sprintf(void *buf, void *fmt, ...);
-extern void  actorCollideActors(Actor *arg0);
-extern void  actorCollideWorld(Actor *arg0);
-extern void  actorRoll(Actor *arg0, f32 arg1, f32 arg2);
-extern void  actorRollWithPlatform(Actor *arg0);
 extern s32   crcString(u8 *name);
 extern void  nmeChangeType(Nme *o, s32 idx);
-extern void  actorSquash(Actor *a, Vec3f *dir, f32 speed, f32 max);
-extern void  func_801B182C(void);
-extern void  ballCarry(void);
-extern s32   func_801B2AF0(void);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 void modelAllocSprites(MdlNode *arg0);
 __inline void modelUnlinkSprites(MdlNode *arg0, s32 arg1);
 static void velRemovePush(f32 *arg0, f32 *arg1);
-void platVelocityAt(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
 static s32 actorCollideAndFall(Actor *arg0);
 static void actorMove(Actor *arg0);
 static s32 actorWarpUpdate(Actor *arg0);
