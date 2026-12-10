@@ -503,7 +503,7 @@
 ".rodata": "1 2 194 16 2eb497c357a9d4be",
 ".text": "1 6 30a4 16 0c25b82aeba36fcc"
 },
-"symbols": "33 fa63ef8297ee81fa"
+"symbols": "13 6cb3eb475203a861"
 },
 "build/src/game/game.c.o": {
 "functions": {

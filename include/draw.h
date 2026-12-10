@@ -2,9 +2,8 @@
 #define DRAW_H
 
 /*
- * src/game/draw.c (render): drawScene ("NEAR"), actorDraw, mdlDrawNode,
- * actorLoadModel, actorAllocParts ("ActBeh%d", "ActCol%d"), buildStatMtx
- * ("statMtx")
+ * src/game/draw.c (render): actors' sub-records and models, the draw pass
+ * (drawScene "NEAR", actorDraw), mesh UV animation.
  */
 
 #include "types.h"
@@ -248,9 +247,11 @@ struct ActCol {
 void actorAllocParts(Actor *actor, s32 flags);
 void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 void loadCommonModels(void);
+void buildStatMtx(void);
 void drawScene(void);
 void actorDraw(Actor *a);
 void meshScrollUv(Actor *a, f32 sx, f32 sz);
+void meshWaveUv(MdlNode *m);
 
 /* The alpha last sent to the RDP. s16 by the ROM: as u16 mdlDrawNode
  * (draw.c) changes; main.c, which had u16, is identical
