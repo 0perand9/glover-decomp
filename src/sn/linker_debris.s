@@ -610,16 +610,6 @@
 .section .debris.801EEB6C, "a"
     .byte 0x63, 0x68, 0x61, 0x72
 
-/* 0x801EEBC8, 2 bytes, behind camera.c .data, before player.c
- * .data. OBJECT DATA, not debris: camera.c's two u8 at
- * 0x801EEBC8/0x801EEBC9 (0, 0: camSwing's hold-off counters), which the
- * .c declares extern. It can be defined there now (a gap piece may start on
- * any byte); until then it is placed here. */
-.section .objdata.801EEBC8, "a"
-.globl D_801EEBC8
-D_801EEBC8:
-    .byte 0x00, 0x00
-
 /* 0x801EEBCA, 6 bytes, behind camera.c .data, before player.c
  * .data. Text "?is_bo": MSVC C++ name mangling. */
 .section .debris.801EEBCA, "a"

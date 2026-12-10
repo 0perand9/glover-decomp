@@ -85,10 +85,9 @@ static f32 gCamRunTurnWindow = 0.3f;
 static f32 gCamRunTurn = 0.0f;
 static f32 gCamSlopeRise = 0.0f;
 /* camSwing's hold-offs of the two shoulder buttons: this object's last two
- * .data bytes, not defined here, and two globals, not an array
- * (notes/matching/camera.md). */
-extern u8     D_801EEBC8;
-extern u8     D_801EEBC9;
+ * .data bytes, and two globals, not an array (notes/matching/camera.md). */
+u8 D_801EEBC8 = 0;
+u8 D_801EEBC9 = 0;
 
 f32  sqrtf(f32);
 f32  sinf(f32);
