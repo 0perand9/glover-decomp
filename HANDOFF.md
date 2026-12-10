@@ -227,6 +227,14 @@ authority. Two rules govern what may land:
        `c.eq.s`, the integer test is 6 words short and an if/else 10 long).
        The comparison is the ROM's; the spelling is ours, and the comment says
        so. Not a licence for a float conversion the ROM does not perform.
+   - **Owner ruling of 2026-12-09, fifth** (accepted from `feat/linker-fill`,
+     `notes/LINKER_FILL.md`). *The 12 bytes in front of each `$Revision:` pair
+     are linker debris, not a per-file build stamp.* Their contents differ at
+     every seam, and they start 12 bytes below a 16-byte boundary, where no
+     object can start (every object section starts 16-aligned). So a file's
+     `.rodata` begins at its pair; the debris sits in the gap in front and
+     comes from `src/sn/linker_debris.s`. Where this file or
+     `notes/TU_MAP.md` says "build stamp", read "linker debris in the gap".
    - **`func_8014D3AC` is the vindication case.** Its 73/73 was rejected for
      the scalar-as-array trick; it was later matched 73/73 with the plain
      scalar. Holding the line cost one function's delay and bought a correct

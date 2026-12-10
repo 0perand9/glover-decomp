@@ -1863,3 +1863,4 @@ gTextQueue = 0x80284800; // defined:True
 gTextQueueTail = 0x80284804; // defined:True
 gTextQueueCount = 0x80284864; // defined:True
 gTextLastEntry = 0x802847F8; // defined:True
+playerToIdle = 0x8017797C; // type:func
