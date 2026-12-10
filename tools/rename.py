@@ -196,6 +196,88 @@ def code_text(p, t):
     return _BLANK[k]
 
 
+def comment_spans(p, t):
+    """[(start, end)] of the comments in t (not the string literals): C and
+    headers, and the linker scripts' // and /* */ comments."""
+    if not p.endswith((".c", ".h", ".txt")):
+        return []
+    out, i, n = [], 0, len(t)
+    while i < n:
+        if t.startswith("/*", i):
+            j = t.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append((i, j))
+            i = j
+        elif t.startswith("//", i):
+            j = t.find("\n", i)
+            j = n if j < 0 else j
+            out.append((i, j))
+            i = j
+        elif t[i] in "\"'" and not p.endswith(".txt"):
+            j = i + 1
+            while j < n and t[j] != t[i] and t[j] != "\n":
+                j += 2 if t[j] == "\\" else 1
+            i = j + 1
+        else:
+            i += 1
+    return out
+
+
+def stale_comments(rows, texts):
+    """Old names of func/var/static/type rows left in comments of the game's
+    files and the linker scripts (not the SDK's): [(path, offset, row)]."""
+    found = []
+    for p, t in texts.items():
+        if is_sdk(p):
+            continue
+        rs = [r for r in rows if r.kind in ("func", "var", "static", "type")]
+        rs = [r for r in rs if r.kind != "static" or os.path.relpath(p, ROOT) == r.scope]
+        rs = [r for r in rs if r.kind != "type" or p not in (SYMS, HARD)]
+        rs = [r for r in rs if r.old in t]
+        if not rs:
+            continue
+        spans = comment_spans(p, t)
+        if not spans:
+            continue
+        for r in rs:
+            for mo in word(r.old).finditer(t):
+                if any(a <= mo.start() < b for a, b in spans):
+                    found.append((p, mo.start(), r))
+    return found
+
+
+def report_comments(rows, fix):
+    """Old names left in comments (a merge can bring back a comment that still
+    spells a renamed symbol, and the row then counts as applied): reported;
+    with fix, those whose old name cannot be an English word are renamed."""
+    texts = {p: open(p).read() for p in source_files() + [SYMS, HARD]}
+    fixed = {}
+    n = 0
+    for p, off, r in sorted(stale_comments(rows, texts), key=lambda x: (x[0], -x[1])):
+        ln = texts[p].count("\n", 0, off) + 1
+        where = "%s:%d" % (os.path.relpath(p, ROOT), ln)
+        if fix and safe_in_prose(r.old):
+            t = fixed.get(p, texts[p])
+            fixed[p] = t[:off] + r.new + t[off + len(r.old):]
+            print("  comment %s: %s -> %s" % (where, r.old, r.new))
+        elif safe_in_prose(r.old):
+            print("  !! COMMENT %s: still says %s (now %s); apply --merge renames it" % (where, r.old, r.new))
+            n += 1
+        else:
+            print("  !! COMMENT %s: says %s, the old name of %s; a plain word, left for a look by hand" % (
+                where, r.old, r.new))
+            n += 1
+    for p, t in fixed.items():
+        open(p, "w").write(t)
+    return n
+
+
+def safe_in_prose(name):
+    """An old name that cannot be an English word in a comment: address-shaped,
+    or carrying a digit or an underscore (Unk801E7530, func_X, D_X)."""
+    return bool(ADDR.match(name) or re.search(r"[0-9_]", name))
+
+
 def is_sdk(p):
     return os.path.relpath(p, ROOT).startswith(SDK_DIRS)
 
@@ -347,7 +429,10 @@ def linker_additions(rows, texts, need_asm=True):
     the other side's lines, and the old name then comes back in the asm (or
     the new one is left undefined) until the line is added again."""
     cand = [r for r in rows if r.kind in ("func", "var", "static") and ADDR.match(r.old)
-            and not sym_line(r.old, texts[SYMS]) and not sym_line(r.new, texts[SYMS])]
+            and not sym_line(r.old, texts[SYMS]) and not sym_line(r.new, texts[SYMS])
+            # hardcoded_syms.txt defines it (an alias such as gGaribGpCount =
+            # gGaribGpList + 0xD8): a second line would be a duplicate
+            and not sym_line(r.new, texts[HARD])]
     if not cand:
         return []
     auto = ""
@@ -386,6 +471,36 @@ def member_decl(name):
     return re.compile(r"(?<![A-Za-z0-9_.>])%s(?=\s*(\[[^\]]*\]\s*)*[;,:)])" % re.escape(name))
 
 
+def top_level(body, pat):
+    """The matches of pat in a struct definition's text that are its own
+    members: at its top level or inside an anonymous struct/union member
+    (whose members are the struct's), not inside a named nested one
+    (CameoInst's `arg.s.unk00` is not CameoInst's unk00)."""
+    b = blank(body)
+    # each brace block: its open position, close position, and whether it is
+    # anonymous (its `}` is followed straight by `;`)
+    blocks, stack = [], []
+    for i, ch in enumerate(b):
+        if ch == "{":
+            stack.append(i)
+        elif ch == "}" and stack:
+            o = stack.pop()
+            blocks.append((o, i, re.match(r"\s*;", b[i + 1:]) is not None))
+    outer = min(blocks, key=lambda x: x[0]) if blocks else None
+    out = []
+    for mo in pat.finditer(body):
+        inside = [bl for bl in blocks if bl[0] < mo.start() < bl[1] and bl is not outer]
+        if outer and outer[0] < mo.start() < outer[1] and all(anon for _, _, anon in inside):
+            out.append(mo)
+    return out
+
+
+def sub_top_level(body, pat, new):
+    for mo in reversed(top_level(body, pat)):
+        body = body[:mo.start()] + new + body[mo.end():]
+    return body
+
+
 def member_state(r, texts):
     """applied / pending / absent for a member row, from its own struct's
     definition (not from any struct that has a member of that name)."""
@@ -395,9 +510,9 @@ def member_state(r, texts):
         span = re.search(DEF_RE % re.escape(r.scope), code_text(p, t))
         if span:
             body = span.group(0)
-            if member_decl(r.old).search(body):
+            if top_level(body, member_decl(r.old)):
                 return "pending"
-            if member_decl(r.new).search(body):
+            if top_level(body, member_decl(r.new)):
                 return "applied"
             return "absent"
     return "absent"
@@ -480,9 +595,9 @@ def apply_members(rows, all_rows):
             body = span.group(0)
             new = body
             for o, nn in mapping.items():
-                new = member_decl(o).sub(nn, new)
+                new = sub_top_level(new, member_decl(o), nn)
             for o, nn in mapping.items():
-                if not member_decl(nn).search(new):
+                if not top_level(new, member_decl(nn)):
                     loud.append("DEFINITION: %s.%s -> %s: no member declarator %s or %s in %s" % (
                         typ, o, nn, o, nn, os.path.relpath(p, ROOT)))
             if new != body:
@@ -540,6 +655,7 @@ def main(argv):
     todo = [r for r in rows if state[r] == "pending"]
     done = [r for r in rows if state[r] == "applied"]
     if cmd == "check":
+        report_comments(rows, False)
         print("rename.py: %d row(s) to apply, %d already applied" % (len(todo), len(done)))
         return
     adds = linker_additions(todo + done, texts)
@@ -553,6 +669,7 @@ def main(argv):
         t = t.rstrip("\n") + "\n" + "\n".join(adds) + "\n"
         open(SYMS, "w").write(t)
     nm, nbad = apply_members(todo, rows)
+    report_comments(rows, merge)
     print("rename.py: %d row(s) applied (%d already were), %d file(s) changed, %d symbol_addrs.txt line(s) added%s" % (
         len(todo), len(done), len(changed), len(adds), (", %d member access(es)" % nm) if nm else ""))
     if adds or any(p in (SYMS, HARD) for p in changed):
