@@ -83,7 +83,10 @@ VOLATILE = [
     ("audio", r"gAudioMgr", None),          # the audio manager thread's record
 ]
 
-OS_OBJ = re.compile(r"(^|/)(libultra|libaudio|libgcc|sp|sn|rsp)/|(^|/)src/code_8010C920\.c")
+# src/sn/linker_debris.s is not SN's: its data pieces are the game's variables
+# placed as linker debris (.objdata) and the unowned items, so they are game
+# (and stay game when a variable moves into its .c).
+OS_OBJ = re.compile(r"(^|/)(libultra|libaudio|libgcc|sp|sn|rsp)/(?!linker_debris\.)")
 # The audio thread's side of the game: the objects that define these (the
 # sound player and its message queue, the audio manager and the synthesizer
 # globals, the effects) are 'audio', whatever the files are called. The audio
