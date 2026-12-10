@@ -62,20 +62,28 @@ Flag bits as physics reads them (Actor.flags; ActBeh.flags is the default):
 | 0x40000, 0x20000, 0x80000, 0x100000, 0x80A0000 | actorCollideActors | what touching it does to the ball / Glover (ballHit, hurt, destroy) |
 | 0x40000000, 0x4000000 | actorCollideActors | set on contact with Glover / with the ball |
 
-### ObjPlane (Poly in code_80155B90.c), as polyInit fills it
+### ObjPlane, as polyInit fills it
 
-    +00 normal (3 floats)  +0C plane constant d (n.p + d = 0)
-    +10 f32[21]: corners [0..8], unit edge directions [9..17], edge lengths [18..20]
-                 (-1.0f: the edge is shared, polyDropSharedEdges; polyEdgeDist skips it)
-    +64..+70  the triangle's two edges projected on the axes unk75/unk76 (point-in-triangle)
-    +74 u8 the surface material (gSurfTypes index; 5 and 0xC throw effects, 6 and 9 hurt)
-    +75, +76  the two projection axes (the normal's largest component dropped)
+    +00 n      the unit normal (Vec3f in every definition)
+    +0C d      the plane constant (n.p + d = 0)
+    +10 v      the corners: Vec3f[3] in three files; f32[21] in code_80155B90.c and
+               code_801B4010.c, where the unit edge directions [9..17] and the edge
+               lengths [18..20] follow (code_80165340.c's view: +0x58 edgeLen[3];
+               -1.0f marks an edge polyDropSharedEdges dropped, polyEdgeDist skips it)
+    +64 e1u, e2u, e1v, e2v   corners 1 and 2 minus corner 0 along axisU / axisV
+               (the point-in-triangle test of actorCollidePoly and polyFloorDist)
+    +74 surf   the surface material (gSurfTypes index; 5 and 0xC throw effects, 6 and
+               9 hurt; code_80182090.c sets it from the level file)
+    +75 axisU, +76 axisV     the projection axes (the normal's largest component dropped)
 
-These member names are NOT applied: ObjPlane has a definition in twelve
-files (Poly, Plane, Floor, PolyInfo ...) and the ruling keeps them per file,
-so a member row scoped `Poly` would rename code_80179810.c's and
-code_801B4010.c's copies too. Proposed for whoever owns ObjPlane:
-`normal`/`d`/`verts`/`surf`/`axisU`/`axisV`.
+Ruling 2026-12-10: the twelve definitions (Plane, Poly, Floor, PolyInfo and
+two bare tags) stay per file, each with its own corner type, and the same
+offset has the same name in all of them (applied; unaccessed bytes are
+`padNN`). The member rows are scoped by the tag `ObjPlane`; the definitions
+themselves were edited by hand, because rename.py's definition step looks for
+`} ObjPlane;` (its `!! DEFINITION` message for ObjPlane is expected).
+code_80155B90.c's three f32 normal components became `Vec3f n`
+(`n.x/n.y/n.z`; objcheck: the same bytes).
 
 ## Life cycle
 
@@ -163,6 +171,13 @@ holder/holdSphere/holdOffset, released by ballRelease.
   owner, not a rename.
 
 ## Tool notes
+
+- func_80160830 is `actorCapGroundSpeed`: the player's table took
+  `actorCapSpeedXZ` for func_80139ACC (code_80133E60.c), a different function.
+- A macro whose parameter shares a member's new name captures it: IMPACT's
+  parameter `n` had to become `k` once ObjPlane's normal was `n`.
+- rename.py's definition rewriter also renames a member-shaped word in a
+  definition's comment when `;`, `,` or `:` follows it ("(unk24, unk25)").
 
 retype.py (and so rename.py member rows) misses accesses in declaration
 initialisers (`Plat *p = a->unkD8->...`) and some inside macro arguments
