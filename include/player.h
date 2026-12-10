@@ -225,6 +225,10 @@ enum PlayerState {
 #define PSTAT_GARIBS      1  /* collect.c counts a garib into it; compared with gGaribTotal; the HUD prints it "%4d/%d" */
 #define PSTAT_LIVES       2  /* playerLoseLife decrements it; the HUD prints it "%2d"; collect.c adds one */
 #define PSTAT_HEALTH      3  /* playerDamage subtracts from it, playerDie at 0; refilled to 3 */
+/* 5..19: a timer per power-up kind (enum PowerUpKind, collect.h): powerUpStart
+ * sets or extends gPlayerStats[5 + kind], gloverAddEffectTime caps them, the
+ * code tests a kind's timer for its effect. */
+#define PSTAT_POWERUP(kind) (5 + (kind))
 #define PSTAT_HURT_FRAMES 21 /* 0x3C after a hit: playerDamage ignores hits and playerUpdate flickers the player while it counts down */
 #define PSTAT_POTION      22 /* the potion R casts: PLAYER_STATE_CAST's test copies it to [23] and [24] */
 #define PSTAT_CAST        23 /* the potion being cast: PLAYER_STATE_CAST's entry and body switch on it */

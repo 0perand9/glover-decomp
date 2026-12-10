@@ -575,7 +575,7 @@ void ballUpdate(void) {
                 gBall.col->spheres[0].unk1C = gActBehRadius[gCheatEnemyBall].sphereRadius;
             }
         } else {
-            if ((gCheatsOn & CHEAT_BIT(CHEAT_BIG_BALL)) && gPlayer.unk508->rest->countdown <= 0 && gPlayerStats[19] == 0) {
+            if ((gCheatsOn & CHEAT_BIT(CHEAT_BIG_BALL)) && gPlayer.unk508->rest->countdown <= 0 && gPlayerStats[PSTAT_POWERUP(POWERUP_VANISH)] == 0) {
                 gBall.col->spheres[0].unk1C = 20.0f;
             }
             gBall.scale.x = gBall.scale.y = gBall.scale.z = gBall.col->spheres[0].unk18 * 0.05 / 9.0;
@@ -792,7 +792,7 @@ f32 ballPushSpeed(void) {
 }
 
 f32 func_801B150C(void) {
-    if (gPlayerStats[10] != 0) {
+    if (gPlayerStats[PSTAT_POWERUP(POWERUP_FAST)] != 0) {
         return 14.0f;
     }
     switch (gBallState.kind) {
@@ -828,7 +828,7 @@ s32 ballPlayerOnTop(void) {
     if (gBall.pos.y + gBall.col->spheres[0].unk18 + gPlayerActor.vel.y > gPlayerActor.pos.y) {
         return 0;
     }
-    if (gPlayerStats[19] != 0) {
+    if (gPlayerStats[PSTAT_POWERUP(POWERUP_VANISH)] != 0) {
         return 0;
     }
     if (gPlayer.stateFrames < 2) {
@@ -942,7 +942,7 @@ static s32 ballPushSpot(Vec3f *target, Vec3f *ahead) {
     off.x = 0.0f;
     off.y = 0.0f;
     off.z = MAX(-5.0, gBall.col->spheres[0].unk18 - 9.0) / (0.05 * 0.05) * gPlayerSizeScale * MIN(0.05, gPlayerActor.scale.x);
-    if (gPlayerStats[9] != 0) {
+    if (gPlayerStats[PSTAT_POWERUP(POWERUP_HERCULES)] != 0) {
         if (gBall.col->spheres[0].unk18 < 9.0) {
             off.y = 9.0 - gBall.col->spheres[0].unk18;
         }
@@ -986,7 +986,7 @@ void ballCarry(void) {
 
     moved = 0;
     v.x = 0.0f;
-    if (gPlayerStats[9] != 0) {
+    if (gPlayerStats[PSTAT_POWERUP(POWERUP_HERCULES)] != 0) {
         sBallHoldHeight = 14.5f;
     } else {
         sBallHoldHeight = 16.5f;
@@ -1070,7 +1070,7 @@ void ballCarry(void) {
         v.z = 0.0f;
     } else {
         v.z = gBall.col->spheres[0].unk18 - gPlayerSizeScale * 9.0 / 0.05;
-        if (gPlayerStats[9] != 0) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_HERCULES)] != 0) {
             v.z -= 2.0f;
         }
         vec3RotateAxis(&v, &v, 1.0f - gPlayerActor.rot.x, 0);

@@ -951,15 +951,15 @@ __inline void gainLife(void) {
 
 void garibCollected(Vec3f *pos, s16 pitch, s16 sound) {
     sfxPlayAt(sound, pos, 100, pitch);
-    if (++gPlayerStats[1] % 10 == 0 && gPlayerStats[PSTAT_HEALTH] < 3) {
+    if (++gPlayerStats[PSTAT_GARIBS] % 10 == 0 && gPlayerStats[PSTAT_HEALTH] < 3) {
         gPlayerStats[PSTAT_HEALTH]++;
         gHudMeters[2].value = 0x800;
     }
-    if (gPlayerStats[1] % gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].garibsPerLife == 0) {
+    if (gPlayerStats[PSTAT_GARIBS] % gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].garibsPerLife == 0) {
         gainLife();
     }
     gHudMeters[0].value = 0x800;
-    if (gPlayerStats[1] == gGaribTotal) {
+    if (gPlayerStats[PSTAT_GARIBS] == gGaribTotal) {
         scoreAdd(5000);
         sfxPlayAt(0x110, &gPlayerActor.pos, 100, 0x80);
         if (gPlayer.otherGlove == 0 && gGameState[0].level != LEVEL_CARNIVAL_BONUS
@@ -984,9 +984,9 @@ void scoreAdd(s32 points) {
     s32 score;
 
     interval = gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].scorePerLife;
-    score = gPlayerStats[0] + points;
-    if (score / interval > gPlayerStats[0] / interval) {
+    score = gPlayerStats[PSTAT_SCORE] + points;
+    if (score / interval > gPlayerStats[PSTAT_SCORE] / interval) {
         gainLife();
     }
-    gPlayerStats[0] = score;
+    gPlayerStats[PSTAT_SCORE] = score;
 }

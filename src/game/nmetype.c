@@ -1890,7 +1890,7 @@ void nmeRingPush(Footprint *p) {
     f32 d;
 
     if (p->alpha > 0x14) {
-        if (gPlayerActor.col->unk188 != 0 && !(gPlayer.unk55C & 1) && gPlayerStats[21] == 0 && gPlayer.deathTimer == 0) {
+        if (gPlayerActor.col->unk188 != 0 && !(gPlayer.unk55C & 1) && gPlayerStats[PSTAT_HURT_FRAMES] == 0 && gPlayer.deathTimer == 0) {
             vecXZSub(&dir, &gPlayerActor.pos, &p->pos);
             d = sqrtf(dir.x * dir.x + dir.z * dir.z);
             if (d < p->size * 10.0f && p->size * 7.5 < d) {
@@ -3529,7 +3529,7 @@ void nmeUpdateHubChicken(Nme *o) {
                 gPads[gPadPort].down[1] = 0;
                 gPads[gPadPort].ignore[1] = 1;
                 gPads[gPadPort].sincePressed[1] = 0xF423F;
-                gPlayerStats[3] = 3;
+                gPlayerStats[PSTAT_HEALTH] = 3;
                 gHudMeters[2].value = 0x800;
             }
         }

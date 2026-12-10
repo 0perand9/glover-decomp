@@ -474,9 +474,9 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 flash) {
         b = bulletNew(kind);
         b->act.owner = src;
         if (src == &gPlayerActor) {
-            b->effect = gPlayerStats[23];
+            b->effect = gPlayerStats[PSTAT_CAST];
             b->unk163 = gPlayerStats[24];
-            gPlayerStats[23] = 0xF;
+            gPlayerStats[PSTAT_CAST] = 0xF;
             b->unk15E = gPlayer.unk556;
         } else {
             b->effect = 0xF;

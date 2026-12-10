@@ -1631,7 +1631,7 @@ static void nmeUpdate(s32 idx) {
         if ((gNmes[idx].ai.flags & NME_FLAG_BALL_HITS) && (gNmes[idx].actor.flags & 0x4000000)) {
             if (gBallState.kind == 1) {
                 if (gBall.speed > 5.0f) {
-                    if (gBall.owner == NULL || (gPlayer.unk23 != 0 && gPlayerStats[21] == 0)) {
+                    if (gBall.owner == NULL || (gPlayer.unk23 != 0 && gPlayerStats[PSTAT_HURT_FRAMES] == 0)) {
                         nmeHit(&gNmes[idx]);
                     }
                 }
