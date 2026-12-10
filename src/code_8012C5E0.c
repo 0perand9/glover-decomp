@@ -1,11 +1,11 @@
 /*
  * vram 0x8012C5E0-0x801326F0 (0x6110 bytes, 13 functions), -O2.
  *
- * The per-level frame code: func_8012C5E0 is called once a frame, runs the
+ * The per-level frame code: levelCodeUpdate is called once a frame, runs the
  * current level's own function (its switch covers levels 0xD..0x2D; six of
- * them are in this file: the three boss fights func_8012D478, func_8012EFD0
- * and func_801308A4, the flying level func_80131424, the fly-through
- * func_801320E8 with its start func_80132648, and the small ones) and then
+ * them are in this file: the three boss fights carnivalBossUpdate, fearBossUpdate
+ * and prehistBossUpdate, the flying level spaceBoss2Update, the fly-through
+ * flythru2Update with its start setFlythr2, and the small ones) and then
  * the level clock. All thirteen functions are C; the only pragma left is
  * the "$Revision:" pair. notes/code_8012C5E0_NOTES.md has what the object
  * taught.
@@ -16,7 +16,7 @@
  * rodata run 12: 0x801019D0-0x80101F63, owned (glover.yaml,
  * `[0x29D0, .rodata, code_8012C5E0]`). The "$Revision:" pair at its head is
  * the D_801019D0 pragma below; behind it each function's literals follow in
- * function order: cc1's strings and func_8012C5E0's jump table, then the
+ * function order: cc1's strings and levelCodeUpdate's jump table, then the
  * floats and doubles the period assembler pooled, first use first, with no
  * alignment. Nothing outside 0x8012C5E0-0x801326F0 references into the run,
  * and no function in this object references outside it. The thirteen bytes
@@ -171,7 +171,7 @@ extern char *D_801EAB9C[];
 
 
 /* The 26 records at 0x801F21BC, 0x2C bytes each: a line of text and the
- * eight bytes func_801320E8 copies to D_801F2198 beside it. */
+ * eight bytes flythru2Update copies to D_801F2198 beside it. */
 typedef struct Unk801F21BC {
     /* 0x00 */ u8 unk00[0x20];
     /* 0x20 */ u8 unk20[0xC];
@@ -200,28 +200,28 @@ MdlNode *func_80152220(MdlNode *arg0, s32 arg1);
 void func_8015D020(Actor *a);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 s32 sprintf(char *s, const char *fmt, ...);
-void func_8012BD44(void);
-void func_8012C124(void);
-void func_8012D22C(void);
-void func_8012D478(void);
-void func_8012EFD0(void);
-void func_801308A4(void);
-void func_8013067C(void);
-void func_8013072C(void);
-void func_80131424(void);
-void func_801320E8(void);
+void presentUpdate(void);
+void flythruUpdate(void);
+void piratesBossUpdate(void);
+void carnivalBossUpdate(void);
+void fearBossUpdate(void);
+void prehistBossUpdate(void);
+void piratesBonusUpdate(void);
+void wayroomUpdate(void);
+void spaceBoss2Update(void);
+void flythru2Update(void);
 void func_8014A50C(void *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8018D39C(s32 arg0);
 void func_801B760C(Vec3f *v);
 f32 atan2Table(f32 y, f32 x);
-void func_801BC43C(void);
+void cheatCodeDraw(void);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void func_80114784(void);
 void func_80114740(void);
 f32 func_8015B524(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
 NodeJ *func_801B5458(s32 id);
-void func_80130620(Plat *o, s32 stop);
-void func_801305D8(s16 id, s16 stop);
+void platGoToStop(Plat *o, s32 stop);
+void platIdGoToStop(s16 id, s16 stop);
 
 /* The head of this object's .rodata run (rcsid run 12, ROM 0x29D0..0x2F70): the unreferenced "$Revision:"
  * pair every source file in this ROM emits, written as the two `#ident`
@@ -268,7 +268,7 @@ void func_801305D8(s16 id, s16 stop);
  *
  * textPrint's alpha takes a float: the conversion is the unsigned kind
  * (the compare against 2^31 at 0x8012CC28, 0x8012CD84, 0x8012CE60). */
-void func_8012C5E0(void) {
+void levelCodeUpdate(void) {
     char sp30[8];
 
     if (D_801EC7D2 == 0) {
@@ -279,19 +279,19 @@ void func_8012C5E0(void) {
             func_8011C36C();
             break;
         case 0x12:
-            func_8012D478();
+            carnivalBossUpdate();
             break;
         case 0x17:
-            func_8012D22C();
+            piratesBossUpdate();
             break;
         case 0x21:
-            func_8012EFD0();
+            fearBossUpdate();
             break;
         case 0x1C:
-            func_801308A4();
+            prehistBossUpdate();
             break;
         case 0x28:
-            func_80131424();
+            spaceBoss2Update();
             break;
         case 0xE:
             func_8011BDE0();
@@ -306,19 +306,19 @@ void func_8012C5E0(void) {
             func_8011BB3C();
             break;
         case 0x18:
-            func_8013067C();
+            piratesBonusUpdate();
             break;
         case 0x2A:
-            func_8013072C();
+            wayroomUpdate();
             break;
         case 0x2B:
-            func_8012BD44();
+            presentUpdate();
             break;
         case 0x2C:
-            func_8012C124();
+            flythruUpdate();
             break;
         case 0x2D:
-            func_801320E8();
+            flythru2Update();
             break;
         }
     }
@@ -425,7 +425,7 @@ void func_8012C5E0(void) {
  * the ROM forms &actor.unk34 once in $s0, reads x at 0($s0) and z by absolute
  * address. With direct members cse relates the two and z is 8($s0): 104
  * instructions for 106. */
-void func_8012D22C(void) {
+void piratesBossUpdate(void) {
     Plat *o;
 
     if (VEC_LEN_XZ(&D_802902D8.unk34) > 1100.0f) {
@@ -454,7 +454,7 @@ void func_8012D22C(void) {
  * of its animation segment 15 from one of three presets.
  *
  * `__inline`, not static: the ROM has it here out of line and open-coded
- * three times in func_8012D478 (0x8012D520, 0x8012E4B0, 0x8012EC98), each
+ * three times in carnivalBossUpdate (0x8012D520, 0x8012E4B0, 0x8012EC98), each
  * copy with the same six constants pooled again.
  *
  * `speed` and `rate` are read unassigned when `kind` is not 1, 2 or 3, and
@@ -463,7 +463,7 @@ void func_8012D22C(void) {
  * on those paths having set either (the loads at 0x8012D408..0x8012D438 are
  * all skipped). Built with an assignment: initialisers at the declarations
  * 43 instructions for 41, a `default:` arm 45. */
-__inline void func_8012D3D4(Actor *a, s32 kind) {
+__inline void carnivalBossSetSpeed(Actor *a, s32 kind) {
     f32 speed;
     f32 rate;
 
@@ -496,7 +496,7 @@ __inline void func_8012D3D4(Actor *a, s32 kind) {
  * 3 it is launched, 2 it becomes the boxing glove, 1 it drops as a weight).
  * D_801E76F0 and F1 are its two fuses, F2 and F3 flags of the last phase.
  *
- * func_8012D3D4 IS AN `__inline`: it is open-coded here three times (frame
+ * carnivalBossSetSpeed IS AN `__inline`: it is open-coded here three times (frame
  * 0, 0x8012D4EC; after the second hit, 0x8012E488; after the bomb,
  * 0x8012EC74) and all three copies come out of the call, each with the six
  * constants pooled again and each with the ROM's registers: the copy at
@@ -546,7 +546,7 @@ __inline void func_8012D3D4(Actor *a, s32 kind) {
  *    members: CHOICE.
  *
  * randInt is called once, with an integer constant. */
-void func_8012D478(void) {
+void carnivalBossUpdate(void) {
     s16 hit = 0;
     Unk300 *o = D_802996E8;
     NmeAi *ai = &o->ai;
@@ -557,7 +557,7 @@ void func_8012D478(void) {
     Vec3f sp28;
 
     if (D_802004E0 == 0) {
-        func_8012D3D4(a, D_802996E8[0].actor.unkD4->unk00);
+        carnivalBossSetSpeed(a, D_802996E8[0].actor.unkD4->unk00);
         D_801E76F1 = 0;
         D_801E76F0 = 0;
         D_801E76F2 = 0;
@@ -726,7 +726,7 @@ void func_8012D478(void) {
             o->ai.unk196 = 1;
             o->actor.unkD4->unk00--;
             o->actor.unkD4->unk30 = 0x14;
-            func_8012D3D4(a, o->actor.unkD4->unk00);
+            carnivalBossSetSpeed(a, o->actor.unkD4->unk00);
             func_80178134(0x21, &a->unk34, 0xA0, 0x80);
             func_8017DBD8(&D_802904D0.sentinel, 1)->unk38->stops[0]->pos.y -= 1000.0f;
             func_8017DBD8(&D_802904D0.sentinel, 2)->unk38->stops[0]->pos.y -= 1000.0f;
@@ -837,7 +837,7 @@ void func_8012D478(void) {
                 D_801FA840.unk34.y = 500.0f;
                 o->actor.unkD4->unk00--;
                 o->actor.unkD4->unk30 = 0x14;
-                func_8012D3D4(a, o->actor.unkD4->unk00);
+                carnivalBossSetSpeed(a, o->actor.unkD4->unk00);
             }
             if (vecXZDist(&D_802902D8.unk34, &D_801FA840.unk34) < 100.0f) {
                 func_801743A8(0, 1);
@@ -919,7 +919,7 @@ void func_8012D478(void) {
  *    rule 7a.
  *
  * randInt is called 21 times, always with an integer constant. */
-void func_8012EFD0(void) {
+void fearBossUpdate(void) {
     Plat *p = D_802902D8.unkD8->unk178[0];
     Actor *a = &D_802996E8[0].actor;
     Unk300 *o = D_802996E8;
@@ -1053,9 +1053,9 @@ void func_8012EFD0(void) {
             sp28.x = sp28.z = 0.0f;
             sp28.y = 400.0f;
             if (randInt(10) & 1) {
-                func_8012A738(0xF5, 0xF5, 0xFF);
+                fadeSetRgb(0xF5, 0xF5, 0xFF);
             } else {
-                func_8012A738(0, 0, 0);
+                fadeSetRgb(0, 0, 0);
             }
             for (i = 0; i < 2; i++) {
                 sp38 = a->unk34;
@@ -1245,14 +1245,14 @@ void func_8012EFD0(void) {
     }
     p = func_8017DBD8(&D_802904D0.sentinel, 0x15);
     if (p->unk38->unk57 == 1 && p->unk38->unk50 == 2) {
-        func_801305D8(1, 0);
-        func_801305D8(2, 1);
-        func_801305D8(3, 2);
-        func_801305D8(4, 3);
-        func_801305D8(5, 4);
-        func_801305D8(6, 3);
-        func_801305D8(7, 2);
-        func_801305D8(8, 1);
+        platIdGoToStop(1, 0);
+        platIdGoToStop(2, 1);
+        platIdGoToStop(3, 2);
+        platIdGoToStop(4, 3);
+        platIdGoToStop(5, 4);
+        platIdGoToStop(6, 3);
+        platIdGoToStop(7, 2);
+        platIdGoToStop(8, 1);
     }
     for (i = 1; i < 9; i++) {
         p = func_8017DBD8(&D_802904D0.sentinel, i);
@@ -1282,8 +1282,8 @@ void func_8012EFD0(void) {
 /* Send the first object with this id (src/code_80179810.c's search, started
  * from the list's sentinel) towards a stop of its path. No NULL check: the
  * ROM hands func_8017DBD8's result straight on. */
-void func_801305D8(s16 id, s16 stop) {
-    func_80130620(func_8017DBD8(&D_802904D0.sentinel, id), stop);
+void platIdGoToStop(s16 id, s16 stop) {
+    platGoToStop(func_8017DBD8(&D_802904D0.sentinel, id), stop);
 }
 
 /* Make an object's PlatPath head for stop `stop`: start its countdown, and aim one
@@ -1295,7 +1295,7 @@ void func_801305D8(s16 id, s16 stop) {
  * register of its own, $a3 through $v0. Declared s16, the parameter is
  * extended in place and the raw value copied to $a2 first: 24 instructions
  * for the ROM's 23. */
-void func_80130620(Plat *o, s32 stop) {
+void platGoToStop(Plat *o, s32 stop) {
     if (o->unk38->unk57 != (s16)stop) {
         o->unk38->unk50 = 1;
         if (o->unk38->unk57 < (s16)stop) {
@@ -1311,7 +1311,7 @@ void func_80130620(Plat *o, s32 stop) {
 /* On frame 0 give every moving object a shadow record (func_80142700 with
  * flag 8) and the floor under it; then set the camera's unk160 and the
  * +0x10 of what D_80299244 points to, from the height of water 0x9F. */
-void func_8013067C(void) {
+void piratesBonusUpdate(void) {
     Plat *o;
     void *sp10;
 
@@ -1332,7 +1332,7 @@ void func_8013067C(void) {
  * The exchange is written out in both arms: cross-jumping merges them from
  * the second func_8017DBA0 call on (0x80130818), with only the two id
  * computations left apart. */
-void func_8013072C(void) {
+void wayroomUpdate(void) {
     s16 i;
     Plat *a;
     Plat *b;
@@ -1394,7 +1394,7 @@ void func_8013072C(void) {
  *    with direct members.
  *
  * randInt is called 24 times, always with an integer constant. */
-void func_801308A4(void) {
+void prehistBossUpdate(void) {
     Unk300 *o = &D_802996E8[0];
     Bullet *c;
     Plat *p;
@@ -1592,7 +1592,7 @@ void func_801308A4(void) {
  *    unsigned conversion (984 instructions for 817).
  *  - VADD is a CHOICE here: both sites are byte-identical with direct
  *    members. */
-void func_80131424(void) {
+void spaceBoss2Update(void) {
     s32 i;
     s8 *col;
 
@@ -1722,7 +1722,7 @@ void func_80131424(void) {
     }
 }
 
-/* The frame of the fly-through func_80132648 starts. In its first ten frames
+/* The frame of the fly-through setFlythr2 starts. In its first ten frames
  * it looks at bit 4 + 5 * i of the save slot's unk08 for six worlds
  * (D_801FA74C is left saying whether the LAST of them is clear: it is zeroed
  * on every pass of the loop). If that leaves D_801FA74C zero, from frame 1300
@@ -1737,9 +1737,9 @@ void func_80131424(void) {
  *  - `t` is a variable: the remainder is computed once (0x80132198) and its
  *    register read again behind the join at 0x80132240. Written out twice it
  *    is computed twice (358 instructions for 344).
- *  - `mask` is a variable, as in func_801230A8's copy of this loop in
+ *  - `mask` is a variable, as in outroSummary's copy of this loop in
  *    src/code_8011C7F0.c. Written into the test, `x & (1 << n)` is turned by
- *    fold into `(x >> n) & 1` (the srav/andi func_8013072C has, 342/344);
+ *    fold into `(x >> n) & 1` (the srav/andi wayroomUpdate has, 342/344);
  *    the ROM has `sllv` / `and`. The member stays s32 as every file has it:
  *    no reference in the ROM shifts it unsigned. (A (u32) cast on either
  *    operand also stops fold and is byte-identical; the variable is the
@@ -1750,7 +1750,7 @@ void func_80131424(void) {
  *  - D_801FA740/44/48/4C are scalars: each is reached by absolute address
  *    at every reference, with two or more in a block. The alpha is the low
  *    byte of the s32 D_801FA744 (lbu D_801FA747). */
-void func_801320E8(void) {
+void flythru2Update(void) {
     s32 i;
     s32 t;
     s32 mask;
@@ -1786,7 +1786,7 @@ void func_801320E8(void) {
             for (i = 0; i < 8; i++) {
                 D_801F2198[i] = D_801F21BC[D_801FA740].unk20[i];
             }
-            func_801BC43C();
+            cheatCodeDraw();
             memFill(D_801F2198, 0xFF, 8);
             textSetFont(1);
             textPrint(D_801FA748 + 160.0f, 0x6E, 0xFF, 0xFF, 0xFF, D_801FA744, 1.0f, 1.0f, 1, D_802AAFF0, 1);
@@ -1822,13 +1822,13 @@ void func_801320E8(void) {
  * IF THIS FUNCTION IS EVER RETURNED TO A PRAGMA, the bin subsegment at 0x2F63
  * in glover.yaml must go: its string is the last literal of the object's
  * .rodata and the bin carries the debris behind it; see the comment there. */
-void func_80132648(void) {
+void setFlythr2(void) {
     stopDrawing("setflythr2");
     textSetFont(0);
     gGameState[0].unk54 = 0;
     D_80201004 = 0;
     D_802004E0 = 0;
-    func_8011FD80();
+    initLevelSystems();
     D_801EE8E4.x *= 2.0f;
     D_801EE8E4.z *= 2.0f;
     stNewLevel(0x2D);

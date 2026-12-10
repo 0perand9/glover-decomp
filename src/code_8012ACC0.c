@@ -72,7 +72,7 @@ SeqList D_801F9628;
 
 #define ABS(x) ((x) > 0 ? (x) : -(x))
 /* A vector copied through two addresses (src/code_8019A990.c's macro; see
- * func_8012B048's case 4 for the site that needs it). */
+ * cameoRunInst's case 4 for the site that needs it). */
 #define VCOPY(d, s) { *(d) = *(s); }
 
 f32 sinf(f32 x);
@@ -85,10 +85,10 @@ void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 void func_8014A50C(struct ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
-void func_8012AE8C(Seq *seq);
-void func_8012B048(Seq *seq, SeqStep *step);
+void cameoUpdate(Seq *seq);
+void cameoRunInst(Seq *seq, SeqStep *step);
 
-void func_8012ACC0(void) {
+void cameoListInit(void) {
     D_801F9628.head.next = D_801F9628.head.prev = &D_801F9628.head;
     D_801F9628.count = 0;
 }
@@ -97,7 +97,7 @@ void func_8012ACC0(void) {
  * the ROM keeps its lw/addiu/sw behind the `seq->next->prev = seq` store,
  * which sched1 hoists above that store for a scalar of its own (12/19).
  * Landed by owner ruling 2026-12-01. */
-void func_8012ACE4(Seq *seq) {
+void cameoLink(Seq *seq) {
     if (seq->next == NULL) {
         seq->next = &D_801F9628.head;
         seq->prev = D_801F9628.head.prev;
@@ -107,7 +107,7 @@ void func_8012ACE4(Seq *seq) {
     }
 }
 
-void func_8012AD30(s32 arg0) {
+void cameoStart(s32 arg0) {
     Seq *seq;
     s32 i;
 
@@ -130,14 +130,14 @@ void func_8012AD30(s32 arg0) {
     }
 }
 
-void func_8012AE00(void) {
+void cameoUpdateAll(void) {
     Seq *seq;
     s32 n;
 
     n = 0;
     for (seq = D_801F9628.head.next; seq != &D_801F9628.head; seq = seq->next) {
         if (seq->unk08 != 0) {
-            func_8012AE8C(seq);
+            cameoUpdate(seq);
             n++;
         }
     }
@@ -148,7 +148,7 @@ void func_8012AE00(void) {
     }
 }
 
-void func_8012AE8C(Seq *seq) {
+void cameoUpdate(Seq *seq) {
     s32 i;
     s32 j;
     s32 k;
@@ -158,7 +158,7 @@ void func_8012AE8C(Seq *seq) {
     for (i = 0; i < seq->unk0C; i++) {
         seq->unk10[i]->unk08 = 0;
         if (seq->unk10[i]->unk02 != 0) {
-            func_8012B048(seq, seq->unk10[i]);
+            cameoRunInst(seq, seq->unk10[i]);
             if (seq->unk10[i]->unk08 == 0) {
                 n++;
             } else if (gGameState[0].level != 0x28) {
@@ -220,7 +220,7 @@ void func_8012AE8C(Seq *seq) {
  *  - the two ABS tests are doubles (0.1 and 0.05 are unsuffixed), and the
  *    ROM pools 0.05 once per arm of each: the comparison distributed over
  *    ABS's two arms. */
-void func_8012B048(Seq *seq, SeqStep *step) {
+void cameoRunInst(Seq *seq, SeqStep *step) {
     Vec3f d;
     void *plat;
     Actor *actor;
@@ -458,15 +458,15 @@ void func_8012B048(Seq *seq, SeqStep *step) {
     }
 }
 
-s32 func_8012BCA8(void) {
+s32 setPresent(void) {
     stopDrawing("setpresent");
     textSetFont(0);
     gGameState[0].unk54 = 0;
     D_80201004 = 0;
     D_802004E0 = 0;
-    func_8011FD80();
+    initLevelSystems();
     gSaveSlotIndex = 6;
-    func_8011F9F4();
+    gameInitNew();
     D_801EC7F0 = 2;
     stNewLevel(0x2B);
     func_80177A14(0x3B);
@@ -476,7 +476,7 @@ s32 func_8012BCA8(void) {
     return 1;
 }
 
-void func_8012BD44(void) {
+void presentUpdate(void) {
     D_8028F9C8.unk1B4 = 0;
     if (D_802902D8.unkD4 != NULL) {
         if (D_802902D8.unkD4->unk04 == 0x13 && D_8028FBD8.unk12 == 8) {
@@ -501,13 +501,13 @@ void func_8012BD44(void) {
     }
 }
 
-void func_8012BEE0(void) {
+void setFlythru(void) {
     stopDrawing("setflythru");
     textSetFont(0);
     gGameState[0].unk54 = 0;
     D_80201004 = 0;
     D_802004E0 = 0;
-    func_8011FD80();
+    initLevelSystems();
     D_801EE8E4.x *= 2.0f;
     D_801EE8E4.z *= 2.0f;
     gSaveSlotIndex = 6;
@@ -526,7 +526,7 @@ void func_8012BEE0(void) {
     D_801EC748 = 1;
 }
 
-void func_8012C124(void) {
+void flythruUpdate(void) {
     D_8028F9C8.unk100 = &D_802996E8[0].actor.unk34;
     if (D_802996E8[0].actor.unkCC->unk00 < 20.0f && D_802996E8[0].actor.unkCC->unk00 != -1.0f) {
         D_802996E8[0].actor.unk58.y += 0.75;

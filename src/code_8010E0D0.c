@@ -233,7 +233,7 @@ s32 func_8010E0D8(MenuInput *arg0, State *arg1) {
         func_8010E558();
         return 0;
     }
-    func_8012A738(0, 0, 0);
+    fadeSetRgb(0, 0, 0);
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 300;
     screenFadeUpdate();
@@ -252,7 +252,7 @@ s32 func_8010E174(MenuInput *arg0, State *arg1) {
         return 0;
     }
     D_801E589C = 1;
-    func_8012A738(0, 0, 0);
+    fadeSetRgb(0, 0, 0);
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 300;
     screenFadeUpdate();
@@ -263,7 +263,7 @@ s32 func_8010E174(MenuInput *arg0, State *arg1) {
     gSaveSlotIndex = 6;
     memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
     gSaveSlots[gSaveSlotIndex].unk11 = 1;
-    func_8011F9F4();
+    gameInitNew();
     stNewLevel(9);
     D_801E58B4 = 1;
     D_801E58A4 = 0xD;
@@ -455,7 +455,7 @@ done:
         for (i = 0; i < 38; i++) {
             jfree(&D_801F1B24[i].unk00);
         }
-        func_8011C810();
+        freeBackdrops();
         return 1;
     }
     return 0;
@@ -507,7 +507,7 @@ void killTitle(void) {
     func_8010E2B4();
     func_8011FF08(&D_801F9208);
     jfree(&D_801F6098);
-    func_8012A738(0, 0, 0);
+    fadeSetRgb(0, 0, 0);
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 300;
     screenFadeUpdate();
@@ -551,8 +551,8 @@ void killTitle(void) {
         anext = a->next;
         jfree(&a);
     }
-    func_8011C810();
-    func_8011FD80();
+    freeBackdrops();
+    initLevelSystems();
     jallocDump();
     textLoadFonts();
     func_801627AC(&D_8028F8E0);
@@ -789,7 +789,7 @@ void func_8010FB30(void) {
     D_801EC7A7 = 0;
     killTitle();
     stopDrawing("actcontgame");
-    func_8011FB8C();
+    gameInitFromSlot();
     stNewLevel(gGameState[0].level);
 }
 
@@ -858,7 +858,7 @@ void doMenu(void) {
         stopDrawing("domenu");
         D_801E58B0 = 0;
         D_801EFC92 = 2;
-        func_8011FD80();
+        initLevelSystems();
         D_8028F9C8.unk100 = &D_801ED3C4;
         D_801ED400.enable = 0;
         D_801ED400.r = 0;
@@ -871,7 +871,7 @@ void doMenu(void) {
         D_801F6040.next = NULL;
         func_80188FD8(&D_801F6040);
         func_801891E4(&D_802991A0, 100, 80, 80);
-        func_8012A738(0, 0, 0);
+        fadeSetRgb(0, 0, 0);
         gGameState[0].unk0C = 0xFF;
         gGameState[0].unk0E = 300;
         if (D_801E58B4 != 0) {
@@ -882,7 +882,7 @@ void doMenu(void) {
             D_801E58B8 = 0;
             func_801B6370();
             func_80177A14(60);
-            func_8011C810();
+            freeBackdrops();
             D_801F6098 = jalloc(0x70, 1, "Backdrop");
             D_801F6098->unk6C = D_801F6098->unk6D = D_801F6098->unk6E = D_801F6098->unk6F = 0xFF;
             func_8014AA20(D_801F6098);
@@ -1081,7 +1081,7 @@ s32 func_8011A900();
 s32 func_80118D54();
 s32 func_801190BC();
 s32 func_8011A99C();
-s32 func_8012BCA8();
+s32 setPresent();
 void func_80110520();
 
 f32 D_801E5890 = 1.0f;
@@ -1102,7 +1102,7 @@ s32 D_801E58B8 = 1;
  * 36 words of it were raw code addresses in the ROM's data; they are the
  * functions named here. */
 State D_801E58BC[13] = {
-    { { func_8010E86C, func_8012BCA8, 0, 0, 0, 0, 0 },
+    { { func_8010E86C, setPresent, 0, 0, 0, 0, 0 },
       0, 1,
       {
           { 0, 100, 100, 0, 1 },

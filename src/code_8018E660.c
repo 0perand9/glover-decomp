@@ -124,7 +124,7 @@ void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5
 void func_8018E260(s32 points);
 Collect *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
-void func_8012AD30(s32 arg0);
+void cameoStart(s32 arg0);
 NodeJ *func_801B5458(s32 id);
 void func_801919F4(Unk300 *o, s32 type);
 Wind *func_8018B2D4(Wind *n, s32 id);
@@ -447,7 +447,7 @@ void func_8018E9AC(Action *a) {
         func_8014D61C(0, 0, 0xFF, 0xF5, -0x1E);
         break;
     case 36:
-        func_8012AD30(a->unk0E);
+        cameoStart(a->unk0E);
         break;
     case 35:
         D_801ED680 = a->unk10;

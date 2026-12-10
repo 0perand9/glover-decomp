@@ -38,7 +38,7 @@
  * Makefile pins it.
  *
  * WHAT THE OBJECT IS. Three of its functions are per-scene tick handlers
- * dispatched from func_8012C5E0's `switch (gGameState[0].level - 0xD)`:
+ * dispatched from levelCodeUpdate's `switch (gGameState[0].level - 0xD)`:
  * func_8011BDE0 is case 1 (scene 0xE), func_8011AB30 case 6 (scene 0x13),
  * func_8011BB3C case 0x15 (scene 0x22). func_8011BBD0 and func_8011BCB8 are
  * the shared enter/leave pair those handlers call.
@@ -106,7 +106,7 @@
  * makes the whole chain one quantity and the function byte-exact. Three
  * separate spellings of a dedicated local were measured and none of them can
  * reach it; this is the same "reuse the existing variable" allocation the
- * guide records for func_8012A850's loop counter.
+ * guide records for sfxApplyVolume's loop counter.
  *
  * All seven functions in this translation unit are C.
  */

@@ -1363,7 +1363,7 @@ void func_8017CF00(Plat *o) {
         func_8017D7B8(o);
     }
     if (o->unk18 != 0) {
-        func_801246AC(o);
+        levelExitObjUpdate(o);
     }
     if (o->act.unk28 & 0x200000) {
         func_8017D0FC(o);

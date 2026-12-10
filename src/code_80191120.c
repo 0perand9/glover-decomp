@@ -2527,7 +2527,7 @@ f32 func_8019655C(Unk300 *o) {
     return best;
 }
 
-/* An enemy's reaction to an event four callers raise (func_8012EFD0,
+/* An enemy's reaction to an event four callers raise (fearBossUpdate,
  * func_80155D54, func_80176E9C and this file's func_80195224, all still
  * assembly), by type: types 0x1E and 0x29 only raise bit 3 of unk198, 0x13
  * does so when unkD8->unk188 is set, 0x1B when it is the record the actor

@@ -100,7 +100,7 @@ s32  func_801100B8(MenuInput *input, State *state);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 s32  func_801190BC(MenuInput *arg0, State *arg1);
 s32  func_801198D0(MenuInput *arg0, State *arg1);
-void func_8012643C(void);
+void pauseMenuUpdate(void);
 s32  abs(s32 x);
 /* func_8011A6EC passes it its own two arguments ($a0/$a1 reloaded from
  * $s0/$s1 before the jal). It was declared without a prototype while its
@@ -184,7 +184,7 @@ s32 func_80118FA4(u8 *a, u8 *b, s32 n) {
 __inline void func_80118FE4(void) {
     killTitle();
     stopDrawing("actstng");
-    func_8011F9F4();
+    gameInitNew();
     gSaveSlots[gSaveSlotIndex].unk00 = D_801FA9A8[0] = D_801E6700[0];
     gSaveSlots[gSaveSlotIndex].unk01 = D_801FA9A8[1] = D_801E6700[1];
     gSaveSlots[gSaveSlotIndex].unk02 = D_801FA9A8[2] = D_801E6700[2];
@@ -325,7 +325,7 @@ s32 func_801198D0(MenuInput *arg0, State *arg1) {
         textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
     }
     textSetFont(0);
-    func_8012643C();
+    pauseMenuUpdate();
     D_80269F40[0]->unk34.x = 0.0f;
     D_80269F40[1]->unk34.x = 0.0f;
     D_80269F40[0]->unk34.y = -38.0f;
@@ -511,7 +511,7 @@ s32 func_8011A85C(void) {
         return 0;
     }
     D_801EC7A7 = 0;
-    func_8012A738(0, 0, 0);
+    fadeSetRgb(0, 0, 0);
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 300;
     screenFadeUpdate();
@@ -527,7 +527,7 @@ s32 func_8011A900(void) {
         func_8010E558();
         return 0;
     }
-    func_8012A738(0, 0, 0);
+    fadeSetRgb(0, 0, 0);
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 300;
     screenFadeUpdate();
@@ -550,7 +550,7 @@ s32 func_8011A99C(MenuInput *arg0, State *arg1) {
     }
     func_8010F94C();
     if (D_801E6720 != 0) {
-        func_8012A738(0, 0, 0);
+        fadeSetRgb(0, 0, 0);
         gGameState[0].unk0C = 300;
         gGameState[0].unk0E = 300;
         screenFadeUpdate();

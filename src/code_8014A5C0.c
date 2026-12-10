@@ -1608,7 +1608,7 @@ void func_8014D3AC(void) {
 
 
 void func_8014D4D0(void) {
-    func_8012A738(0, 0, 0);
+    fadeSetRgb(0, 0, 0);
     gGameState[0].unk0C = 0;
     gGameState[0].unk0E = 300;
     gGameState[0].unk5C = 0;
@@ -1620,7 +1620,7 @@ void func_8014D4D0(void) {
 }
 
 void func_8014D548(void) {
-    func_8012A738(0, 0, 0);
+    fadeSetRgb(0, 0, 0);
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 0;
     gGameState[0].unk5E = 0;
@@ -1642,22 +1642,22 @@ s32 func_8014D60C(void) {
     return *(s32 *)&gGameState[0].unk0C == 0;
 }
 
-/* arg4 is s16, not u16: the call sites in src/code_8011C7F0.c (func_801230A8)
- * and at 0x801312D8 (func_801308A4, still assembly) pass -30/-20 and reach the
+/* arg4 is s16, not u16: the call sites in src/code_8011C7F0.c (outroSummary)
+ * and at 0x801312D8 (prehistBossUpdate, still assembly) pass -30/-20 and reach the
  * callee as `addiu $v0,$zero,-0x1E`/`-0x14`, which only a signed declaration
  * emits. This function's own bytes do not prove either width (an `sb` stores
  * the low half either way).
  *
  * arg0..arg2 are not u8, which is what they were declared until func_801ABD38
  * (code_801A8E30.c): the `andi 0xFF` on each here is the conversion to
- * func_8012A738's u8 parameters, and this function is 20/20 with u8, s16 or
+ * fadeSetRgb's u8 parameters, and this function is 20/20 with u8, s16 or
  * s32.  Every other caller in matched code passes constants and is identical
  * under all three.  func_801ABD38 passes variables and the ROM sign-extends
  * them (sll/sra 16 at 0x801ABEC8..D4) where a u8 parameter is masked: with
  * u8 it is 365 words for 367.  CHOICE between s16 and s32, which give the
  * same bytes there too: s16, as the two parameters behind them. */
 void func_8014D61C(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
-    func_8012A738(arg0, arg1, arg2);
+    fadeSetRgb(arg0, arg1, arg2);
     gGameState[0].unk0C = arg3;
     gGameState[0].unk10 = arg4;
 }

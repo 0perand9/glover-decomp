@@ -500,3 +500,10 @@ boot/threads/game loop, scheduler, profiler, Jalloc and the ROM loader, LZSS,
 CRC-32, EEPROM save, maths, text printer) and notes/names/core_modes.tsv (the
 game-mode handlers, stopDrawing/startDrawing, `Unk801E7530` -> `GameState`,
 `D_801E7530` -> `gGameState`, `GameState.unk00/unk01` -> `.mode/.level`).
+
+## 2026-12-10: names (feat/names-flow)
+
+notes/names/flow.tsv (the flow subsystem: code_8011C7F0, code_8012C5E0,
+code_8012ACC0, code_801BB710, code_80180A80), applied by tools/rename.py in
+batches; the table carries the evidence. It renames declarations in
+include/functions.h, include/variables.h and include/structs.h.

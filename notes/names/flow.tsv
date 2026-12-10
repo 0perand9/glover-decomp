@@ -1,0 +1,77 @@
+# Phase 2 names: the flow subsystem (notes/subsystems/flow.md).
+# Files: code_8011C7F0 (mode handlers, level load/free, HUD set-up, exits,
+# pause menu), code_8012C5E0 (per-level code, bosses, level clock),
+# code_8012ACC0 (cameos: the levels' scripted sequences), code_801BB710
+# (cheats), code_80180A80 (debug keys, screenshots, demo records).
+# kind	old	new	scope	evidence
+#
+# Level numbers below are indices into the level table D_801E6910 (gLevels),
+# whose records open with the level's name: 8 "CAVE", 9 "ASSAULT COURSE",
+# 0x12 "CARNIVAL BOSS", 0x17 "PIRATES BOSS", 0x18 "PIRATES BONUS",
+# 0x1C "PREHIST BOSS", 0x21 "FEAR BOSS", 0x28 "SPACE BOSS 2", 0x2A "WAYROOM",
+# 0x2B "PRESENT", 0x2C "FLYTHRU", 0x2D "FLYTHRU2", 0x2E "INTRO", 0x2F "OUTRO".
+# A per-level function is named for the level its only caller runs it on.
+#
+# --- batch 1: functions ---
+# code_801BB710.c: the cheats
+func	func_801BB710	cheatEnterUpdate	-	called by the pause menu each tick: on a C button stores its digit (cheatButtonDigit) into the entered code D_801F2198, plays that button's note, and throws the cheat cheatMatch finds (cheatThrow(id, 1)); clears the code after 8 buttons or button 2
+func	func_801BB8D4	cheatButtonDigit	-	maps which of Pad190.unk036[10..13] (the four C buttons) went down onto the digit 2, 3, 1, 0 that cheatEnterUpdate stores and the cheat table's sequences hold
+func	func_801BB938	cheatMatch	-	returns the index of the record of D_801F21BC[26] whose eight-byte sequence equals the entered code D_801F2198, or -1
+func	func_801BB9AC	cheatThrow	-	(id, show): gated by cheatAllowed; flips bit id of D_80297BEC for a switch record, applies the cheat by number (POWERBALL, CONTROL BALL, ENEMY BALL, LOW GRAVITY ...) and with `show` prints the record's name as "%s ON!" / "%s OFF!"
+func	func_801BC240	cheatNameScroll	-	levelUpdate calls it while D_801F21A4 (the "%s ON!" text cheatThrow printed) is up: scrolls that text off to the left and draws the entered code fading upward
+func	func_801BC43C	cheatCodeDraw	-	turns the entered code D_801F2198 into the C-arrow glyphs 0xAA..0xAD in D_802AAFF0 and prints it while the level is frozen (D_801EC7D2); func_801320E8 uses it to show each cheat's sequence
+func	func_801BC5E4	cheatAllowed	-	cheatThrow's gate: refuses CALL BALL in level 8, CONTROL BALL while the ball is held or in level 8, 14/15 in the boss levels, 18/19 under two conditions; 1 otherwise
+# code_80180A80.c: debug
+func	func_80180B78	debugControls	-	a run of debug-key handlers on controller record D_801FAA90[4]: warps the player and ball to the next/previous platform, moves the D_802978E8 camera, steps the song, calls the ball (CALL BALL switch), writes the recorded demo to "c:\n64\oddballs\incbins\records\%s.moo" and quits to the front end
+func	func_80181A40	texBlur	-	(texels, w, h): replaces every byte by the mean of its four neighbours (wrapping) plus D_801EFCB8; levelUpdate runs it each frame on the "restart.bmp" texture (D_80297900), and levelSetup 50 times after binding it
+func	func_80181B4C	takeScreenShot	-	prints "Taking screen shot", opens "c:\n64%04d.bmp" on the PC host and writes the 320x240 framebuffer as a 24-bit BMP (its own header), bottom row first
+# code_8012ACC0.c: cameos (the scripted sequences the level file declares)
+func	func_8012ACC0	cameoListInit	-	empties the list at 0x801F9628 (head linked to itself, count 0); one of the 22 calls of initLevelSystems
+func	func_8012ACE4	cameoLink	-	links a record onto the list at 0x801F9628 and counts it; its one caller is the level parser right after jalloc(0x60, 1, "Cameo") (code_80182090.c)
+func	func_8012AD30	cameoStart	-	(n): arms the list's n-th cameo (its frame = 1) and resets its instructions, starting those whose trigger is -1
+func	func_8012AE00	cameoUpdateAll	-	levelUpdate's last call: runs cameoUpdate on every armed cameo and sets gGameState.unk12 while any is running
+func	func_8012AE8C	cameoUpdate	-	runs one cameo's started instructions (cameoRunInst), starts the ones whose trigger (another instruction done, or a cameo frame) is met, and disarms the cameo when nothing ran
+func	func_8012B048	cameoRunInst	-	(cameo, inst): one instruction by its opcode -- 0 animate an actor, 1 point the camera, 2 move something, 3 turn, 4 attach, 5 flag an enemy, 6 lightning -- then the done/length bookkeeping; the instructions are the "CameoInst" records the level parser allocates
+func	func_8012BCA8	setPresent	-	labels itself "setpresent" to stopDrawing; starts level 0x2B ("PRESENT"); a front-end state (D_801E58BC)
+func	func_8012BEE0	setFlythru	-	labels itself "setflythru" to stopDrawing; starts level 0x2C ("FLYTHRU") with "glover.bmp" and "PRESS START" (or the no-controller message)
+func	func_8012BD44	presentUpdate	-	levelCodeUpdate's case for level 0x2B ("PRESENT")
+func	func_8012C124	flythruUpdate	-	levelCodeUpdate's case for level 0x2C ("FLYTHRU"): holds enemy 0 between 20 and 40 above its floor and leaves (exit reason 15) on a press or at frame 0x929
+# code_8012C5E0.c: per-level code and the clock
+func	func_8012C5E0	levelCodeUpdate	-	levelUpdate calls it each frame: a switch on gGameState.level runs that level's own function, then the level clock (time limit Level.unk36, "clock.bmp", "GO!", "TIME UP", levelExitRequest at zero)
+func	func_8012D22C	piratesBossUpdate	-	levelCodeUpdate's case for level 0x17 ("PIRATES BOSS")
+func	func_8012D3D4	carnivalBossSetSpeed	-	(actor, hits left): sets the actor's ActBeh speeds and anim segment 15's rate from three presets; only carnivalBossUpdate uses it (out of line and open-coded three times)
+func	func_8012D478	carnivalBossUpdate	-	levelCodeUpdate's case for level 0x12 ("CARNIVAL BOSS"): "klospie.ndo", "spring.ndo", "boxingg.ndo"
+func	func_8012EFD0	fearBossUpdate	-	levelCodeUpdate's case for level 0x21 ("FEAR BOSS"): "frankhands.bmp", "elecplat.ndo"
+func	func_801305D8	platIdGoToStop	-	(id, stop): platGoToStop on the first platform with that id (func_8017DBD8 from the platform list's sentinel)
+func	func_80130620	platGoToStop	-	(plat, stop): starts the platform's path (Plat+0x38) towards stop `stop`, unless that is the stop last reached
+func	func_8013067C	piratesBonusUpdate	-	levelCodeUpdate's case for level 0x18 ("PIRATES BONUS")
+func	func_8013072C	wayroomUpdate	-	levelCodeUpdate's case for level 0x2A ("WAYROOM"): on frame 0 swaps objects 11+i / 21+i by the save slot's bits for world i
+func	func_801308A4	prehistBossUpdate	-	levelCodeUpdate's case for level 0x1C ("PREHIST BOSS")
+func	func_80131424	spaceBoss2Update	-	levelCodeUpdate's case for level 0x28 ("SPACE BOSS 2"): "panelback.ndo", the player flying
+func	func_801320E8	flythru2Update	-	levelCodeUpdate's case for level 0x2D ("FLYTHRU2"): runs the credits (func_80114784) and, when the save slot's unk08 bit 29 is set (its loop means six worlds' bits; only the last test survives), shows each cheat's name and button code in turn (D_801F21BC, cheatCodeDraw)
+func	func_80132648	setFlythr2	-	labels itself "setflythr2" to stopDrawing; starts level 0x2D ("FLYTHRU2")
+# code_8011C7F0.c
+func	func_8011C810	freeBackdrops	-	jfree's every node of the list at 0x8028F350 (the "Backdrop" records) and re-initialises the list (func_8014A9FC)
+func	func_8011C8F4	levelSetup	-	prints "IMP:level:%d"; loadLevel's last step: resets the player, ball and camera, parses the level (func_80182090, "Parsing landscape file %s"), and binds "restart.bmp", "bubble.bmp", "lightning.bmp"
+func	func_8011CCF0	levelQuit	-	fades to black, waits for the songs to fade (func_801C0A2C/func_801C0B00) and frees the level (freeLevel2(1)); debugControls calls it to quit to the front end
+func	func_8011F9F4	gameInitNew	-	starts a new game in the current save slot: clears the worlds done, the slot's progress and the run counters D_80290188, lives from gDifficulties[slot difficulty]; the front end, levelSelect and timeTrial call it
+func	func_8011FB8C	gameInitFromSlot	-	the same counters as gameInitNew, loaded from the current save slot (level, worlds done from the boss bits, lives, score, initials)
+func	func_8011FD80	initLevelSystems	-	22 calls, each a subsystem's list or table reset (lights, footprints, actors, bullets, shadows, wind, platforms, puzzles, spikes, collectibles, cameos, tips, sounds, ...), the last func_8014A9FC (the backdrop list)
+func	func_8011FE48	initLevelSystemsKeepBackdrops	-	the same 21 calls as initLevelSystems without its last, func_8014A9FC, i.e. the backdrop list is kept; freeLevel2(0) calls it
+func	func_80120A90	fadeCreate	-	builds the two fade actors, D_8028D7E8 from "fadeplane.ndo" (textured with the 8x8 white tile D_801E7480) and D_8028D8D8 from "fadestar.ndo"
+func	func_801230A8	outroSummary	-	what outroUpdate hands over to: saves, enters the score in the high scores, draws "CONGRATULATIONS!" and how many bonus levels were missed, then setFlythr2
+func	func_801246AC	levelExitObjUpdate	-	called for every platform with an exit kind (Plat.unk18): sparks, and when the player or ball reaches it the exit (levelExitRequest(kind)), the warp (D_801E7620) or the walk into the exit (D_801E7460)
+func	func_80124F2C	levelGetWorld	-	maps a level index to its world: 0 for the hub levels 0..9 and 0x2C/0x2D, 1..5 for 10..34 in fives, gGameState.unk03 for 0x2A, 6 or 7 above; loadLevel stores it in gGameState.unk03
+func	func_80125294	gameOverUpdate	-	gameLoop calls it in modes 4/5 while D_801E7470 is set (the player code sets it when the lives run out): "GAME" "OVER" slide in, the score goes into the high scores, a press or 100 ticks returns to the front end
+func	func_80125794	caveUpdate	-	levelTransition calls it on level 8 ("CAVE"): the crystals are carried to the platforms one at a time, and with all seven placed the platforms rise and the exit to the outro (reason 22) is taken
+func	func_8012643C	pauseMenuUpdate	-	every frame: steps the two volumes; then while the pause menu is up (D_801EC7D3) runs it: "PAUSE", "CONTINUE", "CHECKPOINT"/"RESTART", "RETURN TO CASTLE", "QUIT GAME" (D_801EACE4), with the yes/no prompt and cheat entry (cheatEnterUpdate)
+func	func_8012801C	levelEndSave	-	end-of-level bookkeeping: beats the level's best time if the exit counts, sets the level's complete and all-garibs bits in the save slot, stores the score and writes times, scores and checksums; returns whether all garibs were taken
+func	func_80128D34	bonusLevelOpen	-	1 with the OPEN LEVELS cheat (bit 25 of D_80297BEC) or when the save slot has the current world's bonus bit or all three of its levels' all-garibs bits; eowScn prints "BONUS LEVEL OPEN!" when it is 1
+func	func_80128F0C	levelIsBonus	-	1 for levels 0xE, 0x13, 0x18, 0x1D, 0x22, 0x29: the six "... BONUS" entries of the level table
+func	func_80128F74	outroUpdate	-	levelTransition calls it on level 0x2F ("OUTRO"): the wizard's fireball, then the "wizend2.bmp" backdrop and outroSummary
+func	func_80129AFC	introUpdate	-	levelTransition calls it on level 0x2E ("INTRO"): the captions "THE CASTLE", "THE WIZARD", ... (D_801EAC68), "hubevil.bmp", the fireballs
+func	func_8012A738	fadeSetRgb	-	(r, g, b): writes the colour into the four vertex colours of the fade plane's mesh (D_8028D7E8, "fadeplane.ndo")
+func	func_8012A77C	hiScoreInsert	-	(score): inserts the score and the entered initials into the six-entry gHiScores table in order and saves the scores
+func	func_8012A850	sfxApplyVolume	-	re-applies every live sound slot's volume (func_801C0C70) scaled by D_801E765A / 0x8000; the pause menu calls it while the volumes decay
+func	func_8012ABFC	levelIsStage	-	1 when the level lies between levels[0] and levels[2] (the three stages) of one of worlds 1..6 (D_801E7390)
+func	func_8012AC54	levelDoneAnySlot	-	1 for level 10, or when any of the six save slots has the level's complete bit (unk04 >> Level.unk2C); timeTrial lists the levels that pass this and levelIsStage

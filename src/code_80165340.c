@@ -5002,7 +5002,7 @@ void func_801743A8(s32 arg0, s16 arg1) {
     }
 }
 
-/* The "continue" screen's frame.  func_80128F0C() answers whether the game
+/* The "continue" screen's frame.  levelIsBonus() answers whether the game
  * is over (then D_80290188[3] = 3 and the menu is opened); otherwise the
  * countdown in D_80290188[2] is drawn and stepped, and at -1 the level is
  * left.  The player's animation is held at 0x41 meanwhile.
@@ -5011,7 +5011,7 @@ void func_801743A8(s32 arg0, s16 arg1) {
  * for the test behind the join (0x80174850).  `if (--D_80290188[2] == -1)`
  * is one word short (76 for 77). */
 void func_8017479C(void) {
-    if (func_80128F0C() != 0) {
+    if (levelIsBonus() != 0) {
         D_80290188[3] = 3;
         levelExitRequest(5, 1, 0);
         return;

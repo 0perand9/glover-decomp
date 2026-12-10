@@ -8,7 +8,7 @@
  * RODATA.  This object owns rcsid run 50, ROM 0xCF40..0xD064
  * (vram 0x8010BF40..0x8010C064).  notes/TU_MAP.md's stamp oracle says a
  * file's literals begin at its "$Revision:" pair + 0x24, and
- * 0x8010BF64 is referenced by func_801BB9AC -- the first
+ * 0x8010BF64 is referenced by cheatThrow -- the first
  * rodata-referencing function of this text range.  Reference closure over the
  * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
  * not one function references two runs, and the runs' function ranges are
@@ -35,13 +35,13 @@
  * uses.
  *
  * This is the cheat-code object, and all seven functions are C: the buttons
- * are read and the entered code matched against the table (func_801BB710,
- * func_801BB8D4, func_801BB938), the matched cheat is thrown
- * (func_801BB9AC, gated by func_801BC5E4) and its name scrolled across the
- * screen (func_801BC240).  There is no GLOBAL_ASM left in this file.
+ * are read and the entered code matched against the table (cheatEnterUpdate,
+ * cheatButtonDigit, cheatMatch), the matched cheat is thrown
+ * (cheatThrow, gated by cheatAllowed) and its name scrolled across the
+ * screen (cheatNameScroll).  There is no GLOBAL_ASM left in this file.
  *
  * The .rodata half is owned (glover.yaml, `[0xCF40, .rodata, code_801BB710]`),
- * cut at the pair and ending at 0x8010C064, the end of func_801BC5E4's jump
+ * cut at the pair and ending at 0x8010C064, the end of cheatAllowed's jump
  * table jtbl_8010C018 -- the last literal anything here references.  The
  * twelve bytes above it stay in main_rdata2c2f with the library data.
  */
@@ -54,15 +54,15 @@
 
 /* The cheat-code table at 0x801F21BC: 26 records of 44 bytes
  * (src/code_8012C5E0.c's Unk801F21BC, which names the first two members).
- * func_801BB9AC is what shows the third: it tests the word at +0x28 against
+ * cheatThrow is what shows the third: it tests the word at +0x28 against
  * 0 and 1 (lw at 0x801BBA0C, 0x801BC140) and hands the record's address to
  * sprintf's %s (0x801BC1A4).
  * This file used to declare the same bytes a second time as
  * `Row44 D_801F21DC[]`, an array of its own starting at the sequence of
- * record 0; func_801BB938 compiles to the same bytes off the member. */
+ * record 0; cheatMatch compiles to the same bytes off the member. */
 typedef struct Cheat {
     /* 0x00 */ char unk00[0x20];    /* its name, shown as "<name> ON!" / "<name> OFF!" */
-    /* 0x20 */ u8   unk20[8];       /* the button sequence func_801BB938 compares
+    /* 0x20 */ u8   unk20[8];       /* the button sequence cheatMatch compares
                                      * D_801F2198 against */
     /* 0x28 */ s32  unk28;          /* 0: a switch, kept as bit n of D_80297BEC. 1: a
                                      * message only, shown as it stands */
@@ -83,19 +83,19 @@ typedef struct Cheat {
  * below) the frames until it is stopped. */
 s32 D_801F2190 = 0;
 /* How fast the scrolled code fades: alpha 0x1FE - frames * this
- * (func_801BC240). */
+ * (cheatNameScroll). */
 s32 D_801F2194 = 12;
-/* The code entered so far, one button (func_801BB8D4's 0..3) per byte, 0xFF
- * where none has been entered yet; D_801F21A1 is how many. func_8012643C
+/* The code entered so far, one button (cheatButtonDigit's 0..3) per byte, 0xFF
+ * where none has been entered yet; D_801F21A1 is how many. pauseMenuUpdate
  * (src/code_8011C7F0.c) puts it back to all 0xFF the same way. */
 u8 D_801F2198[8] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
 u8 D_801F21A0 = 0;
 u8 D_801F21A1 = 0;
-/* D_801F21A4 is the entry func_801BC240 scrolls, and D_801F21A8 the frames
+/* D_801F21A4 is the entry cheatNameScroll scrolls, and D_801F21A8 the frames
  * it has been scrolling. */
 TextEntry *D_801F21A4 = NULL;
 s32 D_801F21A8 = 1;
-/* The note each button of a code plays, indexed by func_801BB8D4's 0..3
+/* The note each button of a code plays, indexed by cheatButtonDigit's 0..3
  * (src/code_8019A990.c's view).  unkAE goes to func_801793DC as a u8, which
  * is why the ROM reads only its low byte (lbu at +3). */
 PairAC D_801F21AC[4] = {
@@ -138,7 +138,7 @@ Cheat D_801F21BC[26] = {
  * bytes because D_801F2638's address depends on them; the type is not
  * known. */
 u8 D_801F2634[4] = { 0x00, 0x0A, 0x00, 0x8E };
-/* The frames the scrolled name holds before it leaves (func_801BC240). The
+/* The frames the scrolled name holds before it leaves (cheatNameScroll). The
  * word behind it, 0x00004810 at 0x801F263C, is not claimed: it sits in front
  * of the microcode's data at the 16-byte boundary 0x801F2640 and reads as
  * the linker's unzeroed fill (0x801F218C, in front of this block, holds
@@ -149,8 +149,8 @@ s32 D_801F2638 = 20;
  * 0x802AB009), in the order include/variables.h first declares them (which
  * is address order; the Makefile's COMM_IN_ORDER keeps that order).
  * D_802AAFF0 is the entered code as glyphs (0xAA..0xAD the four C-button
- * arrows) with its terminator at [8] (func_801BC43C writes [0..8]), and
- * D_802AB000 the copy func_801BC240 scrolls: memcpy'd eight bytes from
+ * arrows) with its terminator at [8] (cheatCodeDraw writes [0..8]), and
+ * D_802AB000 the copy cheatNameScroll scrolls: memcpy'd eight bytes from
  * D_802AAFF0 and drawn as a string, so its [8] is the zero the array never
  * has written into it.
  * THE SIZES ARE MINIMA. 9 for D_802AAFF0 is what the code writes and any of
@@ -161,7 +161,7 @@ u8  D_802AAFF0[9];
 s32 D_802AAFFC;
 u8  D_802AB000[9];
 
-/* What func_801BB9AC reaches of the things its switches act on. */
+/* What cheatThrow reaches of the things its switches act on. */
 
 /* The ball kinds, 0x50 bytes each (src/code_801AE510.c's `Rank`, one word
  * further in): the actor flags a ball of that kind carries and its radius. */
@@ -182,10 +182,10 @@ extern BallKind D_801ED934[];
 #ident "$Revision: 1.49 $"
 
 void func_801C0B70(s32 arg0, s32 arg1);
-s32  func_801BB8D4(void);
-s8   func_801BB938(void);
-void func_801BB9AC(u8 id, u8 show);
-s32  func_801BC5E4(s32 arg0);
+s32  cheatButtonDigit(void);
+s8   cheatMatch(void);
+void cheatThrow(u8 id, u8 show);
+s32  cheatAllowed(s32 arg0);
 s32  crcString(u8 *name);
 void func_8015C580(void *arg0);
 void func_8015CA7C(void *arg0, s32 arg1);
@@ -196,7 +196,7 @@ int  sprintf(char *dst, const char *fmt, ...);
 TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void textQueueRemove(TextEntry *entry);
 
-s32 func_801BB710(void) {
+s32 cheatEnterUpdate(void) {
     s8 code;
 
     if (D_802AAFFC != 0) {
@@ -206,13 +206,13 @@ s32 func_801BB710(void) {
     }
     if (D_801FAA90[D_80202218].unk036[10] || D_801FAA90[D_80202218].unk036[11] ||
         D_801FAA90[D_80202218].unk036[12] || D_801FAA90[D_80202218].unk036[13]) {
-        D_801F2198[D_801F21A1++] = func_801BB8D4();
+        D_801F2198[D_801F21A1++] = cheatButtonDigit();
         D_801F2190 = func_801793DC(D_801F21AC[D_801F2198[D_801F21A1 - 1]].unkAC, 100, 0x80,
                                    D_801F21AC[D_801F2198[D_801F21A1 - 1]].unkAE);
         D_802AAFFC = 12;
-        code = func_801BB938();
+        code = cheatMatch();
         if (code != -1) {
-            func_801BB9AC(code, 1);
+            cheatThrow(code, 1);
             return 1;
         }
     }
@@ -223,17 +223,17 @@ s32 func_801BB710(void) {
     return 0;
 }
 
-/* Which of the four C buttons went down, as the 0..3 digit func_801BB710
+/* Which of the four C buttons went down, as the 0..3 digit cheatEnterUpdate
  * stores (it calls this only when one of unk036[10..13] is set).
  *
  * The [13] test is dead as compiled: both outcomes return 0, so jump.c drops
  * its branch and its load (the ROM never reads +0x43 here, though
- * func_801BB710 does). It is the fourth arm of the four-button mapping.
+ * cheatEnterUpdate does). It is the fourth arm of the four-button mapping.
  * What the ROM shows is that `return 0` is reached from two places: its tail
  * is `bnez / li $v0,1` then `move $v0,$zero` (0x801BB924..0x801BB92C).
  * Without the fourth test jump.c folds the third into a store-flag sltu
  * (23 insns, 18/25). Landed by owner ruling 2026-12-01. */
-s32 func_801BB8D4(void) {
+s32 cheatButtonDigit(void) {
     if (D_801FAA90[D_80202218].unk036[10]) {
         return 2;
     }
@@ -249,7 +249,7 @@ s32 func_801BB8D4(void) {
     return 0;
 }
 
-s8 func_801BB938(void) {
+s8 cheatMatch(void) {
     s32 i;
     s32 j;
     u8 n;
@@ -279,14 +279,14 @@ s8 func_801BB938(void) {
  * than one path. The two trail loops count up; loop.c turns them into the
  * ROM's walk down from 0x2AC (`bgez`), and written as a count down from 3
  * the counter survives beside the pointer. */
-void func_801BB9AC(u8 id, u8 show) {
+void cheatThrow(u8 id, u8 show) {
     char buf[64];
     GaribGp *g;
     Garib *n;
     s32 i;
     u8 on = 0;
 
-    if (!func_801BC5E4(id)) {
+    if (!cheatAllowed(id)) {
         return;
     }
     if (D_801F21BC[id].unk28 == 0) {
@@ -467,7 +467,7 @@ void func_801BB9AC(u8 id, u8 show) {
     case 22:
         for (i = 0; i < 26; i++) {
             if ((D_80297BEC & (1 << i)) && D_801F21BC[i].unk28 == 0) {
-                func_801BB9AC(i, 0);
+                cheatThrow(i, 0);
             }
         }
         D_801EC7B0.x = 0.0f;
@@ -495,7 +495,7 @@ void func_801BB9AC(u8 id, u8 show) {
     }
 }
 
-void func_801BC240(void) {
+void cheatNameScroll(void) {
     s32 x;
 
     textSetFont(0);
@@ -519,7 +519,7 @@ void func_801BC240(void) {
     }
 }
 
-void func_801BC43C(void) {
+void cheatCodeDraw(void) {
     s32 i = 0;
 
     if (D_801EC7D2 != 0 || gGameState[0].level == 45) {
@@ -558,7 +558,7 @@ void func_801BC43C(void) {
     }
 }
 
-s32 func_801BC5E4(s32 arg0) {
+s32 cheatAllowed(s32 arg0) {
     switch (arg0) {
     case 1:
         if (gGameState[0].level == 8) {

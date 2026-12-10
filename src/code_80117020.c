@@ -72,7 +72,7 @@ void func_8010E400(void);
 void func_8010F1AC(s32 n);
 void func_8010F520(s32 n);
 void func_8012519C(void);
-void func_8012643C(void);
+void pauseMenuUpdate(void);
 s32  func_801100B8(MenuInput *input, State *state);
 void func_801C08E4(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
@@ -202,7 +202,7 @@ s32 func_801170DC(MenuInput *arg0, State *arg1) {
             D_801F7578[j].unk23 = FADE_HALF(D_801F60A0[0]);
         }
     }
-    func_8012643C();
+    pauseMenuUpdate();
     for (i = 0; i < D_801EC860; i++) {
         func_8015C350(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
     }

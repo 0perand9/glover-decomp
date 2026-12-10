@@ -158,7 +158,7 @@ typedef struct Box {
  * unkAC, three lw/sw, and stores w separately; func_801A02A0 copies them into
  * a Ptcl), and the vector part alone is handed to functions and macros that
  * take a Vec3f (vec3Normalize normalises an actor's unkAC axis in two files;
- * func_801B10B8 is given D_801ED3E0's; func_80128F74 runs VSUB, VEC_LEN,
+ * func_801B10B8 is given D_801ED3E0's; outroUpdate runs VSUB, VEC_LEN,
  * VSCALE and VADD over a local one and then sets its w). On four floats that
  * took six casts in five files, a Quat * passed where a Vec3f * was wanted
  * in a sixth, and a private { Vec3f xyz; f32 w; } in code_801AE510.c. With
@@ -284,13 +284,13 @@ typedef struct ActBeh {
  * member would make the store go through a float register, an s32 member
  * would make the compare an integer one. */
 typedef struct ActStats {
-    /* 0x00 */ s8  unk00;           /* SIGNED: code_8012C5E0.c reads it with `lb` -- func_801308A4 at
+    /* 0x00 */ s8  unk00;           /* SIGNED: code_8012C5E0.c reads it with `lb` -- prehistBossUpdate at
                                      * 0x80130A74, 0x80130C70, 0x80130EFC, 0x80131000, 0x80131054 and
-                                     * 0x80131124, and func_8012D478 at eleven more sites,
+                                     * 0x80131124, and carnivalBossUpdate at eleven more sites,
                                      * 0x8012D4F4 the first. It was u8 from 80191120, whose only use is
                                      * `unk00--` (lbu/sb 0x0($v1) at 0x801961E4/EC, func_80195D50): that is
                                      * lbu / addiu -1 / sb under either type, as is the same decrement in
-                                     * func_801308A4 (0x80130C54) */
+                                     * prehistBossUpdate (0x80130C54) */
     /* 0x01 */ u8  unk01;           /* 80155B90: lbu 0x1($v0) at 0x801562A0 (func_80155D54) */
     /* 0x02 */ s8  unk02;           /* 801425D0, 80165340, 80191120 */
     /* 0x03 */ s8  unk03;           /* 8015C350 */
@@ -408,7 +408,7 @@ struct ObjPlane;
  *    file and the array spelling cannot serve two of them. unk78 was
  *    `f32 unk78[3]` here until that was measured (notes/reconcile/
  *    RENAMES.md): with it a Vec3f and all fifteen files respelled, every
- *    object links to the same bytes, including func_80120A90
+ *    object links to the same bytes, including fadeCreate
  *    (code_8011C7F0.c), whose comment had the array as required against
  *    three SEPARATE scalars; a member of a nested struct does what the
  *    array element did there. func_8015C350 takes the angles as `f32 *`
@@ -601,7 +601,7 @@ typedef struct Camera {
     /* 0x000 */ f32   unk000;       /* how far the eye keeps from its target */
     /* 0x004 */ Actor unk004;       /* the camera's own actor; .unk34 is what the eye looks at */
     /* 0x0E8 */ f32   unk0E8;       /* how far above the followed position it looks: lwc1 at 0x80161CD0
-                                     * (func_80160EFC) and at 0x8012B954 (func_8012B048, 8012ACC0) */
+                                     * (func_80160EFC) and at 0x8012B954 (cameoRunInst, 8012ACC0) */
     /* 0x0EC */ f32   unk0EC;
     /* 0x0F0 */ f32   unk0F0;       /* unk0EC as it was before func_80162EAC's shot */
     /* 0x0F4 */ u8    pad0F4[4];
@@ -1799,7 +1799,7 @@ typedef struct Unk5AC {
                                     * formed as &unk4CC - 0xC (0x80174698) */
     /* 0x4CC */ struct Plat *unk4CC; /* its actor's position is taken, `addiu $a2,$a2,0xB4` at
                                     * 0x801746B0 */
-    /* 0x4D0 */ struct Plat *unk4D0; /* a platform: func_8012EFD0 (code_8012C5E0.c) tests its flags word,
+    /* 0x4D0 */ struct Plat *unk4D0; /* a platform: fearBossUpdate (code_8012C5E0.c) tests its flags word,
                                     * `lw $v0,0x14($v0)` / `andi $v0,$v0,0x4000` at 0x8012FA24, the bit that
                                     * function sets on a platform it found by id (0x8012FBCC..E0). It was
                                     * void * from code_80165340.c, which only passes it on, twice, as the
@@ -1955,7 +1955,7 @@ typedef struct Unk164 {
  * D_801E7531, D_801E753C/3E, D_801E7541/42, D_801E7584/86/8C).
  *
  * THAT THESE ARE MEMBERS OF ONE OBJECT is shown three times over:
- *  - func_8012801C (code_8011C7F0.c) reloads the level byte and redoes the
+ *  - levelEndSave (code_8011C7F0.c) reloads the level byte and redoes the
  *    index arithmetic after every store into D_801E6790[]; a bare `s8`
  *    survives those stores and is cse'd (167/168 and the wrong addressing),
  *    a member is not (sched.c's true_dependence exempts only loads that are
@@ -1972,7 +1972,7 @@ typedef struct Unk164 {
  * at 4 it is the ROM's `lw` + `and 0xFFFF0000` against 0x042C0000. The s32
  * padding is what gives it; no member the code reaches is 4 bytes wide.
  *
- * unk05 starts at 0x801E7535, not 0x801E7534: func_8011FB8C reduces it to a
+ * unk05 starts at 0x801E7535, not 0x801E7534: gameInitFromSlot reduces it to a
  * giv starting at 0x801E7536 with the counter at 1 and the bound `slti 0x7`.
  * It is s8 because func_8016A058 reads elements 2..5 with `lb`;
  * code_8011C7F0.c, which only stores to it, had it u8.
@@ -2002,14 +2002,14 @@ typedef struct GameState {
                                  * (0x80123588, 0x801237F4, 0x80123B48, 0x801244C8) and its switch
                                  * on it sign-extends from eight bits (lbu, addiu -1, sll 24, sra 24
                                  * at 0x80123A80). It was u8 from the functions that only store
-                                 * to it (levelExitRequest, func_801246AC; func_801A0444 in 8019A990):
+                                 * to it (levelExitRequest, levelExitObjUpdate; func_801A0444 in 8019A990):
                                  * `sb` under either type */
     /* 0x12 */ s16 unk12;       /* 801B7B40 */
     /* 0x14 */ char unk14[0x40];  /* a message line: 8011C7F0 draws it, 80150110 sprintf's into it */
     /* 0x54 */ u8  unk54;       /* 8011C7F0 */
-    /* 0x55 */ u8  unk55;       /* 8011C7F0: func_80125794's step counter, `la $v1` + `lbu`/`sb 0($v1)` at 0x80125C14 */
+    /* 0x55 */ u8  unk55;       /* 8011C7F0: caveUpdate's step counter, `la $v1` + `lbu`/`sb 0($v1)` at 0x80125C14 */
     /* 0x56 */ s16 unk56;       /* language. 801B7B40 */
-    /* 0x58 */ void *unk58;     /* 8011C7F0: func_801246AC stores the object it was called for,
+    /* 0x58 */ void *unk58;     /* 8011C7F0: levelExitObjUpdate stores the object it was called for,
                                  * `sw $s2,%lo(gGameState + 0x58)` at 0x80124A94 and 0x80124D54.
                                  * 8019A990: `sw $s3,%lo(D_801E7588)($at)` at 0x801A0684
                                  * (func_801A0444), the object func_8017DBA0(3) returned */
@@ -2035,7 +2035,7 @@ typedef struct PtrBank {
  *
  * ONE RECORD, HEAD AND COUNT (owner ruling 2026-12-01). The count is the word
  * 0x60 behind the head in .bss, the shape of code_8011C7F0.c's LinkJ. The ROM
- * shows it is a member: func_8012ACE4 keeps the count's lw/addiu/sw behind
+ * shows it is a member: cameoLink keeps the count's lw/addiu/sw behind
  * the `seq->next->prev = seq` store, which sched1 moves above it for a
  * fixed-address scalar (12/19) and not for a member of the object the node
  * store may alias (19/19). Nothing matched touches +0x14..+0x5F. */
@@ -2045,8 +2045,8 @@ typedef struct SeqStep {
     /* 0x04 */ s16 unk04;       /* 8012ACC0 */
     /* 0x06 */ s16 unk06;       /* 8012ACC0 */
     /* 0x08 */ s16 unk08;       /* 8012ACC0, 8019A990 */
-    /* 0x0A */ s16 unk0A;       /* 8012ACC0 (func_8012B048): who the step acts on. lh at 0x8012B0D0 */
-    /* 0x0C */ union {          /* the step's operand, by opcode (func_8012B048): */
+    /* 0x0A */ s16 unk0A;       /* 8012ACC0 (cameoRunInst): who the step acts on. lh at 0x8012B0D0 */
+    /* 0x0C */ union {          /* the step's operand, by opcode (cameoRunInst): */
                    struct {
                        s16 unk00;   /* lh at 0x8012B124, 0x8012B9F4 */
                        s16 unk02;   /* lh at 0x8012B098, 0x8012BB28 */
@@ -2198,7 +2198,7 @@ typedef struct Stop {
 typedef struct PlatPath {
     /* 0x00 */ Stop *stops[20];
     /* 0x50 */ s16   unk50;          /* the countdown; func_801A44F8: lh at 0x801A4EF4, sh at
-                                      * 0x801A4EC4; func_801246AC sets it (0x80124A58) */
+                                      * 0x801A4EC4; levelExitObjUpdate sets it (0x80124A58) */
     /* 0x52 */ u8    pad52[2];
     /* 0x54 */ s8    unk54;
     /* 0x55 */ u8    numPoints;
@@ -2698,7 +2698,7 @@ typedef struct Chain {
 } Chain; /* 0x10 */
 
 /* Cam: the title-screen camera at 0x802978E8 (code_80180A80.c defines it): a
- * position and a second vector. code_80180A80.c (func_80180B78) and
+ * position and a second vector. code_80180A80.c (debugControls) and
  * code_80197360.c step and clamp the second one's x, y and z as a vector
  * (they named it D_802978F4); code_8011C7F0.c sets its three components to
  * 50. It was code_8011C7F0.c's Cam with three f32 at +0xC; the same bytes. */

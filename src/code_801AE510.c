@@ -1492,7 +1492,7 @@ f32 sqrtf(f32 x);
  * pair below is the spelling that gives the ROM's bytes, not a recovered
  * statement.  It reads like a leftover (a second condition that was once
  * different, or a statement between the two that is gone).  Same class as
- * func_801BB8D4's fourth button (ruled in 2026-12-01), with less of a story:
+ * cheatButtonDigit's fourth button (ruled in 2026-12-01), with less of a story:
  * there the dead test completed an enumeration, here it repeats its
  * neighbour.
  *

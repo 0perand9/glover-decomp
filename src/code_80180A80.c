@@ -44,7 +44,7 @@ typedef struct Slot {
 
 extern u16 D_80092030[];
 
-/* --- func_80180B78 (debug/free camera) --- */
+/* --- debugControls (debug/free camera) --- */
 /* Two adjacent debug-key flags. The guard below reads both as one word; the
  * arms read them individually. A single u32 declaration does NOT reproduce
  * the arms: cc1 emits lui 0xFF / and / beql for (x & 0x00FF0000), never the
@@ -60,8 +60,8 @@ extern u16 D_80092030[];
  * known. It is this object's by position: the block begins on the 16-byte
  * boundary after fill, and the next three words are this object's alone. */
 u8 D_801EFCB0[4] = { 0, 0, 0, 1 };
-/* The platform the debug camera is following (func_80180B78), the bias
- * func_80181A40's blur adds to each averaged byte, and the number of the
+/* The platform the debug camera is following (debugControls), the bias
+ * texBlur's blur adds to each averaged byte, and the number of the
  * next screenshot ("c:\n64%04d.bmp"). */
 Plat *D_801EFCB4 = NULL;
 s32 D_801EFCB8 = 2;
@@ -76,13 +76,13 @@ extern u32 strlen(const char *s);
 extern void func_801B760C(Vec3f *v);
 extern void func_801AEC14(void);
 
-extern void func_801BC43C(void);
+extern void cheatCodeDraw(void);
 extern s32 sprintf(void *buf, void *fmt, ...);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_80180B78(void);
-void func_80181B4C(void);
+void debugControls(void);
+void takeScreenShot(void);
 void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
 void func_80181FC4(MdlNode *node);
 void func_80182018(Actor *actor);
@@ -106,9 +106,9 @@ void func_80182018(Actor *actor);
 void func_80180A80(void) {
     Vec3f sp10;
 
-    func_80180B78();
-    func_8012643C();
-    func_801BC43C();
+    debugControls();
+    pauseMenuUpdate();
+    cheatCodeDraw();
     if (D_80297BEC & 0x20) {
         func_8011BCB8();
     }
@@ -133,7 +133,7 @@ void func_80180A80(void) {
  * literals (the string at 0x801089F8 and the late_rodata run 0x80108A20..
  * 0x80108A9C: 1.0f x2, 10.0 x11, 10.0f, 0.2f, -0.2f, 20.0f, 3.0f x2, 2.0f x2)
  * are emitted by cc1 from the literals in the body, in that order. */
-void func_80180B78(void) {
+void debugControls(void) {
     Vec3f sp10;
     Plat *p;
     Actor *cam;
@@ -413,7 +413,7 @@ void func_80180B78(void) {
             }
             gGameState[0].mode = 1;
             D_8028F814 = 0;
-            func_8011CCF0();
+            levelQuit();
             return;
         }
     }
@@ -431,7 +431,7 @@ void func_80180B78(void) {
     }
 }
 
-void func_80181A40(u8 *buf, u32 count, u32 stride) {
+void texBlur(u8 *buf, u32 count, u32 stride) {
     u32 i;
     u32 j;
     u32 k;
@@ -459,7 +459,7 @@ void func_80181A40(u8 *buf, u32 count, u32 stride) {
  * initialised ahead of `hdr` because the ROM loads the framebuffer address
  * between the header copy's alignment test and the copy itself (0x80181B68);
  * with `hdr` first the load lands after the whole copy. */
-void func_80181B4C(void) {
+void takeScreenShot(void) {
     char name[16];
     u8 line[320 * 4];
     u16 *fb = D_80092030;

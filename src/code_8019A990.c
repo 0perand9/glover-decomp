@@ -3369,14 +3369,14 @@ void func_801A29F0(Unk300 *o) {
                     func_80189E78(&sp38, &sp28, 0, 0, 0, 10, 1, 6, 1.0f, 1.0f);
                     func_80189E78(&sp48, &sp28, 0, 0, 0, 10, 1, 6, 1.0f, 1.0f);
                     if (D_802004E0 & 1) {
-                        func_8012A738(0xFF, 0xFF, 0xFF);
+                        fadeSetRgb(0xFF, 0xFF, 0xFF);
                         gGameState[0].unk0C = 0xEB;
                     }
                 } else {
                     func_80189E78(&sp38, &sp28, 0xFF, 0xFF, 0xFF, 10, 1, 6, 1.0f, 1.0f);
                     func_80189E78(&sp48, &sp28, 0xFF, 0xFF, 0xFF, 10, 1, 6, 1.0f, 1.0f);
                     if (D_802004E0 & 1) {
-                        func_8012A738(0, 0, 0);
+                        fadeSetRgb(0, 0, 0);
                         gGameState[0].unk0C = 0xEB;
                     }
                 }

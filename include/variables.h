@@ -579,9 +579,9 @@ extern s32 D_8028FBD0;
  * in include/structs.h. */
 extern Unk5AC D_8028FBD8;
 
-/* The 100 bytes behind it, [0x80290188, 0x802901EC).  func_8011F9F4 and
- * func_8011FB8C (matched, src/code_8011C7F0.c) zero exactly that with
- * memZero(D_80290188, 100), and func_8011FB8C stores 0x802901E0 as
+/* The 100 bytes behind it, [0x80290188, 0x802901EC).  gameInitNew and
+ * gameInitFromSlot (matched, src/code_8011C7F0.c) zero exactly that with
+ * memZero(D_80290188, 100), and gameInitFromSlot stores 0x802901E0 as
  * "sw 0x58($s0)" off &D_80290188 (0x8011FCE0).  Every access anywhere is a
  * word, or a byte of one narrowed by a byte store (src/code_80132940.c), so
  * twenty-five s32; an array, as that file declares it -- a struct of words
@@ -668,7 +668,7 @@ extern Src D_80297918[1];
 extern Src *D_8029793C;
 extern Actor D_80297940[3];
 /* The cheat switches that are on, bit n for cheat n (code_801BB710.c).
- * UNSIGNED, and the ROM decides it: func_801BB9AC tests
+ * UNSIGNED, and the ROM decides it: cheatThrow tests
  * `D_80297BEC & (1 << n)` by building the mask (`sllv` / `and`, 0x801BBA20
  * and 0x801BC078); on an s32 fold rewrites that as `(D_80297BEC >> n) & 1`
  * (`srav` / `andi 1`). The other twelve files test it against constant masks
@@ -697,8 +697,8 @@ extern WindList D_80299210;
 extern CollectList D_80299290;
 extern s32 D_80299394[];
 /* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
- * words and func_8012801C needs the aggregate for its own neighbour. Spelling
- * this store as an array element costs func_8011FB8C 14 words (104/118):
+ * words and levelEndSave needs the aggregate for its own neighbour. Spelling
+ * this store as an array element costs gameInitFromSlot 14 words (104/118):
  * expand_expr sets MEM_IN_STRUCT_P on an ARRAY_REF, which defeats the
  * true_dependence exemption and lets sched1 pull the store above the two `lh`
  * loads. Different symbols at different addresses, so this is not a
@@ -725,7 +725,7 @@ extern struct ActSkel *D_802996E4;
 /* The enemies (Unk300, include/structs.h). THE ARRAY IS HERE, at 0x802996E8: a word in .data points at
  * it (0x801F0194), and ten files index it from this base. The ROM also has
  * the address 0x802993E8, one record lower, at three places in two matched
- * files and in func_8012B048 (still assembly): that is this array indexed
+ * files and in cameoRunInst (still assembly): that is this array indexed
  * [n - 1] with the -1 folded into the symbol (written so, the three places
  * are byte-identical), not an object; 0x802993E8 lies inside the list at
  * 0x802993A0. */

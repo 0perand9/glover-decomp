@@ -58,7 +58,7 @@ typedef struct Cameo {
     /* 0x10 */ u8  *list[1];
 } Cameo;
 
-extern void func_8012ACE4(Cameo *c);
+extern void cameoLink(Cameo *c);
 
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
@@ -183,7 +183,7 @@ extern void    func_801B87E8(Buzzer *arg0);
  *     ROM: sw s1,D ; lw v0,0x54(s1) ; sw zero,4(v0) ; lb ...
  *     plain/volatile: the store has no dependents (true_dependence clause 2
  *     exempts plain-fixed store vs mem/s-varying load) so it sinks below the lw/lb.
- *   func_8012643C @0x80127818 (code_8011C7F0)  X        OK       OK      OK
+ *   pauseMenuUpdate @0x80127818 (code_8011C7F0)  X        OK       OK      OK
  *     ROM: lw a2,D_801F8454 ; sw a2,D ; lw v0,D ; lw v1,0x54(v0) ; li 0x41 ; sh 2(v1)
  *     i.e. "D = E; D->unk54->unk02 = 0x41;" with D RE-LOADED right after the store.
  *     plain: cse forwards the stored register (no reload) and the store sinks
@@ -665,7 +665,7 @@ s32 func_80183340(s16 arg0, u8 **pp) {
 
     if (arg0 == 0xAA) {
         D_801EFCEC = jalloc(0x60, 1, "Cameo");
-        func_8012ACE4(D_801EFCEC);
+        cameoLink(D_801EFCEC);
         return 1;
     }
     if (arg0 != 0xAB) {

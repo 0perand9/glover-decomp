@@ -57,7 +57,7 @@
  *     `if/else if/.../else` chain assigning a single result variable fixes
  *     it (gameModeHasWorld, 11/18 to 18/18). And the single result variable is
  *     often required outright, where the ROM zeroes an accumulator in a
- *     branch's delay slot and returns it (func_80128F0C, 18/26 to 26/26).
+ *     branch's delay slot and returns it (levelIsBonus, 18/26 to 26/26).
  *     But do NOT collapse equality tests into one ||/&& chain when their
  *     constants are ADJACENT: fold's build_range_check merges them into one
  *     range test, so separate `beq`s mean separate tests in the source.
@@ -169,12 +169,12 @@ ObjB D_801F9548;
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-/* The vector macros (structs.h) are required in func_80125794: the ball's
+/* The vector macros (structs.h) are required in caveUpdate: the ball's
  * velocity (&D_8029F978.unk58) is set, measured and scaled through one
  * address, x at 0($s2) with y and z absolute and the position's x at
  * -0x24($s2) (0x80126064..0x80126124); with the same statements on the
  * members directly that function is 797 words for 810 (784/810 LCS).
- * Neutral in func_80128F74 and func_80129AFC. */
+ * Neutral in outroUpdate and introUpdate. */
 
 f32  sqrtf(f32 x);
 
@@ -238,7 +238,7 @@ extern World D_801E7390[];
  * formerly spelled as a separate array D_801E693C at +0, is therefore unk2C
  * (0x801E693C - 0x801E6910 = 0x2C), and levelSelect also reads the byte at
  * +0x35 (lbu of D_801E6945 at 0x8011E928). Re-basing is byte-neutral for the
- * D_801E693C users (func_8012801C, func_8012AC54): %lo(D_801E693C) and
+ * D_801E693C users (levelEndSave, levelDoneAnySlot): %lo(D_801E693C) and
  * %lo(D_801E6910 + 0x2C) assemble to the same word, and both spellings are
  * one symbol per access, so alias analysis sees nothing new -- the full build
  * re-verifies with the rename. The name's length is a ceiling (the next
@@ -251,9 +251,9 @@ extern Level D_801E6910[];
  * it rather than merely allowing it: as a bare `extern ActSkel *` a cached
  * pointer load is exempted by true_dependence's !MEM_IN_STRUCT_P clause, so
  * it survives the `sh ...,0x32($v1)` store and cse folds the second load
- * away, and func_80120A90 builds 156 instructions against the ROM's 162
+ * away, and fadeCreate builds 156 instructions against the ROM's 162
  * (76/162). As a struct member the two loads per block come back and it is
- * 162/162. func_8012A738, the only other user, is byte-neutral under the
+ * 162/162. fadeSetRgb, the only other user, is byte-neutral under the
  * rewrite. */
 
 /* src/code_801425D0.c's Actor, at its offsets, with unkC8 typed as the
@@ -275,7 +275,7 @@ extern Src   D_80297918[];
  * It carries an actor at +0x80, so what this file used to name unkA6 and
  * unkB4[3] are act.unk26 and act.unk34; the SfxSlot at 0x164 starts on the
  * byte the actor ends and is the struct's tail. unk18 is the kind
- * func_801246AC switches on (`lw 0x18($s2)`), unk38 a record whose s16 at
+ * levelExitObjUpdate switches on (`lw 0x18($s2)`), unk38 a record whose s16 at
  * +0x50 that function sets (0x80124A58). */
 
 /* Reduced copies of three objects other files establish whole, with the
@@ -283,7 +283,7 @@ extern Src   D_80297918[];
  *
  * The camera object at 0x8028F9C8 (src/code_80162BE0.c's `Camera`): its own
  * actor at +4, the position it follows at +0x100, and the fixed-shot members
- * func_801246AC sets. This file used to declare unk004, unk100, unk12C and
+ * levelExitObjUpdate sets. This file used to declare unk004, unk100, unk12C and
  * unk15C as symbols of their own (D_8028F9CC, D_8028FAC8, D_8028FAF4,
  * D_8028FB24); every function matched that way is byte-identical with the
  * members.
@@ -380,7 +380,7 @@ extern char  *D_801EAB54[];
 extern char  *D_801EAB60[];
 extern char  *D_801EAB78[][3];
 
-void   func_8012AD30(s32 arg0);
+void   cameoStart(s32 arg0);
 /* u8: two callers put `andi $a0,$a0,0xff` in the jal's delay slot. */
 extern u8   D_801E7598;
 extern u8   D_801E7599;
@@ -407,13 +407,13 @@ extern char D_802846F8[];
 void func_801C066C(s32 arg0, s32 arg1);
 
 void textQueueRemove(void *node);
-/* Required by func_801230A8. func_8014D61C's fifth parameter is SIGNED:
+/* Required by outroSummary. func_8014D61C's fifth parameter is SIGNED:
  * -30 reaches it as `addiu $v0,$zero,-0x1E`, which a u16 declaration cannot
  * emit. src/code_8014A5C0.c carried it as u16 -- the callee's own bytes do
  * not discriminate (an `sb` either way) -- and is corrected to s16 with
- * this landing; 0x801312D8 in func_801308A4 is the second contradicting
- * call site. func_8012A77C is defined further down this same object. */
-void func_8012A77C(s32 score);
+ * this landing; 0x801312D8 in prehistBossUpdate is the second contradicting
+ * call site. hiScoreInsert is defined further down this same object. */
+void hiScoreInsert(s32 score);
 
 
 void func_801AE510(void);
@@ -439,7 +439,7 @@ extern s32 sprintf(void *buf, void *fmt, ...);
 
 /* The one-time and per-restart subsystem init runs. Every call site passes no
  * argument and ignores the result. */
-void func_8012ACC0(void);
+void cameoListInit(void);
 
 
 
@@ -466,10 +466,10 @@ extern f32 D_801F94CC;
 /* Two adjacent word pairs, D_80290188[0..1] (include/variables.h) and these.
  * The AGGREGATE reference is proved and the shape is not: as bare
  * `extern s32` the same true_dependence clause lets sched1 hoist the second
- * word's load above the store into gSaveSlots[i].unk04 and func_8012801C
+ * word's load above the store into gSaveSlots[i].unk04 and levelEndSave
  * reads 167/168; with both as aggregates it is 168/168. %lo(sym+4) and
  * %lo(sym_plus_4) assemble identically, so array versus members cannot be
- * told apart -- the array reading is supported, not proved, by func_8011F9F4
+ * told apart -- the array reading is supported, not proved, by gameInitNew
  * in this same object passing &D_80290188 with a byte count. */
 extern s32 D_80299394[];
 
@@ -490,7 +490,7 @@ extern s32 D_80299394[];
 #ident "$Revision: 1.49 $"
 
 void func_8011C7F0(void) {
-    func_8011C810();
+    freeBackdrops();
 }
 
 /* Drains D_8028F350 and re-heads it. Two copies of this loop exist in the
@@ -506,7 +506,7 @@ void func_8011C7F0(void) {
  *
  * So the open-coded copy comes from the `static __inline` helper below, NOT
  * from declaring this function `__inline`. That was tried and is excluded:
- * with `__inline` on func_8011C810, cc1 also inlines the two calls in
+ * with `__inline` on freeBackdrops, cc1 also inlines the two calls in
  * titleScn's switch arms, where the ROM has real `jal`s, and
  * titleScn comes out 0x624 against the ROM's 0x5BC -- 104 bytes and 26
  * instructions long. A static helper is invisible to those call sites because
@@ -518,7 +518,7 @@ void func_8011C7F0(void) {
  * rematerialised as `addiu $a0,$sp,0x10` rather than kept in a callee-saved
  * register -- for an object at vars+0 expand_expr's ADDR_EXPR case returns
  * the bare virtual-stack-vars REG and no pseudo is ever allocated. */
-void func_8011C810(void) {
+void freeBackdrops(void) {
     ObjC *n;
     ObjC *next;
 
@@ -529,7 +529,7 @@ void func_8011C810(void) {
     func_8014A9FC();
 }
 
-/* The inlined twin of func_8011C810 above. It has no address of its own in
+/* The inlined twin of freeBackdrops above. It has no address of its own in
  * the ROM -- it is only ever open-coded, into freeScn -- so the name is
  * descriptive rather than recovered. */
 static __inline void drainSceneList(void) {
@@ -572,7 +572,7 @@ __inline void func_8011C870(void) {
  * `addiu $a1,$zero,0x2A` in the `beq`'s delay slot is reorg hoisting the
  * argument both calls to func_80133998 need; it is not a source-level
  * hoist. */
-void func_8011C8F4(s32 level) {
+void levelSetup(s32 level) {
     s32 i;
     Plat *p;
 
@@ -599,7 +599,7 @@ void func_8011C8F4(s32 level) {
     func_801A7360();
     func_8014FCF8(&D_80297900, crcString("restart.bmp"), 0);
     for (i = 0; i < 50; i++) {
-        func_80181A40((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
+        texBlur((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
     }
     func_8014FCF8(&D_80297904, crcString("bubble.bmp"), 0);
     func_8014FCF8(&D_802988BC, crcString("lightning.bmp"), 0);
@@ -658,7 +658,7 @@ void freeScn(void) {
  * evaluates `a = b = c = 0` right to left, so the three `sb $zero` come out at
  * +2, +1, +0, which is what the ROM has. Three separate statements in source
  * order would emit r, g, b. */
-void func_8011CCF0(void) {
+void levelQuit(void) {
     D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
     gGameState[0].unk0C = 300;
     func_801C0A2C(1, 1);
@@ -686,9 +686,9 @@ extern Src *D_80297BF0;
 extern u8     D_801EF494[];
 extern u8     D_801EF894[];
 void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-s32  func_80124F2C(s8 level);
+s32  levelGetWorld(s8 level);
 void func_80179468(void *table);
-void func_8011C8F4(s32 level);
+void levelSetup(s32 level);
 
 /* The lists freeLevel2 empties. Each is declared with the node type of
  * the file that owns it (ListB, ListC, BulletList, ListN, ListO, ListP,
@@ -696,7 +696,7 @@ void func_8011C8F4(s32 level);
  * PuzzleList, Lights, Plat). */
 
 /* What D_801E76B0 points to: 0x24-byte records opening with two vectors
- * (func_80128F74 reads the first of records 0..8 and both of record 0). */
+ * (outroUpdate reads the first of records 0..8 and both of record 0). */
 
 extern s32    *D_8028DA38;
 extern Vec3f   D_801EC7B0;
@@ -709,7 +709,7 @@ extern ObjB    D_8028DA40[];
 extern ObjB    D_8028F3D0[];
 extern ObjB    D_801F92F8;
 void func_8011FF08(ObjB *node);
-void func_8011FE48(void);
+void initLevelSystemsKeepBackdrops(void);
 
 /* Frees a level: stops the sounds, releases the HUD sprites, every bank's
  * allocations, the enemies, the 120 props, and empties each of the game's
@@ -1012,9 +1012,9 @@ void freeLevel2(s32 arg0) {
     func_801A6820();
     D_801F0198 = 0;
     if (arg0 != 0) {
-        func_8011FD80();
+        initLevelSystems();
     } else {
-        func_8011FE48();
+        initLevelSystemsKeepBackdrops();
     }
     jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
     func_80150EA4(0);
@@ -1027,7 +1027,7 @@ void freeLevel2(s32 arg0) {
  * banks (the world's, from D_801E7390, and the level's own, Level.unk28),
  * loads the HUD and effect bitmaps -- with the eleven controller-diagram
  * sprites when D_801EC7F0 is 2 -- builds the scene (func_80142A10,
- * func_8011C8F4), starts the level's music and sets the squared draw
+ * levelSetup), starts the level's music and sets the squared draw
  * distance.
  *
  * What the ROM decided:
@@ -1091,7 +1091,7 @@ void loadLevel(s32 level) {
     func_8014FCF8(&D_8029793C, crcString("gloveprnt.bmp"), 1);
     func_8014A460(&D_802AA720, "mrtip.bmp", 0, 0, 0, 1);
     func_8014A460(&D_802AA828, "tippane.bmp", 0, 0, 0, 1);
-    gGameState[0].unk03 = func_80124F2C(gGameState[0].level);
+    gGameState[0].unk03 = levelGetWorld(gGameState[0].level);
     if (gGameState[0].level < 0x2E) {
         if (gGameState[0].level == 0x2A) {
             func_8014F510(D_801E7390[0].unk01);
@@ -1126,7 +1126,7 @@ void loadLevel(s32 level) {
     }
     func_80150EA4(D_801E6910[gGameState[0].level].unk28);
     func_80142A10();
-    func_8011C8F4(level);
+    levelSetup(level);
     D_801EC7CC = 0;
     if (gGameState[0].level == 0x2A) {
         func_80177A14(D_801E6910[D_801E7390[gGameState[0].unk03].unk02[0]].unk35);
@@ -1179,7 +1179,7 @@ void titleScn(void) {
         D_802004E0 = 0;
         D_801E7598 = 0;
         D_801E7599 = 0;
-        func_8011FD80();
+        initLevelSystems();
         D_8028F9C8.unk100 = &D_801ED3C4;
         loadLevel(7);
         D_801ED400.enable = 0;
@@ -1195,7 +1195,7 @@ void titleScn(void) {
         startDrawing("titlescn");
     }
     func_80125040();
-    func_8012643C();
+    pauseMenuUpdate();
     if (D_801E7594 != D_801E7598) {
         D_801E7594 = D_801E7598;
         for (i = 0; i < 11; i++) {
@@ -1246,7 +1246,7 @@ void titleScn(void) {
         }
         switch (D_801E7598) {
         case 0:
-            func_8011C810();
+            freeBackdrops();
             D_80201004 = 0;
             D_802004E0 = 0;
             D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
@@ -1255,12 +1255,12 @@ void titleScn(void) {
             while (func_801C0B00(1) != 0) {
             }
             freeLevel2(1);
-            func_8011FB8C();
+            gameInitFromSlot();
             stopDrawing("titlescn");
             stNewLevel(gGameState[0].level);
             break;
         case 1:
-            func_8011C810();
+            freeBackdrops();
             D_80201004 = 0;
             D_802004E0 = 0;
             D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
@@ -1269,7 +1269,7 @@ void titleScn(void) {
             while (func_801C0B00(1) != 0) {
             }
             freeLevel2(1);
-            func_8011F9F4();
+            gameInitNew();
             stopDrawing("titlescn");
             stNewLevel(0x2E);
             break;
@@ -1456,7 +1456,7 @@ void levelSelect(void) {
     if (func_8014D5E0() != 0) {                         /* 0x8011E9C0: confirm */
         D_801E75A8 = 0;
         D_8028F9C8.unk12C = 0;
-        func_8011C810();
+        freeBackdrops();
         D_80201004 = 0;
         D_802004E0 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
@@ -1465,7 +1465,7 @@ void levelSelect(void) {
         while (func_801C0B00(1) != 0) {                 /* 0x8011EA28 */
         }
         freeLevel2(1);
-        func_8011F9F4();
+        gameInitNew();
         stopDrawing("levelselec");                    /* sic */
         D_801EFD00 = -1;                                /* 0x8011EA68 */
         stNewLevel(D_801E75A0);                      /* 0x8011EA6C */
@@ -1542,7 +1542,7 @@ void timeTrial(void) {
     gSaveSlotIndex = 6;
     memZero(&gSaveSlots[6], sizeof(SaveSlot));
     gSaveSlots[gSaveSlotIndex].unk11 = 2;
-    func_8012643C();
+    pauseMenuUpdate();
     gGameState[0].unk54 = 0;
     if (D_801E747C == 0) {
         stopDrawing("timetrial");
@@ -1560,7 +1560,7 @@ void timeTrial(void) {
         D_801E75B0 = 999;
         D_801F7F74 = 0;
         for (j = 0; j < 48; j++) {
-            if (func_8012ABFC(j) != 0 && func_8012AC54(j) != 0) {
+            if (levelIsStage(j) != 0 && levelDoneAnySlot(j) != 0) {
                 if (D_801F7F74 == 0) {
                     D_801F7F78 = j;
                 }
@@ -1698,7 +1698,7 @@ void timeTrial(void) {
     if (func_8014D5E0() != 0) {
         stopDrawing("timetrial");
         D_8028F9C8.unk12C = 0;
-        func_8011C810();
+        freeBackdrops();
         D_801E747C = 0;
         D_80201004 = 0;
         D_802004E0 = 0;
@@ -1713,7 +1713,7 @@ void timeTrial(void) {
             saveStoreChecksums();
         }
         if (D_801E75B4 > 0) {
-            func_8011F9F4();
+            gameInitNew();
             stopDrawing("timetrial");
             gGameState[0].mode = 4;
             D_801EFD00 = -1;
@@ -1743,14 +1743,14 @@ void timeTrial(void) {
  * `for` gives the right instructions but swaps $a2/$a3 (89/102), because
  * local-alloc breaks a tie on birth order and the pointer is then born first.
  *
- * unk05's base is proved at 0x801E7535 rather than 0x801E7534: func_8011FB8C
+ * unk05's base is proved at 0x801E7535 rather than 0x801E7534: gameInitFromSlot
  * below reduces the same array to a giv starting at 0x801E7536 with the
  * counter at 1 and the bound `slti 0x7`, so base + 1 = 0x7536. A base at
  * 0x7534 would need `slti 0x8`.
  *
  * The Vec3f zeroing is again a right-to-left chain: the stores come out
  * 0xE0, 0xDC, 0xD8. */
-void func_8011F9F4(void) {
+void gameInitNew(void) {
     s32 i;
     s8 *p;
 
@@ -1798,14 +1798,14 @@ void func_8011F9F4(void) {
  * 55/118.
  *
  * The camera's two members (0x8028FAC8, 0x8028FB24) are written after
- * `D_80290188[0] = ...unk0C`, as func_8011F9F4 has them behind its own
+ * `D_80290188[0] = ...unk0C`, as gameInitNew has them behind its own
  * D_80290188 stores. While this file declared them as two scalars the
  * function matched with the camera pointer written ahead of that statement
  * (a scalar store floats past the varying load; a member's does not): with
  * the members, all 120 orders of the five statements from `[3] = 3` were
  * built and only this one and the one with the last two swapped are the
  * ROM's (107/118 for the old order). */
-void func_8011FB8C(void) {
+void gameInitFromSlot(void) {
     s32 i;
 
     D_80299398 = 0;
@@ -1847,7 +1847,7 @@ __inline void func_8011FD64(void) {
     D_80290188[22] = 15;
 }
 
-/* The same 21-call init run as func_8011FE48 below, with one extra call at
+/* The same 21-call init run as initLevelSystemsKeepBackdrops below, with one extra call at
  * the end. The two are a genuine source duplicate pair rather than one
  * calling the other: both open-code the whole run, and the only difference in
  * the ROM is the trailing `jal func_8014A9FC`.
@@ -1856,7 +1856,7 @@ __inline void func_8011FD64(void) {
  * definition, reach it by `jal`; stNewLevel and func_801282BC, below it,
  * carry the 22 calls open-coded. (Written out in those two the bytes are the
  * same; this file used to write them out in func_801282BC.) */
-__inline void func_8011FD80(void) {
+__inline void initLevelSystems(void) {
     func_8014A9D8();
     func_80188F90();
     func_80188FB4();
@@ -1872,7 +1872,7 @@ __inline void func_8011FD80(void) {
     func_8018E6F8();
     func_8018E5F0();
     func_8018B3D8();
-    func_8012ACC0();
+    cameoListInit();
     func_8018B3B8();
     func_801BAF6C();
     func_801B87C4();
@@ -1881,7 +1881,7 @@ __inline void func_8011FD80(void) {
     func_8014A9FC();
 }
 
-void func_8011FE48(void) {
+void initLevelSystemsKeepBackdrops(void) {
     func_8014A9D8();
     func_80188F90();
     func_80188FB4();
@@ -1897,7 +1897,7 @@ void func_8011FE48(void) {
     func_8018E6F8();
     func_8018E5F0();
     func_8018B3D8();
-    func_8012ACC0();
+    cameoListInit();
     func_8018B3B8();
     func_801BAF6C();
     func_801B87C4();
@@ -1914,7 +1914,7 @@ void func_8011FF08(ObjB *node) {
 }
 
 
-/* func_801246AC's timers (the warp lock, the hub exit's repeat delay, the
+/* levelExitObjUpdate's timers (the warp lock, the hub exit's repeat delay, the
  * goal's; stNewLevel clears the first and the last) and the angle and step of its sparks; D_801E7460 is s16 in
  * src/code_80165340.c too. */
 extern s16 D_801E7466;
@@ -1926,7 +1926,7 @@ extern f32 D_801E7628;
  * src/code_80133E60.c's (`u16 *`: the second is the first plus four bytes at
  * 0x80120190). D_801F1BE4 is stored by address only. */
 extern u8     D_801F1BE4[];
-s32  func_80128D34(void);
+s32  bonusLevelOpen(void);
 
 /* Starts a level: the per-run flags, the subsystem init run, the level's
  * load (loadLevel), then the HUD -- the two health sprites, the boss's
@@ -1950,7 +1950,7 @@ s32  func_80128D34(void);
  *    the resolved comparison showed the wrong addend.
  *  - the empty string is a literal: one copy, pooled behind this function's
  *    other strings (0x801011B4).
- * func_8011FD80, func_8011C870 and func_8011FD64 are open-coded here; see
+ * initLevelSystems, func_8011C870 and func_8011FD64 are open-coded here; see
  * their comments. */
 void stNewLevel(s32 level) {
     s32 i;
@@ -1983,7 +1983,7 @@ void stNewLevel(s32 level) {
     D_801ED680 = 1.2f;
     stopDrawing("stnewlevel");
     textQueueClear();
-    func_8011FD80();
+    initLevelSystems();
     D_801EF480 = D_801E6910[level].unk30;
     if (D_801EC7F0 == 1) {
         D_801EC768 = jalloc(0x2800, 0, "reckey");
@@ -2002,7 +2002,7 @@ void stNewLevel(s32 level) {
                 func_8017DBA0(i)->act.unk34.y = -5000.0f;
             }
         }
-        if (func_80128D34() != 0) {
+        if (bonusLevelOpen() != 0) {
             func_8017DBA0(4)->act.unk34.y = -5000.0f;
         }
     }
@@ -2118,7 +2118,7 @@ void stNewLevel(s32 level) {
  * unk78.x come out as `swc1 $f2,0x78($s0)` while the members around it stay
  * symbolic. (It was `f32 unk78[3]` when this was written; as the Vec3f the
  * shared Actor has now, the function is byte-identical.) */
-void func_80120A90(void) {
+void fadeCreate(void) {
     s16 i;
 
     D_80297918[0].unk1C = D_801E7480;
@@ -2167,7 +2167,7 @@ void func_80120A90(void) {
  * sprites and the trophy's (D_801F9548) are separate ObjB globals 0x78 apart
  * (an ObjB is 0x74); D_801F1CE4 is 0x10-byte records stored by address
  * (+0, +0x10, +0x20). D_801F7F7C is the screen's hold-off timer (-1 until
- * the score has counted down), D_801F7F80 what func_8012801C returned, and
+ * the score has counted down), D_801F7F80 what levelEndSave returned, and
  * D_801F7F84 the level's best time before this run. */
 /* (Slide itself is defined at the top of the file, with the .bss that uses it.) */
 
@@ -2184,10 +2184,10 @@ extern s32    D_801F7F84;
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8018E260(s32 arg0);
 void func_8014AA20(ObjC *node);
-s32  func_8012801C(void);
+s32  levelEndSave(void);
 
 /* The end-of-level screen. The first tick does the level-end bookkeeping
- * (func_8012801C), loads the backdrop, the three sprites and four pairs of
+ * (levelEndSave), loads the backdrop, the three sprites and four pairs of
  * title boxes, and sets the seven Slide records; then, every tick: the lines
  * slide in, the boxes turn with them, the trophy fades and shrinks in, the
  * bonus counts down into the score two frames at a time, the four numbers
@@ -2242,10 +2242,10 @@ void eolScn(void) {
     if (gGameState[0].unk54 & 1) {
         return;
     }
-    func_8012643C();
+    pauseMenuUpdate();
     if (D_801E746C == 0) {
         D_801F7F84 = D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score;
-        D_801F7F80 = func_8012801C();
+        D_801F7F80 = levelEndSave();
         D_801EFC92 = 2;
         D_801F7F7C = -1;
         gGameState[0].unk0C = 300;
@@ -2493,7 +2493,7 @@ extern f32    D_801E766C;
 extern f32    D_801E7670;
 /* u8 in src/code_80133E60.c, which owns it. */
 extern u8     D_801EC749;
-void func_8012BEE0(void);
+void setFlythru(void);
 
 /* What eowScn (the end-of-world screen) keeps: its tick counter and
  * hold-off timer; two (position, speed, bounce count) triples for the
@@ -2581,7 +2581,7 @@ void eowScn(void) {
     if (D_801E7474 == 1) {
         stopDrawing("eowscn");
         D_801E75F4 = 0;
-        func_8012801C();
+        levelEndSave();
         D_801E7604 = 200.0f;
         D_801E7608 = -1.0f;
         D_801E760C = 0;
@@ -2625,7 +2625,7 @@ void eowScn(void) {
         D_801F91B0.next = NULL;
         func_80188FD8(&D_801F91B0);
         func_801891E4(&D_802991A0, 100, 0x50, 0x50);
-        func_8012A738(0, 0, 0);
+        fadeSetRgb(0, 0, 0);
         func_8014E760();
         func_80177A14(0x3B);
         D_801EFC92 = 2;
@@ -2633,7 +2633,7 @@ void eowScn(void) {
         func_8014D548();
         startDrawing("eowscn");
     }
-    func_8012643C();
+    pauseMenuUpdate();
     if (D_801E7474 >= 0x47 && (D_801E7474 & 1)) {
         t = (s32)(sineWave(5.0f, D_801E7474, 0) * 40.0f);
         func_8014E8B4(t + 160.0f, randInt(11) + 0x41, randInt(3) + 3, 6);
@@ -2657,7 +2657,7 @@ void eowScn(void) {
     }
     textPrint((s16)(160.0f - D_801F7F88[19]), 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
                   D_801EAC2C[1][gGameState[0].unk56], 1);
-    if (func_80128D34() != 0) {
+    if (bonusLevelOpen() != 0) {
         textPrint((s16)(D_801F7F88[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
                       D_801EAC2C[2][gGameState[0].unk56], 1);
     } else {
@@ -2826,7 +2826,7 @@ void screenFadeUpdate(void) {
  * and at 26 the slot boxes are laid out 32px apart from randInt's
  * origin. The "%s %d" row is assembled into a stack buffer with sprintf and
  * drawn twice, left and right, both scaled 0.9f except in mode 0. */
-void func_801230A8(void) {
+void outroSummary(void) {
     char buf[64];
     s32 i;
     s32 n;
@@ -2839,7 +2839,7 @@ void func_801230A8(void) {
     if (++D_801E7468 == 2) {
         D_801F83E0 = 320.0f;
         saveRecordSlot(0);
-        func_8012A77C(D_80290188[0]);
+        hiScoreInsert(D_80290188[0]);
     }
     if ((D_801E7468 >= 20 && D_801E7618 == 0 && D_801FAA90[D_80202218].unk036[0] != 0) ||
         D_801E7468 == 200) {
@@ -2894,15 +2894,15 @@ void func_801230A8(void) {
         freeLevel2(1);
         freeScn();
         D_801E747C = 0;
-        func_80132648();
+        setFlythr2();
     }
 }
 
 
-void func_80125794(void);
-void func_80128F74(void);
-void func_80129AFC(void);
-s32  func_80128D34(void);
+void caveUpdate(void);
+void outroUpdate(void);
+void introUpdate(void);
+s32  bonusLevelOpen(void);
 
 /* The game's per-frame step while a level is being played (modes 4 and 5).
  *
@@ -3000,12 +3000,12 @@ void levelTransition(void) {
         }
     }
     if (gGameState[0].level == 8) {
-        func_80125794();
+        caveUpdate();
     } else if (gGameState[0].level == 0x2F) {
-        func_80128F74();
+        outroUpdate();
         func_80179524();
     } else if (gGameState[0].level == 0x2E) {
-        func_80129AFC();
+        introUpdate();
         func_80179524();
     }
     if (func_8014D5E0() != 0 && (gGameState[0].unk54 & 1)) {
@@ -3086,7 +3086,7 @@ void levelTransition(void) {
             D_801EFD00 = -1;
             gGameState[0].unk02 = gGameState[0].level;
             gGameState[0].unk04 = gGameState[0].unk03;
-            if (func_80128D34() != 0) {
+            if (bonusLevelOpen() != 0) {
                 gGameState[0].level = 0x2A;
             } else {
                 if (D_80297BEC & 0x1000000) {
@@ -3146,7 +3146,7 @@ void levelTransition(void) {
             }
             gGameState[0].unk04 = gGameState[0].unk03;
             gGameState[0].unk03 = 0;
-            func_8012801C();
+            levelEndSave();
             if (D_801E589C != 0) {
                 gGameState[0].mode = 1;
             }
@@ -3253,7 +3253,7 @@ void levelTransition(void) {
                 D_801E747C = 0;
                 func_80177A14(0x19);
             } else {
-                func_8011FD80();
+                initLevelSystems();
                 gGameState[0].mode = 0xF;
                 loadLevel(1);
             }
@@ -3293,7 +3293,7 @@ void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
  *    unk05[kind - 5].
  * Not decided: the kind-0xD term of the warp test is byte-identical as
  * `k == 0xD ? (a || b) : (c || d)`. */
-void func_801246AC(Plat *o) {
+void levelExitObjUpdate(Plat *o) {
     Vec3f sp18;
     Vec3f sp28;
     Vec3f *pos;
@@ -3426,7 +3426,7 @@ void func_801246AC(Plat *o) {
  * The tail is a ternary, not two returns: `xori 1 / negu / andi 7 / ori 6` is
  * cc1's branchless COND_EXPR expansion for two constants differing in one low
  * bit, and the `if` form emits a branch instead. */
-s32 func_80124F2C(s8 level) {
+s32 levelGetWorld(s8 level) {
     if ((level >= 0 && level <= 9) || level == 0x2C) {
         return 0;
     }
@@ -3534,7 +3534,7 @@ void func_8012519C(void) {
  * spimdisasm mis-groups this pool: 0x801015E0 is a .float and the .double 1.5
  * sits at 0x801015E4, 4 mod 8, because this cc1 does not 8-align its pooled
  * doubles. */
-void func_80125294(void) {
+void gameOverUpdate(void) {
     Bullet *node;
     f32 v;
 
@@ -3542,7 +3542,7 @@ void func_80125294(void) {
         if (D_801E7470 == 1) {
             func_8010F94C();
             D_801EC7D2 = 0;
-            func_8012AD30(2);
+            cameoStart(2);
             D_802902D8.unk26 = 100;
             D_80299960 = 200;
         } else if (D_801E7470 < 20) {
@@ -3573,7 +3573,7 @@ void func_80125294(void) {
         D_801F841C = 0.0f;
         D_801F8420[0] = -32.0f;
         D_801F8420[1] = 288.0f;
-        func_8012A77C(D_80290188[0]);
+        hiScoreInsert(D_80290188[0]);
     }
     v = D_801F841C + 1.5;
     D_801F8420[0] = D_801F8420[0] + v;
@@ -3617,7 +3617,7 @@ void func_80125294(void) {
 }
 
 
-/* What func_80125794 reaches. D_8029F458 points at a record whose words at
+/* What caveUpdate reaches. D_8029F458 points at a record whose words at
  * +0x1C and +0x20 are copied through D_8029F45C and D_8029FA5C every frame;
  * D_801F8428 is how many hub platforms are up, D_801F842C the sound of the
  * ball being carried to the next one (its unk04 fades by 5 a frame),
@@ -3666,7 +3666,7 @@ void func_8018C700(s16 arg0, s32 arg1);
  * declaration.
  *
  * randInt: nine calls, all with integer constants. */
-void func_80125794(void) {
+void caveUpdate(void) {
     Vec3f sp28;
     Vec3f sp38;
     s32 i;
@@ -3691,7 +3691,7 @@ void func_80125794(void) {
     }
     if (gSaveSlots[gSaveSlotIndex].unk13 == 7) {
         if (D_801E7468 == 0) {
-            func_8012AD30(0);
+            cameoStart(0);
             D_801EEB74 = 150;
         }
         D_801E7468++;
@@ -3848,9 +3848,9 @@ void func_80125794(void) {
 }
 
 /* What hangs off Plat+0x54, as src/code_80179810.c has it, with the members
- * func_8012643C reaches. */
+ * pauseMenuUpdate reaches. */
 
-/* The pause menu (func_8012643C).
+/* The pause menu (pauseMenuUpdate).
  *
  * D_801E765C is its clock: 0 builds it, 1..5 the two panels (D_802AA720 and
  * D_802AA828, ObjB sprites) grow in, 6..11 the text fades up, then it holds
@@ -3893,7 +3893,7 @@ extern char  *D_801EAB48[];
 extern char  *D_801EACE4[5][3];
 
 void  func_8014AB20(ObjB *node);
-u8    func_801BB710(void);
+u8    cheatEnterUpdate(void);
 
 /* Every frame: the two volumes, then the pause menu if it is up.
  *
@@ -3928,7 +3928,7 @@ u8    func_801BB710(void);
  *  - `if (D_801F844C >= 2 && k == 1)`: the two tests are and-ed as values in
  *    that order (0x80127158..68); swapped, 1757.
  *  - `y` is an s16 (sll/sra at each use behind the first, 0x80127038); as an
- *    s32 1766 LCS. func_801BB710 returns a u8 (`andi $v0,$v0,0xff` at
+ *    s32 1766 LCS. cheatEnterUpdate returns a u8 (`andi $v0,$v0,0xff` at
  *    0x80126AEC).
  *  - `buf` is 24 bytes or fewer: cc1 keeps 16 bytes more of frame than the
  *    function ever touches (they go if either the platform walk or the A
@@ -3937,7 +3937,7 @@ u8    func_801BB710(void);
  * Byte-identical: `(u8)gGameState[0].level >= 8` for the level test (the ROM
  * reads it lbu/sltiu there, 0x80126894; `> 7` alone is lb/slti, 1782);
  * `alpha` as an s32. */
-void func_8012643C(void) {
+void pauseMenuUpdate(void) {
     char buf[24];
     Plat *p;
     s32 i;
@@ -3954,7 +3954,7 @@ void func_8012643C(void) {
         }
         D_801E765A *= 0.9;
         func_801C066C(2, D_801E7658);
-        func_8012A850();
+        sfxApplyVolume();
     } else {
         t1 = D_801E65C0 * 0x7FFF / 160;
         t2 = D_801E65C4 * 0x7FFF / 160;
@@ -4039,8 +4039,8 @@ void func_8012643C(void) {
         D_801F8450 = 0;
         D_801F8454 = D_8028FBD8.unk508;
     }
-    if (D_801E765C > 6 && D_801E765C < 1000 && func_80128F0C() == 0 && gGameState[0].level != 40 &&
-        func_801BB710() != 0) {
+    if (D_801E765C > 6 && D_801E765C < 1000 && levelIsBonus() == 0 && gGameState[0].level != 40 &&
+        cheatEnterUpdate() != 0) {
         D_801E765C = 1000;
         if (D_801E7650 != NULL) {
             D_801E7650->unk8D &= ~8;
@@ -4365,7 +4365,7 @@ void func_8012643C(void) {
 /* End-of-level bookkeeping: beat the level's best time if the run counts,
  * mark the level (and its no-death variant) complete in the save slot, then
  * roll the run counters and commit. */
-s32 func_8012801C(void) {
+s32 levelEndSave(void) {
     s32 ret;
 
     ret = 0;
@@ -4396,7 +4396,7 @@ s32 func_8012801C(void) {
 
 /* The language/mode select screen. Three things are pinned:
  *
- * The 22 init calls are func_8011FD80, `__inline` above (written out, as
+ * The 22 init calls are initLevelSystems, `__inline` above (written out, as
  * this function used to have them, the bytes are the same).
  *
  * The D_8028F350 drain is the inlined helper, not a written-out loop -- the
@@ -4424,7 +4424,7 @@ void func_801282BC(void) {
     if (D_801E747C == 0) {
         D_80201004 = 0;
         D_802004E0 = 0;
-        func_8011FD80();
+        initLevelSystems();
         D_8028F9C8.unk100 = &D_801ED3C4;
         loadLevel(1);
         D_801ED400.enable = 0;
@@ -4510,7 +4510,7 @@ void selLang(void) {
         gGameState[0].mode = 1;
         D_80201004 = 0;
         D_802004E0 = 0;
-        func_8012BEE0();
+        setFlythru();
         return;
     }
     if (D_802004E0 == 0) {
@@ -4620,7 +4620,7 @@ void selLang(void) {
         gGameState[0].mode = 1;
         D_80201004 = 0;
         D_802004E0 = 0;
-        func_8012BEE0();
+        setFlythru();
     }
 }
 
@@ -4630,7 +4630,7 @@ void selLang(void) {
  * `addu $v0,$a2,$zero`, and the two success points only set $a2 to 1. The
  * 0x1C stride appears as the ((i << 3) - i) << 2 that src/code_80132940.c
  * already proved for this array. */
-s32 func_80128D34(void) {
+s32 bonusLevelOpen(void) {
     s32 ret;
     s32 shift;
 
@@ -4678,7 +4678,7 @@ void levelExitRequest(s32 arg0, s32 arg1, s32 arg2) {
             D_801EC7D2 = 1;
         }
         if (arg0 == 15) {
-            func_8012A77C(D_80290188[0]);
+            hiScoreInsert(D_80290188[0]);
         }
     }
 }
@@ -4690,7 +4690,7 @@ void levelExitRequest(s32 arg0, s32 arg1, s32 arg2) {
  * emits `bnez` with a bare nop where the ROM has `bnel`. The six constants
  * are far enough apart that fold's build_range_check finds nothing to merge,
  * which is why one `||` chain survives here as six separate compares. */
-s32 func_80128F0C(void) {
+s32 levelIsBonus(void) {
     s32 ret = 0;
 
     if (gGameState[0].level == 0xE || gGameState[0].level == 0x13 || gGameState[0].level == 0x18 ||
@@ -4705,7 +4705,7 @@ s32 func_80128F0C(void) {
 /* The ending's own state: the wizard's fireball (a Bullet from
  * func_801AA5BC) and where it circles, the backdrop it fades to, the fade
  * counter, the frame of the throw and the fireball's speeds. All reached
- * only by func_80128F74. D_8028D7E0 is the level's own fog
+ * only by outroUpdate. D_8028D7E0 is the level's own fog
  * (src/code_801B4010.c). */
 extern Bullet *D_801F8468;
 extern ObjC  *D_801F8478;
@@ -4723,7 +4723,7 @@ void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
  * the screen whites out over three calls, every actor but the scene's is
  * dropped to y = -8000, the "wizend2" backdrop replaces the scene and fades
  * in; when it is opaque D_801E7468 hands over to the summary screen
- * (func_801230A8). Before that: sparks along the staff (t in 200..260,
+ * (outroSummary). Before that: sparks along the staff (t in 200..260,
  * 450..500 and below 200), a flash at 428, the fireball thrown at frame
  * D_801E767C and steered round D_801E76B0's first joint until it comes
  * within D_801E7684, and smoke shrunk by 0.6 from 520 to 570.
@@ -4746,7 +4746,7 @@ void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
  * white-out (the ROM: `beqz $v0` at 0x80129194 lands on the `lw 0xDC($v0)`).
  *
  * randInt: seven calls, all with integer constants (30, 9, 19). */
-void func_80128F74(void) {
+void outroUpdate(void) {
     Vec3f sp18;
     Quat sp28;
     Actor *a;
@@ -4755,7 +4755,7 @@ void func_80128F74(void) {
     s32 i;
 
     if (D_801E7468 != 0) {
-        func_801230A8();
+        outroSummary();
         return;
     }
     if (D_802004E0 == 1) {
@@ -5226,7 +5226,7 @@ s16 D_801E76A4 = 0;
  * declaration (slots cc1 allocates itself).
  *
  * randInt: twenty calls, all with integer constants. */
-void func_80129AFC(void) {
+void introUpdate(void) {
     Vec3f sp30;
     Actor *a = D_8026A148.sentinel.unk00;
     Bullet *m;
@@ -5383,7 +5383,7 @@ void func_80129AFC(void) {
  * induction variables in the ROM -- one at the base and one at base+2, which
  * serves p[2] at 0 and p[1] at -1 -- are loop.c combining the p+1 giv into
  * the p+2 one, not two source pointers. */
-void func_8012A738(u8 r, u8 g, u8 b) {
+void fadeSetRgb(u8 r, u8 g, u8 b) {
     u8 *p;
     s32 i;
 
@@ -5411,7 +5411,7 @@ void func_8012A738(u8 r, u8 g, u8 b) {
  *
  * `i` is reused for both loops: the ROM puts the search counter and the shift
  * counter in the same $a2. A separate second counter changes the allocation. */
-void func_8012A77C(s32 score) {
+void hiScoreInsert(s32 score) {
     s32 i;
     s32 rank = 7;
 
@@ -5458,7 +5458,7 @@ void func_8012A77C(s32 score) {
  * emits a plain `beq` where the ROM has `beql` with the counter init in the
  * annulled slot -- 165/235. Reusing `i` puts it back and closes the
  * function. */
-void func_8012A850(void) {
+void sfxApplyVolume(void) {
     NodeO *o;
     NodeN *n;
     Bullet *m;
@@ -5499,7 +5499,7 @@ void func_8012A850(void) {
 }
 
 /* Records 1 through 6 only -- the giv starts at 0x18, one record in. */
-s32 func_8012ABFC(s32 v) {
+s32 levelIsStage(s32 v) {
     s32 i;
 
     for (i = 1; i < 7; i++) {
@@ -5515,7 +5515,7 @@ s32 func_8012ABFC(s32 v) {
  * conditional exit precedes it, so loop.c cannot prove it executes on every
  * iteration; only the invariant 0x38 index arithmetic (spelled
  * ((level << 3) - level) << 3) is moved above the loop. */
-s32 func_8012AC54(s32 level) {
+s32 levelDoneAnySlot(s32 level) {
     s32 i;
 
     for (i = 0; i < 6; i++) {

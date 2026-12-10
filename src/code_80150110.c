@@ -669,7 +669,7 @@ void func_80150EA4(s32 arg0) {
     }
     D_8028F828[i].unk08 = j;
     if (arg0 == 0) {
-        func_80120A90();
+        fadeCreate();
     }
 }
 

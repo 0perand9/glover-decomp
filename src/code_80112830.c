@@ -56,11 +56,11 @@ void func_8010E560(void);
 void func_8010F0B8(s32 n);
 void killTitle(void);
 void func_8010F23C(s32 n);
-void func_8011F9F4(void);
+void gameInitNew(void);
 void stNewLevel(s32 level);
-void func_8012BEE0(void);
+void setFlythru(void);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void func_801BB9AC(s32 arg0, s32 arg1);
+void cheatThrow(s32 arg0, s32 arg1);
 s32  func_80112F80(MenuInput *arg0, State *arg1);
 
 void func_80112830(void) {
@@ -293,7 +293,7 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
     s32 j;
 
     D_801E589C = 0;
-    func_8012643C();
+    pauseMenuUpdate();
     if (arg0->code != 6) {
         D_801E6628 = 600;
     }
@@ -462,9 +462,9 @@ s32 func_801145A4(void) {
     D_801E5894 = 1;
     gSaveSlotIndex = 6;
     gSaveSlots[gSaveSlotIndex].unk11 = 1;
-    func_801BB9AC(0x16, 0);
+    cheatThrow(0x16, 0);
     D_801F21A8 = 1;
-    func_8011F9F4();
+    gameInitNew();
     D_801EC7F0 = 2;
     switch (D_801E662C) {
     case 0:
@@ -484,7 +484,7 @@ s32 func_801145A4(void) {
         break;
     case 5:
         D_801EC7F0 = 0;
-        func_8012BEE0();
+        setFlythru();
         break;
     }
     D_801E662C = (D_801E662C + 1) % 6;

@@ -125,7 +125,7 @@ extern f32   D_80105CF0;
 extern void func_8014308C(void);
 extern void profDraw(void);
 
-extern void func_801BC240(void);
+extern void cheatNameScroll(void);
 extern f32  func_801C4030(f32);
 extern void func_8018E380(void);
 extern void func_801B6B3C(void);
@@ -138,7 +138,7 @@ extern void func_80160EFC(void);
 extern void func_801AEE04(void);
 extern void func_80162FF8(void);
 extern void func_801A8528(void);
-extern void func_8012AE00(void);
+extern void cameoUpdateAll(void);
 extern s32 D_801F21A4;
 extern s32 D_80105D14;
 extern f32 D_80105D1C;
@@ -1057,7 +1057,7 @@ void gameLoop(s32 arg0) {
                     D_80201004++;
                     levelTransition();
                     if (D_801E7470 != 0) {
-                        func_80125294();
+                        gameOverUpdate();
                     }
                     D_801E58A8 = 0;
                     break;
@@ -1391,7 +1391,7 @@ void mainproc(void *arg0) {
     createMesgQueues();
     measureRetrace();
     crcInit();
-    func_8011FD80();
+    initLevelSystems();
     atanTableInit();
     mtxStackInit();
     func_80162BE0();
@@ -1421,7 +1421,7 @@ void levelUpdate(void) {
 
     func_80178E98();
     if (D_801F21A4 != 0) {
-        func_801BC240();
+        cheatNameScroll();
     }
     profStart(0, &D_80105D14);
     if (D_801EC7D2 == 0) {
@@ -1444,9 +1444,9 @@ void levelUpdate(void) {
         D_801EEB84 = (D_801EEB9C * sp20 < D_80105D48) ? D_80105D50 : D_801EEB9C * sp20;
         func_8014ED2C();
         func_8014FE88();
-        func_80181A40((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
+        texBlur((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
         if (gGameState[0].level == 13) {
-            func_80181A40((u8 *)D_80297904->unk1C, D_80297904->unk0C, D_80297904->unk0E);
+            texBlur((u8 *)D_80297904->unk1C, D_80297904->unk0C, D_80297904->unk0E);
         }
     }
     if (gameModeHasWorld() != 0) {
@@ -1523,9 +1523,9 @@ void levelUpdate(void) {
         func_801B9C44();
         func_801BB128();
     }
-    func_8012C5E0();
+    levelCodeUpdate();
     if (D_801F9628.count != 0 && D_801EC7D2 == 0) {
-        func_8012AE00();
+        cameoUpdateAll();
     }
     profStop(0);
 }

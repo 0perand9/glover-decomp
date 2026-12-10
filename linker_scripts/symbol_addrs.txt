@@ -939,7 +939,7 @@ D_8010178C = 0x8010178C; // type:f32 size:4
 // %lo(D_801E7598 + 1) assemble identically, so naming it moves no byte.
 D_801E7599 = 0x801E7599; // defined:True
 
-// src/code_8011C7F0.c -- the one Src record func_80120A90 fills in and hands
+// src/code_8011C7F0.c -- the one Src record fadeCreate fills in and hands
 // to both fade actors display lists. It sits inside splat s 0x14-byte bss
 // blob at 0x80297910 with no label of its own, because the ROM reaches its
 // members as %lo(D_80297910 + k). %lo(D_80297918) assembles identically, so
@@ -1224,14 +1224,14 @@ D_8010BEE4 = 0x8010BEE4; // type:f32 size:0x4 function_owner:func_801B9C44
 // code_801BB710 owns rcsid run 50, ROM 0xCF40..0xD064 (vram 0x8010BF40..
 // 0x8010C064). The pair at its head is two `#ident` lines in the .c.
 //
-// func_801BB9AC's second jump table is 8-aligned behind a zero word
+// cheatThrow's second jump table is 8-aligned behind a zero word
 // (0x8010BFCC) and has seven entries (sltiu 7), not the six spimdisasm
 // guesses: its last word, 0x801BBB80, is what it took for the high half of a
 // double at 0x8010BFE8. The first has nineteen (sltiu 0x13).
 jtbl_8010BF80 = 0x8010BF80; // size:0x4C
 jtbl_8010BFD0 = 0x8010BFD0; // size:0x1C align:8
 //
-// The period assembler pooled func_801BB9AC's 0.05 (0x8010BFEC) and 9.0
+// The period assembler pooled cheatThrow's 0.05 (0x8010BFEC) and 9.0
 // (0x8010BFF4) at 4 mod 8; typing the halves as f32 words stops spimdisasm
 // forming 8-aligned doubles across them and writing an .align 3.
 D_8010BFEC = 0x8010BFEC; // type:f32 size:4
@@ -1239,7 +1239,7 @@ D_8010BFF0 = 0x8010BFF0; // type:f32 size:4
 D_8010BFF4 = 0x8010BFF4; // type:f32 size:4
 D_8010BFF8 = 0x8010BFF8; // type:f32 size:4
 //
-// func_801BC5E4's jump table, nineteen entries (sltiu 0x13). The run ends
+// cheatAllowed's jump table, nineteen entries (sltiu 0x13). The run ends
 // with it; the twelve bytes from 0x8010C064 stay in main_rdata2c2f.
 jtbl_8010C018 = 0x8010C018; // size:0x4C
 
@@ -1512,14 +1512,14 @@ D_8010B0DC = 0x8010B0DC; // type:u32 size:0x4 force_not_migration:True
 // (the history of this block has them).
 //
 // The run's last literal, "setflythr2" at 0x80101F58, has no entry: its
-// function (func_80132648) is C. If that function is ever returned to a
+// function (setFlythr2) is C. If that function is ever returned to a
 // pragma, the bin subsegment at 0x2F63 in glover.yaml has to go as well; see
 // the comment there.
 
 // code_8012ACC0 owns rodata run 10, ROM 0x2890..0x2998 (vram 0x80101890..
 // 0x80101998). The pair at its head is two `#ident` lines in the .c.
 //
-// Both of func_8012B048's jump tables are 8-aligned behind a zero word
+// Both of cameoRunInst's jump tables are 8-aligned behind a zero word
 // (0x801018B4, 0x801018DC); align:8 makes spimdisasm write the .align 3 that
 // supplies it. The first has seven entries (sltiu 7), not the six spimdisasm
 // guesses: its last word, 0x8012B098, is what it took for the high half of a
@@ -1586,8 +1586,8 @@ D_801E76FD = 0x801E76FD; // defined:True
 // for them once the functions that reach them are C.
 //
 // 0x801FA758 is an actor record (0xE4 bytes, "elecplat.ndo" / "klospie.ndo"):
-// the ROM forms it as 0x801FA780 - 0x28 (func_8012EFD0 0x8012F0BC..C8,
-// func_8012D478 0x8012D5A4..AC), 0x801FA780 being its flags word, and hands
+// the ROM forms it as 0x801FA780 - 0x28 (fearBossUpdate 0x8012F0BC..C8,
+// carnivalBossUpdate 0x8012D5A4..AC), 0x801FA780 being its flags word, and hands
 // it to func_80142928, which takes an actor. The record ends on 0x801FA83C;
 // the next actor is at 0x801FA840.
 // 0x801E76FB is a u8 beside the u8 at 0x801E76FA: each is read, incremented

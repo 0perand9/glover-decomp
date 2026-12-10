@@ -171,7 +171,7 @@ D_801EEBC9 = 0x801EEBC9;
  * an offset from the object, not a number, so it moves with the definition
  * (measured: notes/STITCH_FREE.md, the shift test). */
 
-/* The pause menu's four u8 at 0x801E7664..7 (func_8012643C) were named here
+/* The pause menu's four u8 at 0x801E7664..7 (pauseMenuUpdate) were named here
  * as numbers until src/code_8011C7F0.c defined them: they are four scalars
  * there now, and symbol_addrs.txt marks the odd ones defined. */
 

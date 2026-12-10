@@ -597,9 +597,9 @@ void func_801B889C(NodeO *n) {
         if ((D_802004E0 & 1) && (n->unk28 & 0x40)) {
             gGameState[0].unk0C = 0xEB;
             if (red == 0xFF && green == 0xFF && blue == 0xFF) {
-                func_8012A738(0, 0, 0);
+                fadeSetRgb(0, 0, 0);
             } else {
-                func_8012A738(0xD7, 0xD7, 0xFF);
+                fadeSetRgb(0xD7, 0xD7, 0xFF);
             }
         }
         if (func_801B8F84(&D_802902D8, &a, &b)) {
