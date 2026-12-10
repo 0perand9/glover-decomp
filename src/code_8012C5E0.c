@@ -1651,9 +1651,9 @@ void spaceBoss2Update(void) {
         }
         D_802902D8.unkD4->unk04 = 0x29;
         if (D_801EC7D2 == 0) {
-            D_801FA6F0[1] -= D_801FAA90[D_80202218].stickX / D_801E7738;
+            D_801FA6F0[1] -= D_801FAA90[gPadPort].stickX / D_801E7738;
             D_801FA6F0[1] = MIN(MAX(4.712388981, D_801FA6F0[1]), 7.853981635);
-            D_801FA6F0[0] += D_801FAA90[D_80202218].stickY / D_801E7734;
+            D_801FA6F0[0] += D_801FAA90[gPadPort].stickY / D_801E7734;
             D_801FA6F0[0] = MIN(MAX(5.89048622625, D_801FA6F0[0]), 7.0685834715);
             func_8015C350(&D_802902D8.unk9C, D_801FA6F0);
         }
@@ -1671,7 +1671,7 @@ void spaceBoss2Update(void) {
             func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z, &D_801FA6E4, &D_801ED3C4, 10, 0);
             func_80165230();
         }
-        if (D_801FAA90[D_80202218].unk01A[2] != 0) {
+        if (D_801FAA90[gPadPort].unk01A[2] != 0) {
             D_801FA750 = 1;
             D_801FA738 = 0;
         } else {
@@ -1713,7 +1713,7 @@ void spaceBoss2Update(void) {
                 D_80269F40[0]->unk26 = D_80269F40[0]->unk26 * 5 / 6;
             }
         }
-        if (D_801FA750 == 0 && D_801F19B8 < 8 && D_801FA6FC == 0 && D_801FAA90[D_80202218].unk036[0] != 0) {
+        if (D_801FA750 == 0 && D_801F19B8 < 8 && D_801FA6FC == 0 && D_801FAA90[gPadPort].unk036[0] != 0) {
             D_801FA6FC = D_801E773C;
             func_801A9054(&D_802902D8, 0x19, 0);
         }
@@ -1800,7 +1800,7 @@ void flythru2Update(void) {
     if (D_802996E8[0].actor.unkCC->unk00 > 40.0f) {
         D_802996E8[0].actor.unk58.y -= 0.2;
     }
-    if (*D_801EAF00[D_801F6CB0].unk00 == ' ' || (D_801EC749 != 0 && !(gGameState[0].exitFlags & 1) && gGameState[0].starFade == 0 && gGameState[0].fade == 0 && (func_801399EC(D_80202218) != 0 || (D_801FB280[D_80202218].button & 0x8000) || (D_801FB280[D_80202218].button & 0x4000)))) {
+    if (*D_801EAF00[D_801F6CB0].unk00 == ' ' || (D_801EC749 != 0 && !(gGameState[0].exitFlags & 1) && gGameState[0].starFade == 0 && gGameState[0].fade == 0 && (func_801399EC(gPadPort) != 0 || (D_801FB280[gPadPort].button & 0x8000) || (D_801FB280[gPadPort].button & 0x4000)))) {
         D_801EE8E4.x /= 2.0f;
         D_801EE8E4.z /= 2.0f;
         levelExitRequest(0xF, 1, 1);

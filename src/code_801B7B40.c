@@ -314,7 +314,7 @@ void func_801B7C0C(void) {
                 p->unk2C = 0x8C;
                 p->unk2D = 0x8C;
             }
-            if ((vec3Dist(&D_802902D8.unk34, &p->unk08) < 20.0f && D_801FAA90[D_80202218].unk036[1] != 0)
+            if ((vec3Dist(&D_802902D8.unk34, &p->unk08) < 20.0f && D_801FAA90[gPadPort].unk036[1] != 0)
                 || (gGameState[0].level == 0 && p->unk18 == 0 && D_802004E0 == 0x14A && gGameState[0].cameoActive != 0)
                 || (gGameState[0].level == 9 && p->unk18 == 0 && D_802004E0 == 0x43)) {
                 func_80178134(0x3B, &p->unk08, 0x64, 0xBE);
@@ -404,7 +404,7 @@ void func_801B80A4(Tip *p) {
         D_802AA828.unk0C = 160.0f;
         D_802AA828.unk10 = 120.0f;
     }
-    if (D_801FAA90[D_80202218].unk036[0] != 0 && p->unk16 >= 13 && p->unk16 < 1000) {
+    if (D_801FAA90[gPadPort].unk036[0] != 0 && p->unk16 >= 13 && p->unk16 < 1000) {
         func_80178134(0xB4, &p->unk08, 0x78, 0x78);
         i = D_801F2104;
         while (D_802AA9D8[i++].unk04 == 0) {
@@ -446,7 +446,7 @@ void func_801B80A4(Tip *p) {
     if (p->unk16 == 1012) {
         p->unk14 = 2;
         D_801EC7D2 = 0;
-        D_801FAA90[D_80202218].unk060[0] = 1;
+        D_801FAA90[gPadPort].unk060[0] = 1;
         func_8014AAB8(&D_802AA720);
         func_8014AAB8(&D_802AA828);
     }

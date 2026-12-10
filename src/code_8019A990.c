@@ -4000,7 +4000,7 @@ void func_801A6170(Unk300 *o) {
     }
 
     if (o->ai.unk188 == 0) {
-        if (D_801FAA90[D_80202218].unk036[1] != 0) {
+        if (D_801FAA90[gPadPort].unk036[1] != 0) {
             if (vec3DistSq(&D_802902D8.unk34, &o->actor.unkD8->unk058[0].unk00) < 6400.0f) {
                 o->ai.unk188 = 1;
                 switch (gGameState[0].level) {
@@ -4023,10 +4023,10 @@ void func_801A6170(Unk300 *o) {
                              o->ai.unk18C == 5.0f);
                     break;
                 }
-                D_801FAA90[D_80202218].unk036[1] = 0;
-                D_801FAA90[D_80202218].unk01A[1] = 0;
-                D_801FAA90[D_80202218].unk060[1] = 1;
-                D_801FAA90[D_80202218].unk0E0[1] = 0xF423F;
+                D_801FAA90[gPadPort].unk036[1] = 0;
+                D_801FAA90[gPadPort].unk01A[1] = 0;
+                D_801FAA90[gPadPort].unk060[1] = 1;
+                D_801FAA90[gPadPort].unk0E0[1] = 0xF423F;
                 D_80290188[3] = 3;
                 D_80284DC0[2].unk00 = 0x800;
             }

@@ -1047,8 +1047,8 @@ void func_8018D39C(s32 arg0) {
             sp10 = D_802902D8.unk34;
             sp10.y += 10.0f;
             func_801B760C(&sp10);
-            D_801FAA90[D_80202218].unk060[0] = 1;
-            D_801FAA90[D_80202218].unk060[1] = 1;
+            D_801FAA90[gPadPort].unk060[0] = 1;
+            D_801FAA90[gPadPort].unk060[1] = 1;
             break;
         case 7:
         case 8:

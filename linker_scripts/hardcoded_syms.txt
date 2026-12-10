@@ -324,12 +324,12 @@ D_801EAA55 = gSaveSlots + 0x11;
  * definition; it goes when those files read the halfword. */
 D_801EC879 = D_801EC878 + 1;
 
-/* A BYTE OF D_801ED400 (src/code_8014A5C0.c defines it: a Fog), its enable.
+/* A BYTE OF gFog (src/code_8014A5C0.c defines it: a Fog), its enable.
  * code_8014A5C0 reads it as `u8 D_801ED403` (include/variables.h): spelled
- * as the member, its -O2 cc1 keeps &D_801ED400.enable in $s0 across
+ * as the member, its -O2 cc1 keeps &gFog.enable in $s0 across
  * func_8014BB90's calls, where the ROM loads the symbol each time (measured).
  * An offset from the definition. */
-D_801ED403 = D_801ED400 + 3;
+D_801ED403 = gFog + 3;
 
 /* A BYTE OF D_801F6528 (src/code_8010E0D0.c defines it: an s32, the fade
  * alpha, counted down from 0xFF). code_80114740 reads its low byte with lbu

@@ -108,7 +108,7 @@ f32 D_801E669C = -53.0f;
 s32 D_801E66A0 = 40;
 extern u8          D_801F652B;
 /* The menu cursor sprite. */
-extern ObjB        D_801F9208;
+extern ObjB        gMenuCursor;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 void func_8010E400(void);
@@ -206,7 +206,7 @@ s32 func_80114CC0(MenuInput *arg0, State *arg1) {
     s32 i;
     s32 y;
 
-    D_801F9208.unk0C -= (D_801F9208.unk0C + 32.0f) / 4.0f;
+    gMenuCursor.unk0C -= (gMenuCursor.unk0C + 32.0f) / 4.0f;
     D_801E6680++;
     for (i = 0; D_801EAF00[i].unk04[0] != ' ' || D_801EAF00[i].unk04[1] != ' ' || D_801EAF00[i].unk04[2] != ' '; i++) {
         y = i * D_801E668C - D_801E6680 + 260;
@@ -448,10 +448,10 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
     D_80269F40[1]->unkBC.y = D_801E6638 * 3.5;
     D_80269F40[1]->unkBC.x = D_801E6638 * 1.6;
     if (D_801E5898 != 0 && D_801E6640 == 0) {
-        if (abs(D_801FAA90[D_80202218].stickX) > 20) {
-            if (D_801FAA90[D_80202218].stickX > 0) {
+        if (abs(D_801FAA90[gPadPort].stickX) > 20) {
+            if (D_801FAA90[gPadPort].stickX > 0) {
                 if (D_801E6644 < 5) {
-                    D_801F9208.unk0C = 210.0f;
+                    gMenuCursor.unk0C = 210.0f;
                     D_801E6630 = 600.0f;
                     if (D_801E66A0 == 0) {
                         D_801E6648 = D_801E6644 + 1;
@@ -464,7 +464,7 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
                     }
                 }
             } else if (D_801E6644 >= 0) {
-                D_801F9208.unk0C = 110.0f;
+                gMenuCursor.unk0C = 110.0f;
                 D_801E6634 = 600.0f;
                 if (D_801E66A0 == 0) {
                     D_801E6648 = D_801E6644 - 1;
@@ -559,7 +559,7 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
     }
     func_801100B8(arg0, arg1);
     if (D_801E6640 != 0) {
-        D_801F9208.unk0C = 560.0f;
+        gMenuCursor.unk0C = 560.0f;
         if (arg0->code == 4) {
             switch (D_801E6644) {
             case -1:

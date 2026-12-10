@@ -48,7 +48,7 @@ extern Vtx *D_80269F3C;
 
 
 extern Gfx *gDisplayListHead;
-extern Fog D_801ED400;
+extern Fog gFog;
 
 
 extern s32 sprintf(void *buf, void *fmt, ...);
@@ -432,7 +432,7 @@ void func_80189C9C(void) {
         if (D_802989D0[i].unk1C != 0) {
             if (started == 0) {
                 { Gfx *g = gDisplayListHead; g->w0 = 0xB6000000; g->w1 = 0x00020000; gDisplayListHead = g + 1; }
-                if (D_801ED400.enable != 0) {
+                if (gFog.enable != 0) {
                     { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC8104B50; }
                     { Gfx *g = gDisplayListHead++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
                 } else {

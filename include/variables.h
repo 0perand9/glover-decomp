@@ -144,7 +144,7 @@ extern Kind D_801F0330[];
 extern Meter D_80284DC0[];
 
 extern ListB D_8028D9C0;
-extern ListC D_8028F350;
+extern ListC gBackdrops;
 
 
 extern ListJ D_80299250;
@@ -257,7 +257,7 @@ extern Quat D_801ED3D0;
 extern Quat D_801ED3E0;
 
 extern u8 D_801ED403;
-extern u8 D_801ED408;
+extern u8 gShowPadSprites;
 extern s32 D_801ED670;
 extern f32 D_801ED680;
 extern u8 D_801ED684;
@@ -460,7 +460,7 @@ extern OSMesgQueue gDmaMesgQ;
 extern u8 gControllerThread[];
 
 /* u8 in src/code_80139D70.c. (code_8011C7F0.c) */
-extern u8 D_80202218;
+extern u8 gPadPort;
 
 extern u8 gGraphicsThread[];
 extern u8 D_8025D0B0;

@@ -336,7 +336,7 @@ void debugControls(void) {
         func_80189BE8(&D_802991A0, 1, -0.2f, 0.0f);
     }
     if (gCheatsOn & 2) {
-        if (D_801FAA90[D_80202218].unk036[4] != 0) {
+        if (D_801FAA90[gPadPort].unk036[4] != 0) {
             if (func_8015C4C8() == 0) {
                 if (D_8029F978.unk2C != (Plat *)&D_802902D8) {
                     func_801963AC();

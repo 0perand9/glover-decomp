@@ -180,7 +180,7 @@ extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h
 extern Gfx *gDisplayListHead;
 extern s16 D_80202270[8];
 /* The fog (code_8014A5C0.c defines it): its colour here, its enable below. */
-extern Fog D_801ED400;
+extern Fog gFog;
 extern f32 D_80105BF0;
 extern f32 D_80105BF4;
 extern f32 D_80105BF8;
@@ -406,7 +406,7 @@ void func_8013A874(void) {
     g = gDisplayListHead++;
     g->w0 = 0xB7000000;
     g->w1 = 0x205;
-    if (D_801ED400.enable == 1) {
+    if (gFog.enable == 1) {
         g = gDisplayListHead++;
         g->w0 = 0xB7000000;
         g->w1 = 0x00010000;
@@ -868,8 +868,8 @@ void func_8013D24C(void) {
     if (D_801EC7A6 != 0) {
         g = gDisplayListHead++;
         g->w0 = 0xF7000000;
-        g->w1 = (GPACK_RGBA5551(D_801ED400.r, D_801ED400.g, D_801ED400.b, 1) << 16) |
-                GPACK_RGBA5551(D_801ED400.r, D_801ED400.g, D_801ED400.b, 1);
+        g->w1 = (GPACK_RGBA5551(gFog.r, gFog.g, gFog.b, 1) << 16) |
+                GPACK_RGBA5551(gFog.r, gFog.g, gFog.b, 1);
     } else {
         g = gDisplayListHead++;
         g->w0 = 0xF7000000;
@@ -971,8 +971,8 @@ void gameLoop(s32 arg0) {
     Msg *msg;
 
     msg = NULL;
-    D_80202218 = func_80133E60();
-    D_80202218 = func_80133E60();
+    gPadPort = func_80133E60();
+    gPadPort = func_80133E60();
     saveQueueClear();
     osCreateThread(gControllerThread, 6, controllerThread, (void *)arg0, gControllerThread, D_801EC7AE);
     osStartThread(gControllerThread);
@@ -1037,7 +1037,7 @@ void gameLoop(s32 arg0) {
                     break;
                 case 5:
                     if (!(gGameState[0].exitFlags & 1) && gGameState[0].level != 0x2F) {
-                        if (func_8013990C(D_80202218) != 0 ||
+                        if (func_8013990C(gPadPort) != 0 ||
                             (D_8026A148.sentinel.unk00->unkDC != NULL && D_8026A148.sentinel.unk00->unkDC->unk04 != 0)) {
                             levelExitRequest(0xE, 1, 1);
                         }
@@ -1109,9 +1109,9 @@ void controllerThread(s32 arg0) {
                 osRecvMesg(&gSiMesgQ, NULL, 1);
                 func_801CF5B8(&D_801FB280);
                 if (D_801EC7F0 == 2) {
-                    func_80135568(D_80202218);
+                    func_80135568(gPadPort);
                 } else {
-                    func_8013407C(D_80202218);
+                    func_8013407C(gPadPort);
                 }
                 profStop(2);
                 if (gSaveQueue[0] != 0) {
@@ -1332,9 +1332,9 @@ void mainproc(void *arg0) {
         schedCreate(&gSched, 0x1E, mode);
         break;
     }
-    D_801ED400.b = 0;
-    D_801ED400.g = 0;
-    D_801ED400.r = 0;
+    gFog.b = 0;
+    gFog.g = 0;
+    gFog.r = 0;
     osCreateMesgQueue(&D_80258EE0, D_80200900, 8);
     schedAddClient(&gSched, &D_802008F8, &D_80258EE0);
     gGfxTaskQ = schedGetGfxTaskQ(&gSched);

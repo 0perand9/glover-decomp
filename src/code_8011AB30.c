@@ -260,9 +260,9 @@ void func_8011AB30(void) {
         if (gCameos.head.next == NULL || gCameos.head.next->frame == 0) {
             cam->unk2C->unk38.y = angleWrap(
                 cam->unk2C->unk38.y -
-                (f32)D_801FAA90[D_80202218].stickX / D_801E6730);
+                (f32)D_801FAA90[gPadPort].stickX / D_801E6730);
             t = cam->unk2C->unk38.x +
-                (f32)D_801FAA90[D_80202218].stickY / D_801E6734;
+                (f32)D_801FAA90[gPadPort].stickY / D_801E6734;
             if (t < 5.4977871445 || t < 6.282185308) {
                 if (t < 5.4977871445) {
                     t = 5.4977871445;
@@ -350,7 +350,7 @@ void func_8011AB30(void) {
     cam->act.unk34.y = cam->act.unk34.y * D_801E673C;
     cam->act.unk34.z = cam->act.unk34.z * D_801E673C;
     if (D_8029F210.count < 8 && D_801F7D70 == 0 &&
-        D_801FAA90[D_80202218].unk036[0] != 0) {
+        D_801FAA90[gPadPort].unk036[0] != 0) {
         D_801F7D64.x = D_801F7D64.y = 0.0f;
         D_801F7D64.z = D_801E6738;
         vec3RotateQuat(&D_801F7D64, &D_801F7D64, &D_802902D8.unk9C);

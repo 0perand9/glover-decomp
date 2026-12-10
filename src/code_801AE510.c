@@ -718,7 +718,7 @@ void func_801AEE04(void) {
             }
         }
     }
-    if ((D_802902D8.unkD4->unk04 == 3 || D_802902D8.unkD4->unk04 == 0x14) && D_801FAA90[D_80202218].unk004 == 0.0f) {
+    if ((D_802902D8.unkD4->unk04 == 3 || D_802902D8.unkD4->unk04 == 0x14) && D_801FAA90[gPadPort].unk004 == 0.0f) {
         D_8029F978.unk70 = MAX(0.0f, 1.0f - (1.0f - D_8029F978.unkD0->unk18) * 4.0f);
     } else {
         D_8029F978.unk70 = D_8029F978.unkD0->unk18;
@@ -1173,11 +1173,11 @@ void func_801B182C(void) {
         }
     }
     if (hit == 0) {
-        D_801F1AEC = MIN(D_801FAA90[D_80202218].unk004 / 100.0f / 2.0f, 1.0f);
+        D_801F1AEC = MIN(D_801FAA90[gPadPort].unk004 / 100.0f / 2.0f, 1.0f);
     }
     D_801F1AE8 += (D_801F1AEC - D_801F1AE8) / 4.0f;
     t = D_801F1AE8 < 0.3 ? 0.3f : D_801F1AE8;
-    if (D_801FAA90[D_80202218].unk004 != 0.0f) {
+    if (D_801FAA90[gPadPort].unk004 != 0.0f) {
         D_801F1AEC = t = D_801F1AE8 = 1.0f;
     }
     d.x = a.x - D_802902D8.unk34.x;

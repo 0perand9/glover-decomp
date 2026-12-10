@@ -434,7 +434,7 @@ s32 func_8016536C(s32 state) {
         if (D_802902D8.unkD4->unk04 == 0x20) {
             return 1;
         }
-        if (D_801FAA90[D_80202218].unk004 == 0.0f) {
+        if (D_801FAA90[gPadPort].unk004 == 0.0f) {
             if (D_801EC740 != 1) {
                 break;
             }
@@ -469,7 +469,7 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 1:
-        if (D_801FAA90[D_80202218].unk004 > 5.0f) {
+        if (D_801FAA90[gPadPort].unk004 > 5.0f) {
             if (D_801EC740 != 1) {
                 break;
             }
@@ -501,7 +501,7 @@ s32 func_8016536C(s32 state) {
         if (D_802902D8.unkD4->unk04 == 0x12 && func_801B1580() != 0) {
             return 1;
         }
-        if (D_801FAA90[D_80202218].unk01A[0] != 0) {
+        if (D_801FAA90[gPadPort].unk01A[0] != 0) {
             if (D_801EC740 != 1) {
                 break;
             }
@@ -554,10 +554,10 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 11:
-        if (D_801FAA90[D_80202218].unk01A[1] == 0) {
+        if (D_801FAA90[gPadPort].unk01A[1] == 0) {
             break;
         }
-        if (D_801FAA90[D_80202218].unk070[1] < 5) {
+        if (D_801FAA90[gPadPort].unk070[1] < 5) {
             break;
         }
         if (D_801EC740 != 1) {
@@ -568,7 +568,7 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 12:
-        if (D_801FAA90[D_80202218].unk036[2] != 0 && D_801EC740 == 1) {
+        if (D_801FAA90[gPadPort].unk036[2] != 0 && D_801EC740 == 1) {
             return 1;
         }
         break;
@@ -576,7 +576,7 @@ s32 func_8016536C(s32 state) {
         if (D_802902D8.unkD4->unk06 == 0x1F) {
             break;
         }
-        if (D_801FAA90[D_80202218].unk01A[1] == 0 && D_801EC740 == 1) {
+        if (D_801FAA90[gPadPort].unk01A[1] == 0 && D_801EC740 == 1) {
             return 1;
         }
         break;
@@ -585,7 +585,7 @@ s32 func_8016536C(s32 state) {
             break;
         }
         if (D_802902D8.unkD4->unk04 == 0) {
-            if (D_801FAA90[D_80202218].unk004 < 5.0f) {
+            if (D_801FAA90[gPadPort].unk004 < 5.0f) {
                 if (D_801EC740 != 1) {
                     break;
                 }
@@ -601,7 +601,7 @@ s32 func_8016536C(s32 state) {
             }
             break;
         }
-        if (D_801FAA90[D_80202218].unk004 < 5.0f && D_801EC740 == 1 &&
+        if (D_801FAA90[gPadPort].unk004 < 5.0f && D_801EC740 == 1 &&
             ((D_8028FBD8.unk15 == 2 && D_8028FBD8.unk12 > 10) ||
              (D_802902D8.unkD8->unk000[0] != NULL &&
               D_801ED74C[D_802902D8.unkD8->unk000[0]->unk74].unk00 > 1.0f && VEC_LEN_XZ(&D_802902D8.unk58) > 1.5))) {
@@ -620,7 +620,7 @@ s32 func_8016536C(s32 state) {
             if (D_8028FBD8.unk12 < 3) {
                 break;
             }
-            if (angleDist(D_801FAA90[D_80202218].unk014, D_801FAA90[D_80202218].unk008) > 2.5) {
+            if (angleDist(D_801FAA90[gPadPort].unk014, D_801FAA90[gPadPort].unk008) > 2.5) {
                 if (VEC_LEN_XZ(&D_802902D8.unk58) > 3.0) {
                     return 1;
                 }
@@ -628,7 +628,7 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 21:
-        if (D_801FAA90[D_80202218].unk004 != 0.0f) {
+        if (D_801FAA90[gPadPort].unk004 != 0.0f) {
             if (D_801EC740 != 1) {
                 break;
             }
@@ -638,16 +638,16 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 8:
-        if (D_802902D8.unkD8->unk188 != 0 && D_801FAA90[D_80202218].unk01A[2] != 0 && D_801EC740 == 1 &&
-            !(D_802902D8.unk28 & 0x8000) && D_801FAA90[D_80202218].unk070[2] == 4 && D_802902D8.unkD4->unk04 != 0x15) {
+        if (D_802902D8.unkD8->unk188 != 0 && D_801FAA90[gPadPort].unk01A[2] != 0 && D_801EC740 == 1 &&
+            !(D_802902D8.unk28 & 0x8000) && D_801FAA90[gPadPort].unk070[2] == 4 && D_802902D8.unkD4->unk04 != 0x15) {
             return 1;
         }
-        if (D_802902D8.unkD4->unk04 == 0x15 && D_801FAA90[D_80202218].unk004 == 0.0f && D_801EC740 == 1) {
+        if (D_802902D8.unkD4->unk04 == 0x15 && D_801FAA90[gPadPort].unk004 == 0.0f && D_801EC740 == 1) {
             return 1;
         }
         break;
     case 10:
-        if (D_801FAA90[D_80202218].unk01A[2] == 0 && D_801EC740 == 1 && D_8028FBD8.unk1C == 0) {
+        if (D_801FAA90[gPadPort].unk01A[2] == 0 && D_801EC740 == 1 && D_8028FBD8.unk1C == 0) {
             return 1;
         }
         if (D_802902D8.unkD8->unk188 == 0 && D_802902D8.unkD4->unk04 == 8) {
@@ -655,22 +655,22 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 5:
-        if (D_801FAA90[D_80202218].unk01A[0] != 0) {
+        if (D_801FAA90[gPadPort].unk01A[0] != 0) {
             if (D_801EC740 != 1) {
                 break;
             }
-            if (D_801FAA90[D_80202218].unk070[0] >= 3) {
+            if (D_801FAA90[gPadPort].unk070[0] >= 3) {
                 return 1;
             }
         }
         break;
     case 6:
-        if (D_801FAA90[D_80202218].unk01A[0] == 0 && D_801EC740 == 1) {
+        if (D_801FAA90[gPadPort].unk01A[0] == 0 && D_801EC740 == 1) {
             return 1;
         }
         break;
     case 9:
-        if (D_801FAA90[D_80202218].unk036[2] != 0) {
+        if (D_801FAA90[gPadPort].unk036[2] != 0) {
             if (D_801EC740 != 1) {
                 break;
             }
@@ -687,8 +687,8 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 14:
-        if ((D_801EC740 == 2 && D_801FAA90[D_80202218].unk01A[0] == 0 && D_801FAA90[D_80202218].unk0E0[0] < 6) ||
-            (D_801FAA90[D_80202218].unk01A[1] == 0 && D_801EC740 != 0 && D_801FAA90[D_80202218].unk0E0[1] < 6)) {
+        if ((D_801EC740 == 2 && D_801FAA90[gPadPort].unk01A[0] == 0 && D_801FAA90[gPadPort].unk0E0[0] < 6) ||
+            (D_801FAA90[gPadPort].unk01A[1] == 0 && D_801EC740 != 0 && D_801FAA90[gPadPort].unk0E0[1] < 6)) {
             D_8028FBD8.unk08 = 1;
             return 1;
         }
@@ -711,7 +711,7 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 16:
-        if (D_801FAA90[D_80202218].unk01A[0] != 0) {
+        if (D_801FAA90[gPadPort].unk01A[0] != 0) {
             if (D_801EC740 != 1) {
                 break;
             }
@@ -731,7 +731,7 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 18:
-        if (D_801FAA90[D_80202218].unk036[2] != 0) {
+        if (D_801FAA90[gPadPort].unk036[2] != 0) {
             if (D_801EC740 != 1) {
                 break;
             }
@@ -757,13 +757,13 @@ s32 func_8016536C(s32 state) {
         if (D_802902D8.unkD8->unk188 == 0) {
             break;
         }
-        if (D_801FAA90[D_80202218].unk01A[2] != 0) {
+        if (D_801FAA90[gPadPort].unk01A[2] != 0) {
             break;
         }
         if (D_801EC740 != 1) {
             break;
         }
-        if (D_801FAA90[D_80202218].unk0E0[2] > 0 && D_801FAA90[D_80202218].unk0E0[2] < 6) {
+        if (D_801FAA90[gPadPort].unk0E0[2] > 0 && D_801FAA90[gPadPort].unk0E0[2] < 6) {
             if (!(D_802902D8.unk28 & 0x8000)) {
                 return 1;
             }
@@ -780,7 +780,7 @@ s32 func_8016536C(s32 state) {
             break;
         }
         if (D_802902D8.unk74 > 0.0f) {
-            if ((D_802902D8.unk74 < 3.0 && D_801FAA90[D_80202218].unk004 < 50.0f) || D_802902D8.unkD4->unk04 == 7) {
+            if ((D_802902D8.unk74 < 3.0 && D_801FAA90[gPadPort].unk004 < 50.0f) || D_802902D8.unkD4->unk04 == 7) {
                 if (D_801EC740 != 1) {
                     break;
                 }
@@ -870,25 +870,25 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 26:
-        if (D_801FAA90[D_80202218].unk036[0] != 0 && D_801EC740 == 1) {
+        if (D_801FAA90[gPadPort].unk036[0] != 0 && D_801EC740 == 1) {
             return 1;
         }
-        if (D_801FAA90[D_80202218].unk004 != 0.0f) {
+        if (D_801FAA90[gPadPort].unk004 != 0.0f) {
             if (D_801EC740 != 1) {
                 break;
             }
             if (angleDist(D_802902D8.unk78.y,
-                              angleWrap(-D_801FAA90[D_80202218].unk008 + 3.141592654 + D_8028F8E0.unk78.y)) >
+                              angleWrap(-D_801FAA90[gPadPort].unk008 + 3.141592654 + D_8028F8E0.unk78.y)) >
                 1.570796327) {
                 return 1;
             }
         }
         break;
     case 23:
-        if (D_801FAA90[D_80202218].unk036[0] != 0 && D_801EC740 == 1) {
+        if (D_801FAA90[gPadPort].unk036[0] != 0 && D_801EC740 == 1) {
             return 1;
         }
-        if (D_801FAA90[D_80202218].unk004 != 0.0f) {
+        if (D_801FAA90[gPadPort].unk004 != 0.0f) {
             if (D_801EC740 != 1) {
                 break;
             }
@@ -896,27 +896,27 @@ s32 func_8016536C(s32 state) {
                 break;
             }
             if (angleDist(D_802902D8.unk78.y,
-                              angleWrap(-D_801FAA90[D_80202218].unk008 + D_8028F8E0.unk78.y)) > 1.570796327) {
+                              angleWrap(-D_801FAA90[gPadPort].unk008 + D_8028F8E0.unk78.y)) > 1.570796327) {
                 return 1;
             }
         }
         break;
     case 27:
-        if (D_801FAA90[D_80202218].unk036[2] != 0) {
+        if (D_801FAA90[gPadPort].unk036[2] != 0) {
             return 1;
         }
-        if (D_801FAA90[D_80202218].unk004 != 0.0f) {
+        if (D_801FAA90[gPadPort].unk004 != 0.0f) {
             if (D_801EC740 != 1) {
                 break;
             }
             if (D_802902D8.unkD4->unk04 == 0x18) {
                 if (angleDist(D_802902D8.unk78.y,
-                                  angleWrap(-D_801FAA90[D_80202218].unk008 + D_8028F8E0.unk78.y)) < 1.570796327) {
+                                  angleWrap(-D_801FAA90[gPadPort].unk008 + D_8028F8E0.unk78.y)) < 1.570796327) {
                     return 1;
                 }
             } else {
                 if (angleDist(D_802902D8.unk78.y,
-                                  angleWrap(-D_801FAA90[D_80202218].unk008 + 3.141592654 +
+                                  angleWrap(-D_801FAA90[gPadPort].unk008 + 3.141592654 +
                                                 D_8028F8E0.unk78.y)) < 1.570796327) {
                     return 1;
                 }
@@ -924,7 +924,7 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 29:
-        if (D_801FAA90[D_80202218].unk004 != 0.0f) {
+        if (D_801FAA90[gPadPort].unk004 != 0.0f) {
             if (D_801EC740 != 1) {
                 break;
             }
@@ -954,13 +954,13 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 30:
-        if (D_801FAA90[D_80202218].unk01A[0] != 0) {
+        if (D_801FAA90[gPadPort].unk01A[0] != 0) {
             break;
         }
         if (D_801EC740 != 1) {
             break;
         }
-        if (D_801FAA90[D_80202218].unk0E0[0] < 4) {
+        if (D_801FAA90[gPadPort].unk0E0[0] < 4) {
             return 1;
         }
         break;
@@ -973,7 +973,7 @@ s32 func_8016536C(s32 state) {
         if (D_8028FBD8.unk04 != 0) {
             break;
         }
-        if (D_801FAA90[D_80202218].unk01A[5] != 0) {
+        if (D_801FAA90[gPadPort].unk01A[5] != 0) {
             if (D_801EC740 != 1) {
                 break;
             }
@@ -985,8 +985,8 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 34:
-        if (D_801FAA90[D_80202218].unk036[1] != 0 ||
-            (D_801FAA90[D_80202218].unk01A[1] != 0 && D_802902D8.unkD4->unk04 == 0x2A && D_8028FBD8.unk564 == 0)) {
+        if (D_801FAA90[gPadPort].unk036[1] != 0 ||
+            (D_801FAA90[gPadPort].unk01A[1] != 0 && D_802902D8.unkD4->unk04 == 0x2A && D_8028FBD8.unk564 == 0)) {
             if (D_801EC740 != 1) {
                 break;
             }
@@ -1010,7 +1010,7 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 38:
-        if (D_801FAA90[D_80202218].unk01A[0] != 0) {
+        if (D_801FAA90[gPadPort].unk01A[0] != 0) {
             if (D_801EC740 != 1) {
                 break;
             }
@@ -1026,7 +1026,7 @@ s32 func_8016536C(s32 state) {
         if (D_801EC740 != 1) {
             break;
         }
-        if (D_801FAA90[D_80202218].unk01A[1] == 0) {
+        if (D_801FAA90[gPadPort].unk01A[1] == 0) {
             break;
         }
         if (D_802902D8.unkD8->unk188 == 0) {
@@ -1039,7 +1039,7 @@ s32 func_8016536C(s32 state) {
     case 42:
         if (D_801EFCFC != 2 || gGameState[0].level == 0x2A || gGameState[0].level == 8 ||
             (gGameState[0].level >= 0 && gGameState[0].level <= 6)) {
-            if (D_801FAA90[D_80202218].unk01A[1] == 0) {
+            if (D_801FAA90[gPadPort].unk01A[1] == 0) {
                 break;
             }
             if (func_8017723C() != 0) {
@@ -1052,7 +1052,7 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 44:
-        if (D_801FAA90[D_80202218].unk01A[2] != 0) {
+        if (D_801FAA90[gPadPort].unk01A[2] != 0) {
             return 1;
         }
         break;
@@ -1454,14 +1454,14 @@ void func_80167604(s32 state) {
             break;
         }
         D_8028FBD8.unk24 = 0;
-        D_801FAA90[D_80202218].unk0E0[2] = 100;
+        D_801FAA90[gPadPort].unk0E0[2] = 100;
         if (D_802902D8.unkD4->unk06 == 9) {
             func_80178134(0x9A, &D_802902D8.unk34, 0x5A, 0x80);
         }
         func_80133998(&D_802902D8, 0x2D, 0, 0, 0.8f);
         func_80133998(&D_802902D8, 0x2A, 1, 1, 0.0f);
-        if (D_801FAA90[D_80202218].unk01A[0] == 0) {
-            if (D_801FAA90[D_80202218].unk004 == 0.0f) {
+        if (D_801FAA90[gPadPort].unk01A[0] == 0) {
+            if (D_801FAA90[gPadPort].unk004 == 0.0f) {
                 D_802902D8.unk58.x *= 0.7;
                 D_802902D8.unk58.z *= 0.7;
             }
@@ -1702,7 +1702,7 @@ void func_80167604(s32 state) {
         }
         VSUB(&v, &D_8029F978.unk34, &D_802902D8.unk34);
         D_802902D8.unk84.y = angleWrap(atan2Table(v.x, v.z));
-        D_801FAA90[D_80202218].unk060[1] = 1;
+        D_801FAA90[gPadPort].unk060[1] = 1;
         D_8028FBD8.unk4BC = D_802902D8.unkD8->unk178[0];
         break;
     case 35:
@@ -2136,7 +2136,7 @@ void func_8016A058(void) {
         D_8028FBD8.unk504 = D_8028FBD8.unk504 - 1;
     }
     if (func_8015C4C8() == 0 && D_802902D8.unkD4->unk04 != 0x21 &&
-        D_801FAA90[D_80202218].unk01A[1] != 0) {
+        D_801FAA90[gPadPort].unk01A[1] != 0) {
         D_8028FBD8.unk504 = D_8028FBD8.unk504 + 1;
     }
     if (D_802902D8.unkD8->unk188 == 1 && D_802902D8.unkD4->unk04 != 0x27) {
@@ -2168,7 +2168,7 @@ void func_8016A058(void) {
             func_80167604(0x14);
             break;
         }
-        if (D_801FAA90[D_80202218].unk036[4] != 0) {
+        if (D_801FAA90[gPadPort].unk036[4] != 0) {
             if (D_801EC740 == 1) {
                 func_80167604(0x14);
                 break;
@@ -2179,7 +2179,7 @@ void func_8016A058(void) {
         }
         if ((gCheatsOn & 0x80) == 0 && D_801EC740 == 1 && D_8029F468.unk104 == 0 &&
             D_8029F468.unk15C <= 0.9 &&
-            D_801FAA90[D_80202218].unk01A[5] != 0 && D_8029F468.unk160 == 0) {
+            D_801FAA90[gPadPort].unk01A[5] != 0 && D_8029F468.unk160 == 0) {
             D_8029F468.unk160 = 0x1E;
             func_80177910();
             func_80167604(0x2B);
@@ -2463,8 +2463,8 @@ void func_8016A058(void) {
         }
         break;
     case 5:    /* 0x8016B9D4 */
-        if (D_801FAA90[D_80202218].unk01A[2] != 0 && D_801EC740 == 1) {
-            D_801FAA90[D_80202218].unk060[0] = 1;
+        if (D_801FAA90[gPadPort].unk01A[2] != 0 && D_801EC740 == 1) {
+            D_801FAA90[gPadPort].unk060[0] = 1;
             func_80167604(3);
             func_80133998(&D_802902D8, 0x48, 0, 0, (-1.0f));
             break;
@@ -2502,8 +2502,8 @@ void func_8016A058(void) {
             }
         }
         D_802902D8.unk58.y = 0.0f;
-        if (D_801FAA90[D_80202218].unk01A[2] != 0 && D_801EC740 == 1) {
-            D_801FAA90[D_80202218].unk060[1] = 1;
+        if (D_801FAA90[gPadPort].unk01A[2] != 0 && D_801EC740 == 1) {
+            D_801FAA90[gPadPort].unk060[1] = 1;
             func_80167604(3);
             func_80133998(&D_802902D8, 0x44, 0, 0, (-1.0f));
             break;
@@ -2568,9 +2568,9 @@ void func_8016A058(void) {
         if (((D_801EC740 == 2 && D_8028FBD8.unk08 != 0) ||
              /* unk01B / unk01A: ROM 0x8016C120 lbu +0x1B, 0x8016C158
               * lbu +0x1A */
-             (D_8028FBD8.unk08 != 0 && D_801FAA90[D_80202218].unk01A[1] == 0 &&
+             (D_8028FBD8.unk08 != 0 && D_801FAA90[gPadPort].unk01A[1] == 0 &&
               D_801EC740 != 0)) &&
-            D_801FAA90[D_80202218].unk01A[0] == 0) {
+            D_801FAA90[gPadPort].unk01A[0] == 0) {
             if (fv < D_8029F978.unkD8->unk058[0].unk18 + D_801EEC40 * 7.0 / 0.05) {
                 if (D_8029F978.unk58.y < D_801EEC40 / 0.05) {
                     if (D_801EC740 != 2) {
@@ -2605,8 +2605,8 @@ void func_8016A058(void) {
         }
         /* unk036 / unk037 (ROM 0x8016C380 +0x36, 0x8016C394 +0x37), not
          * unk03A / unk03B. */
-        if ((D_801FAA90[D_80202218].unk036[0] != 0 ||
-             D_801FAA90[D_80202218].unk036[1] != 0) && D_801EC740 != 0) {
+        if ((D_801FAA90[gPadPort].unk036[0] != 0 ||
+             D_801FAA90[gPadPort].unk036[1] != 0) && D_801EC740 != 0) {
             /* 0x8016C3BC stores unk08 BETWEEN `lw unk0DC` and `lw 0x4($v0)`:
              * sched keeps a pointer load behind a store only when the store is
              * to a struct member (true_dependence); past a fixed scalar it moves
@@ -2659,11 +2659,11 @@ void func_8016A058(void) {
         if (D_8028FBD8.unk12 >= 1 && D_8028FBD8.unk12 <= 4 && D_802902D8.unkD4->unk06 != 0x12 &&
             /* unk01A: ROM 0x8016C6C0 `lbu $v0,-0x5556($at)` is
              * D_801FAA90 + 0x1A */
-            D_801FAA90[D_80202218].unk01A[0] != 0 && D_801EC740 == 1) {
+            D_801FAA90[gPadPort].unk01A[0] != 0 && D_801EC740 == 1) {
             D_802902D8.unk58.y =
                 (f32)(D_802902D8.unk58.y + D_801EEC40 * 1.2 / 0.05);
         }
-        if (D_801FAA90[D_80202218].unk036[0] != 0 &&
+        if (D_801FAA90[gPadPort].unk036[0] != 0 &&
             D_802902D8.unkD8->unk188 == 0 && D_8028FBD8.unk12 > 1) {
             /* The ROM keeps D_801EC740 in $s1 from here (0x8016C780) to the
              * store at the end of the block (0x8016C8B0 `sw $s1`).  Reading
@@ -2716,15 +2716,15 @@ void func_8016A058(void) {
         D_8029F978.unkD0->unk0C = D_802902D8.unkD0->unk0C;
         /* 0x8016CAA4 -- case 7 cross-jumps into this call */
         if (((D_8029F978.unk28 & 0x200000) == 0 || D_8029F978.unkD4->unk09 == 0) &&
-            D_801FAA90[D_80202218].unk036[4] != 0 && D_801EC740 == 1) {
+            D_801FAA90[gPadPort].unk036[4] != 0 && D_801EC740 == 1) {
             func_80167604(3);
             break;
         }
-        if (D_801FAA90[D_80202218].unk01A[2] != 0 && D_801EC740 == 1) {
+        if (D_801FAA90[gPadPort].unk01A[2] != 0 && D_801EC740 == 1) {
             func_801766C0();
             break;
         }
-        if (D_801FAA90[D_80202218].unk01A[0] == 0 && D_801EC740 == 1) {
+        if (D_801FAA90[gPadPort].unk01A[0] == 0 && D_801EC740 == 1) {
             D_8028FBD8.unk22 = 0;
         }
         if (D_8028FBD8.unk00 == 0 &&
@@ -2927,8 +2927,8 @@ void func_8016A058(void) {
                           D_8029F978.unkD0->unk08);
             func_801B2B58(&D_8029F978, D_8029F978.unk58.x, D_8029F978.unk58.z);
             D_802902D8.unk58 = D_801ED3C4;
-            D_801FAA90[D_80202218].unk01A[2] = 0;
-            D_801FAA90[D_80202218].unk0E0[2] = 1000;
+            D_801FAA90[gPadPort].unk01A[2] = 0;
+            D_801FAA90[gPadPort].unk0E0[2] = 1000;
             D_8028FBD8.unk504 = 10;
             if (D_80290188[18] != 0) {
                 D_8029F468.unk1A = 1;
@@ -3084,7 +3084,7 @@ void func_8016A058(void) {
         D_8028FBD8.unk574[1].unk04 = MIN(D_8028FBD8.unk50C * 60.0f + 60.0f, 220.0f);
         D_8028FBD8.unk574[1].unk10 = MIN(MAX(10.0f, D_8028FBD8.unk50C * 200.0f - 50.0f), 200.0f);
         D_8028FBD8.unk50C = D_8028FBD8.unk50C * 0.95;
-        if (D_801FAA90[D_80202218].unk01A[0] != 0 && D_801EC740 == 1) {
+        if (D_801FAA90[gPadPort].unk01A[0] != 0 && D_801EC740 == 1) {
             dv = D_8028FBD8.unk50C + D_801ED680 * 0.06;
             if (D_801ED680 * 1.001 < dv) { dv = D_801ED680 * 1.001; }
             D_8028FBD8.unk50C = dv;
@@ -3093,8 +3093,8 @@ void func_8016A058(void) {
         if (g < D_801ED680 * 0.25) { g = D_801ED680 * 0.25; }
         D_8028FBD8.unk50C = g;
         if (D_801EC740 == 1) {
-            if (D_801FAA90[D_80202218].unk01A[1] != 0) {
-                gb = D_801FAA90[D_80202218].unk004 / 300.0f;
+            if (D_801FAA90[gPadPort].unk01A[1] != 0) {
+                gb = D_801FAA90[gPadPort].unk004 / 300.0f;
                 D_802902D8.unk84.x =
                     angleWrap(gb < 0.6 ? gb + 3.141592654 : 3.7415926f);
                 D_802902D8.unk58.x = D_802902D8.unk58.x * 0.85;
@@ -3104,13 +3104,13 @@ void func_8016A058(void) {
                 D_802902D8.unk58.y = D_802902D8.unk58.y * 0.98;
                 D_8028FBD8.unk50C = D_8028FBD8.unk50C * 0.8 + D_801ED680 * 0.8 * 0.2;
             } else {
-                gc = D_801FAA90[D_80202218].unk004 / 90.0f;
+                gc = D_801FAA90[gPadPort].unk004 / 90.0f;
                 D_802902D8.unk84.x =
                     /* 3.84159255f, NOT 3.8415927f: cc1n64 rounds "3.8415927f" to 0x4075DCA8,
                      * the ROM pool word at 0x80108018 is 0x4075DCA7 (pi+0.7 rounded in f32). */
                     angleWrap(gc < 0.7 ? gc + 3.141592654 : 3.84159255f);
                 D_802902D8.unk28 = D_802902D8.unk28 | 1;
-                if (D_801FAA90[D_80202218].unk028[1] == 0) {
+                if (D_801FAA90[gPadPort].unk028[1] == 0) {
                     g = angleWrap(D_802902D8.unk78.x - 3.141592654);
                     D_802902D8.unk58.y = D_802902D8.unk58.y +
                         D_8028FBD8.unk50C * (1.0 - g / 1.8);
@@ -3177,7 +3177,7 @@ void func_8016A058(void) {
                 vec3Combine(&D_8029F978.unk34, &D_8029F978.unk34, blendb, &sp38,
                               1.0f - blendb);
             }
-            if (D_801FAA90[D_80202218].unk01A[2] != 0 &&
+            if (D_801FAA90[gPadPort].unk01A[2] != 0 &&
                 D_8029F978.unkD8->unk18A == 0) {
                 D_8029F468.unk16 = 6;
                 D_8028F9C8.unk100 = &D_802902D8.unk34;
@@ -3302,11 +3302,11 @@ void func_8016A058(void) {
         D_802902D8.unk2C->unk84 = D_802902D8.unk84;
         func_80160228(D_802902D8.unk2C, 1);
         D_802996E8[D_802902D8.unk2C->unkD4->unk02].ai.unk194 = 10;
-        if (D_801FAA90[D_80202218].unk01A[0] == 0 && D_801EC740 == 1) {
+        if (D_801FAA90[gPadPort].unk01A[0] == 0 && D_801EC740 == 1) {
             D_8028FBD8.unk22 = 0;
         }
         func_80175EC0();
-        if (D_801FAA90[D_80202218].unk01A[0] != 0 && D_801EC740 == 1 &&
+        if (D_801FAA90[gPadPort].unk01A[0] != 0 && D_801EC740 == 1 &&
             D_802902D8.unk2C->unkD8->unk188 != 0 && D_8028FBD8.unk02 == 0 &&
             D_8028FBD8.unk12 > 5) {
             if (D_8028FBD8.unk22 == 0) {
@@ -3334,7 +3334,7 @@ void func_8016A058(void) {
         }
         /* the same statement ends case 40; jump2 cross-jumps the two copies and
          * keeps case 40's (0x80170238), so no goto is needed */
-        if (D_801FAA90[D_80202218].unk036[2] != 0 && D_801EC740 == 1) {
+        if (D_801FAA90[gPadPort].unk036[2] != 0 && D_801EC740 == 1) {
             func_801764A8();
         }
         break;
@@ -3586,7 +3586,7 @@ void func_8016A058(void) {
         /* The macro clamp, with the lower bound added on the right: written
          * `D_801EF448 + MIN(..)` the add.s at 0x8016FE3C and 0x8016FE64 come
          * out with their operands exchanged (measured). */
-        m = MIN(MAX(D_801FAA90[D_80202218].unk004 / 24.0f, 0.0f),
+        m = MIN(MAX(D_801FAA90[gPadPort].unk004 / 24.0f, 0.0f),
                    D_801EF44C - D_801EF448) + D_801EF448;
         D_801EF444 = m;
         if (D_8028FBD8.unk4F0->unkDC->unk02 == 0xF) {
@@ -3638,14 +3638,14 @@ void func_8016A058(void) {
         axisAngleToQuat(&q48, &D_801ED3E0);
         quatMul(&D_802902D8.unk9C, &q48, &D_802902D8.unk9C);
         /* unk036 (ROM 0x801701C0 lbu +0x36), not unk03A. */
-        if (D_801FAA90[D_80202218].unk036[0] != 0 &&
+        if (D_801FAA90[gPadPort].unk036[0] != 0 &&
             D_8028FBD8.unk4F0->unkD8->unk188 != 0) {
             func_80133998(D_8028FBD8.unk4F0, 0, 0, 0, 0.0f);
             func_80133998(D_8028FBD8.unk4F0, 0xF, 1, 1,
                           D_8028FBD8.unk4F0->unkDC->unk48[0xF].unk04 *
                               D_801EF444);
         }
-        if (D_801FAA90[D_80202218].unk036[2] != 0 && D_801EC740 == 1) {
+        if (D_801FAA90[gPadPort].unk036[2] != 0 && D_801EC740 == 1) {
             func_801764A8();
         }
         break;
@@ -3729,9 +3729,9 @@ void func_8016A058(void) {
             /* 0x801705BC..0x8017064C: .L80170650 is reached two ways -- either the
              * first conjunction holds, or (at .L8017060C) D_8028FBD8.unk564 == 1 with
              * Pad190.unk01A[5] == 0. The second arm was missing entirely. */
-            if ((D_8028FBD8.unk564 == 0 && D_801FAA90[D_80202218].unk01A[1] == 0 &&
+            if ((D_8028FBD8.unk564 == 0 && D_801FAA90[gPadPort].unk01A[1] == 0 &&
                  D_8029F468.unk1E != 2) ||
-                (D_8028FBD8.unk564 == 1 && D_801FAA90[D_80202218].unk01A[5] == 0)) {
+                (D_8028FBD8.unk564 == 1 && D_801FAA90[gPadPort].unk01A[5] == 0)) {
                 if (D_802902D8.unkDC->unk02 == 0x31) {
                     D_802902D8.unkDC->unk08 = 0;
                     func_80133998(&D_802902D8, 0x32, 0, 1, 1.0f);
@@ -3776,7 +3776,7 @@ void func_8016A058(void) {
                 sp28.y = D_8029F978.unk34.y - D_802902D8.unk34.y;
                 sp28.z = D_8029F978.unk34.z - D_802902D8.unk34.z;
                 if ((gCheatsOn & 0x80) == 0 &&
-                    D_801FAA90[D_80202218].unk036[5] != 0 &&
+                    D_801FAA90[gPadPort].unk036[5] != 0 &&
                     D_8029F468.unk15C <= 0.9 &&
                     (D_8029F468.unk04 == NULL ||
                      D_8029F468.unk04->actor.unk20 == 0x1C ||
@@ -3878,8 +3878,8 @@ void func_8016A058(void) {
             }
             w = sqrtf(sp28.x * sp28.x + sp28.z * sp28.z);
             if (D_802902D8.unkDC->unk02 == 0x31) {
-                if ((D_8028FBD8.unk564 == 1 && D_801FAA90[D_80202218].unk01A[5] != 0) ||
-                    ((D_801FAA90[D_80202218].unk01A[1] != 0 || D_8029F468.unk1E == 2) &&
+                if ((D_8028FBD8.unk564 == 1 && D_801FAA90[gPadPort].unk01A[5] != 0) ||
+                    ((D_801FAA90[gPadPort].unk01A[1] != 0 || D_8029F468.unk1E == 2) &&
                      D_8028FBD8.unk564 == 0)) {
                     vq = 3.0e2f / sqrtf(sp28.x * sp28.x + sp28.y * sp28.y +
                                            sp28.z * sp28.z);
@@ -3943,16 +3943,16 @@ void func_8016A058(void) {
         break;
     case 43:    /* 0x801710D4 */
         if ((gExitWalkTimer == 0 && D_802902D8.unkDC->unk02 == 0x40 &&
-             D_8029F468.unk160 > -0x10 && D_801FAA90[D_80202218].unk036[5] != 0) ||
-            (D_8029F468.unk160 == 0 && D_801FAA90[D_80202218].unk01A[5] != 0)) {
+             D_8029F468.unk160 > -0x10 && D_801FAA90[gPadPort].unk036[5] != 0) ||
+            (D_8029F468.unk160 == 0 && D_801FAA90[gPadPort].unk01A[5] != 0)) {
             func_801B3CA8();
             D_8028FBD8.unk12 = 0;
         }
         if (D_802902D8.unkDC->unk08 != 0 &&
             (D_802902D8.unkDC->unk02 == 0x40 || D_802902D8.unkDC->unk02 == 0xE)) {
             if (D_8028FBD8.unk12 >= 0x3F ||
-                !((D_801FAA90[D_80202218].unk004 == 0.0f ||
-                   D_801FAA90[D_80202218].unk01A[5] != 0 || D_8029F468.unk160 < -0x11) &&
+                !((D_801FAA90[gPadPort].unk004 == 0.0f ||
+                   D_801FAA90[gPadPort].unk01A[5] != 0 || D_8029F468.unk160 < -0x11) &&
                   (gExitWalkTimer == 0 || D_8028FBD8.unk12 < 0x1A))) {
                 D_802902D8.unkDC->unk08 = 0;
                 if (gExitWalkTimer != 0) {
@@ -3984,7 +3984,7 @@ void func_8016A058(void) {
                           (s16)(randInt(0x38) + 100));
         }
         if (D_802902D8.unkDC->unk02 == 0x41 &&
-            5.0f < D_801FAA90[D_80202218].unk004) {
+            5.0f < D_801FAA90[gPadPort].unk004) {
             D_802902D8.unkD4->unk04 = 3;
             D_8028FBD8.unk12 = 0;
         }
@@ -4479,10 +4479,10 @@ void func_80171924(void) {
             axisAngleToQuat(&sp18, &D_801ED3E0);
         }
         quatSlerp(&D_802902D8.unk9C, &sp18, MIN(D_8028FBD8.unk4E8 * 0.16, 1.0), &D_802902D8.unk9C);
-        if (D_801FAA90[D_80202218].unk036[2] != 0) {
+        if (D_801FAA90[gPadPort].unk036[2] != 0) {
             func_8018D39C(3);
-            D_801FAA90[D_80202218].unk0E0[2] = 6;
-            D_801FAA90[D_80202218].unk060[2] = 1;
+            D_801FAA90[gPadPort].unk0E0[2] = 6;
+            D_801FAA90[gPadPort].unk060[2] = 1;
         }
     } else if (D_802902D8.unkD4->unk04 != 0x21 && D_8028FBD8.unk546 == 0 && D_802902D8.unkD4->unk09 == 0 &&
                func_8015C4C8() == 0 && func_8016536C(3) == 0 &&
@@ -4530,10 +4530,10 @@ void func_80171924(void) {
             }
         }
     }
-    if (D_802902D8.unkD8->unk188 != 0 && D_801FAA90[D_80202218].unk004 == 0.0f &&
-        D_801FAA90[D_80202218].unk01A[1] == 0 && D_801FAA90[D_80202218].unk01A[0] == 0 &&
-        D_801FAA90[D_80202218].unk01A[2] == 0 && D_801FAA90[D_80202218].unk01A[5] == 0 &&
-        D_801FAA90[D_80202218].unk01A[4] == 0 && gGameState[0].cameoActive == 0) {
+    if (D_802902D8.unkD8->unk188 != 0 && D_801FAA90[gPadPort].unk004 == 0.0f &&
+        D_801FAA90[gPadPort].unk01A[1] == 0 && D_801FAA90[gPadPort].unk01A[0] == 0 &&
+        D_801FAA90[gPadPort].unk01A[2] == 0 && D_801FAA90[gPadPort].unk01A[5] == 0 &&
+        D_801FAA90[gPadPort].unk01A[4] == 0 && gGameState[0].cameoActive == 0) {
         D_8028FBD8.unk20++;
     } else {
         D_8028FBD8.unk20 = 0;
@@ -5667,7 +5667,7 @@ void func_801764A8(void) {
     D_802902D8.unkD4->unk04 = 9;
     D_802902D8.unk58.y = D_802902D8.unk58.y * 0.5;
     func_8016049C(&D_802902D8, -10.0f, D_802902D8.unkD0->unk08);
-    D_801FAA90[D_80202218].unk036[2] = 0;
+    D_801FAA90[gPadPort].unk036[2] = 0;
     D_8028F9C8.unk100 = &D_802902D8.unk34;
     D_8028F9C8.unk108 = &D_802902D8.unk58;
     D_802902D8.unk58.y = 5.0f;
@@ -5681,7 +5681,7 @@ void func_801766C0(void) {
     D_802902D8.unkD4->unk04 = 9;
     D_802902D8.unk58.y = D_802902D8.unk58.y * 0.5;
     func_8016049C(&D_802902D8, -10.0f, D_802902D8.unkD0->unk08);
-    D_801FAA90[D_80202218].unk036[2] = 0;
+    D_801FAA90[gPadPort].unk036[2] = 0;
 }
 
 /* The player's size, once a frame while it changes shape (D_8028FBD8.unk546

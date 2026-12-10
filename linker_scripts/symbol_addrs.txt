@@ -1826,7 +1826,7 @@ D_801ED393 = 0x801ED393; // defined:True
 // which hardcoded_syms.txt names as an offset, and the members other objects
 // reach) are not written as numbers.
 D_801ED65A = 0x801ED65A; // defined:True
-D_801ED400 = 0x801ED400; // size:0x8
+gFog = 0x801ED400; // size:0x8
 D_801ED40C = 0x801ED40C; // size:0x20
 // src/code_8010E0D0.c's .bss: D_801F6528 given its size so that its low byte
 // (D_801F652B, which hardcoded_syms.txt names as an offset) is not written as
@@ -1852,3 +1852,5 @@ gRandSeed = 0x801ED3F0; // defined:True
 gMtxStack = 0x80284870; // defined:True
 gFadePlane = 0x8028D7E8; // defined:True
 gFadeStar = 0x8028D8D8; // defined:True
+gBackdrops = 0x8028F350; // defined:True
+gPadPort = 0x80202218; // defined:True

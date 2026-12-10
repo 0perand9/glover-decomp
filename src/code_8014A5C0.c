@@ -90,8 +90,8 @@ extern f32  atan2Table(f32 y, f32 x);
 /* The object's .data, 0x801ED400..0x801ED66C (notes/code_8014A5C0_DATA.md),
  * between the debris "DD@Z..?do" and "@?$c". */
 /* The fog colour, enable and range; nine files use it. */
-Fog D_801ED400 = { 0x00, 0x51, 0xB3, 0xFF, 995, 1000 };
-u8 D_801ED408 = 0;
+Fog gFog = { 0x00, 0x51, 0xB3, 0xFF, 995, 1000 };
+u8 gShowPadSprites = 0;
 /* An RGBA per gGameState[0].level: code_80182090 takes the colour,
  * code_801B4010 the alpha of [6]. */
 u8 D_801ED40C[8][4] = {
@@ -388,15 +388,15 @@ void func_8014A9D8(void) {
 }
 
 void func_8014A9FC(void) {
-    D_8028F350.sentinel.next = D_8028F350.sentinel.prev = &D_8028F350.sentinel;
-    D_8028F350.count = 0;
+    gBackdrops.sentinel.next = gBackdrops.sentinel.prev = &gBackdrops.sentinel;
+    gBackdrops.count = 0;
 }
 
 void func_8014AA20(Backdrop *node) {
     Backdrop *p;
 
     if (node->next == NULL) {
-        for (p = D_8028F350.sentinel.next; p != &D_8028F350.sentinel; p = p->next) {
+        for (p = gBackdrops.sentinel.next; p != &gBackdrops.sentinel; p = p->next) {
             if (p->depth < node->depth) {
                 break;
             }
@@ -408,7 +408,7 @@ void func_8014AA20(Backdrop *node) {
         node->prev = p->prev;
         p->prev->next = node;
         p->prev = node;
-        D_8028F350.count++;
+        gBackdrops.count++;
         node->unk60 = 1;
     }
 }
@@ -693,7 +693,7 @@ void func_8014B110(ObjB *obj) {
 void func_8014B360(void) {
     Backdrop *n;
 
-    if (D_8028F350.count != 0) {
+    if (gBackdrops.count != 0) {
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = 0xE7000000;
@@ -710,7 +710,7 @@ void func_8014B360(void) {
             g->w1 = (u32)D_801ED538;
         }
 
-        for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = n->next) {
+        for (n = gBackdrops.sentinel.next; n != &gBackdrops.sentinel; n = n->next) {
             if (n->unk60 != 0 && n->tex != 0) {
                 Gfx *g = gDisplayListHead++;
                 g->w0 = 0xFA000000;
@@ -908,7 +908,7 @@ Spr *func_8014BB90(void) {
     D_802892D8.unk40 = 0;
     { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
     { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
-    D_8028DCC8 = 0x1F400 / (D_801ED400.max - D_801ED400.min);
+    D_8028DCC8 = 0x1F400 / (gFog.max - gFog.min);
     if (D_801ED403 != 0) {
         Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
     }
@@ -948,7 +948,7 @@ void func_8014BE1C(Spr *arg0) {
     D_802892D8.unk40 = 0;
     { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
     { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
-    D_8028DCC8 = 0x1F400 / (D_801ED400.max - D_801ED400.min);
+    D_8028DCC8 = 0x1F400 / (gFog.max - gFog.min);
     if (D_801ED403 != 0) {
         Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
     }
@@ -1071,7 +1071,7 @@ void func_8014C054(Spr *arg0) {
     if (D_801ED403 != 0) {
         Gfx *g = gDisplayListHead++;
         g->w0 = 0xF8000000;
-        g->w1 = (D_801ED400.r << 24) | (D_801ED400.g << 16) | (D_801ED400.b << 8) | ((u32)a & 0xFF);
+        g->w1 = (gFog.r << 24) | (gFog.g << 16) | (gFog.b << 8) | ((u32)a & 0xFF);
     }
     {
         Gfx *g = gDisplayListHead++;
@@ -1488,7 +1488,7 @@ void func_8014CF98(void) {
     func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp50);
     func_801C5398(sp10, sp50);
 
-    for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = n->next) {
+    for (n = gBackdrops.sentinel.next; n != &gBackdrops.sentinel; n = n->next) {
         if (n->unk62 != 0) {
             /* VSUB (include/structs.h): every operand an address. All three
              * loads of the actor's position are absolute (lui/lwc1 %lo) in
@@ -1712,7 +1712,7 @@ void func_8014D61C(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
 #define GPACK_RGBA5551(r, g, b, a) \
     ((((r) << 8) & 0xf800) | (((g) << 3) & 0x7c0) | (((b) >> 2) & 0x3e) | ((a) & 0x1))
 
-/* The whole per-frame HUD: the pause/inventory screen when D_801ED408 is set,
+/* The whole per-frame HUD: the pause/inventory screen when gShowPadSprites is set,
  * otherwise the in-game readouts -- the eased counters and their text, the
  * lives row, the boss health bar on boss levels, and the multi-bar gauge the
  * remaining modes draw with fill rectangles. 1085/1085 (0x8014D66C-0x8014E760).
@@ -1754,26 +1754,26 @@ void func_8014D66C(void) {
     }
     textSetFont(0);
 
-    if (D_801ED408 != 0) {
+    if (gShowPadSprites != 0) {
         /* Inventory screen: ease the cursor toward the selected cell, snapping
          * when it is within a pixel, then draw the eleven panels and grey out
          * the entries whose pickup has not been found yet. */
         func_8014B110(&gPadSprites[0]);
-        if (D_801FAA90[D_80202218].stickX == 0 &&
+        if (D_801FAA90[gPadPort].stickX == 0 &&
             abs((s32)(gPadSprites[9].unk0C - gPadSprites[0].unk0C - (f32)D_801ED658)) < 2) {
             gPadSprites[9].unk0C = gPadSprites[0].unk0C + (f32)D_801ED658;
         } else {
             gPadSprites[9].unk0C = gPadSprites[9].unk0C +
                 (gPadSprites[0].unk0C + (f32)D_801ED658 +
-                 (f32)D_801FAA90[D_80202218].stickX / D_801ED654 - gPadSprites[9].unk0C) / 2.0;
+                 (f32)D_801FAA90[gPadPort].stickX / D_801ED654 - gPadSprites[9].unk0C) / 2.0;
         }
-        if (D_801FAA90[D_80202218].stickY == 0 &&
+        if (D_801FAA90[gPadPort].stickY == 0 &&
             abs((s32)(gPadSprites[9].unk10 - gPadSprites[0].unk10 - (f32)D_801ED65A)) < 2) {
             gPadSprites[9].unk10 = gPadSprites[0].unk10 + (f32)D_801ED65A;
         } else {
             gPadSprites[9].unk10 = gPadSprites[9].unk10 +
                 (gPadSprites[0].unk10 + (f32)D_801ED65A -
-                 (f32)D_801FAA90[D_80202218].stickY / D_801ED654 - gPadSprites[9].unk10) / 2.0;
+                 (f32)D_801FAA90[gPadPort].stickY / D_801ED654 - gPadSprites[9].unk10) / 2.0;
         }
         for (i = 0; i < 11; i++) {
             func_8014B110(&gPadSprites[i]);
@@ -1782,42 +1782,42 @@ void func_8014D66C(void) {
         /* Each tint is written out rather than shared through a helper: with a
          * single `u8 c` holding the result, jump.c collapses the inner test
          * into a branchless xori/negu/ori the ROM does not have. */
-        if (D_801FAA90[D_80202218].unk01A[0] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[0]) {
+        if (D_801FAA90[gPadPort].unk01A[0] == 0 && D_801ED650 < D_801FAA90[gPadPort].unk0E0[0]) {
             gPadSprites[2].unk20 = gPadSprites[2].unk21 = gPadSprites[2].unk22 = 0x64;
         } else {
             gPadSprites[2].unk20 = gPadSprites[2].unk21 = gPadSprites[2].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[1] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[1]) {
+        if (D_801FAA90[gPadPort].unk01A[1] == 0 && D_801ED650 < D_801FAA90[gPadPort].unk0E0[1]) {
             gPadSprites[3].unk20 = gPadSprites[3].unk21 = gPadSprites[3].unk22 = 0x64;
         } else {
             gPadSprites[3].unk20 = gPadSprites[3].unk21 = gPadSprites[3].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[2] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[2]) {
+        if (D_801FAA90[gPadPort].unk01A[2] == 0 && D_801ED650 < D_801FAA90[gPadPort].unk0E0[2]) {
             gPadSprites[4].unk20 = gPadSprites[4].unk21 = gPadSprites[4].unk22 = 0x64;
         } else {
             gPadSprites[4].unk20 = gPadSprites[4].unk21 = gPadSprites[4].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[12] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[12]) {
+        if (D_801FAA90[gPadPort].unk01A[12] == 0 && D_801ED650 < D_801FAA90[gPadPort].unk0E0[12]) {
             gPadSprites[5].unk20 = gPadSprites[5].unk21 = gPadSprites[5].unk22 = 0x64;
         } else {
             gPadSprites[5].unk20 = gPadSprites[5].unk21 = gPadSprites[5].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[13] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[13]) {
+        if (D_801FAA90[gPadPort].unk01A[13] == 0 && D_801ED650 < D_801FAA90[gPadPort].unk0E0[13]) {
             gPadSprites[6].unk20 = gPadSprites[6].unk21 = gPadSprites[6].unk22 = 0x64;
         } else {
             gPadSprites[6].unk20 = gPadSprites[6].unk21 = gPadSprites[6].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[10] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[10]) {
+        if (D_801FAA90[gPadPort].unk01A[10] == 0 && D_801ED650 < D_801FAA90[gPadPort].unk0E0[10]) {
             gPadSprites[7].unk20 = gPadSprites[7].unk21 = gPadSprites[7].unk22 = 0x64;
         } else {
             gPadSprites[7].unk20 = gPadSprites[7].unk21 = gPadSprites[7].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[11] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[11]) {
+        if (D_801FAA90[gPadPort].unk01A[11] == 0 && D_801ED650 < D_801FAA90[gPadPort].unk0E0[11]) {
             gPadSprites[8].unk20 = gPadSprites[8].unk21 = gPadSprites[8].unk22 = 0x64;
         } else {
             gPadSprites[8].unk20 = gPadSprites[8].unk21 = gPadSprites[8].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[5] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[5]) {
+        if (D_801FAA90[gPadPort].unk01A[5] == 0 && D_801ED650 < D_801FAA90[gPadPort].unk0E0[5]) {
             gPadSprites[10].unk20 = gPadSprites[10].unk21 = gPadSprites[10].unk22 = 0x64;
         } else {
             gPadSprites[10].unk20 = gPadSprites[10].unk21 = gPadSprites[10].unk22 = 0xFF;

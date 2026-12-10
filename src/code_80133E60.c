@@ -150,7 +150,7 @@ typedef struct ObjPlane {
  * and by src/code_8011AB30.c, read by ten more objects;
  * include/variables.h declares it. First word of the run. */
 s32 D_801EC740 = 1;
-/* The port whose buttons are being recorded (compared with D_80202218 at
+/* The port whose buttons are being recorded (compared with gPadPort at
  * 0x8013534C and used as the index at 0x801353D4). Nothing in the ROM writes
  * it. */
 s32 D_801EC744 = 0;
@@ -393,7 +393,7 @@ void func_8013407C(s32 pad) {
 
     D_801FAA90[pad].unk18C = D_801FAA90[pad].unk188;
     D_801FAA90[pad].unk188 = D_801FAA90[pad].unk004;
-    if (gGameState[0].mode != 5 && D_801F20F0 == 0 && D_801EC7D3 == 0 && D_8028FBD8.unk1C != 0 && pad == D_80202218 &&
+    if (gGameState[0].mode != 5 && D_801F20F0 == 0 && D_801EC7D3 == 0 && D_8028FBD8.unk1C != 0 && pad == gPadPort &&
         (gGameState[0].cameoActive != 0 || (gGameState[0].level != 0x2C && gGameState[0].level != 0x2D &&
                                       gGameState[0].level != 0x13 && gGameState[0].level != 0x28))) {
         D_801FAA90[pad].stickX = 0;
@@ -470,7 +470,7 @@ void func_8013407C(s32 pad) {
             D_801FAA90[pad].unk0E0[i]++;
         }
     }
-    if (pad == D_80202218 && D_801FAA90[pad].stickX == 0 && D_801FAA90[pad].stickY == 0) {
+    if (pad == gPadPort && D_801FAA90[pad].stickX == 0 && D_801FAA90[pad].stickY == 0) {
         if (D_801FAA90[pad].unk01A[8]) {
             D_801FAA90[pad].stickY = 0x4F;
         } else if (D_801FAA90[pad].unk01A[9]) {
@@ -490,7 +490,7 @@ void func_8013407C(s32 pad) {
     if (D_802004E0 < 10) {
         D_801EC770 = 0;
     }
-    if (D_801EC7F0 == 1 && D_801EC744 == D_80202218 && D_802004E0 >= 10) {
+    if (D_801EC7F0 == 1 && D_801EC744 == gPadPort && D_802004E0 >= 10) {
         if (D_802004E0 == D_801FA9E0) {
             return;
         }
@@ -562,8 +562,8 @@ void func_80135568(s32 pad) {
     }
     D_801FA9E8 = D_802004E0;
     if (D_801EC749 && gGameState[0].level != 0x27 && gGameState[0].fade == 0 && gGameState[0].starFade == 0 &&
-        ((D_801FB280[D_80202218].button & D_801EC74C[0]) || (D_801FB280[D_80202218].button & D_801EC74C[1]) ||
-         (D_801FB280[D_80202218].button & D_801EC74C[3]))) {
+        ((D_801FB280[gPadPort].button & D_801EC74C[0]) || (D_801FB280[gPadPort].button & D_801EC74C[1]) ||
+         (D_801FB280[gPadPort].button & D_801EC74C[3]))) {
         levelExitRequest(0xF, 1, 0);
         jfree((void **)&D_801EC768);
         D_801FB260 = NULL;
@@ -806,7 +806,7 @@ void func_801366E8(void) {
     s32 sp50;
     f32 sp54;
 
-    if (D_801FAA90[D_80202218].unk036[3] && D_801EC7D3 == 0 && gGameState[0].fade == 0 && gGameOverTick == 0 && D_801EC748 == 0) {
+    if (D_801FAA90[gPadPort].unk036[3] && D_801EC7D3 == 0 && gGameState[0].fade == 0 && gGameOverTick == 0 && D_801EC748 == 0) {
         func_801793DC(0xB3, 0x78, 0x80, 0x80);
         D_801EC7D3 = 1;
     }
@@ -819,37 +819,37 @@ void func_801366E8(void) {
          (D_8029F978.unk2C == &D_802902D8 &&
           (D_8029F978.unkD8->unk188 || ((D_8029F978.unk28 & 0x200000) && D_8029F978.unkD4->unk09)))) &&
         (D_801EC740 == 1 || D_801EC740 == 2)) {
-        if (D_801FAA90[D_80202218].unk036[12]) {
+        if (D_801FAA90[gPadPort].unk036[12]) {
             func_8013640C();
         }
     } else if (D_8028F8E0.unkD0->unk24[1] == 2) {
-        if (D_801FAA90[D_80202218].unk036[13] || D_801FAA90[D_80202218].unk036[12] || D_801FAA90[D_80202218].unk036[0] ||
-            D_801FAA90[D_80202218].unk036[1] || D_801FAA90[D_80202218].unk036[2]) {
+        if (D_801FAA90[gPadPort].unk036[13] || D_801FAA90[gPadPort].unk036[12] || D_801FAA90[gPadPort].unk036[0] ||
+            D_801FAA90[gPadPort].unk036[1] || D_801FAA90[gPadPort].unk036[2]) {
             D_8028FB98 = 1;
             D_8028F8E0.unkD0->unk28 = 0.5f;
-            if (D_801FAA90[D_80202218].unk036[13]) {
-                D_801FAA90[D_80202218].unk060[13] = 1;
-                D_801FAA90[D_80202218].unk01A[13] = 0;
-                D_801FAA90[D_80202218].unk036[13] = 0;
-                D_801FAA90[D_80202218].unk0E0[13] = 999999;
+            if (D_801FAA90[gPadPort].unk036[13]) {
+                D_801FAA90[gPadPort].unk060[13] = 1;
+                D_801FAA90[gPadPort].unk01A[13] = 0;
+                D_801FAA90[gPadPort].unk036[13] = 0;
+                D_801FAA90[gPadPort].unk0E0[13] = 999999;
             }
-            if (D_801FAA90[D_80202218].unk036[0]) {
-                D_801FAA90[D_80202218].unk060[0] = 1;
-                D_801FAA90[D_80202218].unk01A[0] = 0;
-                D_801FAA90[D_80202218].unk036[0] = 0;
-                D_801FAA90[D_80202218].unk0E0[0] = 999999;
+            if (D_801FAA90[gPadPort].unk036[0]) {
+                D_801FAA90[gPadPort].unk060[0] = 1;
+                D_801FAA90[gPadPort].unk01A[0] = 0;
+                D_801FAA90[gPadPort].unk036[0] = 0;
+                D_801FAA90[gPadPort].unk0E0[0] = 999999;
             }
-            if (D_801FAA90[D_80202218].unk036[1]) {
-                D_801FAA90[D_80202218].unk060[1] = 1;
-                D_801FAA90[D_80202218].unk01A[1] = 0;
-                D_801FAA90[D_80202218].unk036[1] = 0;
-                D_801FAA90[D_80202218].unk0E0[1] = 999999;
+            if (D_801FAA90[gPadPort].unk036[1]) {
+                D_801FAA90[gPadPort].unk060[1] = 1;
+                D_801FAA90[gPadPort].unk01A[1] = 0;
+                D_801FAA90[gPadPort].unk036[1] = 0;
+                D_801FAA90[gPadPort].unk0E0[1] = 999999;
             }
-            if (D_801FAA90[D_80202218].unk036[2]) {
-                D_801FAA90[D_80202218].unk060[2] = 1;
-                D_801FAA90[D_80202218].unk01A[2] = 0;
-                D_801FAA90[D_80202218].unk036[2] = 0;
-                D_801FAA90[D_80202218].unk0E0[2] = 999999;
+            if (D_801FAA90[gPadPort].unk036[2]) {
+                D_801FAA90[gPadPort].unk060[2] = 1;
+                D_801FAA90[gPadPort].unk01A[2] = 0;
+                D_801FAA90[gPadPort].unk036[2] = 0;
+                D_801FAA90[gPadPort].unk0E0[2] = 999999;
             }
         }
     }
@@ -877,9 +877,9 @@ void func_801366E8(void) {
                 }
             } else {
                 sp20 = angleDiff(D_8028F8E0.unk84.y, D_802902D8.unk78.y);
-                D_8028F8E0.unk84.y -= D_801FAA90[D_80202218].stickX / 800.0f;
+                D_8028F8E0.unk84.y -= D_801FAA90[gPadPort].stickX / 800.0f;
                 sp20 = D_8028F8E0.unk84.x;
-                D_8028F8E0.unk84.x = angleWrap(D_8028F8E0.unk84.x - D_801FAA90[D_80202218].stickY / 800.0f);
+                D_8028F8E0.unk84.x = angleWrap(D_8028F8E0.unk84.x - D_801FAA90[gPadPort].stickY / 800.0f);
                 if (D_8028F8E0.unk84.x > 0.6 && D_8028F8E0.unk84.x < 4.962388981) {
                     if (sp20 <= 3.141592654 / 1.1) {
                         D_8028F8E0.unk84.x = 0.6f;
@@ -943,25 +943,25 @@ void func_801366E8(void) {
     if (D_801EC740 != 1 && D_801EC740 != 2) {
         return;
     }
-    if (D_801FAA90[D_80202218].unk004 >= 5.0f) {
+    if (D_801FAA90[gPadPort].unk004 >= 5.0f) {
         if (D_8028FBD8.unk4E4 != NULL && D_8028FBD8.unk4E4->unk00.y == -1.0f) {
-            D_801FAA90[D_80202218].stickX = -D_801FAA90[D_80202218].stickX;
-            D_801FAA90[D_80202218].unk008 = atan2Table(D_801FAA90[D_80202218].stickX, D_801FAA90[D_80202218].stickY);
-            D_801FAA90[D_80202218].unk008 = angleWrap(D_801FAA90[D_80202218].unk008);
+            D_801FAA90[gPadPort].stickX = -D_801FAA90[gPadPort].stickX;
+            D_801FAA90[gPadPort].unk008 = atan2Table(D_801FAA90[gPadPort].stickX, D_801FAA90[gPadPort].stickY);
+            D_801FAA90[gPadPort].unk008 = angleWrap(D_801FAA90[gPadPort].unk008);
         }
         if (D_801EC78C == 1 && (D_802902D8.unkD4->unk04 == 5 || D_802902D8.unkD4->unk04 == 0xB)) {
-            D_802902D8.unk84.y = angleWrap(D_801FAA90[D_80202218].stickX / D_801EC780 + D_802902D8.unk84.y);
+            D_802902D8.unk84.y = angleWrap(D_801FAA90[gPadPort].stickX / D_801EC780 + D_802902D8.unk84.y);
         } else if (((D_802902D8.unkD4->unk04 != 0xB && D_802902D8.unkD4->unk04 != 5) ||
-                    (D_801FAA90[D_80202218].unk18C > D_801EC79C && D_801FAA90[D_80202218].unk004 > D_801EC79C)) &&
+                    (D_801FAA90[gPadPort].unk18C > D_801EC79C && D_801FAA90[gPadPort].unk004 > D_801EC79C)) &&
                    D_802902D8.unkD4->unk04 != 0x29 && D_802902D8.unkD4->unk04 != 0x1C &&
                    (D_802902D8.unkD4->unk04 != 0x26 || D_802902D8.unkD8->unk188) && D_802902D8.unkD4->unk04 != 8 &&
                    D_802902D8.unkD4->unk04 != 0x18 && D_802902D8.unkD4->unk04 != 0x19 && D_802902D8.unkD4->unk04 != 7 &&
                    D_802902D8.unkD4->unk04 != 0x23 && D_802902D8.unkD4->unk04 != 0x2C &&
                    (D_802902D8.unkD4->unk04 != 0x20 || D_80290188[23] != 0xF)) {
-            D_802902D8.unk84.y = angleWrap(-D_801FAA90[D_80202218].unk008 + D_8028F8E0.unk78.y);
+            D_802902D8.unk84.y = angleWrap(-D_801FAA90[gPadPort].unk008 + D_8028F8E0.unk78.y);
         }
         if (D_802902D8.unkD4->unk04 == 5 || D_802902D8.unkD4->unk04 == 0xB) {
-            D_802902D8.unkD0->unk28 = D_801FAA90[D_80202218].unk004 / 80.0f * 0.6;
+            D_802902D8.unkD0->unk28 = D_801FAA90[gPadPort].unk004 / 80.0f * 0.6;
         }
         D_802902D8.unk70 = D_8028FBCC;
     } else {
@@ -974,8 +974,8 @@ void func_801366E8(void) {
         D_802902D8.unkD4->unk04 == 0x15 || D_802902D8.unkD4->unk04 == 0x24 || D_802902D8.unkD4->unk04 == 0x12) {
         sp28.x = 0.0f;
         sp28.y = 0.0f;
-        sp28.z = D_802902D8.unkD0->unk04 * 10.0f / D_802902D8.unkD0->unk00 * D_801FAA90[D_80202218].unk004 / 180.0f;
-        sp18 = angleWrap(D_8028F8E0.unk78.y - D_801FAA90[D_80202218].unk008);
+        sp28.z = D_802902D8.unkD0->unk04 * 10.0f / D_802902D8.unkD0->unk00 * D_801FAA90[gPadPort].unk004 / 180.0f;
+        sp18 = angleWrap(D_8028F8E0.unk78.y - D_801FAA90[gPadPort].unk008);
         vec3RotateY(&sp28, &sp28, sp18);
         if (D_802902D8.unkD4->unk04 == 0x1F) {
             sp28.x *= 0.8;
@@ -1062,12 +1062,12 @@ void func_801366E8(void) {
                         func_801628F4(&D_802902D8, &sp48->unk00,
                                       ((sp28.x * sp48->unk00.x + sp28.z * sp48->unk00.z) / (sp18 * 3.0f) + 1.0f) * sp18,
                                       D_802902D8.unkD0->unk0C,
-                                      angleWrap(-D_801FAA90[D_80202218].unk008 + D_8028F8E0.unk78.y), 0);
+                                      angleWrap(-D_801FAA90[gPadPort].unk008 + D_8028F8E0.unk78.y), 0);
                     } else {
                         func_801628F4(&D_802902D8, &sp48->unk00,
                                       ((sp28.x * sp48->unk00.x + sp28.z * sp48->unk00.z) / (sp18 * 2.0f) + 1.0f) * sp18,
                                       D_802902D8.unkD0->unk0C,
-                                      angleWrap(-D_801FAA90[D_80202218].unk008 + D_8028F8E0.unk78.y), 0);
+                                      angleWrap(-D_801FAA90[gPadPort].unk008 + D_8028F8E0.unk78.y), 0);
                         vec3AccScaled(&D_802902D8.unk58, &sp48->unk00, -D_801ED680);
                     }
                 }
@@ -1092,9 +1092,9 @@ void func_801366E8(void) {
     } else if (D_802902D8.unkD4->unk04 == 3 || D_802902D8.unkD4->unk04 == 0xE) {
         sp28.y = 0.0f;
         sp28.x = D_802902D8.unkD0->unk04 / 0.5 * D_8029F978.unkD0->unk04 * 10.0 / D_8029F978.unkD0->unk00 *
-                 (sinf(D_8028F8E0.unk78.y) * D_801FAA90[D_80202218].stickY / 120.0f - sinf(D_8028F8E0.unk78.y + 1.570796327) * D_801FAA90[D_80202218].stickX / 120.0f);
+                 (sinf(D_8028F8E0.unk78.y) * D_801FAA90[gPadPort].stickY / 120.0f - sinf(D_8028F8E0.unk78.y + 1.570796327) * D_801FAA90[gPadPort].stickX / 120.0f);
         sp28.z = D_802902D8.unkD0->unk04 / 0.5 * D_8029F978.unkD0->unk04 * 10.0 / D_8029F978.unkD0->unk00 *
-                 (cosf(D_8028F8E0.unk78.y) * D_801FAA90[D_80202218].stickY / 120.0f - cosf(D_8028F8E0.unk78.y + 1.570796327) * D_801FAA90[D_80202218].stickX / 120.0f);
+                 (cosf(D_8028F8E0.unk78.y) * D_801FAA90[gPadPort].stickY / 120.0f - cosf(D_8028F8E0.unk78.y + 1.570796327) * D_801FAA90[gPadPort].stickX / 120.0f);
         sp28.x *= 0.32;
         sp28.z *= 0.32;
         sp20 = VEC_LEN_XZ(&D_8029F978.unk58);
@@ -1157,9 +1157,9 @@ void func_801366E8(void) {
     } else if (D_802902D8.unkD4->unk04 == 0x14) {
         sp28.y = 0.0f;
         sp28.x = D_802902D8.unkD0->unk04 / 0.5 * D_8029F978.unkD0->unk04 * 10.0 / D_8029F978.unkD0->unk00 *
-                 (sinf(D_8028F8E0.unk78.y) * D_801FAA90[D_80202218].stickY / 180.0f - sinf(D_8028F8E0.unk78.y + 1.570796327) * D_801FAA90[D_80202218].stickX / 180.0f);
+                 (sinf(D_8028F8E0.unk78.y) * D_801FAA90[gPadPort].stickY / 180.0f - sinf(D_8028F8E0.unk78.y + 1.570796327) * D_801FAA90[gPadPort].stickX / 180.0f);
         sp28.z = D_802902D8.unkD0->unk04 / 0.5 * D_8029F978.unkD0->unk04 * 10.0 / D_8029F978.unkD0->unk00 *
-                 (cosf(D_8028F8E0.unk78.y) * D_801FAA90[D_80202218].stickY / 180.0f - cosf(D_8028F8E0.unk78.y + 1.570796327) * D_801FAA90[D_80202218].stickX / 180.0f);
+                 (cosf(D_8028F8E0.unk78.y) * D_801FAA90[gPadPort].stickY / 180.0f - cosf(D_8028F8E0.unk78.y + 1.570796327) * D_801FAA90[gPadPort].stickX / 180.0f);
         sp28.x *= 0.32;
         sp28.z *= 0.32;
         vec3Negate(&sp28);

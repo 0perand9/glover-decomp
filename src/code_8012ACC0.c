@@ -535,7 +535,7 @@ void flythruUpdate(void) {
         D_802996E8[0].actor.unk58.y -= 0.2;
     }
     if (D_801EC749 != 0) {
-        if ((func_801399EC(D_80202218) != 0 && gGameState[0].starFade == 0 && gGameState[0].fade == 0) || D_802004E0 == 0x929) {
+        if ((func_801399EC(gPadPort) != 0 && gGameState[0].starFade == 0 && gGameState[0].fade == 0) || D_802004E0 == 0x929) {
             func_801793DC(0x3B, 100, 0x80, 0xBE);
             D_801EE8E4.x /= 2.0f;
             D_801EE8E4.z /= 2.0f;

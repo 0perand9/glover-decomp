@@ -204,8 +204,8 @@ s32 cheatEnterUpdate(void) {
             func_801C0B70(gCheatNoteHandle, 0);
         }
     }
-    if (D_801FAA90[D_80202218].unk036[10] || D_801FAA90[D_80202218].unk036[11] ||
-        D_801FAA90[D_80202218].unk036[12] || D_801FAA90[D_80202218].unk036[13]) {
+    if (D_801FAA90[gPadPort].unk036[10] || D_801FAA90[gPadPort].unk036[11] ||
+        D_801FAA90[gPadPort].unk036[12] || D_801FAA90[gPadPort].unk036[13]) {
         gCheatCode[gCheatCodeLen++] = cheatButtonDigit();
         gCheatNoteHandle = func_801793DC(gCheatNotes[gCheatCode[gCheatCodeLen - 1]].sfx, 100, 0x80,
                                    gCheatNotes[gCheatCode[gCheatCodeLen - 1]].pan);
@@ -216,7 +216,7 @@ s32 cheatEnterUpdate(void) {
             return 1;
         }
     }
-    if (gCheatCodeLen == 8 || D_801FAA90[D_80202218].unk036[2]) {
+    if (gCheatCodeLen == 8 || D_801FAA90[gPadPort].unk036[2]) {
         gCheatCodeLen = 0;
         memFill(gCheatCode, 0xFF, 8);
     }
@@ -234,16 +234,16 @@ s32 cheatEnterUpdate(void) {
  * Without the fourth test jump.c folds the third into a store-flag sltu
  * (23 insns, 18/25). Landed by owner ruling 2026-12-01. */
 s32 cheatButtonDigit(void) {
-    if (D_801FAA90[D_80202218].unk036[10]) {
+    if (D_801FAA90[gPadPort].unk036[10]) {
         return 2;
     }
-    if (D_801FAA90[D_80202218].unk036[11]) {
+    if (D_801FAA90[gPadPort].unk036[11]) {
         return 3;
     }
-    if (D_801FAA90[D_80202218].unk036[12]) {
+    if (D_801FAA90[gPadPort].unk036[12]) {
         return 1;
     }
-    if (D_801FAA90[D_80202218].unk036[13]) {
+    if (D_801FAA90[gPadPort].unk036[13]) {
         return 0;
     }
     return 0;

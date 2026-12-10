@@ -106,7 +106,7 @@ typedef struct ObjPlane {
 
 /* The music player's song (src/code_801779C0.c's Song). */
 
-extern Fog D_801ED400;
+extern Fog gFog;
 /* The colour table (code_8014A5C0.c), RGBA per entry. */
 extern u8 D_801ED40C[][4];
 
@@ -839,31 +839,31 @@ void func_801B5490(void) {
         dist = D_8028D7E0.min;
         alpha = (gGameState[0].level == 6) ? D_801ED40C[6][3] : 0xFF;
     }
-    d = D_801ED400.r - r;
+    d = gFog.r - r;
     if (ABS(d) > 1.0f) {
         d = d / 4.0f;
-        D_801ED400.r = D_801ED400.r - d;
+        gFog.r = gFog.r - d;
     }
-    d = D_801ED400.g - g;
+    d = gFog.g - g;
     if (ABS(d) > 1.0f) {
         d = d / 4.0f;
-        D_801ED400.g = D_801ED400.g - d;
+        gFog.g = gFog.g - d;
     }
-    d = D_801ED400.b - b;
+    d = gFog.b - b;
     if (ABS(d) > 1.0f) {
         d = d / 4.0f;
-        D_801ED400.b = D_801ED400.b - d;
+        gFog.b = gFog.b - d;
     }
-    d = D_801ED400.min - dist;
+    d = gFog.min - dist;
     if (ABS(d) > 1.0f) {
         d = d / 4.0f;
-        D_801ED400.min = D_801ED400.min - d;
+        gFog.min = gFog.min - d;
     }
-    if (D_8028F350.count != 0) {
-        d = D_8028F350.sentinel.next->alpha - alpha;
+    if (gBackdrops.count != 0) {
+        d = gBackdrops.sentinel.next->alpha - alpha;
         if (ABS(d) > 1.0f) {
             d = d / 4.0f;
-            D_8028F350.sentinel.next->alpha = D_8028F350.sentinel.next->alpha - d;
+            gBackdrops.sentinel.next->alpha = gBackdrops.sentinel.next->alpha - d;
         }
     }
     if (D_801F1B14) {

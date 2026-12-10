@@ -63,7 +63,7 @@ extern u8       D_801EC7A7;
 ObjB D_801F65A8[6];
 s32 D_801F6860;
 s16 D_801F6864;
-extern ObjB     D_801F9208;
+extern ObjB     gMenuCursor;
 /* The name drawn on an empty slot, by language. */
 /* The slot screen's texts, [text][language]. The ROM scales the two indices
  * separately (0x80111694), and cse reaches [11][lang] as -0xC off the
@@ -272,9 +272,9 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
     }
     if (arg1->cur == 0 || D_801E65A0 != 0) {
         if (D_801E65B0 != 0 && D_801E65A4 == 0 && D_801E64C8 != 0) {
-            if (abs(D_801FAA90[D_80202218].stickX) > 20) {
+            if (abs(D_801FAA90[gPadPort].stickX) > 20) {
                 if (D_801E65B8 == 0) {
-                    if (D_801FAA90[D_80202218].stickX > 0) {
+                    if (D_801FAA90[gPadPort].stickX > 0) {
                         if (gSaveSlotIndex < 5) {
                             gSaveSlotIndex++;
                             func_801793DC(0xD4, 100, 0x80, 0x80);
@@ -356,8 +356,8 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
             }
         }
     } else {
-        D_801F9208.unk0C -= (D_801F9208.unk0C - (f32)(gSaveSlotIndex * 50 + 35)) / 3.0f;
-        D_801F9208.unk10 -= (D_801F9208.unk10 - 60.0f) / 3.0f;
+        gMenuCursor.unk0C -= (gMenuCursor.unk0C - (f32)(gSaveSlotIndex * 50 + 35)) / 3.0f;
+        gMenuCursor.unk10 -= (gMenuCursor.unk10 - 60.0f) / 3.0f;
     }
     if (D_801E65A4 == 0) {
         for (m = 0; m < D_801EC860; m++) {
@@ -414,7 +414,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
             }
         }
     }
-    if (D_801FAA90[D_80202218].unk036[1] != 0) {
+    if (D_801FAA90[gPadPort].unk036[1] != 0) {
         if (D_801E65A0 != 0) {
             gSaveSlotIndex = D_801F6864;
         } else if (D_801E65A8 != 0) {

@@ -753,7 +753,7 @@ typedef struct Water {
 
 /* A save slot (src/code_80132940.c's), six of them at 0x801EAA44. */
 
-extern Fog    D_801ED400;
+extern Fog    gFog;
 extern u8     D_801ED40C[][4];
 extern Hit  D_801F95C8;
 extern Hit  D_801F95F0;
@@ -778,7 +778,7 @@ extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
  *
  * WHAT CLOSED IT. For three sessions this stood at 1131/1160 with four sites
  * recorded as out of reach of C (notes/nearmiss had the candidate): the ROM
- * forms `&sp38`, `&D_801EFCC0` and `&D_801ED400` afresh at each use where a
+ * forms `&sp38`, `&D_801EFCC0` and `&gFog` afresh at each use where a
  * hand-written `memcpy(dst, *pp, n); *pp += n;` shares one pseudo across
  * the call. Every stream read here is a call of func_801831FC, the file's
  * own read-and-advance function defined above, and the three model set-ups
@@ -934,14 +934,14 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         return 1;
     }
     if (arg0 == 0xA5) {
-        func_801831FC(&D_801ED400.enable, pp, 1);
-        func_801831FC(&D_801ED400.r, pp, 1);
-        func_801831FC(&D_801ED400.g, pp, 1);
-        func_801831FC(&D_801ED400.b, pp, 1);
-        func_801831FC(&D_801ED400.min, pp, 2);
+        func_801831FC(&gFog.enable, pp, 1);
+        func_801831FC(&gFog.r, pp, 1);
+        func_801831FC(&gFog.g, pp, 1);
+        func_801831FC(&gFog.b, pp, 1);
+        func_801831FC(&gFog.min, pp, 2);
         func_801831FC(&D_801EC7DA, pp, 2);
-        func_80181DC8(&D_801ED400.r, &D_801ED400.g, &D_801ED400.b);
-        D_8028D7E0 = D_801ED400;
+        func_80181DC8(&gFog.r, &gFog.g, &gFog.b);
+        D_8028D7E0 = gFog;
         return 1;
     }
     if (arg0 == 0xBF) {
@@ -1080,7 +1080,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
             bd->alpha = 0xFF;
         }
         if (sp28[0] != 0) {
-            bd->unk08 = &D_8028F350.sentinel;
+            bd->unk08 = &gBackdrops.sentinel;
             for (sp58 = 0; sp58 < sp28[0]; sp58++) {
                 bd->unk08 = bd->unk08->next;
             }

@@ -109,7 +109,7 @@ struct StatsTrig;
 
 
 
-extern Fog D_801ED400;
+extern Fog gFog;
 extern NmeType D_801EFDE4[];
 /* Where the camera was last sent by action 19, and the frame it was. */
 
@@ -385,16 +385,16 @@ void func_8018E9AC(Action *a) {
         func_8018E260(a->unk10);
         break;
     case 41:
-        D_801ED400.r = a->unk14.w[0];
-        D_801ED400.g = a->unk14.w[1];
-        D_801ED400.b = a->unk14.w[2];
-        D_801ED400.min = a->unk14.w[3];
+        gFog.r = a->unk14.w[0];
+        gFog.g = a->unk14.w[1];
+        gFog.b = a->unk14.w[2];
+        gFog.min = a->unk14.w[3];
         D_801EC7DA = a->unk14.w[4];
-        D_8028D7E0 = D_801ED400;
+        D_8028D7E0 = gFog;
         break;
     case 40:
-        func_8014FCF8((void **)&D_8028F350.sentinel.next->tex, *(s32 *)a->unk24, 1);
-        D_8028F350.sentinel.next->tex->unk0E--;
+        func_8014FCF8((void **)&gBackdrops.sentinel.next->tex, *(s32 *)a->unk24, 1);
+        gBackdrops.sentinel.next->tex->unk0E--;
         break;
     case 39:
         if (a->unk14.w[1] > 0) {

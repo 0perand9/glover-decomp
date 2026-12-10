@@ -304,3 +304,10 @@ var	D_801E7630	gMenuOrbitEyeBase	-	(0, 600, 900): the eye menuCameraOrbitUpdate 
 var	D_801E763C	gMenuOrbitLookBase	-	(-160, 300, 200): the look-at point menuCameraOrbitUpdate turns about y
 static	D_801F83FC	sMenuOrbitEye	src/code_8011C7F0.c	the turned eye menuCameraOrbitUpdate hands to func_80162EAC
 var	D_801F8408	gMenuOrbitLook	-	the turned look-at point menuCameraOrbitUpdate hands to func_80162EAC
+#
+# --- batch 5: shared globals flow owns (some at other owners' request) ---
+var	D_8028F350	gBackdrops	-	the list of "Backdrop" records (a sentinel and a count): func_8014AA20 links into it, func_8014A9FC empties it, freeBackdrops frees it (frontend's request)
+var	D_801F9208	gMenuCursor	-	the front end's cursor sprite: the menu handler (code_8010E0D0) eases it toward the selected entry, the save-slot screen toward the slot (frontend's request; defined in code_8011C7F0.c by position only)
+var	D_801ED400	gFog	-	the Fog record (r, g, b, enable, min) the screens set up; introUpdate copies it into the level's fog D_8028D7E0 (frontend's request)
+var	D_801ED408	gShowPadSprites	-	loadLevel sets it while a demo plays back (D_801EC7F0 == 2) together with loading the eleven controller-diagram sprites gPadSprites; the HUD (func_8014D66C) draws gPadSprites while it is set
+var	D_80202218	gPadPort	-	the controller port the game reads: every access to the controller table is D_801FAA90[D_80202218]; gameLoop sets it from func_80133E60 (player's request)

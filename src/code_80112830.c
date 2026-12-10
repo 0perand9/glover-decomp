@@ -49,7 +49,7 @@ extern u8       D_800B7830[];
 extern s32      D_801E660C;
 extern u8       D_801E662C;
 extern u8       D_801F1CD4[0x10];
-extern ObjB     D_801F9208;
+extern ObjB     gMenuCursor;
 
 void func_8010E558(void);
 void func_8010E560(void);
@@ -67,10 +67,10 @@ void func_80112830(void) {
     textSetFont(0);
     D_801EC7F0 = 0;
     func_8014ABEC();
-    if (D_801F9208.unk24 == NULL) {
-        func_8014A50C(&D_801F9208, "glob01.bmp", 0x69, 0x3C, 0, 1);
-        D_801F9208.unk70 = D_801F1CD4;
-        D_801F9208.unk6C = 0;
+    if (gMenuCursor.unk24 == NULL) {
+        func_8014A50C(&gMenuCursor, "glob01.bmp", 0x69, 0x3C, 0, 1);
+        gMenuCursor.unk70 = D_801F1CD4;
+        gMenuCursor.unk6C = 0;
     }
     D_801E65B0 = 1;
     D_801ED3BC = 1.0f;
@@ -412,8 +412,8 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
     } else {
         D_801F63FC = (f32)arg1->items[arg1->cur].unk04 + D_801E6598;
         D_801F6400 = arg1->items[arg1->cur].unk08;
-        D_801F9208.unk0C -= (D_801F9208.unk0C - (f32)D_801F63FC) / 3.0f;
-        D_801F9208.unk10 -= (D_801F9208.unk10 - (f32)D_801F6400) / 3.0f;
+        gMenuCursor.unk0C -= (gMenuCursor.unk0C - (f32)D_801F63FC) / 3.0f;
+        gMenuCursor.unk10 -= (gMenuCursor.unk10 - (f32)D_801F6400) / 3.0f;
     }
     if (arg1->cur == 0 && !(gCheatsOn & 0x800000)) {
         arg1->cur = 1;

@@ -179,8 +179,8 @@ extern s32    D_801E64F8;
 extern u32    D_801E64D4;
 extern s16    D_801E64D8;
 /* The menu cursor sprite. */
-extern ObjB   D_801F9208;
-extern Fog    D_801ED400;
+extern ObjB   gMenuCursor;
+extern Fog    gFog;
 /* osTvType. */
 extern Unk801F1B24 D_801F1B24[];
 /* The stick's repeat delay. */
@@ -420,9 +420,9 @@ s32 func_8010E86C(MenuInput *arg0, State *arg1) {
                       crcString((D_80000300 == 0) ? "n64.bmp" : "licence.bmp"), 1);
         D_801F6098->unk58 = 0x400;
         D_801F6098->unk5A = 0x400;
-        D_801ED400.r = 0;
-        D_801ED400.g = 0;
-        D_801ED400.b = 0;
+        gFog.r = 0;
+        gFog.g = 0;
+        gFog.b = 0;
     }
     if (D_801E64D4 >= 2) {
         if (D_801E64D4 < 70) {
@@ -505,7 +505,7 @@ void killTitle(void) {
     stopDrawing("killtitle");
     textQueueReap();
     func_8010E2B4();
-    func_8011FF08(&D_801F9208);
+    func_8011FF08(&gMenuCursor);
     jfree(&D_801F6098);
     fadeSetRgb(0, 0, 0);
     gGameState[0].fade = 300;
@@ -860,10 +860,10 @@ void doMenu(void) {
         D_801EFC92 = 2;
         initLevelSystems();
         D_8028F9C8.unk100 = &D_801ED3C4;
-        D_801ED400.enable = 0;
-        D_801ED400.r = 0;
-        D_801ED400.g = 0;
-        D_801ED400.b = 0;
+        gFog.enable = 0;
+        gFog.r = 0;
+        gFog.g = 0;
+        gFog.b = 0;
         memFill(D_80092030, 0, 0x25800);
         memFill(D_800B7830, 0, 0x25800);
         func_8014D548();
@@ -889,15 +889,15 @@ void doMenu(void) {
             func_8014FCF8(&D_801F6098->tex, crcString("backgr.bmp"), 1);
             D_801F6098->unk58 = 0x400;
             D_801F6098->unk5A = 0x400;
-            D_801ED400.r = 0;
-            D_801ED400.g = 0;
-            D_801ED400.b = 0;
+            gFog.r = 0;
+            gFog.g = 0;
+            gFog.b = 0;
         } else {
-            D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+            gFog.r = gFog.g = gFog.b = 0;
         }
-        D_801ED400.enable = 1;
-        D_801ED400.min = 990;
-        D_801ED400.max = 1000;
+        gFog.enable = 1;
+        gFog.min = 990;
+        gFog.max = 1000;
         D_801EC7DA = 2500;
         gGameState[0].fade = 0;
         gGameState[0].fadeTarget = 0;
@@ -907,25 +907,25 @@ void doMenu(void) {
     input.code = 6;
     gScreenTick++;
     if (D_801E5898 != 0) {
-        if (D_801FAA90[D_80202218].unk036[0] != 0 || D_801FAA90[D_80202218].unk036[3] != 0) {
+        if (D_801FAA90[gPadPort].unk036[0] != 0 || D_801FAA90[gPadPort].unk036[3] != 0) {
             input.code = 4;
         }
     }
     if (D_801E5898 != 0) {
-        if (D_801FAA90[D_80202218].unk036[1] != 0) {
+        if (D_801FAA90[gPadPort].unk036[1] != 0) {
             if (D_801E58B4 != 1) {
                 input.code = 5;
             }
         }
     }
     if (D_801E6590 == 0) {
-        if (D_801FAA90[D_80202218].stickY != 0) {
-            if (abs(D_801FAA90[D_80202218].stickY) > 40) {
+        if (D_801FAA90[gPadPort].stickY != 0) {
+            if (abs(D_801FAA90[gPadPort].stickY) > 40) {
                 D_801E6590 = 6;
             }
-            if (D_801FAA90[D_80202218].stickY > 40) {
+            if (D_801FAA90[gPadPort].stickY > 40) {
                 input.code = 1;
-            } else if (D_801FAA90[D_80202218].stickY < -40) {
+            } else if (D_801FAA90[gPadPort].stickY < -40) {
                 input.code = 0;
             }
         }
@@ -951,22 +951,22 @@ void doMenu(void) {
 s32 func_801100B8(MenuInput *input, State *state) {
     D_801F63FC = (f32)state->items[state->cur].unk04 + D_801E6598;
     D_801F6400 = state->items[state->cur].unk08;
-    D_801F9208.unk0C -= (D_801F9208.unk0C - (f32)D_801F63FC) / 3.0f;
-    D_801F9208.unk10 -= (D_801F9208.unk10 - (f32)D_801F6400) / 3.0f;
-    if ((f32)D_801F9208.unk18 < D_801E5890) {
-        D_801F9208.unk18 += 120;
-        D_801F9208.unk1C += 120;
+    gMenuCursor.unk0C -= (gMenuCursor.unk0C - (f32)D_801F63FC) / 3.0f;
+    gMenuCursor.unk10 -= (gMenuCursor.unk10 - (f32)D_801F6400) / 3.0f;
+    if ((f32)gMenuCursor.unk18 < D_801E5890) {
+        gMenuCursor.unk18 += 120;
+        gMenuCursor.unk1C += 120;
     }
-    if ((f32)D_801F9208.unk18 > D_801E5890) {
-        D_801F9208.unk18 -= 120;
-        D_801F9208.unk1C -= 120;
+    if ((f32)gMenuCursor.unk18 > D_801E5890) {
+        gMenuCursor.unk18 -= 120;
+        gMenuCursor.unk1C -= 120;
     }
-    if (D_801F9208.unk18 < 350) {
+    if (gMenuCursor.unk18 < 350) {
         D_801E5890 = 1024.0f;
     }
-    if (D_801F9208.unk18 > 909) {
-        D_801F9208.unk18 = 0x400;
-        D_801F9208.unk1C = 0x400;
+    if (gMenuCursor.unk18 > 909) {
+        gMenuCursor.unk18 = 0x400;
+        gMenuCursor.unk1C = 0x400;
     }
     switch (input->code) {
     case 0:
@@ -1024,8 +1024,8 @@ s32 func_801100B8(MenuInput *input, State *state) {
             D_801E6608 = 0x1F;
         }
         func_801793DC(0xD8, 100, 0x80, 0x80);
-        D_801F9208.unk18 = 700;
-        D_801F9208.unk1C = 700;
+        gMenuCursor.unk18 = 700;
+        gMenuCursor.unk1C = 700;
         D_801E5890 = 300.0f;
         return 1;
     case 5:

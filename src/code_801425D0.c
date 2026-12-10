@@ -164,7 +164,7 @@ extern u8      D_801EC7D1;
 extern u8      D_801EC7E4;
 extern u8      D_80263AC0[];
 extern u8     *D_80269F3C;
-extern Fog     D_801ED400;
+extern Fog     gFog;
 extern Gfx    *gDisplayListHead;
 extern s32     D_80289310;
 extern Elem    D_8029999C[];
@@ -663,14 +663,14 @@ void func_801431AC(void) {
     func_8013A874();
     func_8013A284();
     func_8013A1F4();
-    if (D_801ED400.enable != 0) {
+    if (gFog.enable != 0) {
         g = gDisplayListHead++;
         g->w0 = 0xF8000000;
-        g->w1 = ((u32)D_801ED400.r << 24) | ((u32)D_801ED400.g << 16) | ((u32)D_801ED400.b << 8) | 0xFF;
+        g->w1 = ((u32)gFog.r << 24) | ((u32)gFog.g << 16) | ((u32)gFog.b << 8) | 0xFF;
         g2 = gDisplayListHead++;
         g2->w0 = 0xBC000008;
-        d = D_801ED400.max - D_801ED400.min;
-        g2->w1 = ((128000 / d) << 16) | (((500 - D_801ED400.min) * 256 / d) & 0xFFFF);
+        d = gFog.max - gFog.min;
+        g2->w1 = ((128000 / d) << 16) | (((500 - gFog.min) * 256 / d) & 0xFFFF);
     }
     for (q = D_80269F70.sentinel.unk10; q != &D_80269F70.sentinel; q = q->unk10) {
         m = q->unkC8->unk0C;

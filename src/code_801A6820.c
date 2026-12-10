@@ -83,7 +83,7 @@ PtclList D_8029F170;
 extern u8 D_801F0279;
 
 extern Gfx *gDisplayListHead;
-extern Fog  D_801ED400;
+extern Fog  gFog;
 
 f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col);
 
@@ -343,7 +343,7 @@ void func_801A6C24(void) {
         _g->w1 = 0x00020000;
     }
     gDPPipeSync(gDisplayListHead++);
-    if (D_801ED400.enable) {
+    if (gFog.enable) {
         gDPSetRenderMode(gDisplayListHead++, 0xC8104B50);
         gDPSetCombine(gDisplayListHead++, 0x1197FF, 0xFFFFFE38);
     } else {
@@ -615,7 +615,7 @@ void func_801A77D8(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *v
  * narrowed (an s16 member reaches it as `lbu` of its low byte). */
 void func_801A7AC4(u8 alpha) {
     gDPPipeSync(gDisplayListHead++);
-    if (D_801ED400.enable) {
+    if (gFog.enable) {
         gDPSetRenderMode(gDisplayListHead++, 0xC8104B50);
         gDPSetCombine(gDisplayListHead++, 0x1317FF, 0xFFFE7E38);
     } else {
@@ -703,7 +703,7 @@ void func_801A7B8C(void) {
     Tip *t;
     Actor *pl;
 
-    if (D_801ED400.enable) {
+    if (gFog.enable) {
         gDPSetRenderMode(gDisplayListHead++, 0xC8104B50);
         gDPSetCombine(gDisplayListHead++, 0x1197FF, 0xFFFFFE38);
     } else {

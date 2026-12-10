@@ -44,7 +44,7 @@ extern Level     gLevels[];
 extern LevelBest gBestTimes[];
 extern u8  D_80092030[];
 extern u8  D_800B7830[];
-extern ObjB D_801F9208;
+extern ObjB gMenuCursor;
 /* Four per-item floats, an array: func_80110598 and func_80112F80 store
  * D_801E6614[arg1->cur - 1] (%lo(D_801E6610) off cur * 4). */
 /* THIS OBJECT'S DATA, defined here (notes/code_80118B70_DATA.md).
@@ -378,8 +378,8 @@ s32 func_801198D0(MenuInput *arg0, State *arg1) {
                 textPrint((D_801E670C + j * 20) + D_801F60A0[1], D_801E6710 + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
             }
             if (n == D_801E6704) {
-                D_801F9208.unk0C -= (D_801F9208.unk0C - (D_801E670C + j * 20 - 10)) / 4.0f;
-                D_801F9208.unk10 -= (D_801F9208.unk10 - (D_801E6710 + i * 20 - 10)) / 4.0f;
+                gMenuCursor.unk0C -= (gMenuCursor.unk0C - (D_801E670C + j * 20 - 10)) / 4.0f;
+                gMenuCursor.unk10 -= (gMenuCursor.unk10 - (D_801E6710 + i * 20 - 10)) / 4.0f;
             }
             n++;
         }
@@ -390,9 +390,9 @@ s32 func_801198D0(MenuInput *arg0, State *arg1) {
     } else {
         textPrint(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[3][gGameState[0].language], 1);
     }
-    if (abs(D_801FAA90[D_80202218].stickX) > 20 && D_801E671C == 0) {
+    if (abs(D_801FAA90[gPadPort].stickX) > 20 && D_801E671C == 0) {
         func_801793DC(0xD4, 100, 0x80, 0x80);
-        if (D_801FAA90[D_80202218].stickX > 0) {
+        if (D_801FAA90[gPadPort].stickX > 0) {
             if (D_801E6704 % D_801F7D34 == D_801F7D34 - 1) {
                 D_801E6704 -= 9;
             } else {
@@ -413,9 +413,9 @@ s32 func_801198D0(MenuInput *arg0, State *arg1) {
         }
         D_801E671C = 7;
     }
-    if (abs(D_801FAA90[D_80202218].stickY) > 20 && D_801E671C == 0) {
+    if (abs(D_801FAA90[gPadPort].stickY) > 20 && D_801E671C == 0) {
         func_801793DC(0xD4, 100, 0x80, 0x80);
-        if (D_801FAA90[D_80202218].stickY > 0) {
+        if (D_801FAA90[gPadPort].stickY > 0) {
             if (D_801E6704 >= D_801F7D34) {
                 D_801E6704 -= D_801F7D34;
             } else {
@@ -437,12 +437,12 @@ s32 func_801198D0(MenuInput *arg0, State *arg1) {
         D_801E671C = 7;
     }
     if ((D_801E64C8 != 0 || D_801E64C0 != 1) && D_801E5898 != 0) {
-        if (D_801FAA90[D_80202218].unk036[2] != 0 && strlen(D_801E6700) != 0) {
+        if (D_801FAA90[gPadPort].unk036[2] != 0 && strlen(D_801E6700) != 0) {
             D_801E6700[strlen(D_801E6700) - 1] = 0;
             func_801793DC(0xD9, 100, 0x80, 0x80);
         }
     }
-    if (D_801E5898 != 0 && D_801FAA90[D_80202218].unk036[0] != 0 && D_801E6724 == 0) {
+    if (D_801E5898 != 0 && D_801FAA90[gPadPort].unk036[0] != 0 && D_801E6724 == 0) {
         func_801793DC(0xD8, 100, 0x80, 0x80);
         if (D_801E66C0[D_801E6704] == '$') {
             if (strlen(D_801E6700) != 0) {
