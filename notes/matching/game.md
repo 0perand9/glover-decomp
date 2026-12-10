@@ -82,7 +82,8 @@ the file FIRST DECLARES its variables, and eight of them are `static`,
 which a header cannot declare ahead of the definition; so it stands above
 every other declaration of them, include/game.h included (include/game.h's second
 way out of its .bss rule; the header declares none of this file's .bss).
-The Slide type stands with it because gEolSlides needs it here.
+The Slide type gEolSlides needs here is in include/screen.h (driver's
+ruling, 2026-12-10: a header game.c includes above the block).
 
 WHICH ARE static, and why: notes/BSS_ALIGNMENT.md. A global of eight bytes
 or more lands on 8; a static on the largest power of two dividing its size,

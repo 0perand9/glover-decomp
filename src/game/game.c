@@ -70,18 +70,6 @@
  * above include/game.h because most of it is static. A variable is static
  * where no other file uses it and the alignment rule for statics
  * (notes/BSS_ALIGNMENT.md) leaves it where it is; the rest are global. */
-typedef struct Slide {
-    /* 0x00 */ f32   x;
-    /* 0x04 */ f32   y;
-    /* 0x08 */ f32   speed;
-    /* 0x0C */ s32   unk0C;
-    /* 0x10 */ f32   targetX;
-    /* 0x14 */ ScreenSpr *spr;
-    /* 0x18 */ s16   delay;
-    /* 0x1A */ s16   moving;
-    /* 0x1C */ s32   fromRight;
-} Slide; /* 0x20 */
-
 static TextEntry *sTitleText[14];
 static s32 sLevelSelectCount;
 static TextEntry *sLevelSelectText[14];

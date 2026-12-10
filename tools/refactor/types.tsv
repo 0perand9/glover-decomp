@@ -89,6 +89,7 @@ ListB	screen
 ListC	screen
 ScreenDebris	screen
 Meter	screen
+Slide	screen
 Prim	screen
 Backdrop	screen
 Pcl	particle
