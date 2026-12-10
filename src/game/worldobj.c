@@ -30,6 +30,7 @@
 #include "main.h"
 #include "maths.h"
 #include "menu.h"
+#include "messages.h"
 #include "nme.h"
 #include "nmeai.h"
 #include "nmetype.h"
@@ -49,12 +50,8 @@
 
 extern Vec3f gViewUp;
 
-/* The hint tables, one per language (messages.c). */
-extern TipLine gTipsEnglish[];
-extern TipLine gTipsFrench[];
-extern TipLine gTipsGerman[];
-
-extern u8 *gMsgTipSays[];
+/* messages.c's; goes when include/messages.h declares it. */
+extern char *gMsgTipSays[];
 
 extern Gfx *gDisplayListHead;
 
