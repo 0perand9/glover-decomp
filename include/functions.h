@@ -273,7 +273,7 @@ void actorSortInsert(Actor *arg0);
 void actorLink(Actor *arg0);
 void actorUpdateRadius(Actor *arg0);
 void actorUnlink(Actor *arg0);
-void func_8015CC70(f32 *arg0, f32 *arg1);
+void velAddPush(f32 *arg0, f32 *arg1);
 void actorSteerAngle(Actor *arg0, s32 arg1);
 void actorAccelForward(Actor *arg0, f32 arg1, f32 arg2);
 void actorAccelFacing(Actor *arg0, f32 arg1, f32 arg2);
@@ -504,7 +504,7 @@ void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3);
 
 /* src/code_801AE510.c */
 void func_801AEB0C(void *arg0);
-void func_801B101C(s32 arg0);
+void ballSetLost(s32 arg0);
 void ballRelease(s16 arg0);
 void func_801B13CC(void);
 f32 func_801B1498(void);

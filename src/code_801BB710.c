@@ -346,7 +346,7 @@ void func_801BB9AC(u8 id, u8 show) {
                 gBall.col->unk058[0].unk18 * D_801EFDE8[D_801F21A0].x / gActBehFlags[D_801F21A0].unk04;
             gBall.col->unk058[0].unk1C = gActBehFlags[D_801F21A0].unk04;
             for (i = 0; i < 4; i++) {
-                D_8029F5D8[i].alpha = 0;
+                gBallHitMarks[i].alpha = 0;
             }
         } else {
             modelUnlinkSprites(gBall.model->root, 1);
@@ -354,7 +354,7 @@ void func_801BB9AC(u8 id, u8 show) {
             gBall.scale.x = gBall.scale.y = gBall.scale.z = gBall.col->unk058[0].unk18 * 0.05 / 9.0;
             gBall.col->unk058[0].unk1C = gActBehFlags[gBallState.kind].unk04;
             for (i = 0; i < 4; i++) {
-                D_8029F5D8[i].alpha = 100;
+                gBallHitMarks[i].alpha = 100;
             }
         }
         break;

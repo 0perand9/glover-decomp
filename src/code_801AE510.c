@@ -124,7 +124,7 @@ BallState gBallState;
 struct ActSkel *D_8029F5CC;
 s32 *D_8029F5D0;
 /* Four actors: 0x8029F5D8 + 4 * 0xE4 is 0x8029F968, the next variable. */
-Actor D_8029F5D8[4];
+Actor gBallHitMarks[4];
 s32 *D_8029F968;
 s32 *D_8029F96C;
 struct ActSkel *D_8029F970;
@@ -177,7 +177,7 @@ typedef struct ObjPlane {
  * sll2/addu/sll4 chain cc1 strength-reduces *80 into, which an array of
  * 0x50-byte structs reproduces exactly. */
 typedef struct Rank {
-    /* 0x00 */ f32 unk00;
+    /* 0x00 */ f32 sphereRadius;
     /* 0x04 */ u8 unk04[0x4C];
 } Rank;
 
@@ -329,29 +329,29 @@ void ballInit(void) {
         gBallState.maxHits = 2;
     }
     for (i = 0; i < 4; i++) {
-        actorUnlink(&D_8029F5D8[i]);
+        actorUnlink(&gBallHitMarks[i]);
     }
     gBallState.hits = 0;
-    D_8029F5D8[0].spin.xyz.x = 0.201828f;
-    D_8029F5D8[0].spin.xyz.y = -0.235466f;
-    D_8029F5D8[0].spin.xyz.z = -0.235466f;
-    D_8029F5D8[0].spin.w = 0.921074f;
-    D_8029F5D8[1].spin.xyz.x = -0.409999f;
-    D_8029F5D8[1].spin.xyz.y = 0.0585713f;
-    D_8029F5D8[1].spin.xyz.z = -0.585713f;
-    D_8029F5D8[1].spin.w = 0.696714f;
-    D_8029F5D8[2].spin.xyz.x = 0.412968f;
-    D_8029F5D8[2].spin.xyz.y = 0.132924f;
-    D_8029F5D8[2].spin.xyz.z = 0.825935f;
-    D_8029F5D8[2].spin.w = 0.360027f;
-    D_8029F5D8[3].spin.xyz.x = -0.308204f;
-    D_8029F5D8[3].spin.xyz.y = 0.0f;
-    D_8029F5D8[3].spin.xyz.z = 0.308204f;
-    D_8029F5D8[3].spin.w = 0.900012f;
+    gBallHitMarks[0].spin.xyz.x = 0.201828f;
+    gBallHitMarks[0].spin.xyz.y = -0.235466f;
+    gBallHitMarks[0].spin.xyz.z = -0.235466f;
+    gBallHitMarks[0].spin.w = 0.921074f;
+    gBallHitMarks[1].spin.xyz.x = -0.409999f;
+    gBallHitMarks[1].spin.xyz.y = 0.0585713f;
+    gBallHitMarks[1].spin.xyz.z = -0.585713f;
+    gBallHitMarks[1].spin.w = 0.696714f;
+    gBallHitMarks[2].spin.xyz.x = 0.412968f;
+    gBallHitMarks[2].spin.xyz.y = 0.132924f;
+    gBallHitMarks[2].spin.xyz.z = 0.825935f;
+    gBallHitMarks[2].spin.w = 0.360027f;
+    gBallHitMarks[3].spin.xyz.x = -0.308204f;
+    gBallHitMarks[3].spin.xyz.y = 0.0f;
+    gBallHitMarks[3].spin.xyz.z = 0.308204f;
+    gBallHitMarks[3].spin.w = 0.900012f;
     for (i = 0; i < 4; i++) {
-        quatToAxisAngle(&q, &D_8029F5D8[i].spin);
+        quatToAxisAngle(&q, &gBallHitMarks[i].spin);
         vec3Normalize(&q.xyz);
-        axisAngleToQuat(&D_8029F5D8[i].spin, &q);
+        axisAngleToQuat(&gBallHitMarks[i].spin, &q);
     }
     sprintf(name, "newball2.bmp");
     func_8014FCF8((void **)&gBallTextures[0], crcString(name), 1);
@@ -431,7 +431,7 @@ void func_801AEB0C(void *arg0) {
 void ballHit(void) {
     if (gBallState.hitGrace == 0) {
         if (gBallState.growth != 0.0f
-            && gBall.col->unk058[0].unk18 > gActBehRadius[gBallState.kind].unk00 + 0.7) {
+            && gBall.col->unk058[0].unk18 > gActBehRadius[gBallState.kind].sphereRadius + 0.7) {
             ballShrink(1.0f, 3.0f, 1.5f);
         } else if (gBallState.kind != 1 && gBallState.kind != 3) {
             if (gBallState.hits == gBallState.maxHits || gBallState.kind == 6) {
@@ -441,7 +441,7 @@ void ballHit(void) {
                     ballShrink(1.0f, 3.0f, 1.5f);
                 }
                 func_80178134(0x8B, &gBall.pos, 100, 128);
-                actorLink(&D_8029F5D8[gBallState.hits++]);
+                actorLink(&gBallHitMarks[gBallState.hits++]);
                 gBallState.hitGrace = 60;
                 if (func_8015C4C8() != 0) {
                     func_80167604(9);
@@ -579,14 +579,14 @@ void ballUpdate(void) {
             v.y = -1.0f;
             v.z = 0.0f;
             n = MAX(gBallState.hits - 1, 0);
-            vec3RotateQuat(&v, &v, &D_8029F5D8[n].orient);
+            vec3RotateQuat(&v, &v, &gBallHitMarks[n].orient);
             v.x *= 4.0f;
             v.y *= 4.0f;
             v.z *= 4.0f;
             v.x += (f32)(randInt(0x65) - 0x32) / 50.0;
             v.y += (f32)(randInt(0x65) - 0x32) / 50.0;
             v.z += (f32)(randInt(0x65) - 0x32) / 50.0;
-            vec3AddScaled(&w, &D_8029F5D8[n].pos, &v, gBall.radius / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z));
+            vec3AddScaled(&w, &gBallHitMarks[n].pos, &v, gBall.radius / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z));
             p = func_801B66D4(0x10, &w, &v, 0, 0);
             if (p != NULL) {
                 p->unkE8.unk20 = p->unkE8.unk24.desc.unk06 = gBallState.hitGrace * 3 + 0x3C;
@@ -687,7 +687,7 @@ void ballUpdate(void) {
     }
     if (gBallState.growth != 0.0f) {
         gBallState.growth =
-            MAX(0.01, (gBall.col->unk058[0].unk18 - gActBehRadius[gBallState.kind].unk00) / D_801F1ACC);
+            MAX(0.01, (gBall.col->unk058[0].unk18 - gActBehRadius[gBallState.kind].sphereRadius) / D_801F1ACC);
         ballBlendPalette(5, gBallState.kind, gBallState.growth);
         gBall.beh->mass = (gBall.col->unk058[0].unk18 - 9.0) * 10.0 / 18.0 + 10.0;
         gBall.beh->accel = 4.5 / gBall.col->unk058[0].unk18;
@@ -807,9 +807,9 @@ void ballUpdate(void) {
     if (gBall.stats->warp == NULL) {
         if (D_80297BEC & 0x80) {
             gBall.scale.x = gBall.scale.y = gBall.scale.z =
-                gBall.col->unk058[0].unk18 * D_801EFDE8[D_801F21A0].x / gActBehRadius[D_801F21A0].unk00;
+                gBall.col->unk058[0].unk18 * D_801EFDE8[D_801F21A0].x / gActBehRadius[D_801F21A0].sphereRadius;
             if (D_8028FBD8.unk508->unk54->unk02 <= 0) {
-                gBall.col->unk058[0].unk1C = gActBehRadius[D_801F21A0].unk00;
+                gBall.col->unk058[0].unk1C = gActBehRadius[D_801F21A0].sphereRadius;
             }
         } else {
             if ((D_80297BEC & 0x200) && D_8028FBD8.unk508->unk54->unk02 <= 0 && D_80290188[19] == 0) {
@@ -895,11 +895,11 @@ void ballUpdate(void) {
  * gBallState.growth (lwc1, c.eq.s against zero); the rest of this file only
  * ever stores zero through it.  0.7, 0.5 and 0.4 are double
  * literals (cvt.d.s, add.d/mul.d, cvt.s.d) pooled at 0x8010B84C, 4 mod 8.
- * func_801B101C is defined below this function, so its call stays a `jal`. */
+ * ballSetLost is defined below this function, so its call stays a `jal`. */
 void ballDestroy(void) {
     if (gBallState.state != 2) {
         if (gBallState.growth != 0.0f) {
-            if (gBall.col->unk058[0].unk18 > gActBehRadius[gBallState.kind].unk00 + 0.7) {
+            if (gBall.col->unk058[0].unk18 > gActBehRadius[gBallState.kind].sphereRadius + 0.7) {
                 actorThrowPieces(&gBall, D_8029F460, 8, 1.0f);
             }
             func_8018D39C(0xB);
@@ -912,7 +912,7 @@ void ballDestroy(void) {
             gBall.vel.y += 0.5;
             func_80178134(0x8B, &gBall.pos, 100, 128);
             func_801785E0(D_8028FBD8.unk574, 0x114, 100, &D_802902D8.pos, 0x8C);
-            func_801B101C(60);
+            ballSetLost(60);
             D_8028FBD8.unk564 = 0;
             if (D_8028FBD8.unk1E == 0 && D_801EC740 != 2) {
                 func_80167604(0x2A);
@@ -935,7 +935,7 @@ void ballDestroy(void) {
  * has this whole body open-coded with 30 for arg0 -- the s16 and the s32
  * store share one register, which two separate stores of the constant do not
  * give (the second reloads it, 137 -> 138 words). */
-__inline void func_801B101C(s32 arg0) {
+__inline void ballSetLost(s32 arg0) {
     D_8028FBD8.unk504 = arg0;
     gBallState.lostTimer = arg0;
     if (func_8015C4C8() == 1) {
@@ -1711,7 +1711,7 @@ void ballShatter(void) {
         actorThrowPieces(&gBall, D_8029FA60, 8, 0.8f);
         break;
     }
-    func_801B101C(30);
+    ballSetLost(30);
     gBall.flags &= ~0x10;
     for (i = 0; i < 4; i++) {
         gBall.col->unk000[i] = NULL;
@@ -1895,17 +1895,17 @@ void ballEndGrowth(void) {
     func_801B7764(&gBall.pos, 5, 0x13);
 }
 
-void func_801B3D60(void) {
+void ballPlaceHitMarks(void) {
     s32 i;
 
     for (i = 0; i < gBallState.hits; i++) {
-        D_8029F5D8[i].pos = gBall.pos;
-        D_8029F5D8[i].scale = gBall.scale;
-        D_8029F5D8[i].scale.x += D_801F1A90;
-        D_8029F5D8[i].scale.y += D_801F1A90;
-        D_8029F5D8[i].scale.z += D_801F1A90;
-        quatMul(&D_8029F5D8[i].orient, &gBall.orient, &D_8029F5D8[i].spin);
-        *D_8029F5D8[i].stats = *gBall.stats;
+        gBallHitMarks[i].pos = gBall.pos;
+        gBallHitMarks[i].scale = gBall.scale;
+        gBallHitMarks[i].scale.x += D_801F1A90;
+        gBallHitMarks[i].scale.y += D_801F1A90;
+        gBallHitMarks[i].scale.z += D_801F1A90;
+        quatMul(&gBallHitMarks[i].orient, &gBall.orient, &gBallHitMarks[i].spin);
+        *gBallHitMarks[i].stats = *gBall.stats;
     }
 }
 
@@ -1938,12 +1938,12 @@ void func_801B3D60(void) {
  * The second comparison is single precision (c.le.s): the per-mode threshold is
  * compared against the cursor's own unk058[0].unk1C with no conversion. */
 void ballShrink(f32 arg0, f32 arg1, f32 arg2) {
-    if ((f64) gBall.col->unk058[0].unk18 > (f64) gActBehRadius[gBallState.kind].unk00 + 0.7) {
+    if ((f64) gBall.col->unk058[0].unk18 > (f64) gActBehRadius[gBallState.kind].sphereRadius + 0.7) {
         actorThrowPieces(&gBall, D_8029F460, 8, arg0);
     }
     gBall.col->unk058[0].unk1C -= arg1;
     gBall.col->unk058[0].unk18 -= arg2;
-    if (gBall.col->unk058[0].unk1C <= gActBehRadius[gBallState.kind].unk00) {
+    if (gBall.col->unk058[0].unk1C <= gActBehRadius[gBallState.kind].sphereRadius) {
         func_8018D39C(0xB);
     }
 }

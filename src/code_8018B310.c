@@ -771,7 +771,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
         gBallState.growth = 1.0f;
         gBall.beh = &gActBeh[5];
         for (i = 0; i < 4; i++) {
-            D_8029F5D8[i].alpha = 0;
+            gBallHitMarks[i].alpha = 0;
         }
         return;
     }
@@ -871,11 +871,11 @@ void func_8018C700(s32 arg0, s32 arg1) {
         }
         if (arg0 == 12) {
             for (i = 0; i < 4; i++) {
-                D_8029F5D8[i].alpha = 0;
+                gBallHitMarks[i].alpha = 0;
             }
         } else {
             for (i = 0; i < 4; i++) {
-                D_8029F5D8[i].alpha = 100;
+                gBallHitMarks[i].alpha = 100;
             }
         }
         break;
@@ -966,7 +966,7 @@ void func_8018D39C(s32 arg0) {
             gBall.stats->squash.f = 0.0f;
         }
         for (i = 0; i < 4; i++) {
-            D_8029F5D8[i].alpha = 100;
+            gBallHitMarks[i].alpha = 100;
         }
         return;
     }
@@ -1072,7 +1072,7 @@ void func_8018D39C(s32 arg0) {
             gBall.col->unk058[0].unk1C = 9.0f;
             gBall.damping = gBall.beh->damping;
             for (i = 0; i < 4; i++) {
-                D_8029F5D8[i].alpha = 100;
+                gBallHitMarks[i].alpha = 100;
             }
             break;
         case 13:

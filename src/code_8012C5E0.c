@@ -595,7 +595,7 @@ void func_8012D478(void) {
         vec3RotateY(&sp18, &sp18, p->unk2C->unk50.y);
         vecXZSub(&sp28, &sp18, &gBall.pos);
         VEC_SCALE_XZ(&sp28, VEC_LEN_XZ(&gBall.pos) / 300.0f);
-        func_8015CC70(&gBall.vel, &sp28);
+        velAddPush(&gBall.vel, &sp28);
     }
     if (D_801F9628.head.next->unk08 == 0) {
         D_801FA930 = D_802902D8.pos;

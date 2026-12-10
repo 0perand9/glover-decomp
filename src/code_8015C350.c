@@ -10,7 +10,7 @@
  * li.s/li.d order.  All 36 functions are C.
  *
  * Eight functions here are `__inline` without `static` -- eulerToQuat,
- * func_8015C4C8, modelUnlinkSprites, func_8015CC70, actorCapSpeed, actorCapSpeedXZ,
+ * func_8015C4C8, modelUnlinkSprites, velAddPush, actorCapSpeed, actorCapSpeedXZ,
  * actorFreeBlocks and modelFreeSprites.  Each exists out of line at its own address and is also
  * open-coded in a later function of this file, which is what a non-static
  * inline gives; none is open-coded in a function ABOVE its definition
@@ -42,12 +42,12 @@ typedef struct ObjPlane {
 /* What a collision surface's unk4C points at: the trigger a touching actor
  * may set off.  unk0C says which kinds of actor it applies to. */
 typedef struct StatsTrig {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u16   unk0C;
-    /* 0x0E */ s16   unk0E;
-    /* 0x10 */ s16   unk10;
-    /* 0x12 */ s16   unk12;
-    /* 0x14 */ Plat *unk14;
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ u16   flags;
+    /* 0x0E */ s16   live;
+    /* 0x10 */ s16   shrinkFrames;
+    /* 0x12 */ s16   growFrames;
+    /* 0x14 */ Plat *plat;
 } Trig;
 
 typedef struct Surf {
@@ -289,7 +289,7 @@ extern s32   func_801B2AF0(void);
  * generated from the definitions so they cannot drift. */
 void modelAllocSprites(MdlNode *arg0);
 __inline void modelUnlinkSprites(MdlNode *arg0, s32 arg1);
-void func_8015CD4C(f32 *arg0, f32 *arg1);
+void velRemovePush(f32 *arg0, f32 *arg1);
 void platVelocityAt(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
 s32 actorCollideAndFall(Actor *arg0);
 void actorMove(Actor *arg0);
@@ -560,7 +560,7 @@ void actorUnlink(Actor *arg0) {
  * loop bound is a signed `slt` on the walking pointer, which is what loop.c
  * leaves of an `s32 i < 3` once the counter is eliminated.  `__inline`
  * without `static`: platCarry carries a copy. */
-__inline void func_8015CC70(f32 *arg0, f32 *arg1) {
+__inline void velAddPush(f32 *arg0, f32 *arg1) {
     s32 i;
 
     if (arg0[0] * arg1[0] + arg0[1] * arg1[1] + arg0[2] * arg1[2] < 0.0f) {
@@ -578,7 +578,7 @@ __inline void func_8015CC70(f32 *arg0, f32 *arg1) {
 
 /* The counterpart: subtract arg1 from arg0, cancelling any axis on which
  * arg0 already runs past arg1 in arg1's direction. */
-void func_8015CD4C(f32 *arg0, f32 *arg1) {
+void velRemovePush(f32 *arg0, f32 *arg1) {
     s32 i;
 
     if (arg0[0] * arg1[0] + arg0[1] * arg1[1] + arg0[2] * arg1[2] < 0.0f) {
@@ -1185,7 +1185,7 @@ s32 actorWarpUpdate(Actor *arg0) {
         }
         if (arg0->stats->warpTimer == 0) {
             t = arg0->stats->warp;
-            arg0->stats->warpTimer = -t->unk12;
+            arg0->stats->warpTimer = -t->growFrames;
             if (arg0->stats->warpTimer == 0) {
                 if (arg0 == &gBall) {
                     gBall.scale.x = gBall.scale.y = gBall.scale.z =
@@ -1195,50 +1195,50 @@ s32 actorWarpUpdate(Actor *arg0) {
                 }
                 arg0->stats->warp = 0;
             }
-            if (t->unk14 != 0) {
-                if (t->unk14->unk2C != 0) {
-                    if (t->unk14->unk2C->unk38.y != 0.0f) {
-                        vec3RotateY(&sp18, &t->unk00, t->unk14->unk2C->unk38.y);
-                    } else if (t->unk14->unk2C->unk38.x != 0.0f) {
-                        vec3RotateAxis(&sp18, &t->unk00, t->unk14->unk2C->unk38.x, 0);
-                    } else if (t->unk14->unk2C->unk38.z != 0.0f) {
-                        vec3RotateAxis(&sp18, &t->unk00, t->unk14->unk2C->unk38.z, 2);
+            if (t->plat != 0) {
+                if (t->plat->unk2C != 0) {
+                    if (t->plat->unk2C->unk38.y != 0.0f) {
+                        vec3RotateY(&sp18, &t->pos, t->plat->unk2C->unk38.y);
+                    } else if (t->plat->unk2C->unk38.x != 0.0f) {
+                        vec3RotateAxis(&sp18, &t->pos, t->plat->unk2C->unk38.x, 0);
+                    } else if (t->plat->unk2C->unk38.z != 0.0f) {
+                        vec3RotateAxis(&sp18, &t->pos, t->plat->unk2C->unk38.z, 2);
                     }
-                    arg0->pos.x = sp18.x + t->unk14->act.pos.x;
-                    arg0->pos.y = sp18.y + t->unk14->act.pos.y;
-                    arg0->pos.z = sp18.z + t->unk14->act.pos.z;
+                    arg0->pos.x = sp18.x + t->plat->act.pos.x;
+                    arg0->pos.y = sp18.y + t->plat->act.pos.y;
+                    arg0->pos.z = sp18.z + t->plat->act.pos.z;
                 } else {
-                    arg0->pos.x = t->unk00.x + t->unk14->act.pos.x;
-                    arg0->pos.y = t->unk00.y + t->unk14->act.pos.y;
-                    arg0->pos.z = t->unk00.z + t->unk14->act.pos.z;
+                    arg0->pos.x = t->pos.x + t->plat->act.pos.x;
+                    arg0->pos.y = t->pos.y + t->plat->act.pos.y;
+                    arg0->pos.z = t->pos.z + t->plat->act.pos.z;
                 }
-                if (t->unk0C & 0x20) {
-                    arg0->col->unk178[1] = arg0->col->unk178[0] = t->unk14;
-                    if (t->unk14->unk30 != 0) {
-                        arg0->pos.y = t->unk14->act.pos.y +
-                                        t->unk14->unk08.y * t->unk14->act.scale.y / t->unk14->unk30->a.y;
+                if (t->flags & 0x20) {
+                    arg0->col->unk178[1] = arg0->col->unk178[0] = t->plat;
+                    if (t->plat->unk30 != 0) {
+                        arg0->pos.y = t->plat->act.pos.y +
+                                        t->plat->unk08.y * t->plat->act.scale.y / t->plat->unk30->a.y;
                     } else {
-                        arg0->pos.y = t->unk14->act.pos.y + t->unk14->unk08.y;
+                        arg0->pos.y = t->plat->act.pos.y + t->plat->unk08.y;
                     }
                 }
-            } else if (t->unk0C & 0x40) {
+            } else if (t->flags & 0x40) {
                 if (arg0 == &D_802902D8) {
                     sp18 = gBall.pos;
                     gBall.pos = D_802902D8.pos;
                     D_802902D8.pos = sp18;
-                    gBall.stats->warpTimer = -t->unk12;
+                    gBall.stats->warpTimer = -t->growFrames;
                     gBall.stats->warp = t;
                     gBall.col->unk058[0].unk18 = gBall.col->unk058[0].unk1C = 0.0f;
                 } else if (arg0 == &gBall) {
                     sp18 = gBall.pos;
                     gBall.pos = D_802902D8.pos;
                     D_802902D8.pos = sp18;
-                    D_802902D8.stats->warpTimer = -t->unk12;
+                    D_802902D8.stats->warpTimer = -t->growFrames;
                     D_802902D8.stats->warp = t;
                     D_802902D8.scale.x = D_802902D8.scale.y = D_802902D8.scale.z = 0.0f;
                 }
             } else {
-                arg0->pos = t->unk00;
+                arg0->pos = t->pos;
             }
             if (D_8028F9C8.unk100 == &arg0->pos) {
                 D_8028F8E0.pos.x += arg0->pos.x;
@@ -1254,7 +1254,7 @@ s32 actorWarpUpdate(Actor *arg0) {
                 D_8028F9C8.unk004.pos.y -= arg0->prevPos.y;
                 D_8028F9C8.unk004.pos.z -= arg0->prevPos.z;
             }
-            if (t->unk0C & 0x10) {
+            if (t->flags & 0x10) {
                 arg0->vel.x = arg0->vel.y = arg0->vel.z = 0.0f;
             }
             arg0->pos.y += arg0->radius;
@@ -1270,22 +1270,22 @@ s32 actorWarpUpdate(Actor *arg0) {
             if (arg0 == &gBall) {
                 gBall.scale.x = gBall.scale.y = gBall.scale.z =
                     (f32)(gBall.stats->warpTimer * 0.05 * gBall.col->unk058[0].unk18) /
-                    (gBall.stats->warp->unk10 * 9.0);
+                    (gBall.stats->warp->shrinkFrames * 9.0);
             } else {
                 arg0->scale.x = arg0->scale.y = arg0->scale.z =
-                    (f32)(arg0->stats->warpTimer * 0.05) / arg0->stats->warp->unk10;
+                    (f32)(arg0->stats->warpTimer * 0.05) / arg0->stats->warp->shrinkFrames;
             }
             return 1;
         }
         arg0->stats->warpTimer++;
         if (arg0 == &gBall) {
             gBall.scale.x = gBall.scale.y = gBall.scale.z =
-                (f32)((gBall.stats->warp->unk12 + gBall.stats->warpTimer) * 0.05 *
+                (f32)((gBall.stats->warp->growFrames + gBall.stats->warpTimer) * 0.05 *
                       gBall.col->unk058[0].unk18) /
-                (gBall.stats->warp->unk12 * 9.0);
+                (gBall.stats->warp->growFrames * 9.0);
         } else {
             arg0->scale.x = arg0->scale.y = arg0->scale.z =
-                (f32)(arg0->stats->warp->unk12 + arg0->stats->warpTimer) * 0.05 / arg0->stats->warp->unk12;
+                (f32)(arg0->stats->warp->growFrames + arg0->stats->warpTimer) * 0.05 / arg0->stats->warp->growFrames;
         }
         if (arg0->stats->warpTimer == 0) {
             if (arg0 == &gBall) {
@@ -1309,7 +1309,7 @@ s32 actorWarpUpdate(Actor *arg0) {
  * axes in turn; any other about the one axis that changed.
  *
  * What the ROM decided:
- *  - func_8015CC70 is open-coded at 0x8015FABC while func_8015CD4C beside it
+ *  - velAddPush is open-coded at 0x8015FABC while velRemovePush beside it
  *    is a call, so the first is `__inline` and the second is not.
  *  - `pl` is assigned in two arms, tested through arg8 and arg9 themselves
  *    (bnez $s0 / beqz $s4, with the copies in the delay slots).  Written
@@ -1353,12 +1353,12 @@ void platCarry(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, 
         arg0->y += sp40.y;
         arg0->z += sp40.z;
         if (arg9 != arg8) {
-            func_8015CD4C(&arg2->x, &sp40.x);
+            velRemovePush(&arg2->x, &sp40.x);
         }
     }
     if (arg9 != 0 && arg8 != arg9 && (arg9->unk14 & 0x200)) {
         platVelocityAt(&sp40, arg9, arg0, 1);
-        func_8015CC70(&arg2->x, &sp40.x);
+        velAddPush(&arg2->x, &sp40.x);
     }
     if (arg8 != 0) {
         pl = arg8;
@@ -1940,16 +1940,16 @@ s32 actorTouchWarp(Actor *arg0, Surf *arg1) {
     Trig *t;
 
     if (arg1->unk4C != 0) {
-        if (arg1->unk4C->unk0E != 1) {
+        if (arg1->unk4C->live != 1) {
             return 0;
         }
         t = arg1->unk4C;
-        if ((arg0->kind == 1 && (t->unk0C & 2) && !func_8015C4C8() &&
+        if ((arg0->kind == 1 && (t->flags & 2) && !func_8015C4C8() &&
              D_802902D8.stats->state != 0x14 && D_802902D8.stats->state != 6) ||
             (arg0->kind == 2 &&
-             (((t->unk0C & 1) && D_802902D8.stats->state != 5 && D_802902D8.stats->state != 3) ||
-              (D_802902D8.stats->state == 3 && (t->unk0C & 8)))) ||
-            ((t->unk0C & 4) && arg0->kind != 3 && arg0->kind != 4)) {
+             (((t->flags & 1) && D_802902D8.stats->state != 5 && D_802902D8.stats->state != 3) ||
+              (D_802902D8.stats->state == 3 && (t->flags & 8)))) ||
+            ((t->flags & 4) && arg0->kind != 3 && arg0->kind != 4)) {
             if (arg0 == &gBall) {
                 switch (D_802902D8.stats->state) {
                 case 0xE:
@@ -1973,22 +1973,22 @@ s32 actorTouchWarp(Actor *arg0, Surf *arg1) {
                     return 0;
                 }
                 D_802902D8.stats->warp = t;
-                D_802902D8.stats->warpTimer = t->unk10;
+                D_802902D8.stats->warpTimer = t->shrinkFrames;
                 gBall.stats->warp = t;
-                gBall.stats->warpTimer = t->unk10;
+                gBall.stats->warpTimer = t->shrinkFrames;
             } else {
-                if (t->unk0C & 0x40) {
-                    D_8028FBD8.unk504 = t->unk10 + t->unk12;
+                if (t->flags & 0x40) {
+                    D_8028FBD8.unk504 = t->shrinkFrames + t->growFrames;
                     if (arg0 == &D_802902D8) {
                         gBall.stats->warp = t;
-                        gBall.stats->warpTimer = t->unk10 + 1;
+                        gBall.stats->warpTimer = t->shrinkFrames + 1;
                     } else if (arg0 == &gBall) {
                         D_802902D8.stats->warp = t;
-                        D_802902D8.stats->warpTimer = t->unk10 + 1;
+                        D_802902D8.stats->warpTimer = t->shrinkFrames + 1;
                     }
                 }
                 arg0->stats->warp = t;
-                arg0->stats->warpTimer = t->unk10;
+                arg0->stats->warpTimer = t->shrinkFrames;
             }
             func_80178134(0x13D, &arg0->pos, 100, 0x80);
             return 1;

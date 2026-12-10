@@ -178,7 +178,7 @@ extern Actor  *D_80269F38;
 extern s32  crcString(u8 *name);
 extern void profStart(s32, u8 *);
 extern void profStop(s32);
-extern void func_801B3D60(void);
+extern void ballPlaceHitMarks(void);
 extern void func_801A7AC4(u8);
 extern void func_801A7B8C(void);
 extern void func_801A6C24(void);
@@ -508,7 +508,7 @@ void func_80142A10(void) {
     }
 
     for (i = 0; i < 4; i++) {
-        p = &D_8029F5D8[i];
+        p = &gBallHitMarks[i];
         p->next = 0;
         p->flags |= 4;
         loadModel(p, "plaster.ndo");
@@ -642,7 +642,7 @@ void func_801431AC(void) {
 
     profStart(3, "NEAR");
     if (gBallState.hits != 0) {
-        func_801B3D60();
+        ballPlaceHitMarks();
     }
     D_80269F70.count = 0;
     D_80269F70.sentinel.sortPrev = &D_80269F70.sentinel;

@@ -1027,7 +1027,7 @@ done:
     if (sqrtf(mv.x * mv.x + mv.z * mv.z) < a->beh->minSpeed) {
         a->vel.x = a->vel.z = 0.0f;
     }
-    func_8015CC70(&a->vel.x, &gPlatPush.x);
+    velAddPush(&a->vel.x, &gPlatPush.x);
     if (gEdgeDist != 0.0f) {
         skip = 0;
         if (D_8028F89C != NULL) {

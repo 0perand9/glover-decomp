@@ -809,7 +809,7 @@ void freeLevel2(s32 arg0) {
     D_801EC7BC.y = 1.0f;
     D_801EC7BC.z = 0.0f;
     for (i = 0; i < 4; i++) {
-        jfree(&D_8029F5D8[i].stats);
+        jfree(&gBallHitMarks[i].stats);
         gBallState.hits = 0;
     }
     func_8014F38C();

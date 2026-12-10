@@ -1868,7 +1868,7 @@ void func_8017E49C(void) {
             }
         }
         if (D_801EFCF8 != 0) {
-            func_801B101C(0xA);
+            ballSetLost(0xA);
             gBallState.lostTimer = 0;
         }
         D_8028FBD8.unk510 = 0;

@@ -759,7 +759,7 @@ extern BallState gBallState;
 
 extern struct ActSkel *D_8029F5CC;
 extern s32 *D_8029F5D0;
-extern Actor D_8029F5D8[];
+extern Actor gBallHitMarks[];
 extern s32 *D_8029F968;
 extern s32 *D_8029F96C;
 extern struct ActSkel *D_8029F970;

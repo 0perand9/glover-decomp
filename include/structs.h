@@ -372,7 +372,7 @@ struct ObjPlane;
 
 /* One actor: the player, the ball, the camera's and the scene's own records,
  * every enemy and prop. 0xE4 bytes: func_80142A10 (code_801425D0.c) steps
- * through D_80297940[] and D_8029F5D8[] with `addiu $s0,$s0,0xE4` at
+ * through D_80297940[] and gBallHitMarks[] with `addiu $s0,$s0,0xE4` at
  * 0x80142F38. The ROM calls it "Actor" (the strings at 0x80108E08).
  *
  * The files called it Actor (seven), Scene, World, Ent, Cam, Unk300's first

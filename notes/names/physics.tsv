@@ -205,3 +205,19 @@ member	unk163	maxHits	BallState	func_801AE510 sets it from the save slot's diffi
 # ActSkel (Actor.model)
 member	unk0C	root	ActSkel	the root of the model's node tree (MdlNode): func_8015C580 / func_801626EC recurse from it, func_80157708 takes its mesh's triangle count
 member	unk18	anim	ActSkel	the model's own animation record (ActAnim, code_80133900.c plays it)
+#
+# ==== batch 4: the warp trigger, the per-kind radius view, five more ====
+# Trig (code_8015C350.c's completion of struct StatsTrig, ActStats.warp): read only by func_8016225C and func_8015F098
+member	unk00	pos	Trig	where func_8015F098 puts the actor: the point itself, or relative to the platform unk14 (turned by its angles)
+member	unk0C	flags	Trig	which actors it applies to (1 the ball, 2 Glover, 4 others, 8 the ball in Glover's state 3; func_8016225C) and what it does (0x10 stop, 0x20 onto the platform, 0x40 swap Glover and the ball; func_8015F098)
+member	unk0E	live	Trig	func_8016225C ignores the trigger unless it is 1
+member	unk10	shrinkFrames	Trig	func_8016225C arms ActStats.warpTimer with it; func_8015F098 scales the actor by warpTimer / unk10 while it shrinks
+member	unk12	growFrames	Trig	func_8015F098 sets warpTimer to -unk12 at the move and scales by (unk12 + warpTimer) / unk12 while it grows back
+member	unk14	plat	Trig	the platform the destination rides (Plat *): func_8015F098 adds its position and, with flag 0x20, stands the actor on it
+# Rank (code_801AE510.c's view of gActBehRadius, one 0x50-byte ActBeh per ball kind)
+member	unk00	sphereRadius	Rank	ActBeh.sphereRadius of entry [kind]: the ball's stock radius (func_801AEC14, func_801B0DDC, func_801B3EF4, func_801AEE04)
+func	func_8015CC70	velAddPush	-	adds push arg1 to velocity arg0 when they oppose, otherwise raises each axis to the push where the push is larger in its own direction (no stacking); func_8015F910 adds a hanging platform's push with it, func_80157708 the platforms' (D_8028F8C8)
+func	func_8015CD4C	velRemovePush	-	the inverse of func_8015CC70: subtracts push arg1, cancelling an axis already within it; func_8015F910 takes the stood-on platform's push back out
+func	func_801B101C	ballSetLost	-	gBallState.lostTimer (and D_8028FBD8.unk504) = arg0, the ball taken from the player (owner = 0) and from an enemy holder (func_801963AC); func_801B0DDC calls it with 60, func_801B3408 has it open-coded with 30
+func	func_801B3D60	ballPlaceHitMarks	-	puts the first gBallState.hits of D_8029F5D8 on the ball: its position, its scale + D_801F1A90, its orientation times their own (spin), its stats copied; called by the render pass func_801431AC
+var	D_8029F5D8	gBallHitMarks	-	four actors: func_801AEC14 links D_8029F5D8[hits++] on each hit, func_801B3D60 places the first `hits` of them on the ball, func_801AE510 unlinks them and gives each a fixed turn
