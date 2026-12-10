@@ -150,6 +150,7 @@ void garibGpRemove(GaribGp *n);
 void garibGpRelease(s16 id, f32 height);
 void collectiblesUpdate(void);
 void powerUpLoadModel(Actor *a, s32 idx, f32 scale);
+void powerUpStart(s32 kind, s32 time);
 void powerUpEnd(s32 kind);
 void powerUpEndAll(void);
 Collect *collectNew(s16 kind, Vec3f *pos, s16 respawn, s16 time);

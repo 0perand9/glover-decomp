@@ -144,9 +144,6 @@ extern BallKind gActBehFlags[];
 static s32 cheatButtonDigit(void);
 static s8 cheatMatch(void);
 static s32 cheatAllowed(s32 id);
-void modelAllocSprites(void *arg0);
-void modelUnlinkSprites(void *arg0, s32 arg1);
-void powerUpStart(s16 arg0, s32 arg1);
 void gloverAddEffectTime(s16 arg0);
 int  sprintf(char *dst, const char *fmt, ...);
 

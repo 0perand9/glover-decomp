@@ -142,7 +142,6 @@ f32  sqrtf(f32 x);
 
 extern Unk801F1B24 gPclTex[];
 
-void modelFreeDeform(void *arg0);
 static s32   sStarFadeStepUp;
 static s32   sStarFadeStepDown;
 
@@ -2818,7 +2817,6 @@ typedef struct Unk8029F458 {
 
 extern Unk8029F458 *D_8029F458;
 static f32     sCaveBallSpeed;
-void powerUpStart(s16 arg0, s32 arg1);
 
 /* LEVEL_CAVE's frame (levelTransition). With all seven crystals in (slot unk13 == 7)
  * the platforms rise in turn, drift to (0, 70, 925) and on past z = 1200,

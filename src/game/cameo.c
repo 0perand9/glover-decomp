@@ -81,7 +81,6 @@ f32 cosf(f32 x);
 f32 sqrtf(f32 x);
 f32 findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
 
-void powerUpStart(s16 arg0, s32 arg1);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 void screenObjAdd(struct ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 

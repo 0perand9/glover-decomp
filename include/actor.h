@@ -209,10 +209,12 @@ struct ActorList {
 
 void eulerToQuat(Quat *q, f32 *angles);
 s32 playerHoldsBall(void);
+void modelAllocSprites(MdlNode *node);
 void actorListsInit(void);
 void actorSortInsert(Actor *actor);
 void actorLink(Actor *actor);
 void actorUpdateRadius(Actor *actor);
+void modelUnlinkSprites(MdlNode *node, s32 release);
 void actorUnlink(Actor *actor);
 void velAddPush(f32 *vel, f32 *push);
 void platVelocityAt(Vec3f *out, Plat *plat, Vec3f *at, s32 store);
@@ -227,6 +229,7 @@ s32 actorFacesActor(Actor *actor, Actor *other, f32 maxAngle);
 s32 actorFacesPoint(Actor *actor, Vec3f *point, f32 maxAngle);
 void physicsLateUpdate(void);
 void actorFreeBlocks(Actor *actor, s32 blocks);
+void modelFreeDeform(MdlNode *node);
 void actorFree(Actor *actor);
 void actorAccelOnSurface(Actor *actor, Vec3f *normal, f32 accel, f32 maxSpeed, f32 angle, s32 cap3D);
 void actorRandomSpinAxis(Actor *actor);
