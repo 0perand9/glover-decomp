@@ -283,7 +283,7 @@ ROM      sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   IDENTICAL
 coverage 80.52% of the code segment is built from C (809,368 of 1,005,228 B)
 pragmas  0 in the game's GCC code: func_80191284 landed 2026-12-10. No data pragmas.
 TUs      171 source files, 170 with no assembly in them
-bounds   147 pad-proved, 42 flush bets, 0 unaligned (tools/check_boundaries.py)
+bounds   151 pad-proved, 42 flush bets, 0 unaligned (tools/check_boundaries.py, 2026-12-10)
 ```
 
 On 2026-12-07 one session took the tree from 62 function pragmas and 86 data
@@ -295,7 +295,7 @@ pragmas to this. What is NOT C yet, from the linker map:
 | 31,012 | RSP microcode (`main1f2`). Not decompilation work. (2026-12-09: 12,528 of it was, and is now built from armips source in `src/rsp/`, `notes/MICROCODE.md`; the rest was IDO code.) |
 | 6,064 | SN's host-comms and exception code (`asm/main.s`). Assembly in the original. (2026-12-09: 3,904 of it was C, `code_8010C920.c`; the 2,160 that is assembly is now `src/sn/exception.s`.) |
 | 4,448 | libultra's hand-written `.s` objects. Assembly in the original. |
-| 1,012 | linker fill and seam records. |
+| 1,012 | linker fill and seam records. (2026-12-10: an ALIGN(16) rule in the link plus `src/sn/linker_debris.s`; `tools/progress.py` counts them as "linker output (fill and debris)", out of the second figure. notes/LINKER_FILL.md.) |
 | 536 | `func_80191284`. (Landed 2026-12-10: now C.) |
 
 The tree is split between **Glover's own code** and **prebuilt N64 SDK library
@@ -452,10 +452,22 @@ existing files; the churn buys nothing.
 - splat silently **drops a trailing data symbol** at the end of a `c` segment,
   because it emits one `.s` per function and data blobs are not functions.
   Seam records must live in an `asm` segment.
-- `SUBALIGN(1)` means `.text` alignment padding rides inside a pragma'd
+- ~~`SUBALIGN(1)` means `.text` alignment padding rides inside a pragma'd
   function's `.s` and stops being emitted once that function becomes C,
   shifting the ROM by 4. Extend the neighbouring `asm` segment over the
-  padding word (see `main1b2` at `0x046674`).
+  padding word (see `main1b2` at `0x046674`).~~ **Superseded 2026-12-10
+  (notes/LINKER_FILL.md).** The link now applies the original linker's rule
+  itself: `tools/link_fill.py` puts `. = ALIGN(16);` in front of every input
+  statement of `.main`'s loaded sections and places the non-zero gap
+  contents from `src/sn/linker_debris.s`, so no gap needs a subsegment and
+  no padding rides in anything. When you carve or move a boundary: a gap
+  needs nothing in the yaml unless the subsegment in front of it is an
+  `asm`/`data` blob (then end it with `- [0x...]`); if the gap holds
+  non-zero bytes, give them a piece in that file, named for its address,
+  starting where the object in front ends. `link_fill.py --check` fails the
+  link if a piece does not land at its address. SUBALIGN(1) itself stays
+  (linker_debris pieces start off the line, and splat writes the same
+  SUBALIGN for `.main_bss`).
 - **The SDK library objects were assembled by a DIFFERENT assembler, and
   nothing in them can match without `--sdk`.** Measured across `.text`, with a
   clean split at `0x801BB69C`/`0x801BF918` and no mixing: a coprocessor move
@@ -587,7 +599,13 @@ The method generalises to `main1d` and `main1f` and is written up in
    takes `s16` where the ROM cannot tell `s16` from `s32`; four of
    `code_80133900.c`'s functions are still declared locally by their callers.
    (Done on feat/shared-types, 2026-12-09: notes/reconcile/STATUS.md.)
-6. **`tools/MATCHING_GUIDE.md`** has a new closing section with the mechanisms
+6. **Seven variables placed as `.objdata` pieces** of `src/sn/linker_debris.s`
+   (notes/LINKER_FILL.md): each can now be defined in its `.c` (a gap piece
+   may start on any byte, which the old word-aligned fillers could not), and
+   its piece deleted. The 64-byte ROM header (`asm/header.s`) is the only
+   other non-C byte of the code segment that is neither original assembly
+   nor linker output.
+7. **`tools/MATCHING_GUIDE.md`** has a new closing section with the mechanisms
    found this round; the per-agent notes (`notes/ALLC_MID_NOTES.md`,
    `notes/ALLC_MID2_NOTES.md`, `notes/allc-8018_NOTES.md`,
    `notes/ALLC_LOW_REPORT.md`) have the detail and have not been folded in.
