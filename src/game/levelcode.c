@@ -23,7 +23,9 @@
 #include "cameo.h"
 #include "camera.h"
 #include "cheat.h"
+#include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "draw.h"
 #include "game.h"
 #include "input.h"
@@ -90,7 +92,6 @@ typedef struct Unk80299244 {
 } Unk80299244;
 extern Unk80299244 *D_80299244;
 
-extern Pad gPads[];
 
 /* This object's .data, in the ROM's order (the order of the definitions is
  * the layout). gClockDelay and gTimeUpTimer are game.c's too. */
@@ -138,15 +139,12 @@ extern Level gLevels[];
 
 extern LevelBest gBestTimes[];
 
-extern u8 D_801F92F8[];
-extern char *D_801EAEF4[];
-extern char *D_801EAB9C[];
+extern ScreenSpr D_801F92F8;
 
 
 
 
 
-extern OSContPad gContPads[];
 
 
 #ifndef MIN
@@ -160,9 +158,6 @@ extern OSContPad gContPads[];
 
 
 f32 sqrtf(f32 x);
-s32 crcString(char *name);
-void ballDestroy(void);
-void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
 void actorUpdate(Actor *a);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
@@ -176,14 +171,8 @@ static void wayroomUpdate(void);
 static void spaceBoss2Update(void);
 static void flythru2Update(void);
 void screenObjAdd(void *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void powerUpEnd(s32 arg0);
-void colourPuffRing(Vec3f *v);
 f32 atan2Table(f32 y, f32 x);
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
-void creditsPageDraw(void);
-void creditsPageInit(void);
 f32 findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
-Water *waterFind(s32 id);
 static void platGoToStop(Plat *o, s32 stop);
 static void platIdGoToStop(s16 id, s16 stop);
 
@@ -308,7 +297,7 @@ void levelCodeUpdate(void) {
     if (sClockPulse != 0.0f) {
         if (gModeFrames >= gClockDelay * sClockFrames - 1) {
             if (gClockDelay != 0 && gClockDelay * sClockFrames + 15 >= gModeFrames) {
-                textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, 1, D_801EAEF4[gGameState[0].language], 1);
+                textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, 1, gMsgGo[gGameState[0].language], 1);
             }
             sprintf(buf, "%d:%02d", (gClock + 1) / 60, (gClock + 1) % 60);
             textPrint(0xA0, 50.0f - (10.0f - sClockPulse) * 4.0f, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, (10.0f - sClockPulse) / 10.0f + 0.8, (10.0f - sClockPulse) / 10.0f + 0.8, 1, buf, 1);
@@ -324,7 +313,7 @@ void levelCodeUpdate(void) {
     } else {
         playerLockInput(2);
         if (gClock == 1) {
-            sprintf(buf, D_801EAEF4[gGameState[0].language]);
+            sprintf(buf, gMsgGo[gGameState[0].language]);
         } else {
             sprintf(buf, "%d", gClock - 1);
         }
@@ -334,7 +323,7 @@ void levelCodeUpdate(void) {
         if (gMusicSong != gGameState[0].world * 4 + 0x1E) {
             musicPlay(gGameState[0].world * 4 + 0x1E);
         }
-        textPrint(0xA0, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), 1, D_801EAB9C[gGameState[0].language], 1);
+        textPrint(0xA0, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), 1, gMsgTimeUp[0][gGameState[0].language], 1);
     }
     if (gTimeUpTimer != 0) {
         gTimeUpTimer--;
@@ -694,8 +683,8 @@ static void carnivalBossUpdate(void) {
             screenFadeSet(0xFA, 0x78, 0x50, 0x104, -30);
         }
         if (sCarnivalBlastTimer == 0) {
-            pclSpawn(0xE, &gBossWeapon.pos, &gVec3Zero, 0, 0);
-            pclSpawn(0xF, &gBossWeapon.pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_POPA, &gBossWeapon.pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_POPB, &gBossWeapon.pos, &gVec3Zero, 0, 0);
             pclRingScaled(&gBossWeapon.pos, 6, 0.0f, 8.0f);
             pclRingScaled(&gBossWeapon.pos, 6, 8.0f, 2.0f);
             quakeStartAt(&gBossWeapon.pos, 6, 1500.0f, 700.0f, 1, 2);
@@ -814,7 +803,7 @@ static void fearBossUpdate(void) {
     gCamera.unk14C = 1;
     gCamera.unk150 = atan2Table(gPlayerActor.pos.x, gPlayerActor.pos.z);
     gCamera.unk154 = 0.7f;
-    if (p != NULL && gPlayerActor.col->unk189 == 0 && gPlayerActor.stats->state == 0x13 && gPlayer.stateFrames == 1 && p->path->reached < 4 && p->id > 0) {
+    if (p != NULL && gPlayerActor.col->unk189 == 0 && gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND && gPlayer.stateFrames == 1 && p->path->reached < 4 && p->id > 0) {
         if (p->id < 5) {
             p->path->wait = 1;
             p->path->dir = 1;
@@ -1238,7 +1227,7 @@ static void prehistBossUpdate(void) {
     box.size.y = 370.0f;
     box.size.z = 300.0f;
     if (boxContains(&box, &gPlayerActor.pos)) {
-        if (playerHoldsBall() == 1 || gPlayerActor.stats->state == 0x14) {
+        if (playerHoldsBall() == 1 || gPlayerActor.stats->state == PLAYER_STATE_ON_BALL) {
             playerSetState(9);
         }
     }
@@ -1250,7 +1239,7 @@ static void prehistBossUpdate(void) {
             nmeStartAttack(o);
             nmeSetStep(o, 0, 0);
         }
-        if (o->ai.attackTime != 0 && (gPlayer.deathTimer != 0 || gPlayerStats[21] != 0)) {
+        if (o->ai.attackTime != 0 && (gPlayer.deathTimer != 0 || gPlayerStats[PSTAT_HURT_FRAMES] != 0)) {
             nmeEndAttack(o);
             o->ai.cooldown = 400;
             nmeSetStep(o, o->ai.step, 0);
@@ -1509,7 +1498,7 @@ static void spaceBoss2Update(void) {
             bulletFire(&gPlayerActor, 0x19, 0);
         }
     } else {
-        gPlayerStats[21] = 3;
+        gPlayerStats[PSTAT_HURT_FRAMES] = 3;
     }
 }
 
@@ -1574,7 +1563,7 @@ static void flythru2Update(void) {
     if (gNmes[0].actor.shadow->groundDist > 40.0f) {
         gNmes[0].actor.vel.y -= 0.2;
     }
-    if (*D_801EAF00[D_801F6CB0].name == ' ' || (gPad0Present != 0 && !(gGameState[0].exitFlags & 1) && gGameState[0].starFade == 0 && gGameState[0].fade == 0 && (padABStartPressed(gPadPort) != 0 || (gContPads[gPadPort].button & 0x8000) || (gContPads[gPadPort].button & 0x4000)))) {
+    if (*gCreditsList[gCreditsLine].name == ' ' || (gPad0Present != 0 && !(gGameState[0].exitFlags & 1) && gGameState[0].starFade == 0 && gGameState[0].fade == 0 && (padABStartPressed(gPadPort) != 0 || (gContPads[gPadPort].button & 0x8000) || (gContPads[gPadPort].button & 0x4000)))) {
         D_801EE8E4.x /= 2.0f;
         D_801EE8E4.z /= 2.0f;
         levelExitRequest(EXIT_QUIT, 1, 1);

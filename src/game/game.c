@@ -28,6 +28,7 @@
 #include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "input.h"
@@ -53,9 +54,11 @@
 #include "savegame.h"
 #include "sched.h"
 #include "screen.h"
+#include "sequencer.h"
 #include "shadow.h"
 #include "sound.h"
 #include "spike.h"
+#include "string.h"
 #include "texbank.h"
 #include "text.h"
 #include "title.h"
@@ -79,12 +82,12 @@ typedef struct Slide {
     /* 0x1C */ s32   fromRight;
 } Slide; /* 0x20 */
 
-static s32 sTitleText[14];
+static TextEntry *sTitleText[14];
 static s32 sLevelSelectCount;
-static s32 sLevelSelectText[14];
+static TextEntry *sLevelSelectText[14];
 static s32 sTimeTrialChanged;
 static s32 sTimeTrialPrompt;
-static s32 sTimeTrialText[14][3];
+static TextEntry *sTimeTrialText[14][3];
 static s32 sTimeTrialLevels[48];
 static s32 sTimeTrialCount;
 static s32 sTimeTrialFirst;
@@ -152,14 +155,9 @@ f32  sqrtf(f32 x);
 extern Unk801F1B24 gPclTex[];
 
 void modelFreeDeform(void *arg0);
-extern Fog   gFog;
 static s32   sStarFadeStepUp;
 static s32   sStarFadeStepDown;
 
-/* An __inline of screen.c's, which also emits the out-of-line copy called here. */
-void screenSprUnlink(ScreenSpr *node);
-void sndStopAll(s32 arg0, s32 arg1);
-s32  sndCountPlaying(s32 arg0);
 
 static void freeLevel2(s32 all);
 
@@ -180,18 +178,13 @@ extern Level gLevels[];
 
 /* An 8x8 white RGBA16 tile, the fade actors' texture. */
 static u8    sFadeTexels[0x80];
-/* gFadeTex is one record spelled as an array: notes/matching/game.md. */
-extern Texture   gFadeTex[];
-
-extern Camera gCamera;
 
 
-void sndSetVolume(s32 arg0, s32 arg1);
+
 
 static s32 sErrorTick;
 static u8  sErrorHoldOff;
 
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 
 static f32   sMenuCamAngle;
@@ -205,26 +198,19 @@ static f32   sMenuOrbitAngle;
 static s32   sEolTick;
 
 
-extern Pad gPads[];
 static s16 D_801E7668;
 static s16 D_801E766A;
 
 int  abs(int x);
 
-extern f32    D_801F1A6C;
 static s16    D_801E7468;   /* the outro's and the cave's step counter; the summary screen's tick */
 static s16    sOutroSummaryHoldOff;
 extern s16    D_80299960;
 static u8     sGameOverHoldOff;
-extern char  *D_801EAB54[];
-extern char  *D_801EAB60[];
-extern char  *D_801EAB78[][3];
 
-void   cameoStart(s32 arg0);
 static u8   sTitleCursor;
 static u8   sTitleRepeat;
 static s32  sTitleCursorShown;
-extern char *D_801EACE0;
 /* levelSelect's state: the cursor, the cursor the list was last built for
  * (999 forces a rebuild), the stick's repeat delay. D_802846F8 is the text
  * buffer debug.c also prints into. */
@@ -232,31 +218,22 @@ static s32  sLevelSelectCursor;
 static s32  sLevelSelectShown;
 static s32  sLevelSelectRepeat;
 extern char D_802846F8[];
-void sndSetMasterVolume(s32 arg0, s32 arg1);
 
-void textQueueRemove(void *node);
 static void hiScoreInsert(s32 score);
 
 
-void ballInit(void);
-void platShadowsCreate(void);
-s32  crcString(char *name);
 
 extern HiScore gHiScores[];
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 
 
-void cameoListInit(void);
 
 
 
 
 extern LevelBest gBestTimes[];
 
-/* The garib totals, [0] the level just ended and [1] the current one: an
- * aggregate, notes/matching/game.md. */
-extern s32 D_80299394[];
 
 
 /* The head of this object's .rodata run (notes/STITCH_FREE.md; no stamp in
@@ -402,11 +379,6 @@ void levelQuit(void) {
 extern char  *D_801F0124;
 static s32    sSecretBankToggle;
 extern ScreenSpr   gPadSprites[];
-extern Texture *gTexShadow;
-extern Texture *gTexAiWake;
-extern Texture *gTexBlastRing;
-extern Texture *gTexGlovePrint;
-extern Texture *gTexAiRipple;
 extern u8     D_801EF494[];
 extern u8     D_801EF894[];
 void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
@@ -415,7 +387,6 @@ void cueTableSet(void *table);
 static void levelSetup(s32 level);
 
 extern s32    *D_8028DA38;
-extern Vec3f   gViewUpRest;
 extern Vec3f   gViewUp;
 extern ScreenSpr    D_80289320;
 extern ScreenSpr    D_8028F5A0;
@@ -424,7 +395,6 @@ extern ScreenSpr    D_8028F708;
 extern ScreenSpr    D_8028DA40[];
 extern ScreenSpr    D_8028F3D0[];
 extern ScreenSpr    D_801F92F8;
-void screenSprFree(ScreenSpr *node);
 static void initLevelSystemsKeepBackdrops(void);
 
 /* Frees a level: stops the sounds, releases the HUD sprites, every bank's
@@ -730,7 +700,7 @@ void loadLevel(s32 level) {
     stopDrawing("loadlevel");
     gStatMtxBuilt = 0;
     D_801E7468 = 0;
-    gPlayerStats[1] = 0;
+    gPlayerStats[PSTAT_GARIBS] = 0;
     D_8029F5D0 = 0;
     D_8029F968 = 0;
     gGameState[0].level = level;
@@ -746,11 +716,11 @@ void loadLevel(s32 level) {
     debugPrint(sprintf(gDebugBuf, "Loading Level: %s\n-----------------------------------------------\n", gLevels[level].name));
     gNmeCount = 0;
     nmeClearTypeCounts();
-    texBankLoad(2);
+    texBankLoad(TEX_BANK_GENERIC);
     gShowPadSprites = 0;
     if (gDemoMode == 2) {
         gShowPadSprites = 1;
-        texBankLoad(0x12);
+        texBankLoad(TEX_BANK_RCDEMO);
         screenObjInit(&gPadSprites[0], "padnobut1.bmp", 0x2E, 0xB6, 0, 1);
         screenObjInit(&gPadSprites[1], "padnobut2.bmp", 0x5E, 0xB6, 0, 1);
         screenObjInit(&gPadSprites[2], "a_button.bmp", 0x5C, 0xAB, 0, 1);
@@ -777,7 +747,7 @@ void loadLevel(s32 level) {
         if (gGameState[0].level == LEVEL_WAYROOM) {
             texBankLoad(sWorlds[0].texBank);
         } else if (gGameState[0].level == LEVEL_PRESENT) {
-            texBankLoad(0xC);
+            texBankLoad(TEX_BANK_PRESENT);
         } else {
             texBankLoad(sWorlds[gGameState[0].world].texBank);
         }
@@ -789,20 +759,20 @@ void loadLevel(s32 level) {
         if (gGameState[0].level == LEVEL_OUTRO) {
             cueTableSet(D_801EF894);
         }
-        texBankLoad(0xB);
+        texBankLoad(TEX_BANK_CAMEO);
     }
     if (gGameState[0].level == LEVEL_CARNIVAL_BONUS) {
         if (gCheatsOn & CHEAT_BIT(CHEAT_SECRET_CHEAT)) {
             sSecretBankToggle = 1 - sSecretBankToggle;
             texBankLoad(sSecretBankToggle + 0x10);
         } else {
-            texBankLoad(0xF);
+            texBankLoad(TEX_BANK_CKBONUS);
         }
     }
     if (level != LEVEL_FLYTHRU) {
         objBankLoad(1);
     } else {
-        texBankLoad(0xD);
+        texBankLoad(TEX_BANK_FLYTHRU);
         objBankLoad(0x45);
     }
     objBankLoad(gLevels[gGameState[0].level].objBank);
@@ -861,10 +831,10 @@ void titleScn(void) {
         gFog.enable = 0;
         screenFadeIn();
         for (i = 13; i >= 0; i--) {
-            sTitleText[i] = 0;
+            sTitleText[i] = NULL;
         }
         sTitleText[13] = textPrint(0xA0, line * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
-                                       0.8f, 0.8f, 0, D_801EACE0, 1);
+                                       0.8f, 0.8f, 0, gBuildTag, 1);
         sTitleCursorShown = 999;
     }
     if (gModeFrames >= 26) {
@@ -879,13 +849,13 @@ void titleScn(void) {
         }
         sTitleText[0] = textPrint(0xA0, 0x8C, 0xFF, 0xFF, 0xFF,
                                       (sTitleCursor == 0) ? 0xFF : 100,
-                                      1.0f, 1.0f, 0, D_801EAD20[0][gGameState[0].language], 1);
+                                      1.0f, 1.0f, 0, gMsgMenu[MSG_MENU_START][gGameState[0].language], 1);
         sTitleText[1] = textPrint(0xA0, 0xAA, 0xFF, 0xFF, 0xFF,
                                       (sTitleCursor != 1) ? 150 : 0xFF,
-                                      1.0f, 1.0f, 0, D_801EAD20[1][gGameState[0].language], 1);
+                                      1.0f, 1.0f, 0, gMsgMenu[MSG_MENU_PRACTICE][gGameState[0].language], 1);
         sTitleText[2] = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF,
                                       (sTitleCursor == 2) ? 0xFF : 150,
-                                      1.0f, 1.0f, 0, D_801EAD20[2][gGameState[0].language], 1);
+                                      1.0f, 1.0f, 0, gMsgMenu[MSG_MENU_OPTIONS][gGameState[0].language], 1);
     }
     gScreenTick = gScreenTick + 1;
     if (sTitleRepeat == 0) {
@@ -977,7 +947,7 @@ void levelSelect(void) {
         stopDrawing("levelselect");
         screenFadeIn();
         for (i = 13; i >= 0; i--) {
-            sLevelSelectText[i] = 0;
+            sLevelSelectText[i] = NULL;
         }
         sLevelSelectText[11] = textPrint(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
                                        1.0f, 1.0f, 0, "SELECT LEVEL", 1);
@@ -1057,12 +1027,11 @@ void levelSelect(void) {
 }
 
 
-/* The time-trial screen's messages: D_801EAEAC holds the world names, three
+/* The time-trial screen's messages: gMsgWorldShort holds the world names, three
  * languages each. */
 static s32   sTimeTrialCursor;
 static s32   sTimeTrialShown;
 static s32   sTimeTrialRepeat;
-extern char *D_801EAEAC[][3];
 static void freeLevel2(s32 all);
 
 /* The time-trial screen: the levels with a best time, seven lines at a time
@@ -1092,11 +1061,11 @@ void timeTrial(void) {
         screenFadeIn();
         for (i = 0; i < 14; i++) {
             for (j = 2; j >= 0; j--) {
-                sTimeTrialText[i][j] = 0;
+                sTimeTrialText[i][j] = NULL;
             }
         }
         sTimeTrialText[11][0] = textPrint(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
-                                          D_801EADB0[2][gGameState[0].language], 1);
+                                          gMsgDifficulty[MSG_DIFF_TIME_TRIAL][gGameState[0].language], 1);
         sTimeTrialRepeat = 0;
         sTimeTrialShown = 999;
         sTimeTrialCount = 0;
@@ -1109,12 +1078,12 @@ void timeTrial(void) {
             }
         }
         textSetFont(1);
-        sTimeTrialText[12][0] = textPrint((s16)(0x104 - textWidth(D_801EADF8[10][gGameState[0].language], 1.0f, 1.0f) / 2),
+        sTimeTrialText[12][0] = textPrint((s16)(0x104 - textWidth(gMsgSlot[MSG_SLOT_BACK][gGameState[0].language], 1.0f, 1.0f) / 2),
                                           0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
-                                          D_801EADF8[10][gGameState[0].language], 0);
+                                          gMsgSlot[MSG_SLOT_BACK][gGameState[0].language], 0);
         if (sTimeTrialCount != 0) {
             sTimeTrialText[13][0] = textPrint(0x28, 0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
-                                              D_801EADF8[13][gGameState[0].language], 0);
+                                              gMsgSlot[MSG_SLOT_RESET][gGameState[0].language], 0);
         }
         textSetFont(0);
         startDrawing("timetrial");
@@ -1134,7 +1103,7 @@ void timeTrial(void) {
         if (i >= 0 && i < 48) {
             line++;
             col = (line & 1) ? 0 : 0xFF;
-            sprintf(D_802846F8, "%s %d", D_801EAEAC[(sTimeTrialLevels[i] - 10) / 5][gGameState[0].language],
+            sprintf(D_802846F8, "%s %d", gMsgWorldShort[(sTimeTrialLevels[i] - 10) / 5][gGameState[0].language],
                     (sTimeTrialLevels[i] - 10) % 5 + 1);
             sprintf(buf, "%d:%02d", (s16)(gBestTimes[gLevels[sTimeTrialLevels[i]].progressIndex].score / 60),
                     (s16)(gBestTimes[gLevels[sTimeTrialLevels[i]].progressIndex].score % 60));
@@ -1142,10 +1111,10 @@ void timeTrial(void) {
                 if (sTimeTrialPrompt != 0) {
                     sTimeTrialText[line - 1][0] = textPrint(0x28, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, 0xFF,
                                                             (u8)(gScreenTick * 40), 1.0f, 1.3f, 1,
-                                                            D_801EADF8[13][gGameState[0].language], 0);
+                                                            gMsgSlot[MSG_SLOT_RESET][gGameState[0].language], 0);
                     sTimeTrialText[line - 1][1] = textPrint(0xAA, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, 0xFF,
                                                             (u8)(gScreenTick * 40), 1.0f, 1.3f, 1,
-                                                            D_801EADF8[10][gGameState[0].language], 0);
+                                                            gMsgSlot[MSG_SLOT_BACK][gGameState[0].language], 0);
                 } else {
                     sTimeTrialText[line - 1][0] = textPrint(0x28, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, col,
                                                             (u8)(gScreenTick * 40), 1.0f, 1.3f, 1, D_802846F8, 0);
@@ -1171,15 +1140,15 @@ void timeTrial(void) {
         switch (gGameState[0].language) {
         case LANG_ENGLISH:
             fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;
-            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 1.0f, 1.0f, 1, D_801EAD20[11][gGameState[0].language], 1);
+            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 1.0f, 1.0f, 1, gMsgMenu[MSG_MENU_NO_LEVELS][gGameState[0].language], 1);
             break;
         case LANG_FRENCH:
             fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;
-            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, D_801EAD20[11][gGameState[0].language], 1);
+            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, gMsgMenu[MSG_MENU_NO_LEVELS][gGameState[0].language], 1);
             break;
         case LANG_GERMAN:
             fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;
-            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, D_801EAD20[11][gGameState[0].language], 1);
+            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, gMsgMenu[MSG_MENU_NO_LEVELS][gGameState[0].language], 1);
             break;
         }
     }
@@ -1261,7 +1230,7 @@ void timeTrial(void) {
             stNewLevel(sTimeTrialLevels[sTimeTrialCursor]);
         } else {
             gGameState[0].mode = GAME_MODE_MENU;
-            gMenuState = 1;
+            gMenuState = MENU_TITLE;
             gMenuStep = 0;
         }
     }
@@ -1289,10 +1258,10 @@ void gameInitNew(void) {
     gGameState[0].exitFlags = 0;
     gPlayer.idleFrames = 0;
     memZero(gPlayerStats, 100);
-    gSaveSlots[gSaveSlotIndex].unk10 = gPlayerStats[2] =
+    gSaveSlots[gSaveSlotIndex].unk10 = gPlayerStats[PSTAT_LIVES] =
         gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].lives;
-    gPlayerStats[3] = 3;
-    gPlayerStats[22] = 15;
+    gPlayerStats[PSTAT_HEALTH] = 3;
+    gPlayerStats[PSTAT_POTION] = 15;
     gCamera.follow = &gPlayerActor.pos;
     gCamera.wantDist = 180.0f;
 }
@@ -1320,12 +1289,12 @@ void gameInitFromSlot(void) {
     gSavedBallLevel = -1;
     gPlayer.idleFrames = 0;
     memZero(gPlayerStats, 100);
-    gPlayerStats[2] = (gSaveSlots[gSaveSlotIndex].unk10 < 3)
+    gPlayerStats[PSTAT_LIVES] = (gSaveSlots[gSaveSlotIndex].unk10 < 3)
                         ? 3
                         : gSaveSlots[gSaveSlotIndex].unk10;
-    gPlayerStats[3] = 3;
-    gPlayerStats[22] = 15;
-    gPlayerStats[0] = gSaveSlots[gSaveSlotIndex].unk0C;
+    gPlayerStats[PSTAT_HEALTH] = 3;
+    gPlayerStats[PSTAT_POTION] = 15;
+    gPlayerStats[PSTAT_SCORE] = gSaveSlots[gSaveSlotIndex].unk0C;
     gCamera.follow = &gPlayerActor.pos;
     gCamera.wantDist = 180.0f;
     gInitials[0] = gSaveSlots[gSaveSlotIndex].unk00;
@@ -1337,7 +1306,7 @@ void gameInitFromSlot(void) {
  * and open-coded in stNewLevel. */
 __inline void func_8011FD64(void) {
     gPlayer.idleFrames = 0;
-    gPlayerStats[22] = 15;
+    gPlayerStats[PSTAT_POTION] = 15;
 }
 
 /* The subsystem init run: every list of a level emptied. `__inline`, not
@@ -1627,8 +1596,6 @@ extern u8     D_801F1CE4[][0x10];
 static s16    sEolSlideX[6];
 static u8     sEolHoldOff;
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void scoreAdd(s32 arg0);
-void backdropLink(Backdrop *node);
 static s32  levelEndSave(void);
 
 /* The end-of-level screen. The first tick does the level-end bookkeeping
@@ -1667,9 +1634,9 @@ void eolScn(void) {
         gViewFar = 1000;
         D_802978E8.unk00.x = 5000.0f;
         if (gGameState[0].world < WORLD_PREHIST) {
-            texBankLoad(1);
+            texBankLoad(TEX_BANK_LEVELEND);
         } else {
-            texBankLoad(0xE);
+            texBankLoad(TEX_BANK_LEVELEND2);
         }
         objBankLoad(0x46);
         screenFadeIn();
@@ -1823,14 +1790,14 @@ void eolScn(void) {
         }
     }
     if (sEolTick > 150) {
-        if (gPlayerStats[1] != 0) {
+        if (gPlayerStats[PSTAT_GARIBS] != 0) {
             if (sEolTick & 1) {
-                gPlayerStats[1]--;
+                gPlayerStats[PSTAT_GARIBS]--;
                 sfxPlay(0x8C, 100, 0x80, 0x80);
                 scoreAdd(10);
             }
         }
-        if (gPlayerStats[1] == 0 && sEolHoldTimer == -1) {
+        if (gPlayerStats[PSTAT_GARIBS] == 0 && sEolHoldTimer == -1) {
             sEolHoldTimer = 60;
         }
     }
@@ -1854,15 +1821,15 @@ void eolScn(void) {
             g = 0xFF;
             r = 0xFF;
         }
-        sprintf(D_802846F8, "%4d/%d", gPlayerStats[1], D_80299394[0]);
+        sprintf(D_802846F8, "%4d/%d", gPlayerStats[PSTAT_GARIBS], D_80299394[0]);
         textPrint((s16)gEolSlides[5].x, (s16)gEolSlides[5].y, r, g, b, 0xFF, 1.0f, 1.0f, 1, D_802846F8, 1);
-        sprintf(D_802846F8, "%6d", gPlayerStats[0]);
+        sprintf(D_802846F8, "%6d", gPlayerStats[PSTAT_SCORE]);
         textPrint((s16)gEolSlides[6].x, (s16)gEolSlides[6].y, 0xFF, 0xFF, 0xFF, D_801F9548.a, 1.0f,
                       1.0f, 1, D_802846F8, 1);
     }
     if (sEolPrevBest >= (s32)sLevelTime && (gGameState[0].exitFlags & 2) && (sEolTick & 1)) {
         wobble = (s32)(sineWave(15.0f, sEolTick, 0) * 20.0f);
-        debrisBurst(gEolSlides[1].x + wobble, gEolSlides[1].y + randInt(11) - 5.0f, randInt(3) + 3, 6);
+        debrisBurst(gEolSlides[1].x + wobble, gEolSlides[1].y + randInt(11) - 5.0f, randInt(3) + 3, DEBRIS_SPARK_DRIFT);
     }
     sEolTick++;
     if ((sEolHoldOff == 0 && gPads[gPadPort].pressed[0] != 0) || sEolHoldTimer == 0) {
@@ -1880,7 +1847,7 @@ void eolScn(void) {
         sEolTick = 0;
         fgObjsFree();
         freeScn();
-        scoreAdd(gPlayerStats[1] * 10);
+        scoreAdd(gPlayerStats[PSTAT_GARIBS] * 10);
         stNewLevel(gGameState[0].level);
     }
 }
@@ -1899,8 +1866,6 @@ static s32    sLangTick;
 static u8     sLangRepeat;
 static f32    sLangFlagPeriod;
 static f32    sLangFlagDiv;
-extern u8     gPad0Present;
-void setFlythru(void);
 
 /* What eowScn (the end-of-world screen) keeps: the world's name one
  * character to a two-byte string, the letters' drops and bounces, the
@@ -1919,11 +1884,6 @@ static f32    sEowWaveSpread;
 static f32    sEowWaveHeight;
 static s32    sEowWellX[3];
 static s32    sEowDoneX[3];
-extern char  *D_801EAB9C[][3];
-extern char  *D_801EAC2C[][3];
-u32  strlen(const char *s);
-void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-void lightAdd(LightNode *n);
 
 /* The end-of-world screen. Tick 1 builds it (the level-end bookkeeping, the
  * world's name split into letters, the backdrop, the two title boxes and the
@@ -1953,9 +1913,9 @@ void eowScn(void) {
             sEowLetterBounces[i] = 0;
         }
         i = 0;
-        sEowLetterCount = strlen(D_801EAB9C[gGameState[0].prevWorld][gGameState[0].language]);
+        sEowLetterCount = strlen(gMsgTimeUp[gGameState[0].prevWorld][gGameState[0].language]);
         for (k = 0; k < sEowLetterCount; k++) {
-            sEowLetters[i] = D_801EAB9C[gGameState[0].prevWorld][gGameState[0].language][k];
+            sEowLetters[i] = gMsgTimeUp[gGameState[0].prevWorld][gGameState[0].language][k];
             sEowLetters[i + 1] = 0;
             i += 2;
         }
@@ -1964,9 +1924,9 @@ void eowScn(void) {
         gFog.g = 0;
         D_802978E8.unk00.x = 5000.0f;
         if (gGameState[0].prevWorld < WORLD_PREHIST) {
-            texBankLoad(1);
+            texBankLoad(TEX_BANK_LEVELEND);
         } else {
-            texBankLoad(0xE);
+            texBankLoad(TEX_BANK_LEVELEND2);
         }
         objBankLoad(0x46);
         sEowBackdrop = jalloc(0x70, 1, "Backdrop");
@@ -1998,7 +1958,7 @@ void eowScn(void) {
     pauseMenuUpdate();
     if (sEowTick >= 0x47 && (sEowTick & 1)) {
         t = (s32)(sineWave(5.0f, sEowTick, 0) * 40.0f);
-        debrisBurst(t + 160.0f, randInt(11) + 0x41, randInt(3) + 3, 6);
+        debrisBurst(t + 160.0f, randInt(11) + 0x41, randInt(3) + 3, DEBRIS_SPARK_DRIFT);
     }
     debrisUpdateAll();
     if (sEowTick < 20) {
@@ -2007,10 +1967,10 @@ void eowScn(void) {
         sEowHeadingBounces = 0;
     }
     textPrint((s16)(sEowWellX[gGameState[0].language] - sEowHeadingX), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
-                  D_801EAC2C[0][gGameState[0].language], 1);
+                  gMsgLevelDone[MSG_DONE_WELL][gGameState[0].language], 1);
     textPrint((s16)(sEowDoneX[gGameState[0].language] + sEowHeadingX), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
-                  D_801EAC2C[3][gGameState[0].language], 1);
-    k = textWidth(D_801EAB9C[gGameState[0].prevWorld][gGameState[0].language], 1.0f, 1.0f);
+                  gMsgLevelDone[MSG_DONE_DONE][gGameState[0].language], 1);
+    k = textWidth(gMsgTimeUp[gGameState[0].prevWorld][gGameState[0].language], 1.0f, 1.0f);
     x = 160.0 - (f32)k / 2.0;
     for (i = 0; i < sEowLetterCount; i++) {
         textPrint(x, (s16)(sEowLetterY[i] + 130.0f + sinf(sEowTick / sEowWavePeriod + i / sEowWaveSpread) * sEowWaveHeight),
@@ -2018,14 +1978,14 @@ void eowScn(void) {
         x += textWidth(&sEowLetters[i * 2], 1.0f, 1.0f) - 3;
     }
     textPrint((s16)(160.0f - sEowLetterY[19]), 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
-                  D_801EAC2C[1][gGameState[0].language], 1);
+                  gMsgLevelDone[MSG_DONE_COMPLETE][gGameState[0].language], 1);
     if (bonusLevelOpen() != 0) {
         textPrint((s16)(sEowLetterY[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
-                      D_801EAC2C[2][gGameState[0].language], 1);
+                      gMsgLevelDone[MSG_DONE_BONUS_OPEN][gGameState[0].language], 1);
     } else {
         textSetFont(1);
         textPrint((s16)(sEowLetterY[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
-                      D_801EAC2C[4][gGameState[0].language], 1);
+                      gMsgLevelDone[MSG_DONE_MISSED_GARIBS][gGameState[0].language], 1);
         textSetFont(0);
     }
     gFgObjs[2]->pos.y = sEowWaveY * 1.7 + 87.0;
@@ -2181,7 +2141,7 @@ static void outroSummary(void) {
     if (++D_801E7468 == 2) {
         sOutroSummarySlide = 320.0f;
         saveRecordSlot(0);
-        hiScoreInsert(gPlayerStats[0]);
+        hiScoreInsert(gPlayerStats[PSTAT_SCORE]);
     }
     if ((D_801E7468 >= 20 && sOutroSummaryHoldOff == 0 && gPads[gPadPort].pressed[0] != 0) ||
         D_801E7468 == 200) {
@@ -2202,11 +2162,11 @@ static void outroSummary(void) {
         }
         if (D_801E7468 == 26) {
             for (i = 0; i < 10; i++) {
-                debrisBurst(8 + i * 32 + randInt(8), 30, 4, 6);
+                debrisBurst(8 + i * 32 + randInt(8), 30, 4, DEBRIS_SPARK_DRIFT);
             }
         }
         textPrint(160, 30, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
-                      D_801EAB78[0][gGameState[0].language], 1);
+                      gMsgLevelEnd[MSG_END_CONGRATULATIONS][gGameState[0].language], 1);
     }
     for (i = 0; i < 6; i++) {
         mask = 1 << (i * 5 + 4);
@@ -2216,7 +2176,7 @@ static void outroSummary(void) {
     }
     if (n != 0) {
         lang = &gGameState[0].language;
-        sprintf(buf, "%s %d", D_801EAB78[1][*lang], n);
+        sprintf(buf, "%s %d", gMsgLevelEnd[MSG_END_YOU_MISSED][*lang], n);
         scale = 0.9f;
         if (*lang == LANG_ENGLISH) {
             scale = 1.0f;
@@ -2224,7 +2184,7 @@ static void outroSummary(void) {
         textPrint((s16)(sOutroSummarySlide + 160.0f), 85, 0xFF, 0xFF, 0xFF, 0xFF,
                       scale, scale, 1, buf, 1);
         textPrint((s16)(160.0f - sOutroSummarySlide), 120, 0xFF, 0xFF, 0xFF, 0xFF,
-                      scale, scale, 1, D_801EAB78[2][*lang], 1);
+                      scale, scale, 1, gMsgLevelEnd[MSG_END_BONUS_LEVELS][*lang], 1);
     }
     if (screenFadeIsOut() != 0) {
         sOutroSummaryHoldOff = 0;
@@ -2299,7 +2259,7 @@ void levelTransition(void) {
             if (gGameState[0].exitObj != NULL) {
                 vecXZCombine(&gBall.pos, &gBall.pos, 0.8f, &((Plat *)gGameState[0].exitObj)->act.pos, 0.2f);
                 gBall.pos.y = ((Plat *)gGameState[0].exitObj)->act.pos.y + 6.0f + gBall.radius;
-                gPlayerActor.stats->state = 3;
+                gPlayerActor.stats->state = PLAYER_STATE_BALL;
             }
             if (--gWarpTimer == 40) {
                 sfxPlayAt(0x14E, &gPlayerActor.pos, 100, 0x9B);
@@ -2547,8 +2507,8 @@ void levelTransition(void) {
         }
         if (gGameState[0].level >= LEVEL_FLYTHRU && gGameState[0].level <= LEVEL_FLYTHRU2) {
             gGameState[0].mode = GAME_MODE_MENU;
-            gMenuState = 1;
-            D_801E58B8 = 0;
+            gMenuState = MENU_TITLE;
+            gMenuKeepBanks = 0;
             gPauseBlocked = 0;
         }
         if (gGameState[0].level == LEVEL_PRESENT) {
@@ -2562,7 +2522,7 @@ void levelTransition(void) {
                 sLevelTime < gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score) {
                 gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score = sLevelTime;
                 gGameState[0].mode = GAME_MODE_MENU;
-                gMenuState = 5;
+                gMenuState = MENU_NAME;
                 gMenuStep = 0;
                 gModeFrames = 0;
                 gScreenTick = 0;
@@ -2577,7 +2537,6 @@ void levelTransition(void) {
 }
 
 
-void powerUpEnd(s32 arg0);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 
 /* A level exit, called every frame for a moving object whose unk18 (its
@@ -2634,8 +2593,8 @@ void levelExitObjUpdate(Plat *o) {
             playerLockInput(500);
             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
             if (gWarpTimer == 0 && (gGameState[0].exitFlags & 1) == 0) {
-                if (gPlayerActor.stats->state != 3) {
-                    playerSetState(3);
+                if (gPlayerActor.stats->state != PLAYER_STATE_BALL) {
+                    playerSetState(PLAYER_STATE_BALL);
                     gBallState.unk160 = 0;
                 }
                 gCamera.mode = 1;
@@ -2690,7 +2649,7 @@ void levelExitObjUpdate(Plat *o) {
              o->unk18 == EXIT_PORTAL_FEAR || o->unk18 == EXIT_PORTAL_SPACE) &&
             (gGameState[0].exitFlags & 1) == 0 && D_801EFCFC != 2 &&
             vec3Dist(&gBall.pos, &o->act.pos) < o->act.radius) {
-            pclSpawn(0xF, &gBall.pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_POPB, &gBall.pos, &gVec3Zero, 0, 0);
             pclBurst(&gBall.pos, 5, 0x13);
             gBall.pos.x = 0.0f;
             gBall.pos.y = -5000.0f;
@@ -2817,13 +2776,13 @@ void gameOverUpdate(void) {
         musicPlay(gGameState[0].world * 4 + 30 + randInt(2));
         textSetFont(0);
         D_801F8414[0] = (TextEntry *)textPrint(160, -32, 0xFF, 0xFF, 0xFF, 0xFF,
-                                      1.0f, 1.0f, 0, D_801EAB54[gGameState[0].language], 1);
+                                      1.0f, 1.0f, 0, gMsgGame[gGameState[0].language], 1);
         D_801F8414[1] = (TextEntry *)textPrint(160, 288, 0xFF, 0xFF, 0xFF, 0xFF,
-                                      1.0f, 1.0f, 0, D_801EAB60[gGameState[0].language], 1);
+                                      1.0f, 1.0f, 0, gMsgOver[gGameState[0].language], 1);
         sGameOverSpeed = 0.0f;
         sGameOverY[0] = -32.0f;
         sGameOverY[1] = 288.0f;
-        hiScoreInsert(gPlayerStats[0]);
+        hiScoreInsert(gPlayerStats[PSTAT_SCORE]);
     }
     speed = sGameOverSpeed + 1.5;
     sGameOverY[0] = sGameOverY[0] + speed;
@@ -2876,10 +2835,7 @@ typedef struct Unk8029F458 {
 } Unk8029F458;
 
 extern Unk8029F458 *D_8029F458;
-extern s32    *D_8029FA5C;
-extern s32     D_801EFCF8;
 static f32     sCaveBallSpeed;
-f32  polysFromMesh(MdlMesh *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 void powerUpStart(s16 arg0, s32 arg1);
 
 /* LEVEL_CAVE's frame (levelTransition). With all seven crystals in (slot unk13 == 7)
@@ -3076,7 +3032,7 @@ static void caveUpdate(void) {
  * builds it, 1..5 the two panels grow in, 6..11 the text fades up, then it
  * holds at 100; 1000 is "closing" and 1012 puts everything away.
  * sPauseLines lists the lines the menu has this time (0 always first, 3
- * always last, 1 and 2 as sPauseLineOn allows). D_801EACE4 is five rows of
+ * always last, 1 and 2 as sPauseLineOn allows). gMsgPauseMenu is five rows of
  * three languages. */
 static u8     sPauseAlpha;
 static u8     sPauseCursor;
@@ -3086,12 +3042,7 @@ static ScreenDebris  *sPausePromptL;
 static ScreenDebris  *sPausePromptR;
 static s32    sPauseTick;
 static f32    D_801E7660;
-extern u8     gCheatCode[];
-extern char  *D_801EAB48[];
-extern char  *D_801EACE4[5][3];
 
-void  screenSprLink(ScreenSpr *node);
-u8    cheatEnterUpdate(void);
 
 /* Every frame: the two volumes, then the pause menu if it is up.
  *
@@ -3273,7 +3224,7 @@ void pauseMenuUpdate(void) {
     }
     y = sPauseTitleY;
     textSetFont(0);
-    textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, sPauseAlpha, 1.0f, 1.0f, 1, D_801EAB48[gGameState[0].language], 1);
+    textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, sPauseAlpha, 1.0f, 1.0f, 1, gMsgPause[gGameState[0].language], 1);
     textSetFont(1);
     y += 30;
     if (sPauseCursor == 0 && !(D_80201004 & 4)) {
@@ -3282,7 +3233,7 @@ void pauseMenuUpdate(void) {
         alpha = sPauseAlpha;
     }
     textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseCursor == 0) ? 1.0f : 0.8f,
-                  (sPauseCursor == 0) ? 1.0f : 0.8f, 1, D_801EACE4[0][gGameState[0].language], 1);
+                  (sPauseCursor == 0) ? 1.0f : 0.8f, 1, gMsgPauseMenu[MSG_PAUSE_CONTINUE][gGameState[0].language], 1);
     y += 20;
     if (sPauseLineOn[0] != 0) {
         if (sPauseLines[sPauseCursor] == 1 && !(D_80201004 & 4)) {
@@ -3292,9 +3243,9 @@ void pauseMenuUpdate(void) {
         }
         row = (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) ? 4 : 1;
         if (sPauseCheckpointCount >= 2 && row == 1) {
-            sprintf(buf, "%s %d/%d", D_801EACE4[1][gGameState[0].language], sPauseCheckpoint + 1, sPauseCheckpointCount);
+            sprintf(buf, "%s %d/%d", gMsgPauseMenu[MSG_PAUSE_CHECKPOINT][gGameState[0].language], sPauseCheckpoint + 1, sPauseCheckpointCount);
         } else {
-            sprintf(buf, "%s", D_801EACE4[row][gGameState[0].language]);
+            sprintf(buf, "%s", gMsgPauseMenu[row][gGameState[0].language]);
         }
         textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 1) ? 1.0f : 0.8f,
                       (sPauseLines[sPauseCursor] == 1) ? 1.0f : 0.8f, 1, buf, 1);
@@ -3308,12 +3259,12 @@ void pauseMenuUpdate(void) {
         }
         if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) {
             textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f,
-                          (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f, 1, D_801EADB0[2][gGameState[0].language],
+                          (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f, 1, gMsgDifficulty[MSG_DIFF_TIME_TRIAL][gGameState[0].language],
                           1);
         } else {
             textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f,
                           (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f, 1,
-                          D_801EACE4[2][gGameState[0].language], 1);
+                          gMsgPauseMenu[MSG_PAUSE_CASTLE][gGameState[0].language], 1);
         }
         y += 20;
     }
@@ -3323,7 +3274,7 @@ void pauseMenuUpdate(void) {
         alpha = sPauseAlpha;
     }
     textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 3) ? 1.0f : 0.8f,
-                  (sPauseLines[sPauseCursor] == 3) ? 1.0f : 0.8f, 1, D_801EACE4[3][gGameState[0].language], 1);
+                  (sPauseLines[sPauseCursor] == 3) ? 1.0f : 0.8f, 1, gMsgPauseMenu[MSG_PAUSE_QUIT][gGameState[0].language], 1);
     if (gPads[gPadPort].pressed[3] != 0 && sPauseTick > 12 && sPauseTick < 1000) {
         sPauseTick = 1000;
         sPausePrompt = 0;
@@ -3348,11 +3299,11 @@ void pauseMenuUpdate(void) {
                 if (sPausePrompt != 0) {
                     if (sPausePrompt == 1) {
                         sPauseTick = 1000;
-                        gPlayerStats[2] = gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].lives;
-                        gPlayerStats[3] = 3;
+                        gPlayerStats[PSTAT_LIVES] = gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].lives;
+                        gPlayerStats[PSTAT_HEALTH] = 3;
                         levelExitRequest(EXIT_RESTART, 1, 0);
                         gGaribTotal = 0;
-                        gPlayerStats[0] = 0;
+                        gPlayerStats[PSTAT_SCORE] = 0;
                         sPausePrompt = 0;
                     } else {
                         sPausePrompt = 0;
@@ -3364,8 +3315,8 @@ void pauseMenuUpdate(void) {
                         }
                     }
                 } else {
-                    sPausePromptL = debrisSpawn(120, y - 40, 0.0f, 0.0f, 4, 1);
-                    sPausePromptR = debrisSpawn(200, y - 40, 0.0f, 0.0f, 5, 1);
+                    sPausePromptL = debrisSpawn(120, y - 40, 0.0f, 0.0f, DEBRIS_YES, 1);
+                    sPausePromptR = debrisSpawn(200, y - 40, 0.0f, 0.0f, DEBRIS_NO, 1);
                     sPausePrompt = 1;
                 }
             } else {
@@ -3383,7 +3334,7 @@ void pauseMenuUpdate(void) {
                 if (sPausePrompt == 1) {
                     sPauseTick = 1000;
                     levelExitRequest(EXIT_TO_HUB, 1, 0);
-                    gPlayerStats[3] = 3;
+                    gPlayerStats[PSTAT_HEALTH] = 3;
                     sPausePrompt = 0;
                 } else {
                     sPausePrompt = 0;
@@ -3395,8 +3346,8 @@ void pauseMenuUpdate(void) {
                     }
                 }
             } else {
-                sPausePromptL = debrisSpawn(120, y - 20, 0.0f, 0.0f, 4, 1);
-                sPausePromptR = debrisSpawn(200, y - 20, 0.0f, 0.0f, 5, 1);
+                sPausePromptL = debrisSpawn(120, y - 20, 0.0f, 0.0f, DEBRIS_YES, 1);
+                sPausePromptR = debrisSpawn(200, y - 20, 0.0f, 0.0f, DEBRIS_NO, 1);
                 sPausePrompt = 1;
             }
             break;
@@ -3422,8 +3373,8 @@ void pauseMenuUpdate(void) {
                     }
                 }
             } else {
-                sPausePromptL = debrisSpawn(100, y, 0.0f, 0.0f, 4, 1);
-                sPausePromptR = debrisSpawn(220, y, 0.0f, 0.0f, 5, 1);
+                sPausePromptL = debrisSpawn(100, y, 0.0f, 0.0f, DEBRIS_YES, 1);
+                sPausePromptR = debrisSpawn(220, y, 0.0f, 0.0f, DEBRIS_NO, 1);
                 sPausePrompt = 1;
             }
             break;
@@ -3545,14 +3496,14 @@ static s32 levelEndSave(void) {
     }
     if (gGameState[0].exitFlags & 2) {
         gSaveSlots[gSaveSlotIndex].unk04 |= 1 << gLevels[gGameState[0].prevLevel].progressIndex;
-        if (gPlayerStats[1] >= D_80299394[1] && D_80299394[1] > 0) {
+        if (gPlayerStats[PSTAT_GARIBS] >= D_80299394[1] && D_80299394[1] > 0) {
             gSaveSlots[gSaveSlotIndex].unk08 |= 1 << gLevels[gGameState[0].prevLevel].progressIndex;
             ret = 1;
         }
     }
     D_80299394[0] = D_80299394[1];
     D_80299394[1] = 0;
-    gSaveSlots[gSaveSlotIndex].unk0C = gPlayerStats[0] + gPlayerStats[1] * 10;
+    gSaveSlots[gSaveSlotIndex].unk0C = gPlayerStats[PSTAT_SCORE] + gPlayerStats[PSTAT_GARIBS] * 10;
     saveRecordSlot(ret);
     saveStoreTimes();
     saveStoreScores();
@@ -3589,7 +3540,7 @@ void func_801282BC(void) {
         gFog.b = 0xC8;
         gFog.enable = 1;
         gViewFar = 0x9C4;
-        texBankLoad(0);
+        texBankLoad(TEX_BANK_TITLE);
         drainSceneList();
         screenFadeIn();
         textSetFont(1);
@@ -3649,8 +3600,8 @@ void selLang(void) {
         sLangTick = 0;
         gGameState[0].language = LANG_ENGLISH;
         stopDrawing("sellang");
-        texBankLoad(0);
-        texBankLoad(2);
+        texBankLoad(TEX_BANK_TITLE);
+        texBankLoad(TEX_BANK_GENERIC);
         debrisInit();
         screenFadeIn();
         objBankLoad(0x46);
@@ -3804,7 +3755,7 @@ void levelExitRequest(s32 reason, s32 freeze, s32 counts) {
             gWorldFrozen = 1;
         }
         if (reason == EXIT_QUIT) {
-            hiScoreInsert(gPlayerStats[0]);
+            hiScoreInsert(gPlayerStats[PSTAT_SCORE]);
         }
     }
 }
@@ -3831,7 +3782,6 @@ static f32    sOutroCircleRate;
 static f32    sOutroFireballSpeed;
 static f32    sOutroSmokeRise;
 static s32    sOutroWhiteout;
-void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void bulletFlash(Vec3f *pos);
 void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
 
@@ -3911,7 +3861,7 @@ static void outroUpdate(void) {
             vec.y -= 14.0f;
             vec.x += randInt(9) - 4;
             vec.z += randInt(9) - 4;
-            pclSpawn(0, &vec, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_SMOKE, &vec, &gVec3Zero, 0, 0);
         }
     }
     if (t >= sOutroThrowFrame && t < sOutroThrowFrame + 1) {
@@ -3934,7 +3884,7 @@ static void outroUpdate(void) {
     if (sOutroFireball != NULL) {
         VSUB(&turn.xyz, &gCamColSphs[0].unk00, &D_801F846C);
         if (VEC_LEN(&turn.xyz) < sOutroFireballSpeed) {
-            pclSpawn(0xF, &sOutroFireball->act.pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_POPB, &sOutroFireball->act.pos, &gVec3Zero, 0, 0);
             pclBurst(&sOutroFireball->act.pos, 5, 0x13);
             bulletFree(sOutroFireball);
             sOutroFireball = NULL;
@@ -3961,7 +3911,7 @@ static void outroUpdate(void) {
                 vec.y = 0.2f;
                 vec.z = (randInt(9) - 4) / 7.0f;
             }
-            pcl = pclSpawn(1, &gCamColSphs[1].unk00, &vec, 0, 0);
+            pcl = pclSpawn(PCL_SMK, &gCamColSphs[1].unk00, &vec, 0, 0);
             if (pcl != NULL) {
                 pcl->act.pos.y += sOutroSmokeRise;
                 pcl->spr.pos.y += sOutroSmokeRise;
@@ -3984,7 +3934,7 @@ static void outroUpdate(void) {
                 vec.x = gCamColSphs[i].unk00.x + randInt(19) - 9.0f;
                 vec.y = gCamColSphs[i].unk00.y + randInt(19) - 9.0f;
                 vec.z = gCamColSphs[i].unk00.z + randInt(19) - 9.0f;
-                pclSpawn(10, &vec, &gVec3Zero, 0, 0);
+                pclSpawn(PCL_FARDUS, &vec, &gVec3Zero, 0, 0);
             }
         }
     }
@@ -3992,7 +3942,7 @@ static void outroUpdate(void) {
 
 
 /* The hub cutscene's captions: the animation frame each goes up on and how
- * long it stays, ended by a zero frame; D_801EAC68 has the three languages'
+ * long it stays, ended by a zero frame; gMsgCutsceneTitles has the three languages'
  * text for each. The three bytes at 0x801E76A0 are a colour read r, g, b;
  * they are u8[3] and not src/game/screen.c's 8-byte Rgb, because the s16
  * sIntroCaptionTimer sits four bytes in. */
@@ -4002,16 +3952,11 @@ typedef struct Caption {
 } Caption;
 
 static Caption sIntroCaptions[9];
-extern char   *D_801EAC68[][3];
 static s16     sIntroCaptionTimer;
 static u8      sIntroSmokeRgb[3];
 static s32     sIntroDimStart;
 static s32     sIntroDimEnd;
 static f32     sIntroDimFactor;
-extern u8      gAmbientR;
-extern u8      gAmbientG;
-extern u8      gAmbientB;
-void pclRing(Vec3f *a, s32 b, f32 c);
 
 /* This object's .data, in the ROM's order (the order of the definitions is
  * the layout; notes/code_8011C7F0_DATA.md has the extent). Pieces nothing
@@ -4316,7 +4261,7 @@ static void introUpdate(void) {
             if (nmeAnimPassed(sIntroCaptions[i].frame, a) != 0) {
                 screenFadeSet(0xFF, 0xFF, 0xFF, 0x118, 1);
                 sIntroCaption = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 0,
-                                           D_801EAC68[i][gGameState[0].language], 1);
+                                           gMsgCutsceneTitles[i][gGameState[0].language], 1);
                 sIntroCaptionTimer = sIntroCaptions[i].duration + 10;
             }
         }
@@ -4433,7 +4378,7 @@ static void introUpdate(void) {
             pos.x = gCamColSphs[i].unk00.x + randInt(19) - 9.0f;
             pos.y = gCamColSphs[i].unk00.y + randInt(19) - 9.0f;
             pos.z = gCamColSphs[i].unk00.z + randInt(19) - 9.0f;
-            pcl = pclSpawn(10, &pos, &gVec3Zero, 0, 0);
+            pcl = pclSpawn(PCL_FARDUS, &pos, &gVec3Zero, 0, 0);
             if (pcl != NULL) {
                 if (a->anim->frame > 373.0f && a->anim->frame < 424.0f) {
                     pcl->act.vel.y = 8.0f;

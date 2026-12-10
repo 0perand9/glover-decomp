@@ -593,3 +593,9 @@ Refactor step 2, core (notes/names/core.tsv, "Refactor step 2"): the globals
 made static take the s prefix (chained rows); gFramebuffer0/1, gDepthBuffer
 (hardcoded_syms.txt); maths.h's gVec3Zero, gQuatIdentity, gUpAxisAngle;
 main.h's gStatMtxBuilt; gfxDrawScene. Applied across every user by rename.py.
+
+Follow-up round, frontend (notes/names/frontend.tsv, "follow-up round"):
+D_801E58B8 -> gMenuKeepBanks, D_801F6CB0 -> gCreditsLine, and messages.c's
+tables (gMsgPressStart .. gMsgGo, gBuildTag, gCreditsList, gTipsEnglish/
+French/German). Applied across every user by rename.py (worldobj.c's
+included); include/menu.h, records.h, messages.h, game.h, worldobj.h follow.

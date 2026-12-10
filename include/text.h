@@ -55,9 +55,11 @@ void textSetFont(u8 font);
 void textLoadFonts(void);
 void textQueueInit(void);
 s16 textWidth(u8 *str, f32 scale, f32 scaleY);
+void textQueueRemove(TextEntry *node);
 void textQueueReap(void);
 void textQueueClear(void);
 void textQueueDraw(void);
+TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, u8 *text, u8 centered);
 void textEncodeLarge(u8 *str);
 
 /* The sprite every string is laid out into and drawn as (screen.c). */
