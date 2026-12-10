@@ -230,34 +230,34 @@ void actorCollideActors(Actor *actor) {
                 continue;
             }
             for (i = 0; i < actor->col->sphereCount; i++) {
-                if (other == &gBall && (actor->col->spheres[i].flags & 2)) {
+                if (other == &gBall && (actor->col->spheres[i].flags & HIT_IGNORE_BALL)) {
                     continue;
                 }
-                if (other == &gPlayerActor && (actor->col->spheres[i].flags & 1)) {
+                if (other == &gPlayerActor && (actor->col->spheres[i].flags & HIT_IGNORE_PLAYER)) {
                     continue;
                 }
                 posA = gSpherePos[i];
                 offsetA = gSphereOffset[i];
                 for (j = 0; j < other->col->sphereCount; j++) {
                     soft = 0;
-                    if (actor == &gBall && (other->col->spheres[j].flags & 2)) {
+                    if (actor == &gBall && (other->col->spheres[j].flags & HIT_IGNORE_BALL)) {
                         continue;
                     }
-                    if (actor == &gPlayerActor && (other->col->spheres[j].flags & 1)) {
+                    if (actor == &gPlayerActor && (other->col->spheres[j].flags & HIT_IGNORE_PLAYER)) {
                         continue;
                     }
-                    if (actor->col->spheres[i].flags & 8) {
+                    if (actor->col->spheres[i].flags & HIT_SOFT) {
                         soft = 1;
                     }
-                    if (other->col->spheres[j].flags & 8) {
+                    if (other->col->spheres[j].flags & HIT_SOFT) {
                         soft = 1;
                     }
-                    if (other->col->spheres[j].flags & 0x10) {
+                    if (other->col->spheres[j].flags & HIT_ABSOLUTE) {
                         posB = other->col->spheres[j].unk00;
                         offsetB.x = posB.x - other->pos.x;
                         offsetB.y = posB.y - other->pos.y;
                         offsetB.z = posB.z - other->pos.z;
-                    } else if (other->col->spheres[j].flags & 0x20) {
+                    } else if (other->col->spheres[j].flags & HIT_CENTRED) {
                         offsetB.x = offsetB.y = offsetB.z = 0.0f;
                         posB = other->pos;
                     } else {
@@ -333,7 +333,7 @@ void actorCollideActors(Actor *actor) {
                                   gNmes[other->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] == 0))) {
                                 if ((other->flags & ACTOR_FLAG_CRUSHES) && gPlayerActor.col->onGround != 0 &&
                                     other->vel.y < -gGravity) {
-                                    playerDamage(3, -1);
+                                    playerDamage(PLAYER_HIT_CRUSH, -1);
                                 } else {
                                     playerDamage(0, -1);
                                 }
@@ -345,7 +345,7 @@ void actorCollideActors(Actor *actor) {
                                   gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] == 0))) {
                                 if ((actor->flags & ACTOR_FLAG_CRUSHES) && gPlayerActor.col->onGround != 0 &&
                                     actor->vel.y < -gGravity) {
-                                    playerDamage(3, -1);
+                                    playerDamage(PLAYER_HIT_CRUSH, -1);
                                 } else {
                                     playerDamage(0, -1);
                                 }
@@ -395,7 +395,7 @@ void actorCollideActors(Actor *actor) {
                                                 playerSetState(9);
                                             }
                                         }
-                                        if (other->kind == 8 && other->speed > 6.0f) {
+                                        if (other->kind == NME_CANNON && other->speed > 6.0f) {
                                             gNmes[other->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] = 50;
                                         }
                                     }
@@ -427,7 +427,7 @@ void actorCollideActors(Actor *actor) {
                                                 playerSetState(9);
                                             }
                                         }
-                                        if (actor->kind == 8 && actor->speed > 6.0f) {
+                                        if (actor->kind == NME_CANNON && actor->speed > 6.0f) {
                                             gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] = 50;
                                         }
                                     }
@@ -440,7 +440,7 @@ void actorCollideActors(Actor *actor) {
                             actor->flags |= ACTOR_FLAG_TOUCHED_PLAYER;
                         }
                         if (push) {
-                            if (other->kind == 0x1D && (actor == &gBall || actor == &gPlayerActor)) {
+                            if (other->kind == NME_DENNIS && (actor == &gBall || actor == &gPlayerActor)) {
                                 if (other->vel.y < -gGravity * 1.5) {
                                     actor->vel.x = actor->vel.y = actor->vel.z = 0.0f;
                                     actor->vel.x = actor->pos.x - other->pos.x;
@@ -749,7 +749,7 @@ void actorCollideWorld(Actor *actor) {
         }
     }
     for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
-        if (plat->flags & 0x84) {
+        if (plat->flags & (PLAT_FLAG_INTANGIBLE | PLAT_FLAG_NO_MODEL)) {
             continue;
         }
         if (actor == &gCamEye && (plat->act.flags & ACTOR_FLAG_CAMERA_PASSES)) {
@@ -792,31 +792,31 @@ done:
             }
             if (actor == &gBall) {
                 if (gBallState.growth != 0.0f) {
-                    sfxPlayAt(0x88, &actor->pos, volume, randInt(0x38) + 100);
+                    sfxPlayAt(SFX_BOUNCE_SNOW, &actor->pos, volume, randInt(0x38) + 100);
                 } else {
                     switch (gBallState.kind) {
-                    case 0:
-                        sfxPlayAt(0x83, &gBall.pos, volume, randInt(0x38) + 100);
+                    case BALL_KIND_NORMAL:
+                        sfxPlayAt(SFX_BOUNCE, &gBall.pos, volume, randInt(0x38) + 100);
                         break;
-                    case 1:
-                        sfxPlayAt(0x84, &gBall.pos, volume, randInt(0x28) + 20);
+                    case BALL_KIND_BOWLING:
+                        sfxPlayAt(SFX_BOUNCE_BOWLING, &gBall.pos, volume, randInt(0x28) + 20);
                         break;
-                    case 2:
-                        sfxPlayAt(0x85, &gBall.pos, volume, randInt(0x38) + 100);
+                    case BALL_KIND_POWER:
+                        sfxPlayAt(SFX_BOUNCE_POWER, &gBall.pos, volume, randInt(0x38) + 100);
                         break;
-                    case 3:
-                        sfxPlayAt(0x86, &gBall.pos, volume, randInt(0x24) + 110);
+                    case BALL_KIND_BEARING:
+                        sfxPlayAt(SFX_BOUNCE_BEARING, &gBall.pos, volume, randInt(0x24) + 110);
                         break;
-                    case 4:
-                        sfxPlayAt(0x87, &gBall.pos, volume, randInt(0x38) + 100);
+                    case BALL_KIND_BEACH:
+                        sfxPlayAt(SFX_BOUNCE_BEACH, &gBall.pos, volume, randInt(0x38) + 100);
                         break;
-                    case 6:
-                        sfxPlayAt(0x89, &gBall.pos, volume, randInt(0x24) + 110);
+                    case BALL_KIND_CBALL:
+                        sfxPlayAt(SFX_BOUNCE_CBALL, &gBall.pos, volume, randInt(0x24) + 110);
                         break;
                     }
                 }
             } else {
-                sfxPlayAt(0x83, &actor->pos, volume, 0x80);
+                sfxPlayAt(SFX_BOUNCE, &actor->pos, volume, 0x80);
             }
         }
     }
@@ -1076,7 +1076,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
     }
     normal = (Vec3f *)poly;
     for (i = actor->col->sphereCount - 1; i >= 0; i--) {
-        if (actor->col->spheres[i].flags & 4) {
+        if (actor->col->spheres[i].flags & HIT_IGNORE_WORLD) {
             continue;
         }
         if (res & 2) {
@@ -1147,7 +1147,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                     actor->kind = ACTOR_KIND_PROJECTILE;
                 }
                 plat->path->wait = 1;
-                plat->pathStop = 2;
+                plat->pathStop = PLAT_STOP_AT_NEXT;
             }
             if (actor->flags & ACTOR_FLAG_ONE_HIT) {
                 actor->timer = 1;
@@ -1232,7 +1232,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                                       actor->beh->squashMax);
                     }
                     if (plat != NULL) {
-                        if (plat->flags & 0x200) {
+                        if (plat->flags & PLAT_FLAG_CARRIES) {
                             platVelocityAt(&sPlatPush, plat, &actor->pos, 0);
                         }
                         for (k = 0; k < 3; k++) {
@@ -1277,7 +1277,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                 }
             }
         }
-        if (actor == &gBall && gBallState.kind == 6 && gPlayerActor.anim->seg != 0x41 && gWarpTimer == 0) {
+        if (actor == &gBall && gBallState.kind == BALL_KIND_CBALL && gPlayerActor.anim->seg != 0x41 && gWarpTimer == 0) {
             VSUB(&moved, &gBall.pos, &gBall.prevPos);
             fa = ABS(PDOT(&moved, poly));
             fa = MAX(fa, ABS(PDOT(&gBall.vel, poly)));
@@ -1319,14 +1319,14 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
         if (plat == NULL) {
             continue;
         }
-        if ((plat->flags & 0x100) && (actor->flags & 0x200)) {
-            if (actor->speed > 1.0f || (actor->kind == 0x10 && i != 0)) {
-                plat->flags |= 2;
+        if ((plat->flags & PLAT_FLAG_BREAKABLE) && (actor->flags & 0x200)) {
+            if (actor->speed > 1.0f || (actor->kind == NME_SWISH && i != 0)) {
+                plat->flags |= PLAT_FLAG_DESTROY;
             }
         }
-        if ((plat->flags & 0x40000) && actor == &gBall && gBallState.kind == 1 && actor->speed > 6.0f) {
+        if ((plat->flags & PLAT_FLAG_BOWLING_BREAKS) && actor == &gBall && gBallState.kind == BALL_KIND_BOWLING && actor->speed > 6.0f) {
             if (actor->owner == NULL || (actor->owner == &gPlayerActor && gPlayer.unk23 != 0)) {
-                plat->flags |= 2;
+                plat->flags |= PLAT_FLAG_DESTROY;
             }
         }
         if ((actor->flags & 0x400) && (plat->act.flags & 0x400)) {
@@ -1336,7 +1336,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
         if (plat->flags & 8) {
             actor->stats->unk0B = 1;
         }
-        if (plat->flags & 0x4000) {
+        if (plat->flags & PLAT_FLAG_HARMFUL) {
             if (actor == &gPlayerActor) {
                 playerDamage(1, 1);
                 res |= 1;
@@ -1368,7 +1368,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                 actor->kind = ACTOR_KIND_PROJECTILE;
             }
             plat->path->wait = 1;
-            plat->pathStop = 2;
+            plat->pathStop = PLAT_STOP_AT_NEXT;
         }
         if (plat->spin != NULL) {
             turn = plat->spin->turn;
@@ -1398,7 +1398,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                     }
                     if ((plat->act.flags & 0x200000) && (actor->flags & 0x200000)) {
                         onTop = 0;
-                        if (actor->stats->waterState != 0) {
+                        if (actor->stats->waterState != WATER_OUT) {
                             relVel.y = relVel.y / 2.0f;
                         } else {
                             plat->act.vel.y *= 0.9;
@@ -1435,7 +1435,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                     }
                 }
             }
-            if (plat->flags & 0x10000) {
+            if (plat->flags & PLAT_FLAG_SELF_RIGHTING) {
                 vecXZSub(&fromCentre, &actor->pos, &plat->act.pos);
                 fa = sqrtf(fromCentre.x * fromCentre.x + fromCentre.z * fromCentre.z);
                 if (fa != 0.0f) {
@@ -1449,7 +1449,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                     quatToAxisAngle(&plat->act.spin, &axisAngle);
                 }
             }
-            if ((plat->flags & 0x10) && !(actor->flags & ACTOR_FLAG_TOUCHED_PLAYER)) {
+            if ((plat->flags & PLAT_FLAG_TURN_CAPPED) && !(actor->flags & ACTOR_FLAG_TOUCHED_PLAYER)) {
                 VSUB(&w, &actor->vel, &plat->act.vel);
                 if (actor->flags & ACTOR_FLAG_GRAVITY) {
                     w.y -= gGravity;
@@ -1482,7 +1482,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                 }
             }
         }
-        if (plat->spin == NULL || (plat->flags & 0x10000)) {
+        if (plat->spin == NULL || (plat->flags & PLAT_FLAG_SELF_RIGHTING)) {
             continue;
         }
         if (!(others[0] < 3 && others[1] < 3)) {
@@ -1512,7 +1512,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
         vec3Normalize(&dir);
         VSUB(&hit, &actor->pos, &proj);
         VADD(&hit, &hit, &gSphereOffset[i]);
-        if ((&turn.x)[axis] != 0.0f && (plat->flags & 0x10)) {
+        if ((&turn.x)[axis] != 0.0f && (plat->flags & PLAT_FLAG_TURN_CAPPED)) {
             for (j = 0; actor->col->planes[j] != NULL; j++) {
                 if (poly != actor->col->planes[j]) {
                     if (VDOT(&dir, (Vec3f *)actor->col->planes[j]) < -0.5) {
@@ -1589,7 +1589,7 @@ f32 findFloor(Vec3f *pos, Poly **floor, Plat **floorPlat, Ctx *cache) {
     }
 
     for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
-        if (plat->flags & 0x84) {
+        if (plat->flags & (PLAT_FLAG_INTANGIBLE | PLAT_FLAG_NO_MODEL)) {
             continue;
         }
         if (pos->y - plat->act.pos.y - plat->act.radius > best) {
@@ -1742,10 +1742,10 @@ void actorPlaceSpheres(Actor *actor) {
     pos = gSpherePos;
     offset = gSphereOffset;
     for (i = 0; i < actor->col->sphereCount; i++) {
-        if (actor->col->spheres[i].flags & 0x20) {
+        if (actor->col->spheres[i].flags & HIT_CENTRED) {
             pos[i] = actor->pos;
             offset[i].x = offset[i].y = offset[i].z = 0.0f;
-        } else if (actor->col->spheres[i].flags & 0x10) {
+        } else if (actor->col->spheres[i].flags & HIT_ABSOLUTE) {
             pos[i] = actor->col->spheres[i].unk00;
             offset[i].x = pos[i].x - actor->pos.x;
             offset[i].y = pos[i].y - actor->pos.y;

@@ -160,7 +160,7 @@ func_/D_ names in step 2.4).
  * give (the second reloads it, 137 -> 138 words). */
 ```
 
-## ballPushSpeed
+## ballBounceMoveSpeed (was ballPushSpeed)
 
 ```
 /* THE SWITCH HALF OF THE RODATA UNBLOCK, and the reason this function was the
@@ -479,7 +479,7 @@ func_/D_ names in step 2.4).
  * appends them to the function's pool in first-use order with no alignment,
  * exactly as the period assembler did.  Never as an extern and never as a
  * const global -- that makes the constant a MEM instead of a CONST_DOUBLE and
- * moves it to a different callee-saved FP register.  ballPushSpeed's jump
+ * moves it to a different callee-saved FP register.  ballBounceMoveSpeed's jump
  * table, jtbl_8010B880, is likewise inside the run and now nameable.
  *
  * (The functions decompiled before the carve used to name their pooled f32s

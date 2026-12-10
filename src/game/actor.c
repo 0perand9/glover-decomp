@@ -45,6 +45,7 @@
 #include "sound.h"
 #include "texbank.h"
 #include "text.h"
+#include "water.h"
 #include "wind.h"
 
 
@@ -324,10 +325,10 @@ __inline s32 playerHoldsBall(void) {
 
     if (gPlayer.unk23 == 0 && gBall.owner == &gPlayerActor) {
         state = gPlayerActor.stats->state;
-        if (state == PLAYER_STATE_BALL || state == 5) {
+        if (state == PLAYER_STATE_BALL || state == PLAYER_STATE_AIM_LONG) {
             return 1;
         }
-        if (state == 11 || state == 12) {
+        if (state == PLAYER_STATE_AIM_HIGH || state == 12) {
             return 1;
         }
         if (state == 14 || state == 15) {
@@ -366,7 +367,7 @@ void modelAllocSprites(MdlNode *node) {
             spr->r = 0xFF;
             spr->a = 0x80;
             if (node->alpha < 0xFF) {
-                spr->flags = 1;
+                spr->flags = SPR_FLAG_LATE;
             } else {
                 spr->flags = 0;
             }
@@ -457,7 +458,7 @@ void actorUpdateRadius(Actor *actor) {
 
     max = 0.0f;
     for (i = 0; i < actor->col->sphereCount; i++) {
-        if (actor->col->spheres[i].flags & 0x10) {
+        if (actor->col->spheres[i].flags & HIT_ABSOLUTE) {
             VSUB(&offset, &actor->pos, &actor->col->spheres[i].unk00);
             reach = sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
         } else {
@@ -624,7 +625,7 @@ void actorUpdate(Actor *actor) {
         actorUnlink(actor);
         if (actor->stats != NULL && actor->stats->enemyIndex != -1 &&
             gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_FROG] != 0) {
-            nmeFreeModel((Nme *)actor, 0x3A);
+            nmeFreeModel((Nme *)actor, NME_NMEFROG);
             objFind(&actor->model, crcString(gNmeModelNames[gNmes[actor->stats->enemyIndex].actor.kind]),
                           gNmeModelNames[gNmes[actor->stats->enemyIndex].actor.kind], 1);
             gNmes[actor->stats->enemyIndex].ai.flags &= ~NME_FLAG_FROG;
@@ -887,7 +888,7 @@ static s32 actorCollideAndFall(Actor *actor) {
         }
         if (actor->flags & ACTOR_FLAG_NO_SPEED_CAP) {
             minY = -100000.0f;
-        } else if (!(actor->flags & 0x200000) && actor->stats != NULL && actor->stats->waterState != 0) {
+        } else if (!(actor->flags & 0x200000) && actor->stats != NULL && actor->stats->waterState != WATER_OUT) {
             minY = -3.75f;
             grav /= 2.5;
         } else {
@@ -1107,9 +1108,9 @@ static s32 actorWarpUpdate(Actor *actor) {
                     if (trig->plat->spin->angle.y != 0.0f) {
                         vec3RotateY(&pos, &trig->pos, trig->plat->spin->angle.y);
                     } else if (trig->plat->spin->angle.x != 0.0f) {
-                        vec3RotateAxis(&pos, &trig->pos, trig->plat->spin->angle.x, 0);
+                        vec3RotateAxis(&pos, &trig->pos, trig->plat->spin->angle.x, AXIS_X);
                     } else if (trig->plat->spin->angle.z != 0.0f) {
-                        vec3RotateAxis(&pos, &trig->pos, trig->plat->spin->angle.z, 2);
+                        vec3RotateAxis(&pos, &trig->pos, trig->plat->spin->angle.z, AXIS_Z);
                     }
                     actor->pos.x = pos.x + trig->plat->act.pos.x;
                     actor->pos.y = pos.y + trig->plat->act.pos.y;
@@ -1166,9 +1167,9 @@ static s32 actorWarpUpdate(Actor *actor) {
             }
             actor->pos.y += actor->radius;
             actor->prevPos = actor->pos;
-            sfxPlayAt(0x13E, &actor->pos, 100, 0x80);
+            sfxPlayAt(SFX_WARP_OUT, &actor->pos, 100, 0x80);
             if (actor == &gPlayerActor) {
-                powerUpEnd(3);
+                powerUpEnd(POWERUP_STICKY);
             }
             return 0;
         }
@@ -1228,7 +1229,7 @@ void platCarry(Vec3f *pos, Vec3f *carryPos, Vec3f *vel, Vec3f *rot, Vec3f *targe
     s32 axis;
     s32 i;
 
-    if (standOn != 0 && (standOn->flags & 0x200)) {
+    if (standOn != 0 && (standOn->flags & PLAT_FLAG_CARRIES)) {
         if (standOn->spin != 0) {
             rel.x = pos->x - standOn->act.pos.x;
             rel.y = pos->y - standOn->act.pos.y;
@@ -1248,7 +1249,7 @@ void platCarry(Vec3f *pos, Vec3f *carryPos, Vec3f *vel, Vec3f *rot, Vec3f *targe
             velRemovePush(&vel->x, &push.x);
         }
     }
-    if (hangFrom != 0 && standOn != hangFrom && (hangFrom->flags & 0x200)) {
+    if (hangFrom != 0 && standOn != hangFrom && (hangFrom->flags & PLAT_FLAG_CARRIES)) {
         platVelocityAt(&push, hangFrom, pos, 1);
         velAddPush(&vel->x, &push.x);
     }
@@ -1295,7 +1296,7 @@ void platCarry(Vec3f *pos, Vec3f *carryPos, Vec3f *vel, Vec3f *rot, Vec3f *targe
                 rel.x = pos->x - plat->act.pos.x;
                 rel.y = pos->y - plat->act.pos.y;
                 rel.z = pos->z - plat->act.pos.z;
-                vec3RotateAxis(&rel, &rel, -plat->spin->angle.y, 1);
+                vec3RotateAxis(&rel, &rel, -plat->spin->angle.y, AXIS_Y);
                 flat[0] = rel.y;
                 flat[1] = rel.z;
                 len = sqrtf(flat[0] * flat[0] + flat[1] * flat[1]);
@@ -1305,7 +1306,7 @@ void platCarry(Vec3f *pos, Vec3f *carryPos, Vec3f *vel, Vec3f *rot, Vec3f *targe
                 flat[1] = len * sinf(ang);
                 rel.y = flat[0];
                 rel.z = flat[1];
-                vec3RotateAxis(&rel, &rel, plat->spin->angle.y, 1);
+                vec3RotateAxis(&rel, &rel, plat->spin->angle.y, AXIS_Y);
                 pos->x = plat->act.pos.x + rel.x;
                 pos->y = plat->act.pos.y + rel.y;
                 pos->z = plat->act.pos.z + rel.z;
@@ -1314,7 +1315,7 @@ void platCarry(Vec3f *pos, Vec3f *carryPos, Vec3f *vel, Vec3f *rot, Vec3f *targe
                 rel.x = pos->x - plat->act.pos.x;
                 rel.y = pos->y - plat->act.pos.y;
                 rel.z = pos->z - plat->act.pos.z;
-                vec3RotateAxis(&rel, &rel, -plat->spin->angle.y, 1);
+                vec3RotateAxis(&rel, &rel, -plat->spin->angle.y, AXIS_Y);
                 flat[0] = rel.x;
                 flat[1] = rel.y;
                 len = sqrtf(flat[0] * flat[0] + flat[1] * flat[1]);
@@ -1324,7 +1325,7 @@ void platCarry(Vec3f *pos, Vec3f *carryPos, Vec3f *vel, Vec3f *rot, Vec3f *targe
                 flat[1] = len * sinf(ang);
                 rel.x = flat[0];
                 rel.y = flat[1];
-                vec3RotateAxis(&rel, &rel, plat->spin->angle.y, 1);
+                vec3RotateAxis(&rel, &rel, plat->spin->angle.y, AXIS_Y);
                 pos->x = plat->act.pos.x + rel.x;
                 pos->y = plat->act.pos.y + rel.y;
                 pos->z = plat->act.pos.z + rel.z;
@@ -1444,7 +1445,7 @@ void actorAccelFacing(Actor *actor, f32 accel, f32 maxSpeed) {
         vec3RotateQuat(&dir, &dir, &actor->orient);
     } else {
         yaw = actor->rot.y;
-        vec3RotateAxis(&dir, &dir, actor->rot.x, 0);
+        vec3RotateAxis(&dir, &dir, actor->rot.x, AXIS_X);
         vec3RotateY(&dir, &dir, yaw);
     }
     dir.x *= accel;
@@ -1600,7 +1601,7 @@ void physicsLateUpdate(void) {
     if (gBallState.state == BALL_STATE_HELD) {
         gBallState.unk18 = 0;
         if (gBallState.holdSphere == -1) {
-            if (gBallState.holder->actor.kind == 0x1E) {
+            if (gBallState.holder->actor.kind == NME_CHUCK) {
                 vecXZCopy(&gBallState.holder->actor.pos, &gBall.pos);
                 vecXZCopy(&gBall.vel, &gBallState.holder->actor.vel);
                 gBallState.holder->actor.vel.y = gBall.vel.y;
@@ -1620,7 +1621,7 @@ void physicsLateUpdate(void) {
             VADD(&gBall.pos, &gBall.pos, &v);
             VADD(&gBall.pos, &gBall.pos, &gBallState.holder->actor.vel);
         }
-        if (gBallState.holder->actor.kind == 0x1C) {
+        if (gBallState.holder->actor.kind == NME_BUGLE) {
             vec3Normalize(&w);
             actorSquash(&gBall, &w, -3.0f, 0.5f);
             if (vec3Dist(&gBall.pos, &gBallState.holder->actor.pos) <
@@ -1836,7 +1837,7 @@ s32 actorTouchWarp(Actor *actor, Plat *plat) {
                 actor->stats->warp = trig;
                 actor->stats->warpTimer = trig->shrinkFrames;
             }
-            sfxPlayAt(0x13D, &actor->pos, 100, 0x80);
+            sfxPlayAt(SFX_WARP_IN, &actor->pos, 100, 0x80);
             return 1;
         }
     }
@@ -1849,19 +1850,19 @@ __inline void actorFreeBlocks(Actor *actor, s32 blocks) {
     if (actor->model != 0) {
         jfree(&actor->statMtx);
     }
-    if (blocks & 1) {
+    if (blocks & ACTOR_PART_BEH) {
         jfree(&actor->beh);
     }
-    if (blocks & 2) {
+    if (blocks & ACTOR_PART_COL) {
         jfree(&actor->col);
     }
-    if (blocks & 4) {
+    if (blocks & ACTOR_PART_ANIM) {
         jfree(&actor->anim);
     }
-    if (blocks & 8) {
+    if (blocks & ACTOR_PART_SHADOW) {
         jfree(&actor->shadow);
     }
-    if (blocks & 0x10) {
+    if (blocks & ACTOR_PART_STATS) {
         jfree(&actor->stats);
     }
 }
@@ -1900,7 +1901,7 @@ static __inline void modelFreeSprites(MdlNode *node) {
  * planes, then the record itself. */
 void actorFree(Actor *actor) {
     actorUnlink(actor);
-    actorFreeBlocks(actor, 0x1F);
+    actorFreeBlocks(actor, ACTOR_PART_BEH | ACTOR_PART_COL | ACTOR_PART_ANIM | ACTOR_PART_SHADOW | ACTOR_PART_STATS);
     if (actor->model != 0) {
         if (actor->model->root != 0) {
             modelFreeSprites(actor->model->root);

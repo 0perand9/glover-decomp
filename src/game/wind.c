@@ -85,9 +85,9 @@ void platFanUpdate(Plat *o) {
         if ((ang = spin->angle.y - spin->prevAngle.y) != 0.0f) {
             vec3RotateY(&fan->dir, &fan->dir, ang);
         } else if ((ang = spin->angle.x - spin->prevAngle.x) != 0.0f) {
-            vec3RotateAxis(&fan->dir, &fan->dir, ang, 0);
+            vec3RotateAxis(&fan->dir, &fan->dir, ang, AXIS_X);
         } else if ((ang = spin->angle.z - spin->prevAngle.z) != 0.0f) {
-            vec3RotateAxis(&fan->dir, &fan->dir, ang, 2);
+            vec3RotateAxis(&fan->dir, &fan->dir, ang, AXIS_Z);
         }
     }
     if (fan->on != 1) {
@@ -181,7 +181,7 @@ void windUpdate(void) {
                     p->act.vel.z *= f;
                     p->act.timer = life;
                     if (randInt(2) == 0) {
-                        p->spr.flags |= 2;
+                        p->spr.flags |= SPR_FLAG_FLIP_X;
                     }
                 }
             }

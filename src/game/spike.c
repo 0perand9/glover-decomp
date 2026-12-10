@@ -64,12 +64,12 @@ void spikesUpdate(void) {
                     }
                 }
             } else if (a == &gBall) {
-                if (gBallState.state != 2) {
+                if (gBallState.state != BALL_STATE_DESTROYED) {
                     if (vec3Dist(&a->pos, &pos) < gBall.radius + 1.0 + gSpikeReach) {
                         ballDestroy();
                     }
                 }
-            } else if (a->kind == 0x1C) {
+            } else if (a->kind == NME_BUGLE) {
                 if (vec3Dist(&a->pos, &pos) < a->col->spheres[0].unk18 + 4.0 + gSpikeReach) {
                     nmeKill(&gNmes[a->stats->enemyIndex]);
                 }

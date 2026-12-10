@@ -347,7 +347,7 @@ static void actionDo(Action *a) {
         g = collectNew(a->target, &a->args.vec, 0, a->flags);
         g->tag = a->value;
         g->act.scale.x = g->act.scale.y = g->act.scale.z = 0.0f;
-        pclBurst(&g->act.pos, 6, 0x13);
+        pclBurst(&g->act.pos, 6, PCL_STAR);
         screenFadeSet(0, 0, 0xFF, 0xF5, -0x1E);
         break;
     case ACTION_CAMEO:
@@ -419,7 +419,7 @@ static void actionDo(Action *a) {
                 gNmes[i].actor.scale.x = gNmes[i].actor.scale.y = gNmes[i].actor.scale.z =
                     gNmeTypes[gNmes[i].actor.kind].scale;
                 actorLink(&gNmes[i].actor);
-                pclBurst(&gNmes[i].actor.pos, 6, 0x13);
+                pclBurst(&gNmes[i].actor.pos, 6, PCL_STAR);
                 if (gGameState[0].level == LEVEL_CARNIVAL_1) {
                     screenFadeSet(0xFF, 0, 0, 0xF5, -0x1E);
                 }
@@ -554,7 +554,7 @@ static void actionDo(Action *a) {
                         if (a->value != -1.0f) {
                             p->maxSpeed = a->value;
                         }
-                        if ((a->flags & 4) && p->act.speed > p->maxSpeed) {
+                        if ((a->flags & ACTION_FLAG_NOW) && p->act.speed > p->maxSpeed) {
                             p->act.vel.x *= p->maxSpeed / p->act.speed;
                             p->act.vel.y *= p->maxSpeed / p->act.speed;
                             p->act.vel.z *= p->maxSpeed / p->act.speed;

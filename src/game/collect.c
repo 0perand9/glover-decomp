@@ -311,7 +311,7 @@ static void garibsUpdate(void) {
                     dBall = best;
                     who = 2;
                     mult = 1;
-                    if (gBallState.kind == 6) {
+                    if (gBallState.kind == BALL_KIND_CBALL) {
                         mult = 2;
                     }
                 }
@@ -352,7 +352,7 @@ static void garibsUpdate(void) {
                         if (s->kind == GARIB_KIND_LIFE) {
                             gainLife();
                         } else {
-                            garibCollected(&s->spr.pos, 0x80, 0x8C);
+                            garibCollected(&s->spr.pos, 0x80, SFX_GARIB);
                         }
                     } else {
                         debrisBurst(D_80289320.pos.x, D_80289320.pos.y, 6, DEBRIS_SPARK);
@@ -386,7 +386,7 @@ static void garibsUpdate(void) {
                             break;
                         }
                         if (mult == 1) {
-                            garibCollected(&s->spr.pos, pitch, 0x8C);
+                            garibCollected(&s->spr.pos, pitch, SFX_GARIB);
                         } else {
                             garibCollected(&s->spr.pos, pitch, D_801EFD62);
                         }
@@ -432,7 +432,7 @@ static void collectsUpdate(void) {
             n->act.scale.y = f;
             n->act.scale.z = f;
             if (n->timer == 0) {
-                pclBurst(&n->act.pos, 6, 0x13);
+                pclBurst(&n->act.pos, 6, PCL_STAR);
                 scoreAdd(300);
                 if (n->respawn == 0) {
                     collectFree(n);
@@ -498,7 +498,7 @@ static void collectsUpdate(void) {
                 n->active = 0;
                 n->timer = 10;
                 n->act.shadow->alphaTo = 0;
-                sfxPlayAt(0x93, &n->act.pos, 100, 0x80);
+                sfxPlayAt(SFX_PICKUP, &n->act.pos, 100, 0x80);
                 gPlayerStats[PSTAT_CAST] = n->kind;
                 gPlayerStats[24] = n->kind;
                 if (gPlayer.otherGlove != 0 || gPlayerActor.stats->state == 0x21 || gBall.owner == &gPlayerActor ||
@@ -563,14 +563,14 @@ __inline void powerUpLoadModel(Actor *a, s32 idx, f32 scale) {
 void powerUpStart(s32 kind, s32 time) {
     s32 i;
 
-    if (kind == 11 && gBallState.growth == 0.0f) {
-        ballTextureMixKind(5);
-        *D_8029F438 = gBallTextures[5]->pixels;
-        *D_8029F96C = gBallTextures[5]->palette;
-        *D_8029F45C = gBallTextures[5]->pixels;
-        *D_8029FA5C = gBallTextures[5]->palette;
-        *D_8029F968 = gBallTextures[5]->pixels;
-        *D_8029F5D0 = gBallTextures[5]->palette;
+    if (kind == POWERUP_SNOW && gBallState.growth == 0.0f) {
+        ballTextureMixKind(BALL_KIND_SNOW);
+        *D_8029F438 = gBallTextures[BALL_KIND_SNOW]->pixels;
+        *D_8029F96C = gBallTextures[BALL_KIND_SNOW]->palette;
+        *D_8029F45C = gBallTextures[BALL_KIND_SNOW]->pixels;
+        *D_8029FA5C = gBallTextures[BALL_KIND_SNOW]->palette;
+        *D_8029F968 = gBallTextures[BALL_KIND_SNOW]->pixels;
+        *D_8029F5D0 = gBallTextures[BALL_KIND_SNOW]->palette;
         gBallState.growth = 1.0f;
         gBall.beh = &gActBeh[5];
         for (i = 0; i < 4; i++) {
@@ -607,7 +607,7 @@ void powerUpStart(s32 kind, s32 time) {
             *D_802902D0[1] = gGloveTex[1]->palette;
         }
         colourPuffRing(&gPlayerActor.pos);
-        sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
+        sfxPlayAt(SFX_POWERUP, &gPlayerActor.pos, 100, 200);
         break;
     case POWERUP_HERCULES:
         gPlayer.unk510 = 1;
@@ -617,14 +617,14 @@ void powerUpStart(s32 kind, s32 time) {
         playerScaleSize(&gPlayerActor.col->spheres[0].unk1C, 13.0f);
         gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C;
         colourPuffRing(&gPlayerActor.pos);
-        sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
+        sfxPlayAt(SFX_POWERUP, &gPlayerActor.pos, 100, 200);
         break;
     case POWERUP_FAST:
         gPlayerActor.beh->accel = 10.0f;
         gPlayerActor.beh->moveSpeed = 10.0f;
         powerUpLoadModel(&gPlayer.unk2DC, kind, 0.2f);
         colourPuffRing(&gPlayerActor.pos);
-        sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
+        sfxPlayAt(SFX_POWERUP, &gPlayerActor.pos, 100, 200);
         break;
     case POWERUP_BLADES:
         powerUpEnd(POWERUP_STICKY);
@@ -639,9 +639,9 @@ void powerUpStart(s32 kind, s32 time) {
         gPlayer.unk3C0.scale.y = 0.05f;
         gPlayer.unk3C0.scale.z = 0.15f;
         colourPuffRing(&gPlayerActor.pos);
-        sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
+        sfxPlayAt(SFX_POWERUP, &gPlayerActor.pos, 100, 200);
         break;
-    case 12:
+    case POWERUP_CBALL:
         if (gBallState.growth != 0.0f) {
             actorThrowPieces(&gBall, D_8029F460, 8, 1.0f);
         }
@@ -650,8 +650,8 @@ void powerUpStart(s32 kind, s32 time) {
     case POWERUP_POWER:
     case POWERUP_BEARING:
     case POWERUP_BEACH:
-        powerUpEnd(11);
-    case 11:
+        powerUpEnd(POWERUP_SNOW);
+    case POWERUP_SNOW:
         if (gBallState.unk104 == 0) {
             ballTextureMixKind(kind - 6);
             *D_8029F438 = gBallTextures[kind - 6]->pixels;
@@ -672,7 +672,7 @@ void powerUpStart(s32 kind, s32 time) {
         } else {
             gBall.damping = gBall.beh->damping;
         }
-        if (kind == 12) {
+        if (kind == POWERUP_CBALL) {
             for (i = 0; i < 4; i++) {
                 gBallHitMarks[i].alpha = 0;
             }
@@ -711,7 +711,7 @@ void powerUpStart(s32 kind, s32 time) {
                 powerUpEnd(i);
             }
         }
-        if (kind != 0) {
+        if (kind != POWERUP_RBLADES) {
             powerUpLoadModel(&gPlayer.unk1F8, kind, 0.2f);
         }
         gPlayerStats[PSTAT_POTION] = kind;
@@ -733,7 +733,7 @@ void powerUpEnd(s32 kind) {
     Collect *n;
     s32 i;
 
-    if (kind == 11 && gBallState.growth != 0.0f) {
+    if (kind == POWERUP_SNOW && gBallState.growth != 0.0f) {
         gBallState.growth = 0.0f;
         *D_8029F438 = gBallTextures[gBallState.kind]->pixels;
         *D_8029F96C = gBallTextures[gBallState.kind]->palette;
@@ -820,7 +820,7 @@ void powerUpEnd(s32 kind) {
             actorUnlink(&gPlayer.unk3C0);
             gPlayerActor.flags |= ACTOR_FLAG_GRAVITY;
             gBall.flags |= ACTOR_FLAG_GRAVITY;
-            gPlayerActor.col->spheres[0].flags |= 0x20;
+            gPlayerActor.col->spheres[0].flags |= HIT_CENTRED;
             col = gPlayerActor.col;
             col->spheres[0].unk00.y = 0.0f;
             gPlayerActor.rot.x = gPlayerActor.targetRot.x = col->spheres[0].unk00.y;
@@ -828,25 +828,25 @@ void powerUpEnd(s32 kind) {
             pos = gPlayerActor.pos;
             pos.y += 10.0f;
             colourPuffRing(&pos);
-            gPads[gPadPort].ignore[0] = 1;
-            gPads[gPadPort].ignore[1] = 1;
+            gPads[gPadPort].ignore[PAD_A] = 1;
+            gPads[gPadPort].ignore[PAD_B] = 1;
             break;
         case POWERUP_BOWLING:
         case POWERUP_POWER:
         case POWERUP_BEARING:
         case POWERUP_BEACH:
-        case 11:
-        case 12:
+        case POWERUP_SNOW:
+        case POWERUP_CBALL:
             if (gBallState.unk104 == 0) {
-                ballTextureMixKind(0);
-                *D_8029F438 = gBallTextures[0]->pixels;
-                *D_8029F96C = gBallTextures[0]->palette;
-                *D_8029F45C = gBallTextures[6]->pixels;
-                *D_8029FA5C = gBallTextures[6]->palette;
-                *D_8029F968 = gBallTextures[0]->pixels;
-                *D_8029F5D0 = gBallTextures[0]->palette;
+                ballTextureMixKind(BALL_KIND_NORMAL);
+                *D_8029F438 = gBallTextures[BALL_KIND_NORMAL]->pixels;
+                *D_8029F96C = gBallTextures[BALL_KIND_NORMAL]->palette;
+                *D_8029F45C = gBallTextures[BALL_KIND_CBALL]->pixels;
+                *D_8029FA5C = gBallTextures[BALL_KIND_CBALL]->palette;
+                *D_8029F968 = gBallTextures[BALL_KIND_NORMAL]->pixels;
+                *D_8029F5D0 = gBallTextures[BALL_KIND_NORMAL]->palette;
             }
-            ballSetKind(0);
+            ballSetKind(BALL_KIND_NORMAL);
             gBall.flags &= ~gBall.beh->flags;
             gBall.beh = &gActBeh[0];
             gBall.flags |= gBall.beh->flags;
@@ -871,8 +871,8 @@ void powerUpEnd(s32 kind) {
                 powerUpEnd(POWERUP_POWER);
                 powerUpEnd(POWERUP_BOWLING);
                 powerUpEnd(POWERUP_BEACH);
-                powerUpEnd(11);
-                powerUpEnd(12);
+                powerUpEnd(POWERUP_SNOW);
+                powerUpEnd(POWERUP_CBALL);
                 powerUpEnd(POWERUP_BEARING);
                 gBall.col->spheres[0].unk1C = 9.0f;
                 gBall.vel = gVec3Zero;
@@ -911,14 +911,14 @@ Collect *collectNew(s16 kind, Vec3f *pos, s16 respawn, s16 time) {
     n->respawn = respawn;
     n->time = time;
     objFind(&n->act.model, crcString(gPowerUpModels[n->kind]), NULL, 1);
-    actorAllocParts(&n->act, 0xC);
+    actorAllocParts(&n->act, ACTOR_PART_ANIM | ACTOR_PART_SHADOW);
     animPlay(&n->act, 0, 1, 0, 0.0f);
     n->size = 0.4f;
     n->act.scale.x = n->size;
     n->act.scale.y = n->size;
     n->act.scale.z = n->size;
     n->unkFC = 0x65;
-    n->act.kind = 0x3D;
+    n->act.kind = ACTOR_KIND_COLLECT;
     n->act.orient = gQuatIdentity;
     n->radiusSq = 400.0f;
     n->active = 1;
@@ -937,7 +937,7 @@ Collect *collectNew(s16 kind, Vec3f *pos, s16 respawn, s16 time) {
 __inline void gainLife(void) {
     gPlayerStats[PSTAT_LIVES]++;
     gHudMeters[3].value = 0x800;
-    sfxPlay(0x8F, 100, 0x80, 0x80);
+    sfxPlay(SFX_EXTRA_LIFE, 100, 0x80, 0x80);
     sfxPlay(0x10D, 100, 0x80, 0x80);
 }
 
@@ -959,7 +959,7 @@ void garibCollected(Vec3f *pos, s16 pitch, s16 sound) {
             && playerHoldsBall() == 0 && gPlayerActor.owner == NULL) {
             animPlay(&gPlayerActor, 0xD, 0, 0, 0.0f);
             gPlayerActor.targetRot.y = gCamEye.rot.y;
-            gPlayerActor.stats->state = 0x29;
+            gPlayerActor.stats->state = PLAYER_STATE_SCRIPTED;
             gPlayer.stateLock = 0x3F5;
             playerLockInput(0x14);
             gPlayerActor.vel.x *= 0.5;

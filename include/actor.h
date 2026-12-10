@@ -154,13 +154,21 @@ struct Actor {
 }; /* 0xE4 */
 
 /* Actor.kind. An enemy's kind is its type's index (nmeChangeType points
- * Actor.beh at gActBeh[kind]); these three are the ones physics tests. */
+ * Actor.beh at gActBeh[kind]; NME_*, nme.h); 1, 2 and 4 are the ones physics
+ * tests, 0x3B..0x3F the kinds landload.c and collect.c give the world's
+ * actors, after the allocation tags beside them. */
 enum ActorKind {
-    ACTOR_KIND_GLOVER     = 1, /* playerInit sets it on gPlayerActor */
-    ACTOR_KIND_BALL       = 2, /* ballInit sets it on gBall */
-    ACTOR_KIND_PROJECTILE = 4  /* bulletSetup gives every bullet's actor 4; actorUpdate caps its
-                                * speed in 3D, actorCollideActors doubles its impulse, and
-                                * actorCollidePoly makes an actor 4 when it knocks a path platform */
+    ACTOR_KIND_GLOVER     = 1,    /* playerInit sets it on gPlayerActor */
+    ACTOR_KIND_BALL       = 2,    /* ballInit sets it on gBall */
+    ACTOR_KIND_PROJECTILE = 4,    /* bulletSetup gives every bullet's actor 4; actorUpdate caps its
+                                   * speed in 3D, actorCollideActors doubles its impulse, and
+                                   * actorCollidePoly makes an actor 4 when it knocks a path platform */
+    ACTOR_KIND_PLAT       = 0x3B, /* every platform's Plat.act (landload.c, levplat.c) */
+    ACTOR_KIND_LAND       = 0x3C, /* a "Land_Actor", or a "Bkg_Actor" without animation (landload.c);
+                                   * landLoad builds its "Obj_Planes" */
+    ACTOR_KIND_COLLECT    = 0x3D, /* a "Collect" (collectNew) */
+    ACTOR_KIND_WATER      = 0x3E, /* a "Wtr_Actor" (landload.c); landLoad builds its "Obj_Planes" */
+    ACTOR_KIND_BKG_ANIM   = 0x3F  /* a "Bkg_Actor" of LAND_OP_BKG_ACTOR_ANIM, played from its load */
 };
 
 /* Actor.flags (ActBeh.flags is an actor's default word: ballInit stores
