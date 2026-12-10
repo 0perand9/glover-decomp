@@ -123,7 +123,7 @@ typedef struct SpanList {
 typedef struct Row44 { u8 unk[44]; } Row44;
 
 /* Local launch-parameter block built by nmeUpdateSwish: a position Vec3f at +0
-   and a velocity Vec3f at +0x10, 4 bytes of gap between.  &sp18.pos escapes
+   and a velocity Vec3f at +0x10, 4 bytes of gap between.  &dust.pos escapes
    into pclSpawn, which is what keeps the velocity stores alive. */
 typedef struct LaunchParams {
     /* 0x00 */ Vec3f pos;
@@ -311,7 +311,7 @@ static void func_801A28AC(void);
  *    the ROM's order as written.
  */
 void nmeUpdateSwish(Nme *o) {
-    LaunchParams sp18;
+    LaunchParams dust;
 
     o->actor.flags &= ~0x200;
     o->actor.col->spheres[1].flags |= 4;
@@ -348,22 +348,22 @@ void nmeUpdateSwish(Nme *o) {
         if (((o->actor.anim->frame >= 75.0f) & (o->actor.anim->frame <= 80.0f)) ||
             ((o->actor.anim->frame >= 82.0f) & (o->actor.anim->frame <= 85.0f)) ||
             ((o->actor.anim->frame >= 88.0f) & (o->actor.anim->frame <= 91.0f))) {
-            vecXZCopy(&sp18.pos, &o->actor.pos);
-            vecXZAccScaled(&sp18.pos, &o->actor.vel, 0.9f);
+            vecXZCopy(&dust.pos, &o->actor.pos);
+            vecXZAccScaled(&dust.pos, &o->actor.vel, 0.9f);
 
-            sp18.pos.x += randInt(5) - 2;
-            sp18.pos.z += randInt(5) - 2;
-            sp18.pos.y = o->actor.pos.y - o->actor.col->spheres[0].unk18 + 3.0f;
+            dust.pos.x += randInt(5) - 2;
+            dust.pos.z += randInt(5) - 2;
+            dust.pos.y = o->actor.pos.y - o->actor.col->spheres[0].unk18 + 3.0f;
 
-            sp18.vel = *&o->actor.vel;
-            sp18.vel.x = sp18.vel.x * 0.8;
-            sp18.vel.z = sp18.vel.z * 0.8;
+            dust.vel = *&o->actor.vel;
+            dust.vel.x = dust.vel.x * 0.8;
+            dust.vel.z = dust.vel.z * 0.8;
 
-            sp18.pos.x += randInt(5) - 2;
-            sp18.pos.z += randInt(5) - 2;
-            sp18.pos.y += 4.0f;
+            dust.pos.x += randInt(5) - 2;
+            dust.pos.z += randInt(5) - 2;
+            dust.pos.y += 4.0f;
 
-            pclSpawn(0, &sp18.pos, &o->actor.vel, 0, 0);
+            pclSpawn(0, &dust.pos, &o->actor.vel, 0, 0);
         }
 
         vec3Normalize(&o->actor.vel);
@@ -437,7 +437,7 @@ __inline void nmeSetSpinY(Nme *o, f32 v) {
  * stores the choice from the registers that happen to hold 1 and 2 ($s2, the
  * step timer just compared with 1, and $s3, the 2 of the earlier test). */
 void nmeUpdateCrumpet(Nme *o) {
-    Vec3f sp18;
+    Vec3f dir;
 
     if (o->ai.stepTime == 1) {
         if (o->ai.instr.op == NME_OP_MOVE_TO) {
@@ -471,16 +471,16 @@ void nmeUpdateCrumpet(Nme *o) {
             }
         }
         if (o->ai.unk188 == 1) {
-            sp18.x = o->actor.pos.x - gPlayerActor.pos.x;
-            sp18.y = o->actor.pos.y - gPlayerActor.pos.y;
-            sp18.z = o->actor.pos.z - gPlayerActor.pos.z;
+            dir.x = o->actor.pos.x - gPlayerActor.pos.x;
+            dir.y = o->actor.pos.y - gPlayerActor.pos.y;
+            dir.z = o->actor.pos.z - gPlayerActor.pos.z;
         } else {
-            sp18.x = o->actor.pos.x - gBall.pos.x;
-            sp18.y = o->actor.pos.y - gBall.pos.y;
-            sp18.z = o->actor.pos.z - gBall.pos.z;
+            dir.x = o->actor.pos.x - gBall.pos.x;
+            dir.y = o->actor.pos.y - gBall.pos.y;
+            dir.z = o->actor.pos.z - gBall.pos.z;
         }
-        o->actor.targetRot.y = angleWrap(atan2Table(sp18.x, sp18.z) + 3.141592654);
-        o->actor.targetRot.x = angleWrap(atan2Table(sp18.y, sqrtf(sp18.x * sp18.x + sp18.z * sp18.z)) - 0.4);
+        o->actor.targetRot.y = angleWrap(atan2Table(dir.x, dir.z) + 3.141592654);
+        o->actor.targetRot.x = angleWrap(atan2Table(dir.y, sqrtf(dir.x * dir.x + dir.z * dir.z)) - 0.4);
         if (o->actor.anim->segs[12].first + 0x23 < o->actor.anim->frame) {
             if (o->sfx[1].handle == 0) {
                 sfxSlotStart(&o->sfx[1], 0x24, 0x50, &o->actor.pos, 0x80);
@@ -512,7 +512,7 @@ void quatTurnTowardLong(Quat *a, Quat *b, f32 t, Quat *dst);
  * variable ($f20 across every call); ABS() of the spin compares as a double
  * against 0.01. */
 void nmeUpdateCannon(Nme *o) {
-    Quat sp10;
+    Quat upright;
     f32 speed;
 
     speed = sqrtf(o->actor.vel.x * o->actor.vel.x + o->actor.vel.z * o->actor.vel.z);
@@ -527,8 +527,8 @@ void nmeUpdateCannon(Nme *o) {
             o->actor.flags &= ~0x08000000;
             if (speed < D_801F01B4) {
                 D_801ED3E0.w = atan2Table(gPlayerActor.pos.x - o->actor.pos.x, gPlayerActor.pos.z - o->actor.pos.z);
-                axisAngleToQuat(&sp10, &D_801ED3E0);
-                quatTurnTowardLong(&o->actor.orient, &sp10, 0.8f, &o->actor.orient);
+                axisAngleToQuat(&upright, &D_801ED3E0);
+                quatTurnTowardLong(&o->actor.orient, &upright, 0.8f, &o->actor.orient);
                 if (randInt(0x46) == 0) {
                     nmeSetSpinY(o, D_801F01B0);
                 }
@@ -631,7 +631,7 @@ void powerUpStart(s32 arg0, s32 arg1);
  *    three skipped blocks in between.  VEC_SCALE_XZ and the two members
  *    written out are byte-identical here; the macro is a CHOICE.
  *  - The direction is normalised with the reciprocal written into the
- *    scaling (VSCALE(&sp18, 1.0f / d), one div.s into $f2); held in the
+ *    scaling (VSCALE(&v, 1.0f / d), one div.s into $f2); held in the
  *    local that then takes the pull it is in $f6 and the three products
  *    move down a register each (366/383).
  *  - The pull is assigned and then clamped in a second statement: the sum is
@@ -641,8 +641,8 @@ void powerUpStart(s32 arg0, s32 arg1);
  *    first branch (xori / sltu / and at 0x8019BA78).
  *  - unk164 is written ahead of the last sfxPlayAt, in its delay slot. */
 void nmeUpdateSucker(Nme *o) {
-    Vec3f sp18;
-    Vec3f sp28;
+    Vec3f v;
+    Vec3f vel;
     f32 d;
     f32 t;
 
@@ -650,13 +650,13 @@ void nmeUpdateSucker(Nme *o) {
         sfxPlayAt((s16)(randInt(3) + 0x5E), &o->actor.pos, 0x64, 0x80);
     }
     if (gModeFrames % 3 == 0) {
-        sp18.x = o->actor.col->spheres[2].unk00.x;
-        sp18.y = o->actor.col->spheres[2].unk00.y + 8.0f;
-        sp18.z = o->actor.col->spheres[2].unk00.z;
-        sp28.x = sp28.z = 0.0f;
-        sp28.y = 3.0f;
-        vec3AccScaled(&sp28, &o->actor.vel, 0.8f);
-        pclSpawn(1, &sp18, &sp28, 0, 0);
+        v.x = o->actor.col->spheres[2].unk00.x;
+        v.y = o->actor.col->spheres[2].unk00.y + 8.0f;
+        v.z = o->actor.col->spheres[2].unk00.z;
+        vel.x = vel.z = 0.0f;
+        vel.y = 3.0f;
+        vec3AccScaled(&vel, &o->actor.vel, 0.8f);
+        pclSpawn(1, &v, &vel, 0, 0);
     }
 
     if (gBallState.holder == o && o->actor.anim->seg != 10 && o->actor.anim->seg != 3) {
@@ -671,10 +671,10 @@ void nmeUpdateSucker(Nme *o) {
         o->actor.flags &= ~0x1000000;
         if (o->actor.anim->seg == 10 && o->actor.anim->ended != 0) {
             ballRelease(5);
-            sp18.x = 0.0f;
-            sp18.y = 28.0f;
-            sp18.z = -2.0f;
-            vec3RotateY(&gBall.vel, &sp18, o->actor.rot.y);
+            v.x = 0.0f;
+            v.y = 28.0f;
+            v.z = -2.0f;
+            vec3RotateY(&gBall.vel, &v, o->actor.rot.y);
             gBall.flags |= 0x1000018;
             animPlay(&o->actor, 0xB, 0, 0, 0.0f);
             animPlay(&o->actor, 0xF, 1, 1, 0.0f);
@@ -697,32 +697,32 @@ void nmeUpdateSucker(Nme *o) {
             sfxSlotStart(&o->sfx[0], 0x5B, 0x64, &o->actor.pos, 0x80);
         }
         VEC_SCALE_XZ(&gBall.vel, 0.5);
-        sp18.x = gBall.pos.x - o->actor.pos.x;
-        sp18.y = gBall.pos.y - o->actor.pos.y;
-        sp18.z = gBall.pos.z - o->actor.pos.z;
-        o->actor.targetRot.y = angleWrap(atan2Table(sp18.x, sp18.z));
+        v.x = gBall.pos.x - o->actor.pos.x;
+        v.y = gBall.pos.y - o->actor.pos.y;
+        v.z = gBall.pos.z - o->actor.pos.z;
+        o->actor.targetRot.y = angleWrap(atan2Table(v.x, v.z));
         actorSteerAngle(&o->actor, 1);
         actorSteerAngle(&o->actor, 1);
-        sp18.x = gBall.pos.x - o->actor.col->spheres[1].unk00.x;
-        sp18.y = gBall.pos.y - o->actor.col->spheres[1].unk00.y;
-        sp18.z = gBall.pos.z - o->actor.col->spheres[1].unk00.z;
-        d = sqrtf(sp18.x * sp18.x + sp18.y * sp18.y + sp18.z * sp18.z);
+        v.x = gBall.pos.x - o->actor.col->spheres[1].unk00.x;
+        v.y = gBall.pos.y - o->actor.col->spheres[1].unk00.y;
+        v.z = gBall.pos.z - o->actor.col->spheres[1].unk00.z;
+        d = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
         if (d != 0.0f) {
-            VSCALE(&sp18, 1.0f / d);
+            VSCALE(&v, 1.0f / d);
         }
         t = (f32)o->ai.stepTime * 2.0 / 10.0 + 1.0;
         t = MIN(3.0f, t);
-        actorSquash(&gBall, &sp18, -t, 1.0f - t / 6.0f);
+        actorSquash(&gBall, &v, -t, 1.0f - t / 6.0f);
         if (o->actor.anim->segs[12].first + 10 <= o->actor.anim->frame) {
             gBall.flags &= ~0x18;
             if (gBall.owner == &gPlayerActor && gPlayer.unk23 == 0) {
                 playerSetState(9);
             }
             if (d <= 12.0f) {
-                vec3AccScaled(&gBall.pos, &sp18, -d);
+                vec3AccScaled(&gBall.pos, &v, -d);
                 nmeSetStep(o, o->ai.step + 1, 1);
             } else {
-                vec3AccScaled(&gBall.pos, &sp18, -12.0f);
+                vec3AccScaled(&gBall.pos, &v, -12.0f);
             }
         }
     } else {
@@ -793,8 +793,8 @@ void nmeUpdateOpec(Nme *o) {
     f32 d1;
     f32 dist;
     f32 m;
-    Vec3f sp18;
-    Vec3f sp28;
+    Vec3f pos;
+    Vec3f vel;
     NmeAi *c = &o->ai;
 
     if (o->actor.flags & 0x4000000) {
@@ -822,39 +822,39 @@ void nmeUpdateOpec(Nme *o) {
         /*
          * Build two stack vectors passed to pclSpawn.
          *
-         * sp18 (position+velocity) and sp28 (a {0,K934,0} up-vector + velocity)
+         * pos (position+velocity) and vel (a {0,K934,0} up-vector + velocity)
          * are each written as base-then-accumulate. The base stores are DEAD
          * (addressable stack locals => no DSE), so both the base store and the
          * accumulated store survive, exactly as the ROM emits two swc1s per lane.
          *
          * Operand ORDER is load-bearing and asymmetric by necessity:
-         *   - sp18 uses `+=` (field + velocity): the ROM keeps the running value
-         *     in the destination reg (add.s fX,fX,f0). Reversing any sp18 lane
+         *   - pos uses `+=` (field + velocity): the ROM keeps the running value
+         *     in the destination reg (add.s fX,fX,f0). Reversing any pos lane
          *     regresses the match.
-         *   - sp28 uses `velocity + field`: the ROM emits add.s f0,f0,fBASE,
+         *   - vel uses `velocity + field`: the ROM emits add.s f0,f0,fBASE,
          *     reusing the freshly-LOADED velocity reg as the destination. This is
-         *     only observable on sp28.y, whose base reg (f4, recycled from sp18.x
+         *     only observable on vel.y, whose base reg (f4, recycled from pos.x
          *     and holding the -1.0f constant) is dying at the add; writing it
-         *     field-first (`+=`) would wrongly reuse f4 as the dest. sp28.x/sp28.z
+         *     field-first (`+=`) would wrongly reuse f4 as the dest. vel.x/vel.z
          *     read the still-live 0.0 reg (f2) and compile identically either way,
-         *     so all three sp28 lanes use the one form that sp28.y requires.
+         *     so all three vel lanes use the one form that vel.y requires.
          *
-         * sp28.y is assigned before the `sp28.x = sp28.z = 0.0f` chain so its
+         * vel.y is assigned before the `vel.x = vel.z = 0.0f` chain so its
          * store comes first (ROM store order y,z,x), and the chain's right-to-left
          * evaluation yields the single `mtc1 $zero` shared by the x and z stores.
          */
-        sp18.x = o->actor.prevPos.x;
-        sp18.y = o->actor.prevPos.y - 17.0f;
-        sp18.z = o->actor.prevPos.z;
-        sp18.x += o->actor.vel.x;
-        sp18.y += o->actor.vel.y;
-        sp18.z += o->actor.vel.z;
-        sp28.y = -1.0f;
-        sp28.x = sp28.z = 0.0f;
-        sp28.x = o->actor.vel.x + sp28.x;
-        sp28.y = o->actor.vel.y + sp28.y;
-        sp28.z = o->actor.vel.z + sp28.z;
-        pclSpawn(1, &sp18, &sp28, 0, 0);
+        pos.x = o->actor.prevPos.x;
+        pos.y = o->actor.prevPos.y - 17.0f;
+        pos.z = o->actor.prevPos.z;
+        pos.x += o->actor.vel.x;
+        pos.y += o->actor.vel.y;
+        pos.z += o->actor.vel.z;
+        vel.y = -1.0f;
+        vel.x = vel.z = 0.0f;
+        vel.x = o->actor.vel.x + vel.x;
+        vel.y = o->actor.vel.y + vel.y;
+        vel.z = o->actor.vel.z + vel.z;
+        pclSpawn(1, &pos, &vel, 0, 0);
     }
 
     if (o->actor.anim->seg == 4) {
@@ -868,20 +868,20 @@ void nmeUpdateOpec(Nme *o) {
             if (o->ai.bobPeriod != 0) {
                 o->actor.vel.y = o->actor.vel.y - (sineWave((f32)o->ai.bobPeriod, 0.0f, gModeFrames) * o->ai.bobAmp) * 0.5;
             }
-            sp18.y = gPlayerActor.pos.y + 15.0f;
+            pos.y = gPlayerActor.pos.y + 15.0f;
             if (o->ai.normal[0]->flags & 8) {
-                sp18.x = gPlayerActor.pos.x;
-                sp18.z = o->ai.target.z;
+                pos.x = gPlayerActor.pos.x;
+                pos.z = o->ai.target.z;
             } else {
                 /* .z before .x: matches the ROM store order in this arm. */
-                sp18.z = gPlayerActor.pos.z;
-                sp18.x = o->ai.target.x;
+                pos.z = gPlayerActor.pos.z;
+                pos.x = o->ai.target.x;
             }
-            nmeMoveTo(o, &sp18, 10.0f, 0x1006);
-            sp18.x = gPlayerActor.pos.x - o->actor.pos.x;
-            sp18.y = gPlayerActor.pos.y - o->actor.pos.y;
-            sp18.z = gPlayerActor.pos.z - o->actor.pos.z;
-            o->actor.targetRot.y = angleWrap(atan2Table(sp18.x, sp18.z));
+            nmeMoveTo(o, &pos, 10.0f, 0x1006);
+            pos.x = gPlayerActor.pos.x - o->actor.pos.x;
+            pos.y = gPlayerActor.pos.y - o->actor.pos.y;
+            pos.z = gPlayerActor.pos.z - o->actor.pos.z;
+            o->actor.targetRot.y = angleWrap(atan2Table(pos.x, pos.z));
             if (dist < 65.0f) {
                 if (o->actor.anim->seg != 11 && o->actor.anim->seg != 12) {
                     animPlay(&o->actor, 0xC, 0, 0, 0.0f);
@@ -946,8 +946,8 @@ void ballHit(void);
  *  - Leaving the search with `break` after the three outcomes, not `return`:
  *    the tail runs either way (j 0x8019CBE8). */
 void nmeUpdateRobes(Nme *o) {
-    Vec3f sp18;
-    Vec3f sp28;
+    Vec3f v;
+    Vec3f rel;
     Pcl *p;
     Bullet *n;
     s32 mode;
@@ -1001,8 +1001,8 @@ void nmeUpdateRobes(Nme *o) {
             if (d <= 250.0f) {
                 found = 1;
                 mode = 2;
-                VSUB(&sp18, &n->act.pos, &o->actor.pos);
-                dot = VDOT(&sp18, &n->act.vel);
+                VSUB(&v, &n->act.pos, &o->actor.pos);
+                dot = VDOT(&v, &n->act.vel);
                 if (d < 150.0f && dot < 0.0f) {
                     if (o->actor.anim->seg != 4) {
                         animPlay(&o->actor, 4, 0, 0, 0.0f);
@@ -1041,15 +1041,15 @@ void nmeUpdateRobes(Nme *o) {
                     }
                 }
                 if (mode == 2) {
-                    VSUB(&sp18, &n->act.pos, &o->actor.pos);
-                    o->actor.targetRot.y = angleWrap(atan2Table(sp18.x, sp18.z));
+                    VSUB(&v, &n->act.pos, &o->actor.pos);
+                    o->actor.targetRot.y = angleWrap(atan2Table(v.x, v.z));
                     o->actor.beh->turnSpeed *= 6.0f;
                     actorSteerAngle(&o->actor, 1);
                     o->actor.beh->turnSpeed /= 6.0f;
                     break;
                 }
-                VSUB(&sp18, &gPlayerActor.pos, &o->actor.pos);
-                o->actor.targetRot.y = angleWrap(atan2Table(sp18.x, sp18.z));
+                VSUB(&v, &gPlayerActor.pos, &o->actor.pos);
+                o->actor.targetRot.y = angleWrap(atan2Table(v.x, v.z));
                 o->actor.beh->turnSpeed *= 6.0f;
                 actorSteerAngle(&o->actor, 1);
                 o->actor.beh->turnSpeed /= 6.0f;
@@ -1087,18 +1087,18 @@ void nmeUpdateRobes(Nme *o) {
         VSCALE(&o->actor.vel, 0.5);
         if (gBallState.hitGrace == 0 && gBallState.kind != 6 && gBallState.unk104 == 0) {
             if (181.0f <= o->actor.anim->frame && o->actor.anim->frame <= 186.0f) {
-                sp18.x = 0.0f;
-                sp18.y = 45.0f;
-                sp18.z = -47.0f;
-                vec3RotateY(&sp18, &sp18, o->actor.rot.y);
-                VSUB(&sp28, &o->actor.pos, &sp18);
-                if (vec3Dist(&sp28, &gBall.pos) <= gBall.radius + gBall.radius) {
+                v.x = 0.0f;
+                v.y = 45.0f;
+                v.z = -47.0f;
+                vec3RotateY(&v, &v, o->actor.rot.y);
+                VSUB(&rel, &o->actor.pos, &v);
+                if (vec3Dist(&rel, &gBall.pos) <= gBall.radius + gBall.radius) {
                     for (i = 0; i < 10; i++) {
-                        sp18 = gBall.pos;
-                        sp18.x += (randInt(11) - 5) * 3;
-                        sp18.y += (randInt(11) - 5) * 3;
-                        sp18.z += (randInt(11) - 5) * 3;
-                        p = pclSpawn(0xB, &sp18, &D_801ED3C4, 0, 0);
+                        v = gBall.pos;
+                        v.x += (randInt(11) - 5) * 3;
+                        v.y += (randInt(11) - 5) * 3;
+                        v.z += (randInt(11) - 5) * 3;
+                        p = pclSpawn(0xB, &v, &D_801ED3C4, 0, 0);
                         if (p != NULL) {
                             s32 k = i % 3 + 3;
                             p->spr.scaleX *= k;
@@ -1122,28 +1122,28 @@ void nmeUpdateRobes(Nme *o) {
             }
         }
         if (o->actor.anim->frame <= 186.0f) {
-            vecXZSub(&sp18, &o->actor.pos, &gBall.pos);
-            vecXZNormalize(&sp18);
-            VEC_SCALE_XZ(&sp18, 47.0f);
-            vecXZAddTo(&sp18, &gBall.pos);
-            sp18.y = gBall.pos.y + 45.0f;
-            VSUB(&sp28, &o->actor.pos, &sp18);
-            d = sqrtf(sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z);
+            vecXZSub(&v, &o->actor.pos, &gBall.pos);
+            vecXZNormalize(&v);
+            VEC_SCALE_XZ(&v, 47.0f);
+            vecXZAddTo(&v, &gBall.pos);
+            v.y = gBall.pos.y + 45.0f;
+            VSUB(&rel, &o->actor.pos, &v);
+            d = sqrtf(rel.x * rel.x + rel.y * rel.y + rel.z * rel.z);
             if (D_801F01C0 < d) {
-                VSCALE(&sp28, D_801F01C0 / d);
-                VSUB(&o->actor.pos, &o->actor.pos, &sp28);
+                VSCALE(&rel, D_801F01C0 / d);
+                VSUB(&o->actor.pos, &o->actor.pos, &rel);
             } else {
-                o->actor.pos = sp18;
+                o->actor.pos = v;
             }
-            VSUB(&sp18, &gBall.pos, &o->actor.pos);
-            o->actor.targetRot.y = angleWrap(atan2Table(sp18.x, sp18.z));
+            VSUB(&v, &gBall.pos, &o->actor.pos);
+            o->actor.targetRot.y = angleWrap(atan2Table(v.x, v.z));
         }
     } else if (o->actor.anim->seg == 1) {
         if (o->ai.stepTime == 1) {
             sfxPlayAt(0x3A, &o->actor.pos, 0x64, 0x80);
         }
-        VSUB(&sp18, &gPlayerActor.pos, &o->actor.pos);
-        o->actor.targetRot.y = angleWrap(atan2Table(sp18.x, sp18.z));
+        VSUB(&v, &gPlayerActor.pos, &o->actor.pos);
+        o->actor.targetRot.y = angleWrap(atan2Table(v.x, v.z));
         if (o->ai.stepTime == 0x18) {
             bulletFire(&o->actor, 7, 0);
             sfxPlayAt(0x3B, &o->actor.pos, 0x64, 0x80);
@@ -1163,7 +1163,7 @@ void nmeUpdateRobes(Nme *o) {
  * idiom.  The 2.0f is one load into $f20, reused across both randInt
  * calls. */
 void nmeUpdateRaptor(Nme *o) {
-    Vec3f sp18;
+    Vec3f pos;
 
     switch (o->actor.anim->seg) {
     case 15:
@@ -1200,10 +1200,10 @@ void nmeUpdateRaptor(Nme *o) {
 
     if (o->actor.anim->seg == 0xC) {
         if (o->actor.anim->frame > 48.0f) {
-            sp18.x = o->actor.pos.x + (f32)randInt(5) - 2.0f;
-            sp18.y = o->actor.pos.y - o->actor.radius + 3.0f;
-            sp18.z = o->actor.pos.z + (f32)randInt(5) - 2.0f;
-            pclSpawn(0, &sp18, &D_801ED3C4, 0, 0);
+            pos.x = o->actor.pos.x + (f32)randInt(5) - 2.0f;
+            pos.y = o->actor.pos.y - o->actor.radius + 3.0f;
+            pos.z = o->actor.pos.z + (f32)randInt(5) - 2.0f;
+            pclSpawn(0, &pos, &D_801ED3C4, 0, 0);
         }
         o->actor.damping = 0.96f;
     } else {
@@ -1237,8 +1237,8 @@ void nmeUpdateRaptor(Nme *o) {
  *    vector view of unk04 and the integer view of unk1C (addiu $a1,$s0,0xE8
  *    / lw $a2,0x100($s0)). */
 void nmeUpdateChuck(Nme *o) {
-    Vec3f sp18;
-    Vec3f sp28;
+    Vec3f top;
+    Vec3f dir;
     s32 there;
     f32 d;
 
@@ -1266,27 +1266,27 @@ void nmeUpdateChuck(Nme *o) {
             gBall.vel.x = gBall.vel.x * 0.7;
             gBall.vel.z = gBall.vel.z * 0.7;
         }
-        sp18 = gBall.pos;
-        sp18.y = sp18.y + (gBall.col->spheres[0].unk18 + o->actor.radius);
-        sp28.x = sp18.x - o->actor.pos.x;
-        sp28.y = sp18.y - o->actor.pos.y;
-        sp28.z = sp18.z - o->actor.pos.z;
+        top = gBall.pos;
+        top.y = top.y + (gBall.col->spheres[0].unk18 + o->actor.radius);
+        dir.x = top.x - o->actor.pos.x;
+        dir.y = top.y - o->actor.pos.y;
+        dir.z = top.z - o->actor.pos.z;
         there = 0;
-        d = sqrtf(sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z);
+        d = sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
         if (d <= 4.0f) {
             there = 1;
         } else {
-            vec3AccScaled(&o->actor.pos, &sp28, 4.0f / d);
-            sp28.x = sp18.x - o->actor.pos.x;
-            sp28.y = sp18.y - o->actor.pos.y;
-            sp28.z = sp18.z - o->actor.pos.z;
-            d = sqrtf(sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z);
+            vec3AccScaled(&o->actor.pos, &dir, 4.0f / d);
+            dir.x = top.x - o->actor.pos.x;
+            dir.y = top.y - o->actor.pos.y;
+            dir.z = top.z - o->actor.pos.z;
+            d = sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
             if (d <= 4.0f) {
                 there = 1;
             }
         }
         if (there) {
-            o->actor.pos = sp18;
+            o->actor.pos = top;
             nmeGrab(o, &o->ai.instr.unk04.v, o->ai.instr.unk1C.i, o->ai.instr.flags);
             gBall.flags |= 1;
             animPlay(&o->actor, 9, 1, 1, 0.0f);
@@ -1335,17 +1335,17 @@ void nmeUpdateChuck(Nme *o) {
     }
 }
 
-/* sp10 is declared before sp20 because the ROM puts it at frame-vars offset 0
+/* dir is declared before centre because the ROM puts it at frame-vars offset 0
  * (BLK locals get their slots in declaration order, 12 bytes each rounded to
  * 16, so 0x10 and 0x20 with a 16-byte argument area below).
  *
- * sp20.y is deliberately never written -- the ROM writes only 0x20 and 0x28 of
+ * centre.y is deliberately never written -- the ROM writes only 0x20 and 0x28 of
  * that slot.  Nothing here READS it; vecXZSub receives the address, so
  * this reproduces the original's behaviour rather than relying on an
  * uninitialised value. */
 void nmeUpdateFrog(Nme *o) {
-    Vec3f sp10;
-    Vec3f sp20;
+    Vec3f dir;
+    Vec3f centre;
 
     if (o->ai.instr.op == NME_OP_JUMP && o->ai.stepTime == 2) {
         sfxPlayAt(0x68, &o->actor.pos, 0x32, 0x8C);
@@ -1360,10 +1360,10 @@ void nmeUpdateFrog(Nme *o) {
         }
         if (o->ai.cooldown == 0) {
             if (boxContainsXZ(&o->ai.bounds.pos, &o->actor.pos) == 0) {
-                sp20.x = o->ai.bounds.pos.x + o->ai.bounds.size.x / 2.0f;
-                sp20.z = o->ai.bounds.pos.z + o->ai.bounds.size.z / 2.0f;
-                vecXZSub(&sp10, &sp20, &o->actor.pos);
-                o->actor.targetRot.y = angleWrap(atan2Table(sp10.x, sp10.z));
+                centre.x = o->ai.bounds.pos.x + o->ai.bounds.size.x / 2.0f;
+                centre.z = o->ai.bounds.pos.z + o->ai.bounds.size.z / 2.0f;
+                vecXZSub(&dir, &centre, &o->actor.pos);
+                o->actor.targetRot.y = angleWrap(atan2Table(dir.x, dir.z));
                 nmeSetStep(o, 1, 0);
                 o->ai.cooldown = 0x50;
             }
@@ -1392,7 +1392,7 @@ void nmeUpdateFrog(Nme *o) {
  * (used as scalars in sibling nmeUpdateMalcom) handed to vec3AccScaled as a
  * Vec3f*. */
 void nmeUpdateBovva(Nme *o) {
-    Vec3f sp10;
+    Vec3f dir;
 
     if (o->ai.unk188 == 1 && o->ai.pause == 0) {
         if (o->actor.flags & 0x4000000) {
@@ -1416,11 +1416,11 @@ void nmeUpdateBovva(Nme *o) {
     }
 
     if (o->actor.anim->seg == 0xC) {
-        sp10.x = o->actor.pos.x - gPlayerActor.pos.x;
-        sp10.y = o->actor.pos.y - gPlayerActor.pos.y;
-        sp10.z = o->actor.pos.z - gPlayerActor.pos.z;
-        o->actor.targetRot.y = angleWrap(atan2Table(sp10.x, sp10.z));
-        o->actor.targetRot.x = angleWrap(atan2Table(-sp10.y, sqrtf(sp10.x * sp10.x + sp10.z * sp10.z)));
+        dir.x = o->actor.pos.x - gPlayerActor.pos.x;
+        dir.y = o->actor.pos.y - gPlayerActor.pos.y;
+        dir.z = o->actor.pos.z - gPlayerActor.pos.z;
+        o->actor.targetRot.y = angleWrap(atan2Table(dir.x, dir.z));
+        o->actor.targetRot.x = angleWrap(atan2Table(-dir.y, sqrtf(dir.x * dir.x + dir.z * dir.z)));
         o->actor.targetRot.z = 0.0f;
         actorSteerAngle(&o->actor, 1);
         actorSteerAngle(&o->actor, 0);
@@ -1441,13 +1441,13 @@ void nmeUpdateBovva(Nme *o) {
  * effect is playing, and unk04 is counted down by 5 until <= 0, when
  * sfxSlotStop stops it.
  *
- * sp18/sp28 field order is x, z, y: the .y assignment is last in source for
+ * pos/vel field order is x, z, y: the .y assignment is last in source for
  * both (writing x,y,z scores 177/216).  flags
  * gets |= 0x80080000 in the unkE4 branch, &= ~0x80000 in its else.  The shared
  * literal 2 (unk25C == 2 and quakeStartAt's last arg) stays in one register. */
 void nmeUpdateTracey(Nme *o) {
-    Vec3f sp18;
-    Vec3f sp28;
+    Vec3f pos;
+    Vec3f vel;
 
     if (o->actor.anim->seg == 11) {
         nmeMoveToXZ(o, &gPlayerActor.pos, 0.0f, 1);
@@ -1487,14 +1487,14 @@ void nmeUpdateTracey(Nme *o) {
             sfxPlayAt(0x27, &o->actor.pos, 0x64, 0x80);
         }
         if (gModeFrames & 1) {
-            vecXZCopy(&sp18, &o->actor.pos);
-            sp18.x = sp18.x + (randInt(11) - 5);
-            sp18.z = sp18.z + (randInt(11) - 5);
-            sp18.y = o->actor.pos.y + 25.0f;
-            sp28.x = randInt(5) - 2;
-            sp28.z = randInt(5) - 2;
-            sp28.y = 4.0f;
-            pclSpawn(0x12, &sp18, &sp28, 0, 0);
+            vecXZCopy(&pos, &o->actor.pos);
+            pos.x = pos.x + (randInt(11) - 5);
+            pos.z = pos.z + (randInt(11) - 5);
+            pos.y = o->actor.pos.y + 25.0f;
+            vel.x = randInt(5) - 2;
+            vel.z = randInt(5) - 2;
+            vel.y = 4.0f;
+            pclSpawn(0x12, &pos, &vel, 0, 0);
         }
     }
     if (o->ai.instr.op == NME_OP_JUMP) {
@@ -1704,8 +1704,8 @@ void nmeUpdateFumble(Nme *o) {
  *  - The puff's velocity is scaled x then z; the ROM's loads come out z
  *    first. */
 void nmeUpdateJoff(Nme *o) {
-    Vec3f sp18;
-    Vec3f sp28;
+    Vec3f pos;
+    Vec3f vel;
     s32 hp;
     s32 i;
     s32 n;
@@ -1750,18 +1750,18 @@ void nmeUpdateJoff(Nme *o) {
     }
 
     if (o->actor.stats->unk09 != 0) {
-        sp18.x = 0.0f;
-        sp18.z = -55.0f;
-        vec3RotateY(&sp18, &sp18, o->actor.rot.y);
-        vecXZAddTo(&sp18, &o->actor.pos);
-        sp18.y = o->actor.pos.y;
-        waterWake(&sp18, &o->actor.vel, 0, -7.5f, 5.0f, &D_801ED3E0);
+        pos.x = 0.0f;
+        pos.z = -55.0f;
+        vec3RotateY(&pos, &pos, o->actor.rot.y);
+        vecXZAddTo(&pos, &o->actor.pos);
+        pos.y = o->actor.pos.y;
+        waterWake(&pos, &o->actor.vel, 0, -7.5f, 5.0f, &D_801ED3E0);
         if ((o->actor.rotVel[1] != 0.0f && gModeFrames % 3 == 0) || gModeFrames % 10 == 0) {
-            sp28.x = randInt(5) - 2;
-            sp28.y = randInt(9) + 4;
-            sp28.z = randInt(5) - 2;
-            sp18.y = sp18.y - 15.0f;
-            pcl = pclSpawn(3, &sp18, &sp28, 0, 0);
+            vel.x = randInt(5) - 2;
+            vel.y = randInt(9) + 4;
+            vel.z = randInt(5) - 2;
+            pos.y = pos.y - 15.0f;
+            pcl = pclSpawn(3, &pos, &vel, 0, 0);
             if (pcl != 0) {
                 if (randInt(0xA) < 5) {
                     pcl->spr.flags |= 2;
@@ -1807,19 +1807,19 @@ void nmeUpdateJoff(Nme *o) {
         quakeStartAt(&o->actor.pos, 5, 5000.0f, 2500.0f, 1, 3);
         angle = (f32)randInt(6);
         for (i = 0; i < 5; i++) {
-            sp18.x = 25.0f;
-            sp18.z = 0.0f;
-            vec3RotateY(&sp18, &sp18, angle);
-            sp18.y = -20.0f;
-            vecXZCopy(&sp28, &sp18);
-            sp28.x *= 0.2;
-            sp28.z *= 0.2;
-            sp28.y = 0.0f;
-            sp18.x = sp18.x + o->actor.pos.x;
-            sp18.y = sp18.y + o->actor.pos.y;
-            sp18.z = sp18.z + o->actor.pos.z;
+            pos.x = 25.0f;
+            pos.z = 0.0f;
+            vec3RotateY(&pos, &pos, angle);
+            pos.y = -20.0f;
+            vecXZCopy(&vel, &pos);
+            vel.x *= 0.2;
+            vel.z *= 0.2;
+            vel.y = 0.0f;
+            pos.x = pos.x + o->actor.pos.x;
+            pos.y = pos.y + o->actor.pos.y;
+            pos.z = pos.z + o->actor.pos.z;
             angle = angle + step;
-            pcl = pclSpawn(0, &sp18, &sp28, 0, 0);
+            pcl = pclSpawn(0, &pos, &vel, 0, 0);
             if (pcl != 0) {
                 if (i & 1) {
                     pcl->spr.flags |= 2;
@@ -1839,11 +1839,11 @@ void nmeUpdateJoff(Nme *o) {
         hp = (s8)--o->actor.stats->health;
         if (hp == 2) {
             o->actor.flags &= ~0x19;
-            vecXZSub(&sp18, &gBall.pos, &o->actor.pos);
-            vecXZNormalize(&sp18);
-            vecXZAccScaled(&gBall.pos, &sp18, 2.0f);
-            vecXZAccScaled(&gBall.vel, &sp18, 2.0f);
-            vecXZAccScaled(&o->actor.vel, &sp18, -15.0f);
+            vecXZSub(&pos, &gBall.pos, &o->actor.pos);
+            vecXZNormalize(&pos);
+            vecXZAccScaled(&gBall.pos, &pos, 2.0f);
+            vecXZAccScaled(&gBall.vel, &pos, 2.0f);
+            vecXZAccScaled(&o->actor.vel, &pos, -15.0f);
             o->actor.flags &= ~1;
             o->actor.beh->damping = 1.0f;
             o->actor.damping = 1.0f;
@@ -1914,28 +1914,28 @@ extern f32 D_8028FBCC;
  *    included; cross-jumping leaves one call (0x8019F7D0) and each arm
  *    computes straight into $f12.  With the angle in a local and one call
  *    behind the arms the two additions are merged as well (588 words).
- *  - `sp10.z = unkD0->unk04` is written ahead of `sp10.x = 0.0f`
+ *  - `v.z = unkD0->unk04` is written ahead of `v.x = 0.0f`
  *    (0x8019F7E4); the other order is 590/591.
  *  - nmeSetStep's first argument at 0x8019F4D4 is &gNmes[2]. */
 void nmeUpdateCancer(Nme *o) {
-    Vec3f sp10;
-    Vec3f sp20;
+    Vec3f v;
+    Vec3f dir;
     f32 dist;
 
-    sp10.x = o->actor.pos.x;
-    sp10.z = o->actor.pos.z;
-    sp10.y = gPlayerActor.pos.y;
-    sp20.x = gPlayerActor.pos.x - sp10.x;
-    sp20.y = gPlayerActor.pos.y - sp10.y;
-    sp20.z = gPlayerActor.pos.z - sp10.z;
-    vec3Normalize(&sp20);
-    sp20.x = sp20.x * gCamera.wantDist;
-    sp20.z = sp20.z * gCamera.wantDist;
-    vecXZAdd(&sp10, &gPlayerActor.pos, &sp20);
-    sp10.y = sp10.y + 70.0f;
-    if (sqrtf(sp10.x * sp10.x + sp10.z * sp10.z) < 500.0f) {
+    v.x = o->actor.pos.x;
+    v.z = o->actor.pos.z;
+    v.y = gPlayerActor.pos.y;
+    dir.x = gPlayerActor.pos.x - v.x;
+    dir.y = gPlayerActor.pos.y - v.y;
+    dir.z = gPlayerActor.pos.z - v.z;
+    vec3Normalize(&dir);
+    dir.x = dir.x * gCamera.wantDist;
+    dir.z = dir.z * gCamera.wantDist;
+    vecXZAdd(&v, &gPlayerActor.pos, &dir);
+    v.y = v.y + 70.0f;
+    if (sqrtf(v.x * v.x + v.z * v.z) < 500.0f) {
         gCamera.mode = 1;
-        gCamera.glideTo = sp10;
+        gCamera.glideTo = v;
     }
 
     if (o->ai.unk188 == 0) {
@@ -2013,27 +2013,27 @@ void nmeUpdateCancer(Nme *o) {
             if (o->actor.col->unk188 != 0 && o->actor.anim->seg == 15 && gBallState.state != 2) {
                 if (vec3Dist(&o->actor.pos, &gPlayerActor.pos) < 100.0f &&
                     actorFacesActor(&o->actor, &gPlayerActor, 1.0f)) {
-                    sp10.x = gPlayerActor.pos.x - o->actor.pos.x;
-                    sp10.y = gPlayerActor.pos.y - o->actor.pos.y;
-                    sp10.z = gPlayerActor.pos.z - o->actor.pos.z;
-                    o->actor.targetRot.y = angleWrap(atan2Table(sp10.x, sp10.z));
+                    v.x = gPlayerActor.pos.x - o->actor.pos.x;
+                    v.y = gPlayerActor.pos.y - o->actor.pos.y;
+                    v.z = gPlayerActor.pos.z - o->actor.pos.z;
+                    o->actor.targetRot.y = angleWrap(atan2Table(v.x, v.z));
                 } else {
-                    sp10.x = gBall.pos.x - o->actor.pos.x;
-                    sp10.y = gBall.pos.y - o->actor.pos.y;
-                    sp10.z = gBall.pos.z - o->actor.pos.z;
+                    v.x = gBall.pos.x - o->actor.pos.x;
+                    v.y = gBall.pos.y - o->actor.pos.y;
+                    v.z = gBall.pos.z - o->actor.pos.z;
                     dist = vecXZDist(&gBall.pos, &o->actor.pos);
                     if (200.0f < dist) {
-                        o->actor.targetRot.y = angleWrap(atan2Table(sp10.x, sp10.z) + 4.712388981);
+                        o->actor.targetRot.y = angleWrap(atan2Table(v.x, v.z) + 4.712388981);
                     } else if (dist < 100.0f) {
-                        o->actor.targetRot.y = angleWrap(atan2Table(sp10.x, sp10.z) + 1.570796327);
+                        o->actor.targetRot.y = angleWrap(atan2Table(v.x, v.z) + 1.570796327);
                     } else {
-                        o->actor.targetRot.y = angleWrap(atan2Table(sp10.x, sp10.z));
+                        o->actor.targetRot.y = angleWrap(atan2Table(v.x, v.z));
                     }
                 }
-                sp10.z = o->actor.beh->accel;
-                sp10.x = 0.0f;
-                vec3RotateY(&sp10, &sp10, o->actor.rot.y + 1.570796327);
-                vecXZAddTo(&o->actor.vel, &sp10);
+                v.z = o->actor.beh->accel;
+                v.x = 0.0f;
+                vec3RotateY(&v, &v, o->actor.rot.y + 1.570796327);
+                vecXZAddTo(&o->actor.vel, &v);
             }
         } else {
             o->actor.vel.x = o->actor.vel.x * 0.7;
@@ -2042,10 +2042,10 @@ void nmeUpdateCancer(Nme *o) {
 
         if (o->actor.anim->seg == 7) {
             if (o->actor.anim->frame < o->actor.anim->speed + 377.0f) {
-                sp10.x = o->actor.pos.x - gBall.pos.x;
-                sp10.y = o->actor.pos.y - gBall.pos.y;
-                sp10.z = o->actor.pos.z - gBall.pos.z;
-                o->actor.rot.x = angleWrap(atan2Table(sp10.y, sqrtf(sp10.x * sp10.x + sp10.z * sp10.z)) - 0.12);
+                v.x = o->actor.pos.x - gBall.pos.x;
+                v.y = o->actor.pos.y - gBall.pos.y;
+                v.z = o->actor.pos.z - gBall.pos.z;
+                o->actor.rot.x = angleWrap(atan2Table(v.y, sqrtf(v.x * v.x + v.z * v.z)) - 0.12);
                 eulerToQuat(&o->actor.orient, &o->actor.rot.x);
             }
             if (358.0f <= o->actor.anim->frame) {
@@ -2083,7 +2083,7 @@ void nmeUpdateCancer(Nme *o) {
  *  - The chained `unk84.y = unk78[1] = ...` stores 0x7C first.
  *  - The landing arm ends in its own `return`; so do the two braking arms. */
 void nmeUpdateKirk(Nme *o) {
-    Vec3f sp18;
+    Vec3f point;
 
     if (o->ai.unk188 == 0) {
         o->actor.pos = gNmes[0].actor.col->spheres[2].unk00;
@@ -2173,11 +2173,11 @@ void nmeUpdateKirk(Nme *o) {
             o->actor.targetRot.z = 0.0f;
             return;
         }
-        sp18.x = 0.0f;
-        sp18.z = 70.0f;
-        vec3RotateY(&sp18, &sp18, (f32)o->ai.attackTime / 15.0f);
-        vecXZAddTo(&sp18, &gPlayerActor.pos);
-        nmeMoveToXZ(o, &sp18, 0.0f, 0x2001);
+        point.x = 0.0f;
+        point.z = 70.0f;
+        vec3RotateY(&point, &point, (f32)o->ai.attackTime / 15.0f);
+        vecXZAddTo(&point, &gPlayerActor.pos);
+        nmeMoveToXZ(o, &point, 0.0f, 0x2001);
         o->actor.vel.y = o->actor.vel.y + 0.05;
         if (gPlayerActor.pos.y + 250.0f <= o->actor.pos.y) {
             if (100.0f < o->actor.shadow->groundDist) {
@@ -2218,25 +2218,25 @@ void nmeUpdateKirk(Nme *o) {
  * one load for the push and the lift (0x801A025C); the player's push is 8
  * over the distance, so his 6.0f has an entry of its own. */
 void nmeRingPush(Footprint *p) {
-    Vec3f sp10;
+    Vec3f dir;
     f32 d;
 
     if (p->alpha > 0x14) {
         if (gPlayerActor.col->unk188 != 0 && !(gPlayer.unk55C & 1) && gPlayerStats[21] == 0 && gPlayer.deathTimer == 0) {
-            vecXZSub(&sp10, &gPlayerActor.pos, &p->pos);
-            d = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
+            vecXZSub(&dir, &gPlayerActor.pos, &p->pos);
+            d = sqrtf(dir.x * dir.x + dir.z * dir.z);
             if (d < p->size * 10.0f && p->size * 7.5 < d) {
                 playerDamage(2, 1);
-                vecXZAccScaled(&gPlayerActor.vel, &sp10, 8.0f / d);
+                vecXZAccScaled(&gPlayerActor.vel, &dir, 8.0f / d);
                 gPlayerActor.flags |= 0x2000;
                 gPlayerActor.vel.y = 6.0f;
             }
         }
         if (gBall.col->unk188 != 0) {
-            vecXZSub(&sp10, &gBall.pos, &p->pos);
-            d = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
+            vecXZSub(&dir, &gBall.pos, &p->pos);
+            d = sqrtf(dir.x * dir.x + dir.z * dir.z);
             if (d < p->size * 10.0f && p->size * 7.0f < d) {
-                vecXZAccScaled(&gBall.vel, &sp10, 6.0f / d);
+                vecXZAccScaled(&gBall.vel, &dir, 6.0f / d);
                 gBall.vel.y = 6.0f;
             }
         }
@@ -2317,7 +2317,7 @@ void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
  *    is its own `li $v0,1` (0x801A0A3C).  Ahead of the call the argument is
  *    the variable's register.
  *  - The player's height is MAX(5.0f, y) and the hand's blend
- *    MAX(sp18.y, clip * t): sp18.y, just set to 0.0f, is what the ROM loads
+ *    MAX(v.y, clip * t): v.y, just set to 0.0f, is what the ROM loads
  *    for the bound (lwc1 $f6,0x1C($sp) at 0x801A118C) and $f6 then serves
  *    the 0.0f of the next test and of nmeMoveToXZ's argument.
  *  - The camera's target is chosen by an if / else with a call in each arm,
@@ -2325,10 +2325,10 @@ void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
  *    (0x801A1014).  With the arms the other way round the slot is annulled
  *    (1092/1093); as a conditional expression the node pointer is loaded
  *    into $v0 (1090).
- *  - sp18's three stores at 0x801A116C are x, y, z in the source, then `t`.
+ *  - v's three stores at 0x801A116C are x, y, z in the source, then `t`.
  *  - gGameState[0].exitObj takes object 3 (see the member in include/game.h). */
 void nmeUpdateRobot(Nme *o) {
-    Vec3f sp18;
+    Vec3f v;
     Plat *pl;
     s32 i;
     s32 j;
@@ -2342,14 +2342,14 @@ void nmeUpdateRobot(Nme *o) {
     }
     if (D_801F01CC != 0 || (gBall.owner == &gPlayerActor && platFind(2)->act.pos.y < platFind(2)->halfExt.y + 10.0f)) {
         pl = platFind(3);
-        VSUB(&sp18, &pl->act.pos, &gBall.pos);
-        d = VEC_LEN(&sp18);
+        VSUB(&v, &pl->act.pos, &gBall.pos);
+        d = VEC_LEN(&v);
         if (D_801F01CC != 0) {
             platFind(1)->act.vel.x = platFind(1)->act.vel.y = platFind(1)->act.vel.z = 0.0f;
             platFind(2)->act.vel.x = platFind(2)->act.vel.y = platFind(2)->act.vel.z = 0.0f;
             platFind(3)->act.vel.x = platFind(3)->act.vel.y = platFind(3)->act.vel.z = 0.0f;
             o->actor.vel.x = o->actor.vel.y = o->actor.vel.z = 0.0f;
-            vec3Normalize(&sp18);
+            vec3Normalize(&v);
             if (d < 5.0f || gExitWalkTimer != 0) {
                 if (gExitWalkTimer == 0) {
                     gExitWalkTimer = 10000;
@@ -2363,7 +2363,7 @@ void nmeUpdateRobot(Nme *o) {
                     gBall.flags &= ~0x18;
                 }
             } else {
-                vec3AccScaled(&gBall.pos, &sp18, 5.0f);
+                vec3AccScaled(&gBall.pos, &v, 5.0f);
             }
             return;
         }
@@ -2385,12 +2385,12 @@ void nmeUpdateRobot(Nme *o) {
     o->sfx[0].pitch = (gNmeTypes[38].scale - o->actor.scale.x) * 200.0 + 128.0;
 
     pl = platFind(1);
-    VSUB(&sp18, &o->actor.col->spheres[1].unk00, &o->actor.pos);
-    vec3RotateY(&sp18, &sp18, -o->actor.rot.y);
-    sp18.x += o->actor.scale.x * 170.0f / gNmeTypes[38].scale;
-    sp18.z += o->actor.scale.x * -50.0f / gNmeTypes[38].scale;
-    vec3RotateY(&sp18, &sp18, o->actor.rot.y);
-    VADD(&pl->act.pos, &o->actor.pos, &sp18);
+    VSUB(&v, &o->actor.col->spheres[1].unk00, &o->actor.pos);
+    vec3RotateY(&v, &v, -o->actor.rot.y);
+    v.x += o->actor.scale.x * 170.0f / gNmeTypes[38].scale;
+    v.z += o->actor.scale.x * -50.0f / gNmeTypes[38].scale;
+    vec3RotateY(&v, &v, o->actor.rot.y);
+    VADD(&pl->act.pos, &o->actor.pos, &v);
     pl->spin->angle = o->actor.rot;
     VSUB(&pl->act.vel, &pl->act.pos, &pl->act.prevPos);
     if (gModeFrames > 10 && o->actor.anim->speed != 0.0f) {
@@ -2405,12 +2405,12 @@ void nmeUpdateRobot(Nme *o) {
     pl->act.scale = o->actor.scale;
 
     pl = platFind(2);
-    VSUB(&sp18, &o->actor.col->spheres[2].unk00, &o->actor.pos);
-    vec3RotateY(&sp18, &sp18, -o->actor.rot.y);
-    sp18.x -= o->actor.scale.x * 170.0f / gNmeTypes[38].scale;
-    sp18.z -= o->actor.scale.x * -50.0f / gNmeTypes[38].scale;
-    vec3RotateY(&sp18, &sp18, o->actor.rot.y);
-    VADD(&pl->act.pos, &o->actor.pos, &sp18);
+    VSUB(&v, &o->actor.col->spheres[2].unk00, &o->actor.pos);
+    vec3RotateY(&v, &v, -o->actor.rot.y);
+    v.x -= o->actor.scale.x * 170.0f / gNmeTypes[38].scale;
+    v.z -= o->actor.scale.x * -50.0f / gNmeTypes[38].scale;
+    vec3RotateY(&v, &v, o->actor.rot.y);
+    VADD(&pl->act.pos, &o->actor.pos, &v);
     pl->spin->angle = o->actor.rot;
     VSUB(&pl->act.vel, &pl->act.pos, &pl->act.prevPos);
     if (gModeFrames > 10 && o->actor.anim->speed != 0.0f) {
@@ -2478,25 +2478,25 @@ void nmeUpdateRobot(Nme *o) {
     }
 
     pl = platFind(3);
-    VSUB(&sp18, &o->actor.col->spheres[2].unk00, &o->actor.pos);
-    vec3RotateY(&sp18, &sp18, -o->actor.rot.y);
+    VSUB(&v, &o->actor.col->spheres[2].unk00, &o->actor.pos);
+    vec3RotateY(&v, &v, -o->actor.rot.y);
     pl->act.alpha = 0;
-    sp18.x -= 310.0f;
-    sp18.y -= 180.0f;
-    vec3RotateY(&sp18, &sp18, o->actor.rot.y);
-    VADD(&pl->act.pos, &o->actor.pos, &sp18);
+    v.x -= 310.0f;
+    v.y -= 180.0f;
+    vec3RotateY(&v, &v, o->actor.rot.y);
+    VADD(&pl->act.pos, &o->actor.pos, &v);
 
     if (o->ai.step == 0) {
         if (o->actor.anim->ended == 0) {
-            sp18.x = 2000.0f;
-            sp18.y = 0.0f;
-            sp18.z = 2600.0f;
+            v.x = 2000.0f;
+            v.y = 0.0f;
+            v.z = 2600.0f;
             t = (f32)(100 - gModeFrames) / 25.0;
-            o->actor.anim->speed = MAX(sp18.y, o->actor.anim->segs[15].speed * t);
+            o->actor.anim->speed = MAX(v.y, o->actor.anim->segs[15].speed * t);
             o->actor.beh->accel *= t;
             o->actor.beh->moveSpeed *= t;
             if (0.0f < o->actor.beh->accel) {
-                nmeMoveToXZ(o, &sp18, 0.0f, 2);
+                nmeMoveToXZ(o, &v, 0.0f, 2);
             }
         }
         if (o->ai.step == 0) {
@@ -2511,14 +2511,14 @@ void nmeUpdateRobot(Nme *o) {
             o->actor.anim->loop = 0;
             animPlay(&o->actor, 10, 0, 1, 0.0f);
         }
-        sp18.x = 0.0f;
-        sp18.y = 0.0f;
-        sp18.z = D_801F01C4;
-        vec3RotateY(&sp18, &sp18, o->ai.unk18C * o->actor.beh->moveSpeed / D_801F01C4);
-        sp18.z += 1600.0f;
+        v.x = 0.0f;
+        v.y = 0.0f;
+        v.z = D_801F01C4;
+        vec3RotateY(&v, &v, o->ai.unk18C * o->actor.beh->moveSpeed / D_801F01C4);
+        v.z += 1600.0f;
         o->ai.unk18C += 1.0f;
         if (o->actor.anim->seg == 15) {
-            nmeMoveToXZ(o, &sp18, 0.0f, 1);
+            nmeMoveToXZ(o, &v, 0.0f, 1);
         }
         if (nmeAnimPassed(43.0f, o)) {
             sfxPlayAt(0x77, &o->actor.pos, 0xFF, 0);
@@ -2548,12 +2548,12 @@ void nmeUpdateRobot(Nme *o) {
                 return;
             }
         }
-        sp18.x = 0.0f;
-        sp18.y = 0.0f;
-        sp18.z = -D_801F01C4;
-        vec3RotateY(&sp18, &sp18, o->actor.rot.y);
-        VADD(&sp18, &sp18, &o->actor.pos);
-        nmeMoveToXZ(o, &sp18, 0.0f, 0x1002);
+        v.x = 0.0f;
+        v.y = 0.0f;
+        v.z = -D_801F01C4;
+        vec3RotateY(&v, &v, o->actor.rot.y);
+        VADD(&v, &v, &o->actor.pos);
+        nmeMoveToXZ(o, &v, 0.0f, 0x1002);
         o->actor.vel.x += o->actor.vel.x;
         o->actor.vel.y += o->actor.vel.y;
         o->actor.vel.z += o->actor.vel.z;
@@ -2594,10 +2594,10 @@ void nmeUpdateRobot(Nme *o) {
  *    holding it is byte-identical.  The registers that keep 1, 6 and 9
  *    across calls ($s3, $s2, $s0) are cse's: a value just compared equal to
  *    a constant stands in for it later (sw $s3,0x26C at 0x801A1E90).
- *  - sp18.y is not written before vecXZDist (a distance in x and z)
+ *  - v.y is not written before vecXZDist (a distance in x and z)
  *    reads the vector in the last arm; the ROM stores 0x18 and 0x20 only. */
 void nmeUpdateSpank(Nme *o) {
-    Vec3f sp18;
+    Vec3f v;
     f32 d;
 
     if (o->actor.col->spheres[7].unk1C != o->actor.col->spheres[7].unk18) {
@@ -2691,12 +2691,12 @@ void nmeUpdateSpank(Nme *o) {
         } else if (o->actor.anim->seg == 0xC) {
             o->actor.flags |= 0x1000000;
             o->actor.flags |= 0x180000;
-            vecXZSub(&sp18, &gPlayerActor.pos, &o->actor.col->spheres[1].unk00);
-            d = angleWrap(atan2Table(sp18.x, sp18.z));
+            vecXZSub(&v, &gPlayerActor.pos, &o->actor.col->spheres[1].unk00);
+            d = angleWrap(atan2Table(v.x, v.z));
             if (angleDist(o->actor.rot.y, d) < 1.570796327) {
-                vecXZNormalize(&sp18);
+                vecXZNormalize(&v);
                 o->actor.targetRot.y = d;
-                vecXZAccScaled(&o->actor.vel, &sp18, 2.0f);
+                vecXZAccScaled(&o->actor.vel, &v, 2.0f);
                 vec3Normalize(&o->actor.vel);
                 o->actor.vel.x = o->actor.vel.x * (o->actor.speed + o->actor.beh->accel * 1.1);
                 o->actor.vel.y = o->actor.vel.y * (o->actor.speed + o->actor.beh->accel * 1.1);
@@ -2743,10 +2743,10 @@ void nmeUpdateSpank(Nme *o) {
             o->actor.col->unk188 = 0;
             o->actor.col->planes[0] = NULL;
             o->actor.targetRot.y = 0.0f;
-            sp18.x = o->ai.target.x - o->actor.pos.x;
-            sp18.y = o->ai.target.y - o->actor.pos.y;
-            sp18.z = o->ai.target.z - o->actor.pos.z;
-            d = sqrtf(sp18.x * sp18.x + sp18.y * sp18.y + sp18.z * sp18.z);
+            v.x = o->ai.target.x - o->actor.pos.x;
+            v.y = o->ai.target.y - o->actor.pos.y;
+            v.z = o->ai.target.z - o->actor.pos.z;
+            d = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
             D_801F01D0 = (gNmeTypes[40].scale - o->actor.scale.x) * 30.0f + 4.0f;
             if (d <= D_801F01D0) {
                 o->actor.vel.x = o->actor.vel.y = o->actor.vel.z = 0.0f;
@@ -2756,7 +2756,7 @@ void nmeUpdateSpank(Nme *o) {
                 }
             } else {
                 o->actor.vel.x = o->actor.vel.y = o->actor.vel.z = 0.0f;
-                vec3AccScaled(&o->actor.pos, &sp18, D_801F01D0 / d);
+                vec3AccScaled(&o->actor.pos, &v, D_801F01D0 / d);
             }
         } else if (o->actor.anim->seg == 9) {
             if (nmeAnimPassed(32.0f, o)) {
@@ -2766,10 +2766,10 @@ void nmeUpdateSpank(Nme *o) {
             if (o->ai.instr.op != NME_OP_FOLLOW_PLAYER) {
                 nmeMoveToXZ(o, &gPlayerActor.pos, 0.0f, 1);
             }
-            sp18.x = 0.0f;
-            sp18.z = 140.0f;
+            v.x = 0.0f;
+            v.z = 140.0f;
             if (gPlayerActor.pos.z < o->ai.target.z - 10.0f ||
-                (o->ai.stepTime > 30 && -100.0f < o->actor.pos.z && o->ai.step != 6 && 180.0f < vecXZDist(&sp18, &o->actor.pos))) {
+                (o->ai.stepTime > 30 && -100.0f < o->actor.pos.z && o->ai.step != 6 && 180.0f < vecXZDist(&v, &o->actor.pos))) {
                 o->actor.anim->loop = 0;
                 animClearQueue(&o->actor);
                 animPlay(&o->actor, 0xD, 0, 1, 0.0f);
@@ -2803,7 +2803,7 @@ void nmeUpdateSpank(Nme *o) {
  *  - 0x801A2648 passes the ball as `&gBall`, formed from the member
  *    address cse already holds (addiu $a1,$s2,-0x2C). */
 void nmeUpdateBabySpk(Nme *o) {
-    Vec3f sp18;
+    Vec3f pos;
 
     if (gModeFrames == 1) {
         o->ai.effectTime[NME_EFFECT_FROG] = 10000;
@@ -2926,12 +2926,12 @@ void nmeUpdateBabySpk(Nme *o) {
         }
     }
     if (o->actor.anim->seg == 6) {
-        sp18.x = 0.0f;
-        sp18.z = -12.0f;
-        vec3RotateY(&sp18, &sp18, o->actor.rot.y);
-        vecXZAddTo(&sp18, &o->actor.pos);
-        sp18.y = o->actor.pos.y + 5.0f;
-        nmeSpinParticles(&sp18);
+        pos.x = 0.0f;
+        pos.z = -12.0f;
+        vec3RotateY(&pos, &pos, o->actor.rot.y);
+        vecXZAddTo(&pos, &o->actor.pos);
+        pos.y = o->actor.pos.y + 5.0f;
+        nmeSpinParticles(&pos);
         if (o->ai.unk18C != 0.0f) {
             o->ai.unk18C = o->ai.unk18C - 1.0f;
             if (o->ai.unk18C == 0.0f) {
@@ -3042,7 +3042,7 @@ static void func_801A5EDC(Nme *o, Vec3f *vel);
  *    its arms (1500 words).
  *  - ABS() of the whole product: three calls of sineWave
  *    (0x801A377C, 0x801A37E0, 0x801A3838).
- *  - `sp28.x = sp28.z = 0.0f` chained ahead of the bob's second
+ *  - `v.x = v.z = 0.0f` chained ahead of the bob's second
  *    sineWave: the zero is in $f20 and serves D_801FA840.rot.y behind
  *    the call (0x801A38D0, 0x801A3910).  As two statements each is a
  *    `sw $zero` (1429).  The store to unk78.y follows the one to unk78.z in
@@ -3062,16 +3062,16 @@ static void func_801A5EDC(Nme *o, Vec3f *vel);
  *    calls).
  *  - Three scale stores to the bomb, not a chain (1456).
  *  - CHOICE, byte-identical alternatives: the two flag statements on the
- *    bomb as one expression; `unk84.y = unk78.y = 0.0f` as a chain; sp28's
+ *    bomb as one expression; `unk84.y = unk78.y = 0.0f` as a chain; v's
  *    stores at 0x801A2BE4 are x, z, y in the ROM under either source order;
  *    an `else` round the particle behind the death block's return.
  *  - CHOICE: 11.0 / 70.0 is 0x3FC41D41D41D41D4 (0x8010AE44).  5.5 / 35.0
  *    and 0.15714285714285714 are the same double; 1.1 / 7.0 is one bit off.
  */
 void nmeUpdateEvilGlove(Nme *o) {
-    Vec3f sp28;
-    Vec3f sp38;
-    Vec3f sp48;
+    Vec3f v;
+    Vec3f fromA;
+    Vec3f fromB;
     Bullet *e;
     Pcl *p;
     Plat *pl;
@@ -3110,11 +3110,11 @@ void nmeUpdateEvilGlove(Nme *o) {
         }
     }
     if (gGameState[0].level == 0x27) {
-        sp28.x = 0.0f;
-        sp28.y = -7.0f;
-        sp28.z = 0.0f;
-        VADD(&sp28, &o->actor.vel, &sp28);
-        func_801A5EDC(o, &sp28);
+        v.x = 0.0f;
+        v.y = -7.0f;
+        v.z = 0.0f;
+        VADD(&v, &o->actor.vel, &v);
+        func_801A5EDC(o, &v);
         if (o->actor.anim->seg != 4 && o->ai.step == 5) {
             animPlay(&o->actor, 4, 0, 0, 1.5f);
         }
@@ -3183,8 +3183,8 @@ void nmeUpdateEvilGlove(Nme *o) {
                     sfxSlotStart(&o->sfx[0], 0x147, 0x64, &o->actor.pos, 0x64);
                 }
                 if (-5000.0f < o->actor.pos.y) {
-                    VSUB(&sp28, &D_8029F124[1 - D_801F0208], &D_8029F124[D_801F0208]);
-                    bulletSpawnScaled(&o->actor.pos, &sp28, 6, 3.0f, 2.0f);
+                    VSUB(&v, &D_8029F124[1 - D_801F0208], &D_8029F124[D_801F0208]);
+                    bulletSpawnScaled(&o->actor.pos, &v, 6, 3.0f, 2.0f);
                 } else {
                     actorRandomSpinAxis(&o->actor);
                     axisAngleToQuat(&o->actor.orient, &o->actor.spin);
@@ -3246,11 +3246,11 @@ void nmeUpdateEvilGlove(Nme *o) {
             }
             return;
         }
-        sp28.x = randInt(0x19) - 12;
-        sp28.y = randInt(0x19) - 12;
-        sp28.z = randInt(0x19) - 12;
-        VADD(&sp28, &sp28, &o->actor.pos);
-        pclSpawn(6, &sp28, &D_801ED3C4, 0, 0);
+        v.x = randInt(0x19) - 12;
+        v.y = randInt(0x19) - 12;
+        v.z = randInt(0x19) - 12;
+        VADD(&v, &v, &o->actor.pos);
+        pclSpawn(6, &v, &D_801ED3C4, 0, 0);
     } else {
         D_8029F110 = 0;
     }
@@ -3267,10 +3267,10 @@ void nmeUpdateEvilGlove(Nme *o) {
                 pclBurst(&o->actor.pos, 5, 0x13);
                 pclSpawn(0xF, &o->actor.pos, &D_801ED3C4, 0, 0);
                 for (i = 0; i < 10; i++) {
-                    sp28.x = randInt(0xB) - 5;
-                    sp28.z = randInt(0xB) - 5;
-                    sp28.y = randInt(6) + 3;
-                    p = pclSpawn(0x10, &o->actor.pos, &sp28, 0, 0);
+                    v.x = randInt(0xB) - 5;
+                    v.z = randInt(0xB) - 5;
+                    v.y = randInt(6) + 3;
+                    p = pclSpawn(0x10, &o->actor.pos, &v, 0, 0);
                     if (p != NULL) {
                         p->act.timer = 5;
                         p->act.beh->damping = 0.6f;
@@ -3282,13 +3282,13 @@ void nmeUpdateEvilGlove(Nme *o) {
             D_801FA840.scale.y = o->actor.scale.x * 0.05 / gNmeTypes[42].scale;
             D_801FA840.scale.x = D_801FA840.scale.y * 0.6;
             D_801FA840.scale.z = ABS(sineWave(6.0f, gModeFrames, -D_801F01F8) * MAX(D_801F01F8 + 0x82 - gModeFrames, 15) * D_801F01F4) + 0.035;
-            sp28.x = sp28.z = 0.0f;
-            sp28.y = D_801F01F0 * D_801FA840.scale.z;
+            v.x = v.z = 0.0f;
+            v.y = D_801F01F0 * D_801FA840.scale.z;
             D_801FA840.rot.z = sineWave(8.0f, gModeFrames, -D_801F01F8) * 0.3;
             D_801FA840.rot.y = 0.0f;
-            vec3RotateAxis(&sp28, &sp28, D_801FA840.rot.z, 2);
-            vecXZCopy(&o->actor.pos, &sp28);
-            o->actor.pos.y = sp28.y + D_801FA840.pos.y;
+            vec3RotateAxis(&v, &v, D_801FA840.rot.z, 2);
+            vecXZCopy(&o->actor.pos, &v);
+            o->actor.pos.y = v.y + D_801FA840.pos.y;
             o->actor.rot.z = D_801FA840.rot.z;
             if (o->actor.pos.y > o->actor.prevPos.y) {
                 if (D_8029F118 == 0) {
@@ -3377,41 +3377,41 @@ void nmeUpdateEvilGlove(Nme *o) {
                     sfxSlotStart(&o->sfx[0], 0x3E, 0x64, &o->actor.pos, 0x80);
                 }
                 if (gGameState[0].level == 0xD) {
-                    sp28.x = sp28.z = 0.0f;
+                    v.x = v.z = 0.0f;
                     if (500.0f < gNmes[0].actor.pos.y) {
-                        sp28.y = 36.0f;
+                        v.y = 36.0f;
                     } else if (500.0f < gNmes[1].actor.prevPos.y) {
-                        sp28.y = 84.0f;
+                        v.y = 84.0f;
                     } else {
-                        sp28.y = 120.0f;
+                        v.y = 120.0f;
                     }
                     if (gModeFrames % 3 == 0) {
-                        pclBurst(&sp28, 5, 0x13);
+                        pclBurst(&v, 5, 0x13);
                     }
                 } else if (gGameState[0].level == 0x21) {
-                    sp28.x = sp28.z = 0.0f;
-                    sp28.y = 400.0f;
+                    v.x = v.z = 0.0f;
+                    v.y = 400.0f;
                 }
-                sp38.x = 8.0f;
-                sp38.y = 10.0f;
-                sp38.z = 10.0f;
-                vec3RotateY(&sp38, &sp38, o->actor.rot.y);
-                sp48.x = -8.0f;
-                sp48.y = 10.0f;
-                sp48.z = 10.0f;
-                vec3RotateY(&sp48, &sp48, o->actor.rot.y);
-                VADD(&sp38, &sp38, &o->actor.pos);
-                VADD(&sp48, &sp48, &o->actor.pos);
+                fromA.x = 8.0f;
+                fromA.y = 10.0f;
+                fromA.z = 10.0f;
+                vec3RotateY(&fromA, &fromA, o->actor.rot.y);
+                fromB.x = -8.0f;
+                fromB.y = 10.0f;
+                fromB.z = 10.0f;
+                vec3RotateY(&fromB, &fromB, o->actor.rot.y);
+                VADD(&fromA, &fromA, &o->actor.pos);
+                VADD(&fromB, &fromB, &o->actor.pos);
                 if (randInt(10) < 4) {
-                    ribbonQueue(&sp38, &sp28, 0, 0, 0, 10, 1, 6, 1.0f, 1.0f);
-                    ribbonQueue(&sp48, &sp28, 0, 0, 0, 10, 1, 6, 1.0f, 1.0f);
+                    ribbonQueue(&fromA, &v, 0, 0, 0, 10, 1, 6, 1.0f, 1.0f);
+                    ribbonQueue(&fromB, &v, 0, 0, 0, 10, 1, 6, 1.0f, 1.0f);
                     if (gModeFrames & 1) {
                         fadeSetRgb(0xFF, 0xFF, 0xFF);
                         gGameState[0].fade = 0xEB;
                     }
                 } else {
-                    ribbonQueue(&sp38, &sp28, 0xFF, 0xFF, 0xFF, 10, 1, 6, 1.0f, 1.0f);
-                    ribbonQueue(&sp48, &sp28, 0xFF, 0xFF, 0xFF, 10, 1, 6, 1.0f, 1.0f);
+                    ribbonQueue(&fromA, &v, 0xFF, 0xFF, 0xFF, 10, 1, 6, 1.0f, 1.0f);
+                    ribbonQueue(&fromB, &v, 0xFF, 0xFF, 0xFF, 10, 1, 6, 1.0f, 1.0f);
                     if (gModeFrames & 1) {
                         fadeSetRgb(0, 0, 0);
                         gGameState[0].fade = 0xEB;
@@ -3443,31 +3443,31 @@ void nmeUpdateKloset(Nme *o) {
     o->actor.shadow->size = o->actor.col->spheres[0].unk18 * 0.8;
 }
 
-/* Spawns one effect node of kind arg2 at *arg0 (jittered by -10..10 on each
- * axis) moving with *arg1, and scales its two size pairs: 0x118/0x150 and the
- * four signed halfwords by arg3, 0x11A/0x152 by arg4.
+/* Spawns one effect node of kind `kind` at *pos (jittered by -10..10 on each
+ * axis) moving with *vel, and scales its two size pairs: 0x118/0x150 and the
+ * four signed halfwords by startScale, 0x11A/0x152 by endScale.
  *
  * The four unsigned halfwords go through cc1's float -> unsigned expansion,
  * which is what pools 2147483648.0f four times (0x8010AF00..0x8010AF0C): the
  * signed four are a bare trunc.w.s.  That pool is why the function waited for
  * the object to own its rodata run. */
-void bulletSpawnScaled(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4) {
-    Bullet *e = bulletNew(arg2);
+void bulletSpawnScaled(Vec3f *pos, Vec3f *vel, s16 kind, f32 startScale, f32 endScale) {
+    Bullet *e = bulletNew(kind);
 
-    e->act.pos = *arg0;
+    e->act.pos = *pos;
     e->act.pos.x = e->act.pos.x + (f32)(randInt(0x15) - 0xA);
     e->act.pos.z = e->act.pos.z + (f32)(randInt(0x15) - 0xA);
     e->act.pos.y = e->act.pos.y + (f32)(randInt(0x15) - 0xA);
-    e->act.vel = *arg1;
+    e->act.vel = *vel;
     bulletSetup(e, 0, 0);
-    e->sub[0].anim.desc.scaleStart = e->sub[0].anim.desc.scaleStart * arg3;
-    e->sub[1].anim.desc.scaleStart = e->sub[1].anim.desc.scaleStart * arg3;
-    e->sub[0].anim.desc.scaleEnd = e->sub[0].anim.desc.scaleEnd * arg4;
-    e->sub[1].anim.desc.scaleEnd = e->sub[1].anim.desc.scaleEnd * arg4;
-    e->sub[0].scaleX = e->sub[0].scaleX * arg3;
-    e->sub[0].scaleY = e->sub[0].scaleY * arg3;
-    e->sub[1].scaleX = e->sub[1].scaleX * arg3;
-    e->sub[1].scaleY = e->sub[1].scaleY * arg3;
+    e->sub[0].anim.desc.scaleStart = e->sub[0].anim.desc.scaleStart * startScale;
+    e->sub[1].anim.desc.scaleStart = e->sub[1].anim.desc.scaleStart * startScale;
+    e->sub[0].anim.desc.scaleEnd = e->sub[0].anim.desc.scaleEnd * endScale;
+    e->sub[1].anim.desc.scaleEnd = e->sub[1].anim.desc.scaleEnd * endScale;
+    e->sub[0].scaleX = e->sub[0].scaleX * startScale;
+    e->sub[0].scaleY = e->sub[0].scaleY * startScale;
+    e->sub[1].scaleX = e->sub[1].scaleX * startScale;
+    e->sub[1].scaleY = e->sub[1].scaleY * startScale;
     bulletLink(e);
 }
 
@@ -3550,8 +3550,8 @@ typedef struct CycleNode {
  *    (vars= 40 with the two vectors declared), no local is needed.
  */
 void nmeUpdateEvilRobot(Nme *o) {
-    Vec3f sp30;
-    Vec3f sp40;
+    Vec3f v;
+    Vec3f w;
     Bullet *e;
     Pcl *p;
     Plat *pl1;
@@ -3605,26 +3605,26 @@ void nmeUpdateEvilRobot(Nme *o) {
         bulletLink(e);
         if (gModeFrames % 8 == 0 && randInt(10) < 6) {
             sfxPlayAt(0x6A, &o->actor.pos, 0x96, randInt(0x3C) + 0x50);
-            sp30.x = o->actor.radius / 3.0f + randInt((u32)(o->actor.radius / 2.0f));
+            v.x = o->actor.radius / 3.0f + randInt((u32)(o->actor.radius / 2.0f));
             if (randInt(2)) {
-                sp30.x = -sp30.x;
+                v.x = -v.x;
             }
-            sp30.y = o->actor.radius / 3.0f + randInt((u32)(o->actor.radius / 2.0f));
+            v.y = o->actor.radius / 3.0f + randInt((u32)(o->actor.radius / 2.0f));
             if (randInt(2)) {
-                sp30.y = -sp30.y;
+                v.y = -v.y;
             }
-            sp30.z = o->actor.radius / 3.0f + randInt((u32)(o->actor.radius / 2.0f));
+            v.z = o->actor.radius / 3.0f + randInt((u32)(o->actor.radius / 2.0f));
             if (randInt(2)) {
-                sp30.z = -sp30.z;
+                v.z = -v.z;
             }
-            VADD(&sp40, &o->actor.pos, &sp30);
+            VADD(&w, &o->actor.pos, &v);
             for (j = 0; j < 6; j++) {
-                sp30.x = randInt(0x15) - 10;
-                sp30.y = randInt(0x15) - 10;
-                sp30.z = randInt(0x15) - 10;
+                v.x = randInt(0x15) - 10;
+                v.y = randInt(0x15) - 10;
+                v.z = randInt(0x15) - 10;
                 e = bulletNew(4);
-                e->act.pos = sp40;
-                e->act.vel = sp30;
+                e->act.pos = w;
+                e->act.vel = v;
                 bulletSetup(e, 0, 0);
                 bulletLink(e);
                 e->sub[0].anim.desc.scaleStart = randInt(0x100) + 0x138;
@@ -3745,17 +3745,17 @@ void nmeUpdateEvilRobot(Nme *o) {
         }
     }
     if (o->ai.bobPeriod != 0 && (gModeFrames & 1)) {
-        sp30.x = 80.0f;
-        sp30.y = -100.0f;
-        sp30.z = 0.0f;
-        vec3RotateY(&sp30, &sp30, D_801F0224);
-        sp40.x = 0.0f;
-        sp40.y = -20.0f;
-        sp40.z = 0.0f;
-        VADD(&sp30, &sp30, &o->actor.pos);
-        VADD(&sp40, &o->actor.vel, &sp40);
+        v.x = 80.0f;
+        v.y = -100.0f;
+        v.z = 0.0f;
+        vec3RotateY(&v, &v, D_801F0224);
+        w.x = 0.0f;
+        w.y = -20.0f;
+        w.z = 0.0f;
+        VADD(&v, &v, &o->actor.pos);
+        VADD(&w, &o->actor.vel, &w);
         D_801F0224 += 0.4;
-        p = pclSpawn(0x15, &sp30, &sp40, 0, 0);
+        p = pclSpawn(0x15, &v, &w, 0, 0);
         if (p != NULL) {
             c = randInt(5);
             p->spr.r = D_801F020C[c][0];
@@ -3766,12 +3766,12 @@ void nmeUpdateEvilRobot(Nme *o) {
             p->spr.scaleX *= 5;
             p->spr.scaleY *= 5;
         }
-        sp30.x = -80.0f;
-        sp30.y = -100.0f;
-        sp30.z = 0.0f;
-        vec3RotateY(&sp30, &sp30, D_801F0224);
-        VADD(&sp30, &sp30, &o->actor.pos);
-        p = pclSpawn(0x15, &sp30, &sp40, 0, 0);
+        v.x = -80.0f;
+        v.y = -100.0f;
+        v.z = 0.0f;
+        vec3RotateY(&v, &v, D_801F0224);
+        VADD(&v, &v, &o->actor.pos);
+        p = pclSpawn(0x15, &v, &w, 0, 0);
         if (p != NULL) {
             c = randInt(5);
             p->spr.r = D_801F020C[c][0];
@@ -3790,18 +3790,18 @@ void nmeUpdateEvilRobot(Nme *o) {
                 o->ai.unk18C = 5.0f;
                 o->sfx[0].level = MAX(0x14, o->sfx[0].level - 2);
                 o->actor.flags |= 0x1000000;
-                sp30.x = o->actor.pos.x;
-                sp30.y = 2000.0f;
-                sp30.z = o->actor.pos.z;
-                nmeMoveTo(o, &sp30, 100.0f, 2);
+                v.x = o->actor.pos.x;
+                v.y = 2000.0f;
+                v.z = o->actor.pos.z;
+                nmeMoveTo(o, &v, 100.0f, 2);
             } else {
                 o->sfx[0].level = MIN(o->sfx[0].level + 2, 0xA0);
                 o->actor.beh->accel = 10.0f;
                 o->actor.flags &= ~0x1000000;
-                sp30.x = o->actor.pos.x;
-                sp30.y = 350.0f;
-                sp30.z = o->actor.pos.z;
-                if (nmeMoveTo(o, &sp30, 100.0f, 2)) {
+                v.x = o->actor.pos.x;
+                v.y = 350.0f;
+                v.z = o->actor.pos.z;
+                if (nmeMoveTo(o, &v, 100.0f, 2)) {
                     o->ai.unk188 = 1;
                 }
                 D_8029F14C = 0;
@@ -3816,8 +3816,8 @@ void nmeUpdateEvilRobot(Nme *o) {
         return;
     }
     if (o->ai.pause != 0) {
-        VSUB(&sp30, &gPlayerActor.pos, &o->actor.pos);
-        o->actor.targetRot.y = angleWrap(atan2Table(sp30.x, sp30.z));
+        VSUB(&v, &gPlayerActor.pos, &o->actor.pos);
+        o->actor.targetRot.y = angleWrap(atan2Table(v.x, v.z));
     }
     if (gGameState[0].cameoActive != 0) {
         return;
@@ -3940,18 +3940,18 @@ void nmeUpdateEvilRobot(Nme *o) {
  * times); the first two sizes are signed (a bare trunc.w.s), the third
  * unsigned (cc1's compare against 2147483648.0f, pooled once per block). */
 static void func_801A5EDC(Nme *o, Vec3f *vel) {
-    Vec3f sp18;
+    Vec3f pos;
     Pcl *p;
     f32 r;
 
-    sp18.x = D_801F01FC;
-    sp18.y = D_801F0200;
-    sp18.z = 4.0f;
-    vec3RotateQuat(&sp18, &sp18, &o->actor.orient);
-    sp18.x += o->actor.pos.x;
-    sp18.y += o->actor.pos.y;
-    sp18.z += o->actor.pos.z;
-    p = pclSpawn(0xC, &sp18, vel, 0, 0);
+    pos.x = D_801F01FC;
+    pos.y = D_801F0200;
+    pos.z = 4.0f;
+    vec3RotateQuat(&pos, &pos, &o->actor.orient);
+    pos.x += o->actor.pos.x;
+    pos.y += o->actor.pos.y;
+    pos.z += o->actor.pos.z;
+    p = pclSpawn(0xC, &pos, vel, 0, 0);
     if (p != NULL) {
         p->act.flags &= ~0x800000;
         r = randInt(0x6E) - 0x37;
@@ -3959,14 +3959,14 @@ static void func_801A5EDC(Nme *o, Vec3f *vel) {
         p->spr.scaleY = p->spr.scaleY + r;
         p->spr.anim.desc.scaleStart = p->spr.anim.desc.scaleStart + r;
     }
-    sp18.x = -D_801F01FC;
-    sp18.y = D_801F0200;
-    sp18.z = 4.0f;
-    vec3RotateQuat(&sp18, &sp18, &o->actor.orient);
-    sp18.x += o->actor.pos.x;
-    sp18.y += o->actor.pos.y;
-    sp18.z += o->actor.pos.z;
-    p = pclSpawn(0xC, &sp18, vel, 0, 0);
+    pos.x = -D_801F01FC;
+    pos.y = D_801F0200;
+    pos.z = 4.0f;
+    vec3RotateQuat(&pos, &pos, &o->actor.orient);
+    pos.x += o->actor.pos.x;
+    pos.y += o->actor.pos.y;
+    pos.z += o->actor.pos.z;
+    p = pclSpawn(0xC, &pos, vel, 0, 0);
     if (p != NULL) {
         p->act.flags &= ~0x800000;
         r = randInt(0x6E) - 0x37;
@@ -4001,7 +4001,7 @@ static void func_801A5EDC(Nme *o, Vec3f *vel) {
  *    ignored until let go, and last pressed 999999 frames ago.
  */
 void nmeUpdateHubChicken(Nme *o) {
-    char sp18[16];
+    char name[16];
     s32 x;
     s32 i;
     s32 q;
@@ -4010,8 +4010,8 @@ void nmeUpdateHubChicken(Nme *o) {
     if (gModeFrames == 0) {
         D_8029F160 = 0;
         o->ai.unk188 = 0;
-        sprintf(sp18, "HubChick%d", nmeHubChickIndex() + 1);
-        D_8029F15C = mdlFindNode(o->actor.model->root, crcString(sp18));
+        sprintf(name, "HubChick%d", nmeHubChickIndex() + 1);
+        D_8029F15C = mdlFindNode(o->actor.model->root, crcString(name));
     }
 
     x = nmeHubChickIndex();

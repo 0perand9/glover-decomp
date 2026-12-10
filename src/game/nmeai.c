@@ -154,12 +154,12 @@ static void nmeUpdateWilly(Nme *o);
 static void NMEInitInstruction(void *stream, Instr **dest) {
     char name[0x100];
     s16 op;
-    s16 arg;
+    s16 duration;
 
     landRead(&op, stream, 2);
-    landRead(&arg, stream, 2);
+    landRead(&duration, stream, 2);
     *dest = jalloc(0x48, 1, "Instruct");
-    (*dest)->duration = arg;
+    (*dest)->duration = duration;
     (*dest)->op = op;
     if (op == NME_OP_MOVE_TO || op == NME_OP_MOVE_DIR || op == NME_OP_MOVE_TO_XZ || op == NME_OP_TURN_TOWARD ||
         op == NME_OP_FOLLOW_PLAYER || op == NME_OP_ORBIT) {
@@ -276,20 +276,20 @@ void nmeAddAttack(void *stream) {
  * the Actor member go through `o` (0xE4($s2), 0x84($s2)).  Written with
  * o->ai.x throughout there is one base register and the function is three
  * words shorter (40/58 LCS). */
-__inline void nmeSetStep(Nme *o, s16 i, s32 arg2) {
-    NmeAi *c = &o->ai;
+__inline void nmeSetStep(Nme *o, s16 i, s32 noSkip) {
+    NmeAi *ai = &o->ai;
     if (o->ai.instr.op == NME_OP_ORBIT) {
         o->actor.targetRot.x = 0.0f;
     }
-    if (arg2 == 0) {
-        while (nmeConditionsMet(o, c->program[i]) == 0) {
+    if (noSkip == 0) {
+        while (nmeConditionsMet(o, ai->program[i]) == 0) {
             i++;
         }
     }
-    c->step = i;
-    c->instr = *c->program[i];
-    c->stepTime = 0;
-    c->stepLeft = c->instr.duration;
+    ai->step = i;
+    ai->instr = *ai->program[i];
+    ai->stepTime = 0;
+    ai->stepLeft = ai->instr.duration;
 }
 
 /* Execute the enemy's current instruction for one frame.
@@ -355,8 +355,8 @@ void nmeExecInstruction(Nme *o) {
     s32 done = 0;
     u8 step = o->ai.step;
     u8 next;
-    NmeAi *c = &o->ai;
-    Instr *in = &c->instr;
+    NmeAi *ai = &o->ai;
+    Instr *in = &ai->instr;
     Vec3f d;
 
     if (o->ai.attackTime != 0) {
@@ -399,7 +399,7 @@ void nmeExecInstruction(Nme *o) {
         break;
     case NME_OP_MOVE_TO:
         if (nmeMoveTo(o, &in->unk04.v, in->unk1C.f, in->flags) == 1) {
-            next = c->step + 1;
+            next = ai->step + 1;
             done = 1;
             if (!(in->flags & 0x4000)) {
                 animPlay(&o->actor, 0xE, 0, 0, 0.0f);
@@ -407,7 +407,7 @@ void nmeExecInstruction(Nme *o) {
         }
         break;
     case NME_OP_MOVE_TO_XZ:
-        if (c->stepTime == 0) {
+        if (ai->stepTime == 0) {
             if (in->flags & 0x40000) {
                 animPlay(&o->actor, 0xD, 0, 0, 0.0f);
                 animPlay(&o->actor, 9, 1, 1, 0.0f);
@@ -420,13 +420,13 @@ void nmeExecInstruction(Nme *o) {
             break;
         }
         if (nmeMoveToXZ(o, &in->unk04.v, in->unk1C.f, in->flags) == 1) {
-            next = c->step + 1;
+            next = ai->step + 1;
             done = 1;
         }
         break;
     case NME_OP_TURN_TOWARD:
         if (nmeTurnToward(o, &in->unk04.v) == 1) {
-            next = c->step + 1;
+            next = ai->step + 1;
             done = 1;
         }
         break;
@@ -435,9 +435,9 @@ void nmeExecInstruction(Nme *o) {
         break;
     case NME_OP_ANIM_DUST:
         func_80193988(o);
-        if (c->stepLeft < 0 && o->actor.anim->ended != 0) {
+        if (ai->stepLeft < 0 && o->actor.anim->ended != 0) {
             if (o->actor.anim->ended == 6 || !(in->unk04.i & 4)) {
-                next = c->step + 1;
+                next = ai->step + 1;
                 done = 1;
             }
         }
@@ -447,67 +447,67 @@ void nmeExecInstruction(Nme *o) {
         return;
     case NME_OP_ACTION:
         func_80194CC8(o);
-        if (c->stepLeft == -1 && o->actor.anim->ended != 0) {
-            next = c->step + 1;
+        if (ai->stepLeft == -1 && o->actor.anim->ended != 0) {
+            next = ai->step + 1;
             done = 1;
         }
         break;
     case NME_OP_PLAY_ANIM:
-        if (c->stepTime == 0) {
-            if (c->instr.flags & 4) {
+        if (ai->stepTime == 0) {
+            if (ai->instr.flags & 4) {
                 animClearQueue(&o->actor);
             }
-            if (c->instr.unk04.i >= 0) {
-                if (c->instr.flags & 2) {
+            if (ai->instr.unk04.i >= 0) {
+                if (ai->instr.flags & 2) {
                     o->actor.anim->loop = 0;
                 }
-                animPlay(&o->actor, in->unk04.i + 10, c->instr.flags & 1, (c->instr.flags >> 1) & 1,
+                animPlay(&o->actor, in->unk04.i + 10, ai->instr.flags & 1, (ai->instr.flags >> 1) & 1,
                               0.0f);
             } else {
-                if (c->instr.flags & 2) {
+                if (ai->instr.flags & 2) {
                     o->actor.anim->loop = 0;
                 }
-                animPlay(&o->actor, in->unk1C.i, c->instr.flags & 1, (c->instr.flags >> 1) & 1,
+                animPlay(&o->actor, in->unk1C.i, ai->instr.flags & 1, (ai->instr.flags >> 1) & 1,
                               0.0f);
             }
         }
-        if (c->stepLeft < 0 && o->actor.anim->ended != 0 &&
+        if (ai->stepLeft < 0 && o->actor.anim->ended != 0 &&
             o->actor.anim->ended == o->actor.anim->seg + 1) {
             if (in->unk04.i < 0) {
                 if (o->actor.anim->seg == in->unk1C.i) {
-                    next = c->step + 1;
+                    next = ai->step + 1;
                     done = 1;
                 }
             } else if (o->actor.anim->seg == in->unk04.i + 10) {
-                next = c->step + 1;
+                next = ai->step + 1;
                 done = 1;
             }
         }
         break;
     case NME_OP_ACTION_NOWAIT:
         func_80194CC8(o);
-        next = c->step + 1;
+        next = ai->step + 1;
         done = 1;
         break;
     case NME_OP_FACE_PLAYER:
-        if (nmeFacePlayer(o, c->instr.flags) == 1 && c->stepLeft < 0) {
-            next = c->step + 1;
+        if (nmeFacePlayer(o, ai->instr.flags) == 1 && ai->stepLeft < 0) {
+            next = ai->step + 1;
             done = 1;
         }
         break;
     case NME_OP_FOLLOW_PLAYER:
         if (nmeFollowPlayer(o) == 1) {
-            next = c->step + 1;
+            next = ai->step + 1;
             done = 1;
         }
         break;
     case NME_OP_GRAB:
         nmeGrab(o, &in->unk04.v, in->unk1C.i, in->flags);
-        next = c->step + 1;
+        next = ai->step + 1;
         done = 1;
         break;
     case NME_OP_THROW:
-        if (c->stepTime == 0) {
+        if (ai->stepTime == 0) {
             if (in->flags & 0x80) {
                 if (gBall.owner == &o->actor) {
                     ballRelease(5);
@@ -527,8 +527,8 @@ void nmeExecInstruction(Nme *o) {
                 gPlayerActor.targetRot.x = 1.570796327f;
             }
         }
-        if (c->stepLeft != -1 || o->actor.anim->ended != 0) {
-            next = c->step + 1;
+        if (ai->stepLeft != -1 || o->actor.anim->ended != 0) {
+            next = ai->step + 1;
             done = 1;
         }
         break;
@@ -540,15 +540,15 @@ void nmeExecInstruction(Nme *o) {
         break;
     case NME_OP_JUMP:
         nmeJump(o);
-        if (c->stepTime >= 0xB) {
+        if (ai->stepTime >= 0xB) {
             if (o->actor.anim->seg == 8 && o->actor.anim->ended != 0) {
-                next = c->step + 1;
+                next = ai->step + 1;
                 done = 1;
             } else if (o->actor.stats->unk09 != 0 || o->actor.col->unk188 != 0) {
                 if (!(in->unk1C.i & 0x4000)) {
                     animPlay(&o->actor, 8, 0, 0, 0.0f);
                 } else {
-                    next = c->step + 1;
+                    next = ai->step + 1;
                     done = 1;
                 }
             }
@@ -560,19 +560,19 @@ void nmeExecInstruction(Nme *o) {
         next = 0;
         break;
     case NME_OP_END_ATTACK:
-        if (c->stepTime == 0 && !(in->flags & 0x4000)) {
+        if (ai->stepTime == 0 && !(in->flags & 0x4000)) {
             animPlay(&o->actor, 3, 0, in->unk1C.i & 0xFF, 0.0f);
         }
-        if (c->stepLeft == 0 || (c->stepLeft < 0 && o->actor.anim->ended != 0)) {
+        if (ai->stepLeft == 0 || (ai->stepLeft < 0 && o->actor.anim->ended != 0)) {
             nmeEndAttack(o);
-            next = c->step;
+            next = ai->step;
             done = 1;
         }
         break;
     case NME_OP_SET_COOLDOWN:
-        next = c->step + 1;
+        next = ai->step + 1;
         done = 1;
-        c->cooldown = in->unk04.i;
+        ai->cooldown = in->unk04.i;
         break;
     case NME_OP_CHARGE:
         nmeCharge(o);
@@ -582,9 +582,9 @@ void nmeExecInstruction(Nme *o) {
         done = 1;
         break;
     case NME_OP_LOOP:
-        if (c->loopCount != 0) {
+        if (ai->loopCount != 0) {
             done = 1;
-            c->loopCount--;
+            ai->loopCount--;
             next = in->unk04.i;
         } else {
             done = 1;
@@ -594,39 +594,39 @@ void nmeExecInstruction(Nme *o) {
     case NME_OP_SET_LOOP:
         done = 1;
         next = step + 1;
-        c->loopCount = in->unk04.i;
+        ai->loopCount = in->unk04.i;
         break;
     case NME_OP_NOP:
         break;
     }
-    c->stepTime++;
-    if (c->cooldown > 0) {
-        c->cooldown--;
-    } else if (c->cooldown < 0) {
-        c->cooldown++;
+    ai->stepTime++;
+    if (ai->cooldown > 0) {
+        ai->cooldown--;
+    } else if (ai->cooldown < 0) {
+        ai->cooldown++;
     }
-    if (c->stepLeft > 0 && !done) {
-        c->stepLeft--;
-        if (c->stepLeft == 0) {
+    if (ai->stepLeft > 0 && !done) {
+        ai->stepLeft--;
+        if (ai->stepLeft == 0) {
             if (!(in->flags & 0x8000) || nmeConditionsMet(o, in) == 0) {
                 done = 1;
                 next = step + 1;
                 if (in->op == NME_OP_END_ATTACK) {
                     nmeEndAttack(o);
-                    next = c->step;
+                    next = ai->step;
                 }
             } else {
-                o->ai.stepLeft = c->instr.duration;
+                o->ai.stepLeft = ai->instr.duration;
             }
         }
     }
     if (done == 1) {
-        if (c->inConditional == 1) {
-            c->step = c->returnStep;
-            c->program = c->normal;
-            c->inConditional = 0;
+        if (ai->inConditional == 1) {
+            ai->step = ai->returnStep;
+            ai->program = ai->normal;
+            ai->inConditional = 0;
             if (in->op != NME_OP_GOTO) {
-                next = c->step;
+                next = ai->step;
             }
         }
         nmeSetStep(o, next, 0);
@@ -851,16 +851,16 @@ static s32 nmeConditionsMet(Nme *o, Instr *in) {
  *    instruction.  func_80194CC8 (C, same file) takes the enemy alone.
  *  - the tail is nmeSetStep(o, i, 1), open-coded. */
 static s32 nmeCheckConditionals(Nme *o) {
-    NmeAi *c = &o->ai;
+    NmeAi *ai = &o->ai;
     s16 i;
     s32 r;
 
-    for (i = 0; i < c->numConditional; i++) {
-        if (c->program[c->step] != c->conditional[i]) {
-            r = nmeConditionsMet(o, c->conditional[i]);
+    for (i = 0; i < ai->numConditional; i++) {
+        if (ai->program[ai->step] != ai->conditional[i]) {
+            r = nmeConditionsMet(o, ai->conditional[i]);
             if (r == 1) {
-                if (c->conditional[i]->flags & 0x800) {
-                    switch (c->conditional[i]->op) {
+                if (ai->conditional[i]->flags & 0x800) {
+                    switch (ai->conditional[i]->op) {
                     case NME_OP_ACTION:
                         func_80194CC8(o);
                         break;
@@ -868,16 +868,16 @@ static s32 nmeCheckConditionals(Nme *o) {
                         func_80194CC8(o);
                         break;
                     case NME_OP_FACE_PLAYER:
-                        nmeFacePlayer(o, c->conditional[i]->flags);
+                        nmeFacePlayer(o, ai->conditional[i]->flags);
                         break;
                     }
                 } else {
-                    if (c->inConditional == 0) {
-                        c->returnStep = c->step;
+                    if (ai->inConditional == 0) {
+                        ai->returnStep = ai->step;
                     }
-                    c->inConditional = r;
-                    c->program = c->conditional;
-                    c->step = i;
+                    ai->inConditional = r;
+                    ai->program = ai->conditional;
+                    ai->step = i;
                     nmeSetStep(o, i, 1);
                     return 1;
                 }
@@ -1067,12 +1067,12 @@ static void nmeUpdateMallet(Nme *o) {
  * (cvt.s.w, cvt.d.s) and the quotient is narrowed again before the add
  * (add.s), which is the two casts. */
 static void nmeUpdateYoofow(Nme *o) {
-    Bullet *p;
+    Bullet *b;
 
     if (o->actor.anim->seg == 0 && o->ai.stepTime >= 0x1A && gModeFrames % 10 == 0) {
         sfxPlayAt(0x54, &o->actor.pos, 0x3C, 0x80);
-        p = bulletFire(&o->actor, 8, 0);
-        p->act.vel.y += (f32)((f32)(o->ai.stepTime - 0x19) / 2.5);
+        b = bulletFire(&o->actor, 8, 0);
+        b->act.vel.y += (f32)((f32)(o->ai.stepTime - 0x19) / 2.5);
     }
 }
 
@@ -1190,7 +1190,7 @@ static void nmeUpdateChester(Actor *a) {
  * goes into vel.z and into nmeSpawnRing lives in $f20, and the ROM passes
  * that register (mfc1 $a2,$f20) where an integer 0 would be $zero. */
 static void nmeUpdateThrice(Nme *o) {
-    NmeAi *c = &o->ai;
+    NmeAi *ai = &o->ai;
     s32 fire = 0;
     Vec3f pos;
     Vec3f vel;
@@ -1198,10 +1198,10 @@ static void nmeUpdateThrice(Nme *o) {
     if (o->ai.instr.op == NME_OP_ANIM_DUST && (o->ai.stepTime == 0x12 || o->ai.stepTime == 0x1B)) {
         sfxPlayAt(0x33, &o->actor.pos, 0x64, 0x80);
     }
-    if (c->instr.op == NME_OP_PLAY_ANIM && c->instr.unk04.i == 0 && c->stepTime == 0x36) {
+    if (ai->instr.op == NME_OP_PLAY_ANIM && ai->instr.unk04.i == 0 && ai->stepTime == 0x36) {
         fire = 1;
     }
-    if (c->instr.op == NME_OP_PLAY_ANIM && c->instr.unk04.i == 1 && c->stepTime == 9) {
+    if (ai->instr.op == NME_OP_PLAY_ANIM && ai->instr.unk04.i == 1 && ai->stepTime == 9) {
         fire = 1;
     }
     if (fire) {
@@ -1272,7 +1272,7 @@ static void nmeUpdateKeg(Nme *o) {
  * The -5.0f of both tests is one load into $f20, kept across the calls. */
 static void nmeUpdateDennis(Nme *o) {
     Vec3f dir;
-    f64 d;
+    f64 speed;
 
     if (o->actor.col->unk188 == 1 && o->actor.col->unk189 == 0) {
         if (o->actor.prevVel.y < -5.0f) {
@@ -1284,8 +1284,8 @@ static void nmeUpdateDennis(Nme *o) {
         }
         dir = o->actor.vel;
         vec3Normalize(&dir);
-        d = o->actor.vel.y * 0.1;
-        actorSquash(&o->actor, &dir, (d > 0.0) ? d : -d, o->actor.beh->squashMax);
+        speed = o->actor.vel.y * 0.1;
+        actorSquash(&o->actor, &dir, (speed > 0.0) ? speed : -speed, o->actor.beh->squashMax);
     }
     if (gPlayerActor.owner == &o->actor) {
         o->actor.flags |= 0x01000000;
@@ -1422,7 +1422,7 @@ static void nmeUpdateBugle(Nme *o) {
  * words as members 0xC..0x14 of the object at 0x802978E8, and nothing here
  * tells the two apart (three symbolic stores either way). */
 static void nmeUpdateGeneralw(Nme *o) {
-    NmeAi *c = &o->ai;
+    NmeAi *ai = &o->ai;
     Vec3f pos;
     Vec3f vel;
 
@@ -1430,7 +1430,7 @@ static void nmeUpdateGeneralw(Nme *o) {
     if (o->actor.anim->seg == 0xF && gModeFrames % 3 == 0) {
         sfxPlayAt(randInt(2) == 0 ? 9 : 8, &o->actor.pos, 0x46, 0x80);
     }
-    if (c->instr.op == NME_OP_PLAY_ANIM && c->instr.unk04.i == 0) {
+    if (ai->instr.op == NME_OP_PLAY_ANIM && ai->instr.unk04.i == 0) {
         if (o->actor.anim->frame > 10.0f && o->actor.anim->frame < 30.0f) {
             D_802978E8.unk0C.x = D_802978E8.unk0C.y = D_802978E8.unk0C.z = 30.0f;
             o->actor.col->spheres[1].flags &= ~8;
@@ -1480,9 +1480,9 @@ static void nmeUpdateGeneralw(Nme *o) {
  *  - The timer is read through `o` in the first half (0x25C($s0)) and
  *    through `c` in the second (0x178($s1)). */
 static void nmeUpdateLionfish(Actor *a) {
-    NmeAi *c = &((Nme *)a)->ai;
+    NmeAi *ai = &((Nme *)a)->ai;
     Nme *o = (Nme *)a;
-    Instr *in = &c->instr;
+    Instr *in = &ai->instr;
 
     if (o->ai.instr.op == NME_OP_JUMP) {
         if (o->ai.stepTime == 1) {
@@ -1499,19 +1499,19 @@ static void nmeUpdateLionfish(Actor *a) {
             } else {
                 o->actor.flags |= 0x200000;
             }
-            if (c->stepTime < 0x12) {
+            if (ai->stepTime < 0x12) {
                 o->actor.vel.y += gGravity / 3.0f;
                 actorAccelForward(a, in->unk04.v.z, 20.0f);
             } else {
-                if (c->stepTime == 0x23) {
+                if (ai->stepTime == 0x23) {
                     animPlay(&o->actor, 8, 0, 0, 0.0f);
                 }
-                if (c->stepTime < 0x23) {
+                if (ai->stepTime < 0x23) {
                     o->actor.vel.x *= 0.2;
                     o->actor.vel.z *= 0.2;
                     o->actor.vel.y = 0.0f;
                 }
-                if (c->stepTime >= 0x23) {
+                if (ai->stepTime >= 0x23) {
                     o->actor.vel.y -= 4.0f;
                 }
             }

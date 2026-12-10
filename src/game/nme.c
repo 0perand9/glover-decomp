@@ -127,7 +127,7 @@ static void nmeUpdateFrogged(Nme *o);
 extern s32  crcString(u8 *name);
 extern void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 extern f32  D_801EEB58;
-void nmeChangeType(Nme *o, s32 idx);
+void nmeChangeType(Nme *o, s32 type);
 static f32 nmeHitTop(Nme *o);
 extern f32  findFloor(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
 
@@ -367,17 +367,17 @@ void nmeClearTypeCounts(void) {
 /* Called when an enemy of a type already on the level is spawned
  * (gNmeTypeCounts[idx] counts instances per type): the new enemy gets a private
  * copy of the model record and of its node tree. */
-void nmeUniqueModel(Nme *o, s32 idx) {
+void nmeUniqueModel(Nme *o, s32 type) {
     ActSkel *old;
 
-    if (gNmeTypeCounts[idx] != 0) {
+    if (gNmeTypeCounts[type] != 0) {
         old = o->actor.model;
         o->actor.model = jalloc(sizeof(ActSkel), 1, "UniqObjC");
         *o->actor.model = *old;
         o->actor.model->root = nmeCopyMdlNode(o->actor.model->root);
-        debugPrint(sprintf(gDebugBuf, "Found duplicate enemy %s\n", gNmeModelNames[idx]));
+        debugPrint(sprintf(gDebugBuf, "Found duplicate enemy %s\n", gNmeModelNames[type]));
     }
-    gNmeTypeCounts[idx]++;
+    gNmeTypeCounts[type]++;
 }
 
 /* Three things here are forced by the ROM rather than chosen.
@@ -453,12 +453,12 @@ static void nmeFreeMdlNode(MdlNode *n) {
  * (57/62).  Reading o->unkC8->unk0C straight into the call keeps three
  * pseudos -- the cse'd o->unkC8 in a caller-saved $v0, the loaded node in
  * $s0, and the inline's parameter in $s2 -- which is what the ROM has. */
-__inline void nmeFreeModel(Nme *o, s32 idx) {
+__inline void nmeFreeModel(Nme *o, s32 type) {
     if (o->actor.model != NULL) {
         if (o->actor.model->root != NULL) {
             releaseMeshNode(o->actor.model->root);
             jfree(&o->actor.model);
-            gNmeTypeCounts[idx]--;
+            gNmeTypeCounts[type]--;
         }
     }
 }
@@ -476,21 +476,21 @@ __inline void nmeFreeModel(Nme *o, s32 idx) {
  * reorder in sched1, so the ROM's order -- gNmeCount stored BEFORE
  * unkD4->unk02 -- is source order, and the separate-statement spelling stores
  * the field first. */
-void nmeCreate(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5) {
+void nmeCreate(s32 type, f32 x, f32 y, f32 z, s32 arg4, f32 heading) {
     Nme *o = &gNmes[gNmeCount];
 
     memZero(o, 0xE4);
     memZero(o, 0x300);
-    actorLoadModel(&o->actor, gNmeModelNames[arg0], x, y, z, 0x1E);
+    actorLoadModel(&o->actor, gNmeModelNames[type], x, y, z, 0x1E);
     o->actor.unk22 = 0;
     eulerToQuat(&o->actor.orient, &o->actor.rot.x);
-    o->actor.kind = arg0;
+    o->actor.kind = type;
     o->actor.stats->enemyIndex = gNmeCount++;
-    nmeUniqueModel(o, arg0);
+    nmeUniqueModel(o, type);
     o->ai.numNormal = 0;
     o->ai.numConditional = 0;
     o->ai.numAttack = 0;
-    nmePlace(o, x, y, z, arg4, arg5, arg0);
+    nmePlace(o, x, y, z, arg4, heading, type);
 }
 
 /* Puts an enemy (back) at a position as type arg6: stops a type 9's two
@@ -510,9 +510,9 @@ void nmeCreate(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5) {
  * gNmeTypes load behind the store, 145/152 LCS), and each position store is
  * a chain with the home copy innermost.  The countdown loop is byte-identical
  * as `do { ...[i--] = 0; } while (i >= 0)`. */
-void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6) {
+void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 heading, s32 type) {
     Nme *p = o;
-    void *sp10;
+    void *plat;
     s32 i;
 
     if (o->actor.kind == NME_SAMTEX) {
@@ -532,20 +532,20 @@ void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6) {
     for (i = 2; i >= 0; i--) {
         o->ai.effectTime[i] = 0;
     }
-    p->actor.scale.x = p->actor.scale.y = p->actor.scale.z = gNmeTypes[arg6].scale;
-    p->actor.beh = &gActBeh[arg6];
+    p->actor.scale.x = p->actor.scale.y = p->actor.scale.z = gNmeTypes[type].scale;
+    p->actor.beh = &gActBeh[type];
     p->actor.pos.x = o->ai.home.x = x;
     p->actor.pos.y = o->ai.home.y = y;
     p->actor.pos.z = o->ai.home.z = z;
     o->ai.target = p->actor.pos;
     o->ai.unk19C = arg4;
-    o->ai.heading = arg5;
-    if (arg5 == -1.0f && o->actor.unk22 == 0) {
+    o->ai.heading = heading;
+    if (heading == -1.0f && o->actor.unk22 == 0) {
         p->actor.rot.y = p->actor.targetRot.y = 0.0f;
     } else {
         p->actor.unk22 = 1;
-        nmeLoadType(o, arg6);
-        p->actor.rot.y = p->actor.targetRot.y = arg5;
+        nmeLoadType(o, type);
+        p->actor.rot.y = p->actor.targetRot.y = heading;
     }
     o->ai.step = 0;
     o->ai.attackTime = 0;
@@ -556,7 +556,7 @@ void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6) {
     }
     if (gActBeh[o->actor.kind].flags & 0x200000) {
         o->actor.flags |= 0x200000;
-        o->actor.shadow->groundDist = findFloor(&o->actor.pos, &o->actor.shadow->ground, &sp10, o->actor.col);
+        o->actor.shadow->groundDist = findFloor(&o->actor.pos, &o->actor.shadow->ground, &plat, o->actor.col);
     }
 }
 
@@ -1097,11 +1097,11 @@ void nmeLoadType(Nme *o, s32 type) {
  * The pooled doubles are pi/2 and pi to ten figures. */
 static s32 nmeCheckBlocked(Nme *o) {
     Vec3f v;
-    void *sp20;
-    void *sp24;
+    void *poly;
+    void *plat;
     s32 hit = 0;
     s32 i;
-    f32 h;
+    f32 floorY;
     Plane *pl;
 
     if (o->ai.pause == 0) {
@@ -1116,9 +1116,9 @@ static s32 nmeCheckBlocked(Nme *o) {
     v.x = o->actor.pos.x + v.x;
     v.y = o->actor.pos.y + v.y;
     v.z = o->actor.pos.z + v.z;
-    h = findFloor(&v, &sp20, &sp24, NULL);
+    floorY = findFloor(&v, &poly, &plat, NULL);
     if (o->actor.col->unk188 == 1) {
-        if (o->ai.unk1C4 < h || h < o->ai.unk1C8) {
+        if (o->ai.unk1C4 < floorY || floorY < o->ai.unk1C8) {
             if (o->actor.stats->unk08 == 0) {
                 hit = 1;
                 VEC_ZERO(&o->actor.vel);
@@ -1409,7 +1409,7 @@ void func_80193988(Nme *o) {
  * is the same 70 words and nmeFacePlayer's ends "bc1t / li 1 / move 0" where
  * the ROM has "bc1f / move 0 / li 1" (110/113). */
 __inline s32 nmeTurnToward(Nme *o, Vec3f *pos) {
-    Vec3f d;
+    Vec3f dir;
     Nme *p = o;
 
     if (!(p->ai.instr.flags & 0x4000)) {
@@ -1418,10 +1418,10 @@ __inline s32 nmeTurnToward(Nme *o, Vec3f *pos) {
         }
     }
     if (o->ai.instr.unk1C.i == 0) {
-        d.x = pos->x - p->actor.pos.x;
-        d.y = pos->y - p->actor.pos.y;
-        d.z = pos->z - p->actor.pos.z;
-        p->actor.targetRot.y = angleWrap(atan2Table(d.x, d.z));
+        dir.x = pos->x - p->actor.pos.x;
+        dir.y = pos->y - p->actor.pos.y;
+        dir.z = pos->z - p->actor.pos.z;
+        p->actor.targetRot.y = angleWrap(atan2Table(dir.x, dir.z));
     } else if (o->ai.stepTime == 0) {
         p->actor.targetRot.y = randInt(0x274) / 100.0f;
     }
@@ -1448,22 +1448,22 @@ __inline s32 nmeTurnToward(Nme *o, Vec3f *pos) {
  * the two locals sit at 0x18 and 0x28, over that function's 24-byte argument
  * area).  This copy is 77/77 with or without the keyword. */
 __inline void nmePickWanderPoint(Nme *o) {
-    Vec3f p;
-    Box s;
-    f32 r;
+    Vec3f point;
+    Box box;
+    f32 minDist;
 
-    s = o->ai.instr.unk04.box;
-    r = o->ai.instr.unk1C.i;
+    box = o->ai.instr.unk04.box;
+    minDist = o->ai.instr.unk1C.i;
     do {
-        p.x = s.pos.x + randInt((s32)s.size.x);
+        point.x = box.pos.x + randInt((s32)box.size.x);
         if (o->actor.stats->unk08 != 0) {
-            p.y = s.pos.y + randInt((s32)s.size.y);
+            point.y = box.pos.y + randInt((s32)box.size.y);
         } else {
-            p.y = o->actor.pos.y;
+            point.y = o->actor.pos.y;
         }
-        p.z = s.pos.z + randInt((s32)s.size.z);
-    } while (vec3DistSq(&o->ai.target, &p) < r * r);
-    o->ai.target = p;
+        point.z = box.pos.z + randInt((s32)box.size.z);
+    } while (vec3DistSq(&o->ai.target, &point) < minDist * minDist);
+    o->ai.target = point;
 }
 
 /* The wandering instruction.  While its timer runs (unk178 > 0) the enemy
@@ -1492,17 +1492,17 @@ __inline void nmePickWanderPoint(Nme *o) {
  *   `else { r = 0; if (!(flags & 0x4000)) {...} }`  154 built, 138 in place */
 void nmeWander(Nme *o) {
     Nme *p = o;
-    f32 h = o->actor.speed + 20.0f;
-    s32 r;
+    f32 dist = o->actor.speed + 20.0f;
+    s32 arrived;
 
     if (o->ai.stepTime > 0) {
         if (o->actor.stats->unk08 == 1) {
-            r = nmeMoveTo(o, &o->ai.target, h, o->ai.instr.flags);
+            arrived = nmeMoveTo(o, &o->ai.target, dist, o->ai.instr.flags);
         } else {
-            r = nmeMoveToXZ(o, &o->ai.target, h, o->ai.instr.flags);
+            arrived = nmeMoveToXZ(o, &o->ai.target, dist, o->ai.instr.flags);
         }
     } else if (!(o->ai.instr.flags & 0x4000)) {
-        r = 0;
+        arrived = 0;
         if (o->actor.kind == NME_YOOFOW) {
             animPlay(&o->actor, 0xD, 0, 0, 0.0f);
             animPlay(&o->actor, 0xF, 1, 1, 0.0f);
@@ -1512,9 +1512,9 @@ void nmeWander(Nme *o) {
             animPlay(&o->actor, 0xF, 1, 0, 0.0f);
         }
     }
-    if (o->ai.stepTime == 0 || r != 0) {
+    if (o->ai.stepTime == 0 || arrived != 0) {
         nmePickWanderPoint(o);
-        if (r != 0) {
+        if (arrived != 0) {
             if (p->actor.kind == NME_YOOFOW) {
                 if (o->ai.stepTime > 0) {
                     nmeSetStep(o, 1, 0);
@@ -1804,7 +1804,7 @@ void nmeCharge(Nme *o) {
  * 50.0f reaches actorAccelForward as a bare `lui $a2,0x4248`, not a pooled load:
  * an f32 argument past the first two goes in a GPR as a word under o32. */
 void nmeJump(Nme *o) {
-    f32 d;
+    f32 dist;
 
     if (o->ai.stepTime == 0) {
         if (!(o->ai.instr.flags & 0x1)) {
@@ -1821,11 +1821,11 @@ void nmeJump(Nme *o) {
     }
     if (o->ai.instr.flags & 0x800000) {
         if (o->ai.instr.flags & 0x40) {
-            d = vecXZDist(&o->actor.pos, &gPlayerActor.pos);
+            dist = vecXZDist(&o->actor.pos, &gPlayerActor.pos);
         } else if (o->ai.instr.flags & 0x80) {
-            d = vecXZDist(&o->actor.pos, &gBall.pos);
+            dist = vecXZDist(&o->actor.pos, &gBall.pos);
         }
-        if (d < 15.0f) {
+        if (dist < 15.0f) {
             o->actor.vel.x = o->actor.vel.x * 0.5;
             o->actor.vel.z = o->actor.vel.z * 0.5;
             o->actor.vel.y = o->actor.vel.y - 0.8;
@@ -1992,7 +1992,7 @@ void func_80194CC8(Nme *o) {
  * nudge first the `unk2C = NULL` store sinks below them (162/174).
  * gPlayer.unk23 is cleared twice on the ball path; that is the ROM's
  * (0x80194E64 and 0x80194EE0). */
-void nmeGrab(Nme *o, Vec3f *pos, s32 arg2, s32 flags) {
+void nmeGrab(Nme *o, Vec3f *pos, s32 sphere, s32 flags) {
     if (gControlMode == 2) {
         return;
     }
@@ -2023,7 +2023,7 @@ void nmeGrab(Nme *o, Vec3f *pos, s32 arg2, s32 flags) {
         gBallState.holder = o;
         gBallState.holdOffset = *pos;
         if (flags & 0x20000) {
-            gBallState.holdSphere = arg2;
+            gBallState.holdSphere = sphere;
         } else {
             gBallState.holdSphere = -1;
         }
@@ -2041,7 +2041,7 @@ void nmeGrab(Nme *o, Vec3f *pos, s32 arg2, s32 flags) {
         gPlayer.unk23 = 0;
         gPlayer.ridden = (Actor *)o;
         if (flags & 0x20000) {
-            gPlayer.rideSphere = arg2;
+            gPlayer.rideSphere = sphere;
         } else {
             gPlayer.rideSphere = -1;
         }
@@ -2116,7 +2116,7 @@ void nmeUpdateAll(void) {
 static void nmeUpdate(s32 idx) {
     s32 i;
     Vec3f v;
-    f32 d;
+    f32 distXZ;
     f32 dy;
 
     if (gNmes[idx].actor.unk22 != 0 && !(gNmes[idx].ai.flags & NME_FLAG_HELD)) {
@@ -2177,11 +2177,11 @@ static void nmeUpdate(s32 idx) {
         if (gNmes[idx].actor.kind == NME_DENNIS && gPlayerActor.stats->state != 0x2A && !func_8015C4C8() &&
             gPlayerActor.stats->state != 0x24 && gPlayerActor.stats->state != 9 &&
             gPlayerActor.stats->state != 0x1C && gPlayerActor.stats->state != 0x12 && gPlayer.otherGlove == 0) {
-            d = vecXZDist(&gPlayerActor.pos, &gNmes[idx].actor.pos);
+            distXZ = vecXZDist(&gPlayerActor.pos, &gNmes[idx].actor.pos);
             dy = gPlayerActor.pos.y - gNmes[idx].actor.pos.y;
             if (dy > 0.0f) {
                 if (dy < 40.0f) {
-                    if (d < 20.0f) {
+                    if (distXZ < 20.0f) {
                         gPlayerActor.owner = (Actor *)&gNmes[idx];
                         gPlayer.unk502 = 0;
                         gPlayer.unk23 = 0;
@@ -2301,13 +2301,13 @@ static void nmeUpdateFrogged(Nme *o) {
 
 /* The chain stores right to left, so the ROM's 0xC4,0xC0,0xBC order comes
  * from naming unkBC leftmost. */
-void nmeChangeType(Nme *o, s32 idx) {
-    o->actor.beh = &gActBeh[idx];
-    nmeUniqueModel(o, idx);
+void nmeChangeType(Nme *o, s32 type) {
+    o->actor.beh = &gActBeh[type];
+    nmeUniqueModel(o, type);
     animReset(&o->actor);
     actorLink(&o->actor);
     o->actor.scale.x = o->actor.scale.y = o->actor.scale.z = 0.0f;
-    nmeLoadType(o, idx);
+    nmeLoadType(o, type);
 }
 
 /* An enemy dies.  Its sounds stop; if it was marked to leave a collectible
@@ -2337,11 +2337,11 @@ void nmeChangeType(Nme *o, s32 idx) {
  * The early `return` after the 0x3A case is byte-identical to an if/else. */
 void nmeKill(Nme *o) {
     Vec3f v;
-    void *sp28;
+    void *plat;
     s32 i;
     Garib *g;
     Pcl *pc;
-    Bullet *n;
+    Bullet *bomb;
 
     scoreAdd(gNmeTypes[o->actor.kind].points);
     o->ai.flags &= ~NME_FLAG_CAPTURED;
@@ -2367,7 +2367,7 @@ void nmeKill(Nme *o) {
         vecXZCopy(&g->spr.pos, &o->actor.pos);
         g->spr.pos.y = o->actor.pos.y + 3.0f;
         g->unk0F = 0;
-        g->height = findFloor(&g->spr.pos, &g->plane, &sp28, NULL);
+        g->height = findFloor(&g->spr.pos, &g->plane, &plat, NULL);
         g->state = 0xC;
         g->sizeTarget = g->size = 1.0f;
         if (gCheatsOn & 0x2000) {
@@ -2402,11 +2402,11 @@ void nmeKill(Nme *o) {
     case NME_EVILROBOT:
         musicPlay(gGameState[0].world * 4 + 0x20 + randInt(2));
         fgObjsFree();
-        n = bulletNew(BULLET_BOMB);
-        n->act.pos = o->actor.pos;
-        n->act.orient = D_801ED3D0;
-        n->act.timer = D_801F1A6C;
-        bulletLink(n);
+        bomb = bulletNew(BULLET_BOMB);
+        bomb->act.pos = o->actor.pos;
+        bomb->act.orient = D_801ED3D0;
+        bomb->act.timer = D_801F1A6C;
+        bulletLink(bomb);
         break;
     case NME_SPANK:
         musicPlay(gGameState[0].world * 4 + 0x20 + randInt(2));

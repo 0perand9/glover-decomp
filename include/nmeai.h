@@ -187,9 +187,9 @@ struct NmeAi {
 void nmeAddNormal(void *stream);
 void nmeAddConditional(void *stream);
 void nmeAddAttack(void *stream);
-/* Makes step i of the running program current; unless arg2 is set, skips
+/* Makes step i of the running program current; unless noSkip, it skips
  * forward past steps whose condition fails first. */
-void nmeSetStep(Nme *o, s16 i, s32 arg2);
+void nmeSetStep(Nme *o, s16 i, s32 noSkip);
 void nmeExecInstruction(Nme *o);
 void nmeEndAttack(Nme *o);
 void nmeRunAi(Nme *o);

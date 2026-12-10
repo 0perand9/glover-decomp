@@ -104,9 +104,9 @@ struct NmeType {
 
 /* Creation and placement (the level loader, platform.c's reset). */
 void nmeClearTypeCounts(void);
-void nmeFreeModel(Nme *o, s32 idx);
-void nmeCreate(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5);
-void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
+void nmeFreeModel(Nme *o, s32 type);
+void nmeCreate(s32 type, f32 x, f32 y, f32 z, s32 arg4, f32 heading);
+void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 heading, s32 type);
 /* The instruction handlers nmeExecInstruction (nmeai.c) calls. nmeMoveTo
  * and nmeMoveToXZ make one frame of moving towards `pos` and return whether
  * the enemy has arrived within `dist`. */
@@ -123,7 +123,7 @@ void nmeCharge(Nme *o);
 void nmeJump(Nme *o);
 s32 nmeOrbit(Nme *o);
 void func_80194CC8(Nme *o);
-void nmeGrab(Nme *o, Vec3f *pos, s32 arg2, s32 flags);
+void nmeGrab(Nme *o, Vec3f *pos, s32 sphere, s32 flags);
 /* The frame, death and the grab's undoing. */
 void nmeUpdateAll(void);
 void nmeKill(Nme *o);

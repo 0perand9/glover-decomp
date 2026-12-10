@@ -45,7 +45,7 @@ void nmeUpdateHubChicken(Nme *o);
 void nmeRingPush(Footprint *p);
 void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b);
 s32 nmeAnimPassed(f32 x, Nme *o);
-void bulletSpawnScaled(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4);
+void bulletSpawnScaled(Vec3f *pos, Vec3f *vel, s16 kind, f32 startScale, f32 endScale);
 s32 nmeHubChickIndex(void);
 
 /* end of the .bss of src/game/input.c */

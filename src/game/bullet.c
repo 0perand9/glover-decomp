@@ -463,8 +463,8 @@ static void bulletHit(Bullet *b, Actor *t);
 /* Still assembly (actor.c); main.c hands it the three
  * actors. */
 void actorUpdate(Actor *a);
-void nmeAddEffectTime(Actor *arg0, s16 arg1, s16 arg2);
-void gloverAddEffectTime(s16 arg0);
+void nmeAddEffectTime(Actor *t, s16 effect, s16 delta);
+void gloverAddEffectTime(s16 effect);
 void ballDestroy(void);
 void ballHit(void);
 extern s16 D_801F18CE;
@@ -596,7 +596,7 @@ void bulletFree(Bullet *n) {
  *  - bulletFindTarget is handed the actor's position as a second argument
  *    (addiu $a1,$s1,0x34 at 0x801A951C), as it is by bulletUpdateAll; it does
  *    not read it. */
-Bullet *bulletFire(Actor *src, s16 kind, s16 arg2) {
+Bullet *bulletFire(Actor *src, s16 kind, s16 flash) {
     Vec3f off;
     BulletKind *k = &gBulletKinds[kind];
     Bullet *b;
@@ -690,7 +690,7 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 arg2) {
             b->sub[0].g = D_801F19C0[b->unk163 + 1].g;
             b->sub[0].b = D_801F19C0[b->unk163 + 1].b;
         }
-        if (arg2 != 0 && i == first) {
+        if (flash != 0 && i == first) {
             bulletFlash(&b->act.pos);
         }
         bulletLink(b);
@@ -1052,23 +1052,23 @@ Bullet *bulletNew(s16 kind) {
  * into the jal's delay slot, which it can only do if that store is the last
  * instruction of the block, so y was assigned last in the source. */
 static void bulletBoltEnd(Actor *b) {
-    Vec3f sp28;
+    Vec3f tip;
     s32 i;
     s32 a;
     s32 c;
 
     sfxPlayAt(0x3E, &b->pos, 100, 160);
     for (i = 0; i < 5; i++) {
-        sp28.x = 0.0f;
-        sp28.z = 0.0f;
-        sp28.y = 40.0f;
-        vec3RotateAxis(&sp28, &sp28, (f32) randInt(0x40) / 10.0, 2);
-        sp28.x += b->pos.x;
-        sp28.y += b->pos.y;
-        sp28.z += b->pos.z;
+        tip.x = 0.0f;
+        tip.z = 0.0f;
+        tip.y = 40.0f;
+        vec3RotateAxis(&tip, &tip, (f32) randInt(0x40) / 10.0, 2);
+        tip.x += b->pos.x;
+        tip.y += b->pos.y;
+        tip.z += b->pos.z;
         a = (randInt(0x60) - 0x60) & 0xFF;
         c = (randInt(0x60) - 0x60) & 0xFF;
-        ribbonQueue(&b->pos, &sp28, a, c, (randInt(0x60) - 0x60) & 0xFF, 8, 2, 0x16,
+        ribbonQueue(&b->pos, &tip, a, c, (randInt(0x60) - 0x60) & 0xFF, 8, 2, 0x16,
                       6.0f, 1.0f);
     }
 }
@@ -1207,7 +1207,7 @@ static void bulletSpiderbombEnd(Actor *b) {
  * That same reordering is what lets the compiler rotate the loop and emit the
  * `bnel` branch-likely back-edge the original uses. */
 static void bulletStingEnd(Actor *b) {
-    Vec3f sp18;
+    Vec3f vel;
     s32 i;
     Pcl *o;
 
@@ -1217,11 +1217,11 @@ static void bulletStingEnd(Actor *b) {
          * back to float (cvt.s.d) for the arg.  Writing `/ 10.0f` or dropping
          * the (f32) cast would collapse this to a single cvt and not match. */
         f32 t = (f32) randInt(0x3F) / 10.0;
-        sp18.x = 4.0f;
-        sp18.y = 10.0f;
-        sp18.z = 0.0f;
-        vec3RotateY(&sp18, &sp18, t);
-        o = pclSpawn(2, &b->pos, &sp18, 0, 0);
+        vel.x = 4.0f;
+        vel.y = 10.0f;
+        vel.z = 0.0f;
+        vec3RotateY(&vel, &vel, t);
+        o = pclSpawn(2, &b->pos, &vel, 0, 0);
         if (o != NULL) {
             /* 0xFF and 0x64 recur every iteration past a call, so the compiler
              * hoists them into callee-saved $s3/$s1 as loop invariants. */
@@ -2254,26 +2254,26 @@ static void bulletFindTarget(Bullet *b, Vec3f *pos) {
  * `case 1: break;` is the middle node of the three-node tree the ROM tests
  * (`beq 1`, `slti 2`, then 2 and 0), as in nmeEffectEnd below -- here all
  * three values are the ROM's. */
-void nmeAddEffectTime(Actor *t, s16 idx, s16 delta) {
+void nmeAddEffectTime(Actor *t, s16 effect, s16 delta) {
     s32 i;
 
     if (t->kind != NME_HUBCHICKEN) {
-        gNmes[t->stats->enemyIndex].ai.effectTime[idx] += delta;
-        switch (idx) {
+        gNmes[t->stats->enemyIndex].ai.effectTime[effect] += delta;
+        switch (effect) {
         case NME_EFFECT_FROG:
             if (gGameState[0].level == 0x17) {
                 if (t->kind == NME_SPANK) {
                     t->col->spheres[7].unk1C = t->beh->sphereRadius;
-                    gNmes[t->stats->enemyIndex].ai.effectTime[idx] = 0;
+                    gNmes[t->stats->enemyIndex].ai.effectTime[effect] = 0;
                 } else if (gNmes[1].ai.effectTime[NME_EFFECT_FROG] == 0 && gNmes[2].ai.effectTime[NME_EFFECT_FROG] == 0) {
                     gNmes[0].actor.col->spheres[7].unk1C = gNmes[0].actor.beh->sphereRadius;
                     gNmes[0].ai.effectTime[NME_EFFECT_FROG] = 0;
                 } else {
-                    gNmes[t->stats->enemyIndex].ai.effectTime[idx] = 50;
+                    gNmes[t->stats->enemyIndex].ai.effectTime[effect] = 50;
                 }
             } else if (t->kind == NME_KLOSET || t->kind == NME_ROBOT) {
                 t->col->spheres[0].unk1C = t->beh->sphereRadius;
-                gNmes[t->stats->enemyIndex].ai.effectTime[idx] = 0;
+                gNmes[t->stats->enemyIndex].ai.effectTime[effect] = 0;
             }
             break;
         case NME_EFFECT_STUN:
@@ -2295,11 +2295,11 @@ void nmeAddEffectTime(Actor *t, s16 idx, s16 delta) {
  * into the table arm with an explicit `j` past it. The natural
  * `if (i == 4) { call } else { table }` puts the table store into a `bnel`
  * annulled slot instead: 57/65, same length and same multiset. */
-void gloverAddEffectTime(s16 arg0) {
+void gloverAddEffectTime(s16 effect) {
     s32 i;
 
-    gPlayer.unk540[arg0] += gEffectTime;
-    if (arg0 == 2) {
+    gPlayer.unk540[effect] += gEffectTime;
+    if (effect == 2) {
         if (gBall.owner == &gPlayerActor) {
             playerSetState(9);
             gPlayer.unk23 = 0;
@@ -2343,10 +2343,10 @@ void gloverAddEffectTime(s16 arg0) {
  * each, so combine folds every %lo back into its own instruction).  A single
  * `SfxSlot *s = &...sfx[i]` is one pseudo with five uses, no fold, one base
  * register -- nine words shorter than the ROM. */
-void nmeEffectEnd(Nme *o, s16 arg1) {
+void nmeEffectEnd(Nme *o, s16 effect) {
     s32 i;
 
-    switch (arg1) {
+    switch (effect) {
     case NME_EFFECT_STUN:
         if (gNmes[o->actor.stats->enemyIndex].actor.kind != NME_FRANKIE) {
             for (i = 0; i < 2; i++) {
@@ -2371,8 +2371,8 @@ void nmeEffectEnd(Nme *o, s16 arg1) {
 /* The parameter really is s16 here -- the ROM sign-extends it with sll/sra
  * before the compare. Contrast waterFind, where an s16 parameter is
  * excluded because the sign extension would steal a delay slot. */
-void func_801AE204(s16 arg0) {
-    if (arg0 == 2) {
+void func_801AE204(s16 effect) {
+    if (effect == 2) {
         if (gPlayer.otherGlove != 0) {
             playerRestoreGlove();
         }
@@ -2401,8 +2401,8 @@ void bulletFreeHoming(void) {
  * type playerCompanionsUpdate's calls were measured with: player.c is
  * byte-identical with this prototype in scope and with the unprototyped
  * declaration it kept while this one had three parameters. */
-void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3) {
-    Pcl *p = pclSpawn(arg0, arg1, arg2, 0, 0);
+void func_801AE2E8(s16 kind, Vec3f *pos, Vec3f *vel, s32 arg3) {
+    Pcl *p = pclSpawn(kind, pos, vel, 0, 0);
 
     if (p != NULL) {
         p->spr.anim.life = 0xF;

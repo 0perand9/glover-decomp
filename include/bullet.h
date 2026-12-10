@@ -178,15 +178,15 @@ void bulletListInit(void);
 void bulletLink(Bullet *n);
 void bulletFree(Bullet *n);
 /* Six files declared it: void *, Actor * or Nme * first, s32 for the other two, and one as returning void. The definition homes both s16 as halfwords (sh 0x26($sp), sh 0x2E($sp)). */
-Bullet *bulletFire(Actor *src, s16 kind, s16 arg2);
+Bullet *bulletFire(Actor *src, s16 kind, s16 flash);
 /* Six files declared (Bullet *, s32, s32); every call from another file passes 0, 0. The second is the actor that fired it (bulletFire passes its own), the third an s16 only case 0xE reads. */
 void bulletSetup(Bullet *b, Actor *src, s16 arg2);
 /* s16: it sign-extends its argument itself before indexing the 0xC0-byte kind records (sll 16 / sra 16 at 0x801AA5C0). Seven files declared the parameter s32; every call passes a constant, and they build the same either way. */
 Bullet *bulletNew(s16 kind);
-void nmeEffectEnd(Nme *o, s16 arg1);
-void func_801AE204(s16 arg0);
+void nmeEffectEnd(Nme *o, s16 effect);
+void func_801AE204(s16 effect);
 void bulletFreeHoming(void);
-void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3);
+void func_801AE2E8(s16 kind, Vec3f *pos, Vec3f *vel, s32 arg3);
 
 /* loadCommonModels's globals. The model handles are ActSkel * because that is what
  * objFind loads into (Actor.unkC8 is the same type). (draw.c) */
