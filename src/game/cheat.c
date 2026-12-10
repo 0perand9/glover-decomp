@@ -326,10 +326,10 @@ void cheatThrow(u8 id, u8 show) {
         }
         break;
     case CHEAT_CAMERA_ROTATE_R:
-        vec3RotateAxis(&gViewUpRest, &gViewUpRest, -0.7853982f, 2);
+        vec3RotateAxis(&gViewUpRest, &gViewUpRest, -0.7853982f, AXIS_Z);
         break;
     case CHEAT_CAMERA_ROTATE_L:
-        vec3RotateAxis(&gViewUpRest, &gViewUpRest, 0.7853982f, 2);
+        vec3RotateAxis(&gViewUpRest, &gViewUpRest, 0.7853982f, AXIS_Z);
         break;
     case CHEAT_MAD_GARIBS:
         for (group = gGaribGpList.sentinel.next; group != &gGaribGpList.sentinel; group = group->next) {
