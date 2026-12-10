@@ -60,14 +60,14 @@ D_801094DC = 0x801094DC; // force_not_migration:True
 // sitting mid-constant (D_801065A0 inside 1.2, D_801065D0 inside 256.0).
 // Verified against the ROM bytes. The assembled output is unchanged -- this
 // only makes the labels land on real constant boundaries, without which
-// func_8014E8B4 and func_8014ED9C cannot be written.
+// debrisBurst and debrisUpdate cannot be written.
 // Giving a symbol an explicit entry here also makes splat treat it as
 // user-declared and stop migrating it into the chunk of the function that
 // references it. Inside code_8014A5C0's own .rodata block that would drop the
 // bytes on the floor, so each of the three carries an explicit owner. They have
 // to land *inside* the owning function's chunk, not after it -- 0x8010659C sits
 // between that function's 6.28 and the next function's literals, and
-// 0x801065CC/0x801065D4 sit in the middle of func_8014ED9C's run -- and a
+// 0x801065CC/0x801065D4 sit in the middle of debrisUpdate's run -- and a
 // standalone pragma can only be placed before or after a whole chunk.
 // Typed f32 rather than f64 for a second reason beyond the alignment one: a
 // symbol spimdisasm renders as .word lands in `.section .rodata` while a float
@@ -75,13 +75,13 @@ D_801094DC = 0x801094DC; // force_not_migration:True
 // ahead of its .late_rodata chunk, one f64 among floats jumps to the front of
 // its function's run and reorders the block.
 D_80106598 = 0x80106598; // type:f32 size:0x4
-D_8010659C = 0x8010659C; // type:f32 size:0x4 function_owner:func_8014E8B4
-D_801065A0 = 0x801065A0; // type:f32 size:0x4 function_owner:func_8014E8B4
+D_8010659C = 0x8010659C; // type:f32 size:0x4 function_owner:debrisBurst
+D_801065A0 = 0x801065A0; // type:f32 size:0x4 function_owner:debrisBurst
 D_801065C8 = 0x801065C8; // type:f32 size:0x4
-D_801065CC = 0x801065CC; // type:f32 size:0x4 function_owner:func_8014ED9C
-D_801065D0 = 0x801065D0; // type:f32 size:0x4 function_owner:func_8014ED9C
-D_801065D4 = 0x801065D4; // type:f32 size:0x4 function_owner:func_8014ED9C
-D_801065D8 = 0x801065D8; // type:f32 size:0x4 function_owner:func_8014ED9C
+D_801065CC = 0x801065CC; // type:f32 size:0x4 function_owner:debrisUpdate
+D_801065D0 = 0x801065D0; // type:f32 size:0x4 function_owner:debrisUpdate
+D_801065D4 = 0x801065D4; // type:f32 size:0x4 function_owner:debrisUpdate
+D_801065D8 = 0x801065D8; // type:f32 size:0x4 function_owner:debrisUpdate
 
 // code_8014A5C0's block starts at 0x80106434, which is 4 mod 8, so a constant
 // that is 8-aligned in the ROM sits at a section-relative offset of 4 mod 8.
@@ -94,19 +94,19 @@ D_801065D8 = 0x801065D8; // type:f32 size:0x4 function_owner:func_8014ED9C
 // Each also needs an explicit owner: an entry in this file marks a symbol
 // user-declared, which by itself stops splat migrating it into the chunk of the
 // function that uses it, and inside an owned block that would drop the bytes.
-D_801064E8 = 0x801064E8; // type:f32 size:0x4 function_owner:func_8014CF98
-D_801064EC = 0x801064EC; // type:f32 size:0x4 function_owner:func_8014CF98
-D_80106508 = 0x80106508; // type:f32 size:0x4 function_owner:func_8014D3AC
-D_8010650C = 0x8010650C; // type:f32 size:0x4 function_owner:func_8014D3AC
-D_80106520 = 0x80106520; // type:f32 size:0x4 function_owner:func_8014D66C
-D_80106524 = 0x80106524; // type:f32 size:0x4 function_owner:func_8014D66C
-D_80106528 = 0x80106528; // type:f32 size:0x4 function_owner:func_8014D66C
-D_8010652C = 0x8010652C; // type:f32 size:0x4 function_owner:func_8014D66C
-D_80106590 = 0x80106590; // type:f32 size:0x4 function_owner:func_8014E8B4
-D_80106594 = 0x80106594; // type:f32 size:0x4 function_owner:func_8014E8B4
-D_801065E0 = 0x801065E0; // type:f32 size:0x4 function_owner:func_8014ED9C
-D_801065E4 = 0x801065E4; // type:f32 size:0x4 function_owner:func_8014ED9C
-D_801065E8 = 0x801065E8; // type:f32 size:0x4 function_owner:func_8014ED9C
+D_801064E8 = 0x801064E8; // type:f32 size:0x4 function_owner:backdropPlaceAll
+D_801064EC = 0x801064EC; // type:f32 size:0x4 function_owner:backdropPlaceAll
+D_80106508 = 0x80106508; // type:f32 size:0x4 function_owner:screenFadeDraw
+D_8010650C = 0x8010650C; // type:f32 size:0x4 function_owner:screenFadeDraw
+D_80106520 = 0x80106520; // type:f32 size:0x4 function_owner:hudDrawStatus
+D_80106524 = 0x80106524; // type:f32 size:0x4 function_owner:hudDrawStatus
+D_80106528 = 0x80106528; // type:f32 size:0x4 function_owner:hudDrawStatus
+D_8010652C = 0x8010652C; // type:f32 size:0x4 function_owner:hudDrawStatus
+D_80106590 = 0x80106590; // type:f32 size:0x4 function_owner:debrisBurst
+D_80106594 = 0x80106594; // type:f32 size:0x4 function_owner:debrisBurst
+D_801065E0 = 0x801065E0; // type:f32 size:0x4 function_owner:debrisUpdate
+D_801065E4 = 0x801065E4; // type:f32 size:0x4 function_owner:debrisUpdate
+D_801065E8 = 0x801065E8; // type:f32 size:0x4 function_owner:debrisUpdate
 
 // code_8018B310's pool: func_8018BFA4's 14.0f at 0x801096A0 is followed by
 // func_8018C584's two 4-aligned copies of 3.141592654 (assembler-pooled C
@@ -134,7 +134,7 @@ D_801095B0 = 0x801095B0; // type:f32 size:0x4
 D_801095B4 = 0x801095B4; // type:f32 size:0x4
 D_801095E0 = 0x801095E0; // type:f32 size:0x4
 D_801095E4 = 0x801095E4; // type:f32 size:0x4
-D_801065EC = 0x801065EC; // type:f32 size:0x4 function_owner:func_8014ED9C
+D_801065EC = 0x801065EC; // type:f32 size:0x4 function_owner:debrisUpdate
 
 // code_8014A5C0 owns ROM 0x7440..0x75F4 of .rodata (see glover.yaml for why).
 // The "$Revision:" pair and the eight strings that used to be listed here as
@@ -1818,9 +1818,9 @@ sn_get_sr = 0x8010D9B4; // type:func defined:True
 sn_set_sr = 0x8010D9C0; // type:func defined:True
 // src/code_80145680.c's .data: three odd-address bytes, which splat would
 // otherwise number in undefined_syms_auto.txt over the definitions.
-D_801ED391 = 0x801ED391; // defined:True
-D_801ED392 = 0x801ED392; // defined:True
-D_801ED393 = 0x801ED393; // defined:True
+gTextG = 0x801ED391; // defined:True
+gTextB = 0x801ED392; // defined:True
+gTextA = 0x801ED393; // defined:True
 // src/code_8014A5C0.c's .data: an s16 at 2 mod 4, and the Fog and the
 // colour table given their sizes so that the bytes inside them (D_801ED403,
 // which hardcoded_syms.txt names as an offset, and the members other objects
@@ -1851,3 +1851,18 @@ gCrcTable = 0x801FB2A0; // defined:True
 gRandSeed = 0x801ED3F0; // defined:True
 gMtxStack = 0x80284870; // defined:True
 gFgObjs = 0x80269F40; // defined:True
+gScreenSprs = 0x8028D9C0; // defined:True
+gSprs = 0x802892D8; // defined:True
+gDebris = 0x8028DCD0; // defined:True
+gDebrisSparkPic = 0x8028D8CC; // defined:True
+gDebrisLivesPic = 0x80289394; // defined:True
+gDebrisRainPic = 0x8028D7D8; // defined:True
+gDebrisSnowPic = 0x8028D8D0; // defined:True
+gDebrisYesPic = 0x8028D8D4; // defined:True
+gDebrisNoPic = 0x8028F3C8; // defined:True
+gTextFont = 0x802846F4; // defined:True
+gFontHelpPic = 0x802846F0; // defined:True
+gTextQueue = 0x80284800; // defined:True
+gTextQueueTail = 0x80284804; // defined:True
+gTextQueueCount = 0x80284864; // defined:True
+gTextLastEntry = 0x802847F8; // defined:True

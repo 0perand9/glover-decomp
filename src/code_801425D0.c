@@ -695,7 +695,7 @@ void func_801431AC(void) {
         }
     }
     if (D_80289310 != 0) {
-        sp = func_8014BB90();
+        sp = sprDrawList();
         D_801EC7EB = D_801EC7D1;
         g3 = gDisplayListHead++;
         g3->w0 = 0xE7000000;
@@ -722,7 +722,7 @@ void func_801431AC(void) {
         }
     }
     if (D_80289310 != 0) {
-        func_8014BE1C(sp);
+        sprDrawListFrom(sp);
     }
     if (gGameState[0].mode >= 4 && gGameState[0].mode <= 5) {
         func_801A8794();

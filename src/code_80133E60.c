@@ -276,7 +276,7 @@ f32 cosf(f32);
 /* Defined in C in other files, which have no caller outside themselves until
  * now and so are not in include/functions.h yet. func_801628F4 and
  * func_801B33A0 are declared there over private views of the actor record
- * (`Ent`, `ObjB`) and of the plane (`Vec3f`, `Cand`); the calls here pass
+ * (`Ent`, `ScreenSpr`) and of the plane (`Vec3f`, `Cand`); the calls here pass
  * &D_802902D8 / &D_8029F978 and a contact plane. */
 void func_801B33A0(Actor *o, Plane **best, s32 *bestIdx);
 /* Still assembly. */

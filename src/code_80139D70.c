@@ -1235,9 +1235,9 @@ void graphicsThread(s32 arg0) {
     profStart(1, &D_80105CCC);
     func_8013A284();
     if (gGameState[0].mode == 2 || gGameState[0].mode == 0xF || gameModeHasWorld() != 0) {
-        func_8014CF98();
+        backdropPlaceAll();
     }
-    func_8014B360();
+    backdropDrawAll();
     gfxCloseTask(1, 0);
     profStop(1);
     if (D_801EC7A7 != 0) {
@@ -1250,10 +1250,10 @@ void graphicsThread(s32 arg0) {
         func_8013C9BC();
     }
     profStart(1, &D_80105CCC);
-    func_8014AD0C();
+    hudDraw();
     textQueueDraw();
-    func_8014B03C();
-    func_8014D3AC();
+    screenSprDrawOver();
+    screenFadeDraw();
     gfxCloseTask(0, 0);
         block_874:
             profDraw();
@@ -1442,7 +1442,7 @@ void levelUpdate(void) {
         D_801EEB7C = D_801EEB94 * sp20;
         D_801EEB80 = (D_801EEB98 * sp20 < D_80105D3C) ? D_80105D44 : D_801EEB98 * sp20;
         D_801EEB84 = (D_801EEB9C * sp20 < D_80105D48) ? D_80105D50 : D_801EEB9C * sp20;
-        func_8014ED2C();
+        debrisUpdateAll();
         func_8014FE88();
         func_80181A40((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
         if (gGameState[0].level == 13) {

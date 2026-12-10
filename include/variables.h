@@ -143,7 +143,7 @@ extern Kind D_801F0330[];
 /* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. (code_8018B310.c) */
 extern Meter D_80284DC0[];
 
-extern ListB D_8028D9C0;
+extern ListB gScreenSprs;
 extern ListC D_8028F350;
 
 
@@ -204,7 +204,7 @@ extern u8 gSaveSigned;
 extern char *D_801EAD20[][3];
 extern char *D_801EADB0[][3];
 extern char *D_801EADF8[][3];
-extern Unk801EAF00 D_801EAF00[];
+extern CreditLine D_801EAF00[];
 extern s32 D_801EC740;
 extern u8 D_801EC748;
 extern u8 D_801EC749;
@@ -242,7 +242,7 @@ extern s32 D_801EC818;
 extern s32 D_801EC860;
 extern s32 D_801EC86C;
 extern u8 D_801EC879;
-extern f32 D_801ED3BC;
+extern f32 gTextScale;
 
 /* The zero vector (.data, all zeros): passed as the velocity of a particle
  * that starts at rest, and copied whole. Its members are floats:
@@ -293,7 +293,7 @@ extern s32 D_801EFCFC;
 extern s32 D_801EFD00;
 extern s32 D_801EFD50;
 
-/* What the game's stock sprites animate from: func_8014B7F0 is given an
+/* What the game's stock sprites animate from: sprAnimStart is given an
  * element (three files; one had declared them as pictures). */
 extern WidgetDesc D_801EFD64[];
 
@@ -340,17 +340,17 @@ extern u8 D_801F60B0[0x78];
 extern s32 gFgSwingStage[5];
 extern s32 gMenuItemCount;
 extern u8 D_801F6140[0x1D0];
-extern ObjB gHighlightA;
-extern ObjB gHighlightB;
+extern ScreenSpr gHighlightA;
+extern ScreenSpr gHighlightB;
 extern s32 gMenuCursorX;
 extern s32 gMenuCursorY;
 extern u8 D_801F6408[0x28];
 extern f32 gFgSwingSpeed[4];
-extern ObjB gMenuFadeSprites[2];
+extern ScreenSpr gMenuFadeSprites[2];
 extern s32 gMenuFadeAlpha;
 
 /* The .bss of src/code_80112830.c, in address order (the .bss rule). */
-extern ObjB D_801F69D0[6];
+extern ScreenSpr D_801F69D0[6];
 extern s32 D_801F6C88;
 
 /* The .bss of src/code_80114740.c, all of it, in address order (the .bss
@@ -370,7 +370,7 @@ extern f32 D_801F6CB8;
 extern f32 D_801F6CBC;
 extern s32 D_801F6CC0;
 extern s32 D_801F6CC4;
-extern ObjB gRecordsArrows[2];
+extern ScreenSpr gRecordsArrows[2];
 extern s32 D_801F6DB0;
 
 /* The seven globals of src/code_8011AB30.c's .bss, in order. That file
@@ -494,7 +494,7 @@ extern MtxStack gMtxStack;
 extern s32 D_80284E98;
 
 /* The list of sprites (SprList, include/structs.h). Four files. */
-extern SprList D_802892D8;
+extern SprList gSprs;
 
 extern s32 D_80289398;
 extern Fog D_8028D7E0;
@@ -798,7 +798,7 @@ extern s16 D_802AA700;
 extern Quake D_802AA708;
 
 /* The hint panel: D_802AA720, D_802AA828 and D_802AA8A0. */
-extern ObjB D_802AA720;
+extern ScreenSpr D_802AA720;
 
 extern s32 D_802AA794;
 
@@ -808,8 +808,8 @@ extern s32 D_802AA794;
 extern Src *D_802AA798[2];
 
 extern ListO D_802AA7A0;
-extern ObjB D_802AA828;
-extern ObjB D_802AA8A0;
+extern ScreenSpr D_802AA828;
+extern ScreenSpr D_802AA8A0;
 extern ListP D_802AA918;
 /* Four bytes nothing references, between the ListP and the hint table
  * (code_801B7B40.c defines them as an unknown; see its note). */

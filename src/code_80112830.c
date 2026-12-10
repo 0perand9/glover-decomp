@@ -24,7 +24,7 @@
 
 /* The object's .bss, 0x801F69D0..0x801F6C8C (notes/code_80112830_DATA.md).
  * include/variables.h declares both, in this order (the header's .bss rule). */
-ObjB D_801F69D0[6];
+ScreenSpr D_801F69D0[6];
 /* Written here and by code_80110520. */
 s32 D_801F6C88;
 
@@ -49,7 +49,7 @@ extern u8       D_800B7830[];
 extern s32      gTitleBannerXOff;
 extern u8       gDemoIndex;
 extern u8       D_801F1CD4[0x10];
-extern ObjB     D_801F9208;
+extern ScreenSpr     D_801F9208;
 
 void func_8010E558(void);
 void menuFadeOpen(void);
@@ -59,21 +59,21 @@ void fgSwingLeave(s32 n);
 void func_8011F9F4(void);
 void stNewLevel(s32 level);
 void func_8012BEE0(void);
-void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801BB9AC(s32 arg0, s32 arg1);
 s32  titleUpdate(MenuInput *arg0, State *arg1);
 
 void titleEnter(void) {
     textSetFont(0);
     D_801EC7F0 = 0;
-    func_8014ABEC();
+    sprListInit();
     if (D_801F9208.unk24 == NULL) {
         func_8014A50C(&D_801F9208, "glob01.bmp", 0x69, 0x3C, 0, 1);
         D_801F9208.unk70 = D_801F1CD4;
         D_801F9208.unk6C = 0;
     }
     gMenuActive = 1;
-    D_801ED3BC = 1.0f;
+    gTextScale = 1.0f;
 }
 
 /* Sets up the title screen: four "newwave.ndo" banners built by hand (the
@@ -229,7 +229,7 @@ s32 titleStartSway(void *arg0, void *arg1) {
  *    the first's step: the ROM's own logic.
  *  - `arg1->cur > 0` is a signed test (blez at 0x801143A8), as
  *    optionsUpdate's and difficultyUpdate's are.
- *  - D_801F69D0 is six ObjB directly ahead of D_801F6C88 (0x801F69D0 +
+ *  - D_801F69D0 is six ScreenSpr directly ahead of D_801F6C88 (0x801F69D0 +
  *    6 * 0x74 = 0x801F6C88); the ROM walks their unk0C from 0x801F69DC in
  *    steps of 0x74. Nothing else in the ROM references them.
  *  - the cursor's easing in the `else` of `gMenuFadeDone != 0` is the head of
@@ -457,7 +457,7 @@ s32 titleDemoStart(void) {
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);
     killTitle();
-    D_801ED3BC = 1.0f;
+    gTextScale = 1.0f;
     stopDrawing("dkr");
     gMenuExitFade = 1;
     gSaveSlotIndex = 6;

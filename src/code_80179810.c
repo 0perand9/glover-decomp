@@ -164,7 +164,7 @@ void func_80179810(void) {
         if (o->unk14 & 2) {
             if (o->unk24 != NULL) {
                 if (o->id == 0x74 && gGameState[0].level == 0x23) {
-                    func_8014D61C(0xDC, 0x64, 0x64, 0xFF, -0x1E);
+                    screenFadeSet(0xDC, 0x64, 0x64, 0xFF, -0x1E);
                     for (i = 0; i < 20; i++) {
                         c = func_801AA5BC(4);
                         c->act.unk34 = o->act.unk34;

@@ -566,7 +566,7 @@ void func_8019B7AC(Unk300 *o) {
         }
     }
     if (o->actor.unk22 != 2 && o->actor.unkDC->unk02 == 0xC && o->actor.unkDC->unk04 != 0) {
-        func_8014D61C(0xFF, 0xC8, 0x32, 0xFF, -0x14);
+        screenFadeSet(0xFF, 0xC8, 0x32, 0xFF, -0x14);
         func_801BA0E0(&o->actor.unk34, 60.0f, 180.0f, o, 30.0f, 0.5f);
         func_801B9974(&o->actor.unk34, 0xE, 2500.0f, 1250.0f, 1, 3);
         func_80178134(0x6A, &o->actor.unk34, 0xFF, 0x80);
@@ -1076,10 +1076,10 @@ void func_8019C52C(Unk300 *o) {
                         func_801AEC14();
                     } else if (randInt(100) < 0x32) {
                         func_8018C700(0xC, -1);
-                        func_8014D61C(0, 0xC8, 0, 0xF0, -0x1E);
+                        screenFadeSet(0, 0xC8, 0, 0xF0, -0x1E);
                     } else {
                         func_801AEB0C(500);
-                        func_8014D61C(0xC8, 0, 0, 0xF0, -0x1E);
+                        screenFadeSet(0xC8, 0, 0, 0xF0, -0x1E);
                     }
                 }
             }
@@ -3181,7 +3181,7 @@ void func_801A29F0(Unk300 *o) {
             func_80178134(0xA5, &o->actor.unk34, 0x64, 0x8C);
         }
         if (o->actor.unkDC->unk04 == 7) {
-            func_8014D61C(0xFF, 0, 0, 0x12C, 0);
+            screenFadeSet(0xFF, 0, 0, 0x12C, 0);
             func_80195D50(o);
             if (gGameState[0].level == 0x12) {
                 func_80142928(&D_801FA840, "bomb.ndo", 0.0f, 300.0f, 0.0f, 0);

@@ -346,7 +346,7 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
     p->act.unk22 = p->unkE4 = 1;
     p->act.unk24 = p->unkE6 = D_801F1F04[p->unkE5].unk04 + randInt(D_801F1F04[p->unkE5].unk06);
     if (D_801F1D84[p->unkE5].unk00 != NULL && D_801F1D84[p->unkE5].unk00->unk00 != NULL) {
-        func_8014B7F0(&p->unkE8, &D_801F1D84[p->unkE5], p->unkE6);
+        sprAnimStart(&p->unkE8, &D_801F1D84[p->unkE5], p->unkE6);
         if (kind >= 0x17) {
             p->unkE8.unk24.unk12 = kind - 0x17;
             p->unkE8.unk08 = p->unkE8.unk24.desc.unk00->unk00[p->unkE8.unk24.unk12];
@@ -355,7 +355,7 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
         p->unkE8.unk22 = -p->unkE8.unk08->unk0C / 2;
         p->unkE8.unk23 = -p->unkE8.unk08->unk0E / 2;
         p->unkE8.unk0C = p->act.unk34;
-        func_8014AC1C(&p->unkE8, (Spr *)arg3);
+        sprLink(&p->unkE8, (Spr *)arg3);
     } else {
         p->unkE8.unk08 = NULL;
         p->unkE8.unk24.desc.unk05 = 0;
@@ -379,10 +379,10 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
 __inline void func_801B6A78(Pcl *p) {
     if (D_801F1F04[p->unkE5].unk10 != 0x18) {
         p->unkE4 = 0;
-        func_8014ACB4(&p->unkE8);
+        sprUnlink(&p->unkE8);
         func_801B66D4(D_801F1F04[p->unkE5].unk10, &p->act.unk34, &D_801ED3C4, 0, (s32)p);
     } else {
-        func_8014ACB4(&p->unkE8);
+        sprUnlink(&p->unkE8);
         func_8015CB44(&p->act);
         p->unkE4 = 0;
         if (p == D_8028FBD8.unk518) {

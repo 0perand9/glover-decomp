@@ -74,7 +74,7 @@ typedef struct Vec3f {
  * the sites below the ROM has the folded form, which direct members do not
  * give, and which a function taking pointers could not give either (no call).
  *
- * VSUB: func_80162FF8 (code_80162BE0.c), func_8014CF98 (code_8014A5C0.c: the
+ * VSUB: func_80162FF8 (code_80162BE0.c), backdropPlaceAll (code_8014A5C0.c: the
  * ROM's three absolute loads in a loop with a call; direct members are a
  * word longer), func_8015C924 (code_8015C350.c: `&spheres[i].pos` puts the
  * scaled index first in the address add, addu $v0,$s1,$v0, where a direct
@@ -1350,7 +1350,7 @@ typedef struct Unk300 {
 /* ---- sprites ---------------------------------------------------------------- */
 
 /* The picture a sprite draws: what crcString(name) finds and
- * func_8014FCF8 binds. Width and height at +0xC and +0xE (func_8014A5C0:
+ * func_8014FCF8 binds. Width and height at +0xC and +0xE (screenSprBuild:
  * lhu at 0x8014A5DC, 0x8014A630; func_80177390 halves them to centre a
  * sprite). The extent is the last member shown.
  * CHOICE of name: Src in four of the seven files that had a view (Img in two,
@@ -1366,7 +1366,7 @@ typedef struct Src {
     /* 0x12 */ u16 unk12;
     /* 0x14 */ s32 unk14;            /* its size in the bank: func_8014FCF8 steps to the next
                                       * record by it */
-    /* 0x18 */ s16 unk18;            /* signed: func_8014B4A4 passes it to a callee with no
+    /* 0x18 */ s16 unk18;            /* signed: backdropDraw passes it to a callee with no
                                       * prototype, so the member's own sign picks `lh`
                                       * (0x8014B4E0); lh at 0x801214D4 */
     /* 0x1A */ s16 unk1A;            /* lh at 0x8014B4EC, 0x801214C8 */
@@ -1375,7 +1375,7 @@ typedef struct Src {
 } Src; /* 0x24 shown */
 
 /* A list of frames: unk00[0 .. unk04-1] are pictures. Pointers to Src because
- * func_8014B110 stores a frame straight into a sprite's unk08 and reads
+ * screenSprDraw stores a frame straight into a sprite's unk08 and reads
  * ->unk1C through it. */
 typedef struct WidgetSub {
     /* 0x00 */ Src **unk00;          /* lw at 0x8014AD5C */
@@ -1385,7 +1385,7 @@ typedef struct WidgetSub {
 
 /* What a sprite animates from, 0x10 bytes: the elements of D_801EFD64[] (the
  * stride is `sll 4` in code_80182090.c's indexed arm), and what
- * func_8014B7F0 copies WHOLE into a sprite at +0x24 (`self->unk24 = *desc`).
+ * sprAnimStart copies WHOLE into a sprite at +0x24 (`self->unk24 = *desc`).
  * unk08 and unk0A are unsigned: code_801B7B40.c and code_8011C7F0.c convert
  * them to float (`lhu`, then cvt.s.w). code_80165340.c had them s16; its
  * one read of them is a 16-bit sum stored back, `lhu` either way
@@ -1398,33 +1398,33 @@ typedef struct WidgetDesc {
     /* 0x07 */ u8  unk07;            /* sb at 0x8019C7D0, 0x801299D0 */
     /* 0x08 */ u16 unk08;            /* lhu at 0x8019C7A4, 0x801962A4 */
     /* 0x0A */ u16 unk0A;            /* lhu at 0x8019C7AC, 0x801962E0 */
-    /* 0x0C */ u16 unk0C;            /* 8014A5C0 (func_8014B7F0); named by it, the search found
+    /* 0x0C */ u16 unk0C;            /* 8014A5C0 (sprAnimStart); named by it, the search found
                                       * no instruction of its own */
-    /* 0x0E */ u16 unk0E;            /* unsigned: lhu at 0x8014B8FC and 0x8014B954 (func_8014B8F8
+    /* 0x0E */ u16 unk0E;            /* unsigned: lhu at 0x8014B8FC and 0x8014B954 (sprAnimStep
                                       * tests it and divides by it). sh at 0x8019C808, 0x801962CC */
 } WidgetDesc; /* 0x10 */
 
 /* A sprite's animation state, the last 0x14 bytes of a Spr: the WidgetDesc it
  * was started from, copied whole, and three counters behind it. One object
- * and not four members of Spr, because func_8014B8F8 addresses the counters
+ * and not four members of Spr, because sprAnimStep addresses the counters
  * off the SAME base register as the copy (`lhu $v1,0x10($a1)`,
  * `lbu 0x12($a1)`, `lb 0x13($a1)` with $a1 = sprite + 0x24). */
 typedef struct WidgetAnim {
-    /* 0x00 */ WidgetDesc desc;      /* a whole struct: func_8014B7F0 assigns it from *desc */
-    /* 0x10 */ u16   unk10;          /* Spr+0x34. unsigned: func_8014B8F8 counts it down and
+    /* 0x00 */ WidgetDesc desc;      /* a whole struct: sprAnimStart assigns it from *desc */
+    /* 0x10 */ u16   unk10;          /* Spr+0x34. unsigned: sprAnimStep counts it down and
                                       * tests the stored value with `andi 0xFFFF` (0x8014B918),
                                       * and multiplies by it off `lhu` (0x8014B960). sh at
                                       * 0x8014B8A4, 0x8019C804 */
     /* 0x12 */ u8    unk12;          /* Spr+0x36. the frame index. sb at 0x8014B874 */
-    /* 0x13 */ s8    unk13;          /* Spr+0x37. a timer, signed: func_8014B8F8 reads it with
+    /* 0x13 */ s8    unk13;          /* Spr+0x37. a timer, signed: sprAnimStep reads it with
                                       * `lb` and tests it > 0. sb at 0x8014B838 */
 } WidgetAnim; /* 0x14 */
 
 /* A sprite: 0x38 bytes, and the size is the ROM's. It is allocated as
  * jalloc(0x38, 1, "Spr") (func_80177390) and (0x38, 1, "Obj_Sprite")
  * (code_8015C350.c), and the name here is the first of those. A node of the
- * list at 0x802892D8 (SprList below; func_8014AC1C links one in,
- * func_8014ACB4 takes it out), a picture, a world position, on-screen
+ * list at 0x802892D8 (SprList below; sprLink links one in,
+ * sprUnlink takes it out), a picture, a world position, on-screen
  * half-extents, four colour bytes, a signed pixel offset, and a copy of the
  * WidgetDesc it animates from.
  * Eight definitions in six files under four names (ObjA, Widget, Spr, Prop);
@@ -1435,7 +1435,7 @@ typedef struct Spr {
     /* 0x00 */ struct Spr *next;     /* three files; `prev` in 8012C5E0. sw at 0x8014A9E8, lw at
                                       * 0x8014AA20, 0x8011C828 */
     /* 0x04 */ struct Spr *prev;     /* lw at 0x8014AA80 */
-    /* 0x08 */ Src  *unk08;          /* the current frame. lw at 0x8014A5D8; func_8014B7F0 sets it */
+    /* 0x08 */ Src  *unk08;          /* the current frame. lw at 0x8014A5D8; sprAnimStart sets it */
     /* 0x0C */ Vec3f unk0C;          /* world position: copied whole (lw/sw from 0x8014A6EC;
                                       * 0x80131BF4; sw at 0x8015C600) */
     /* 0x18 */ s16   unk18;          /* on-screen half-extents. lh at 0x80170418; sh at 0x8014B860 */
@@ -1465,7 +1465,7 @@ typedef struct MdlKey {
  * +0x28 counts them. 0x18 bytes; code_80191120.c allocates a copy of one as
  * "UniqSpr" (D_80109D0C), beside the node copy's "UniqAct". The picture
  * (+0x00: the level data's handle until func_8014FCF8 binds it, in
- * code_80150110.c), the sprite (+0x04, which func_8014B7F0 is given), an
+ * code_80150110.c), the sprite (+0x04, which sprAnimStart is given), an
  * offset from the node (+0x08.., transformed by guMtxXFMF in
  * code_801425D0.c) and a size (+0x0E, +0x10). Word-aligned, as
  * code_80191120.c's whole copy needs (lw/sw, not lwl/lwr).
@@ -1486,7 +1486,7 @@ typedef struct MdlSpr {
 
 /* The list of sprites at 0x802892D8. That the count sits in the same object
  * as the head is the ROM's (code_8014A5C0.c: its three lists each have their
- * counter at head + sizeof(element), and func_8014B03C computes
+ * counter at head + sizeof(element), and screenSprDrawOver computes
  * `addiu $a0,$a1,-0x74` back from one of them; as a plain scalar the counter
  * is a non-struct reference, which lets it float above the neighbouring link
  * stores, and the ROM does not have that). As with the other lists, only the
@@ -1503,44 +1503,44 @@ typedef struct SprList {
 /* A screen sprite, 0x74 bytes: two links, the picture, a screen position,
  * a depth, the two draw scales, four colour bytes, the bitmap array and the
  * SDK Sprite (PR/sp.h) it is drawn through, and an optional frame list.
- * code_8014A5C0.c owns its lists (D_8028D9C0 and the two beside it hold the
- * count at head + 0x74; func_8014B03C computes `addiu $a0,$a1,-0x74` back
- * from one) and draws it (func_8014B110); func_8014A460 / func_8014A50C
+ * code_8014A5C0.c owns its lists (gScreenSprs and the two beside it hold the
+ * count at head + 0x74; screenSprDrawOver computes `addiu $a0,$a1,-0x74` back
+ * from one) and draws it (screenSprDraw); func_8014A460 / func_8014A50C
  * (code_80147000.c) make one. code_801B7B40.c's hint panel is three of them.
  * Ten files had their own copy, all of code_8014A5C0.c's layout; the text is
  * that file's. */
-typedef struct ObjB {
-    /* 0x00 */ struct ObjB *next;
-    /* 0x04 */ struct ObjB *prev;
+typedef struct ScreenSpr {
+    /* 0x00 */ struct ScreenSpr *next;
+    /* 0x04 */ struct ScreenSpr *prev;
     /* 0x08 */ Src *unk08;           /* the picture: func_8014FCF8 binds it (func_8014A460);
-                                      * func_8014B110 stores a frame of unk70 here */
-    /* 0x0C */ f32 unk0C;            /* screen x / y (func_8014D66C writes both) */
+                                      * screenSprDraw stores a frame of unk70 here */
+    /* 0x0C */ f32 unk0C;            /* screen x / y (hudDrawStatus writes both) */
     /* 0x10 */ f32 unk10;
     /* 0x14 */ s16 unk14;            /* the depth the lists are sorted by (sh at 0x8014A4D8) */
-    /* 0x16 */ s16 unk16;            /* current frame of unk70 (lh/lhu+sh in func_8014B110,
+    /* 0x16 */ s16 unk16;            /* current frame of unk70 (lh/lhu+sh in screenSprDraw,
                                       * wrapped at unk70->unk04) */
     /* 0x18 */ s32 unk18;            /* the two draw scales, 0x400 = 1.0 */
     /* 0x1C */ s32 unk1C;
-    /* 0x20 */ u8  unk20;            /* the colour spColor is given (func_8014B110) */
+    /* 0x20 */ u8  unk20;            /* the colour spColor is given (screenSprDraw) */
     /* 0x21 */ u8  unk21;
     /* 0x22 */ u8  unk22;
     /* 0x23 */ u8  unk23;
-    /* 0x24 */ Bitmap *unk24;        /* the tiles func_8014A760 lays out; unk28.bitmap is
+    /* 0x24 */ Bitmap *unk24;        /* the tiles screenSprTile lays out; unk28.bitmap is
                                       * pointed at them */
-    /* 0x28 */ Sprite unk28;         /* struct-assigned from the template D_801ED34C
-                                      * (func_8014A5C0); its attr is func_8014A460's last
+    /* 0x28 */ Sprite unk28;         /* struct-assigned from the template gTextSprite
+                                      * (screenSprBuild); its attr is func_8014A460's last
                                       * argument (sh at 0x8014A4E4) */
     /* 0x6C */ s32 unk6C;
     /* 0x70 */ WidgetSub *unk70;     /* frame list, or NULL for a still sprite: the same
                                       * {Src **, s16 count} record a Spr animates from
                                       * (sw $zero at 0x8014A4C4) */
-} ObjB; /* 0x74 */
+} ScreenSpr; /* 0x74 */
 
 /* The list of screen sprites at 0x8028D9C0 (code_8014A5C0.c), with its count
  * at head + 0x74 (a member, not a scalar: see that file's header comment) and
  * the display-list cursor behind it.
  * unk78 is the cursor the sprite draws advance (splat's D_8028DA38). It is a
- * member, not a scalar: func_8014B110 reaches it both as bare %hi/%lo (one
+ * member, not a scalar: screenSprDraw reaches it both as bare %hi/%lo (one
  * use per block) and as an `la` held in $s1 across three calls (two uses in
  * one block), which is exactly what one member reference compiles to; the
  * object also provably extends past it (D_8028DA40 = head + 0x80 is
@@ -1548,24 +1548,24 @@ typedef struct ObjB {
  * Four files had a ListB; code_8018B310.c's was another list (CollectList).
  * CHOICE: `sentinel`, as the other lists here (three files said `head`). */
 typedef struct ListB {
-    /* 0x00 */ ObjB sentinel;
+    /* 0x00 */ ScreenSpr sentinel;
     /* 0x74 */ s32  count;
     /* 0x78 */ Gfx *unk78;
 } ListB; /* 0x7C */
 
-/* The 40-entry sprite/HUD slot table of code_8014A5C0.c, D_8028DCD0 (the
- * debris sprites func_8014E9F4 hands out). Three files; code_8014A5C0.c's
- * text, named SprSlot because two other records are called Slot.
+/* The 40-entry sprite/HUD slot table of code_8014A5C0.c, gDebris (the
+ * debris sprites debrisSpawn hands out). Three files; code_8014A5C0.c's
+ * text, named ScreenDebris because two other records are called Slot.
  * D_8028DD58 and D_8028DD5A are not separate arrays -- they are unk88/unk8A
  * of this struct, which splat named after the nearest label.
  *
- * The first 0x74 bytes are an ObjB: func_8014E9F4 hands a SprSlot * to
- * func_8014A5C0 and to the inlined func_8014AB20 through an (ObjB *) cast, so
+ * The first 0x74 bytes are an ScreenSpr: debrisSpawn hands a ScreenDebris * to
+ * screenSprBuild and to the inlined screenSprLink through an (ScreenSpr *) cast, so
  * a slot is simultaneously a draw-list node and the 0x1C bytes of debris state
  * at unk74..unk8F. */
-typedef struct SprSlot {
-    /* 0x00 */ struct SprSlot *unk00;
-    /* 0x04 */ struct SprSlot *unk04;
+typedef struct ScreenDebris {
+    /* 0x00 */ struct ScreenDebris *unk00;
+    /* 0x04 */ struct ScreenDebris *unk04;
     /* 0x08 */ Src *unk08;
     /* 0x0C */ f32 unk0C;      /* screen x / y */
     /* 0x10 */ f32 unk10;
@@ -1591,7 +1591,7 @@ typedef struct SprSlot {
     /* 0x8D */ u8  unk8D;      /* behaviour flags */
     /* 0x8E */ u8  unk8E;
     /* 0x8F */ u8  unk8F;
-} SprSlot; /* 0x90 */
+} ScreenDebris; /* 0x90 */
 
 /* A particle, what func_801B66D4 returns: an actor, four bytes and a sprite,
  * 0x120 bytes. The pool of them is D_802A2000[120] (two files declare the
@@ -1623,7 +1623,7 @@ typedef struct Pcl {
  * func_80142700, which sets up an Actor (`addiu $a0,$s0,0x8` at 0x801AA634).
  * So: two links, an actor, and behind the actor two sprites, which
  * func_801A8EF8 walks as an array (`addiu $s1,$s1,0x38` off +0xEC, a count
- * per kind) and takes out of the sprite list with func_8014ACB4; the two end
+ * per kind) and takes out of the sprite list with sprUnlink; the two end
  * at +0x15C, where the next member begins.
  * The links belong to the list at 0x8029F210 (BulletList below);
  * func_801A8E54 puts a bullet in and func_801A8EF8 takes it out.
@@ -1665,7 +1665,7 @@ typedef struct BulletList {
 } BulletList; /* 0x188 */
 
 /* A queued line of text (code_80145680.c): what textPrint queues and
- * returns, a node of the circular list headed at D_80284800 (the first two
+ * returns, a node of the circular list headed at gTextQueue (the first two
  * members are the links), the text, a position, two scales, a colour, a
  * state (textQueueDraw draws entries in state 1 once and promotes them to 2,
  * and skips those in 2). Four files had it, identically, as Entry; the name
@@ -1686,7 +1686,7 @@ typedef struct TextEntry {
     /* 0x60 */ s32 unk60;
 } TextEntry; /* 0x64 */
 
-/* One animated HUD readout (func_8014D66C, code_8014A5C0.c): a displayed
+/* One animated HUD readout (hudDrawStatus, code_8014A5C0.c): a displayed
  * value (unk00) that eases halfway toward its target (unk04) every frame, a
  * second such pair (unk08/unk0C) that doubles as the alpha of the queued
  * text entry it drives (unk14). D_80284DC0 is nine of them; [3].unk14 is the
@@ -1965,7 +1965,7 @@ typedef struct Unk164 {
  *  - func_801B7C0C (code_801B7B40.c) reads unk01 and unk56 off one hoisted
  *    register.
  *
- * THE ALIGNMENT IS 4, and that is load-bearing: func_8014AD0C
+ * THE ALIGNMENT IS 4, and that is load-bearing: hudDraw
  * (code_8014A5C0.c) tests `unk00 == 4 && unk01 == 0x2C`, fold_truthop merges
  * the two into one adjacent-field compare and get_best_mode widens the access
  * to the struct's alignment. At alignment 2 that is an `lhu` against 0x42C;
@@ -1977,7 +1977,7 @@ typedef struct Unk164 {
  * It is s8 because func_8016A058 reads elements 2..5 with `lb`;
  * code_8011C7F0.c, which only stores to it, had it u8.
  * unk0C/unk0E and unk5C/unk5E are two (current, target) pairs that step
- * toward each other (func_8014D60C tests the first pair for zero by reading
+ * toward each other (screenFadeIsIn tests the first pair for zero by reading
  * both halfwords as one word, the same alignment-4 widening as above); two
  * files declared each pair as a struct of its own
  * (`Fade D_801E753C`, `Fade D_801E758C`). Whether the original had a
@@ -2440,8 +2440,8 @@ typedef struct ObjC {
     /* 0x30 */ Prim unk30;
     /* 0x48 */ Src *unk48;
     /* 0x4C */ s32 unk4C;
-    /* 0x50 */ s32 unk50; /* a whole word: func_8014CF98 reads it with lwc1 for
-                           * cvt.s.w and writes it with sw. func_8014B4A4 wants
+    /* 0x50 */ s32 unk50; /* a whole word: backdropPlaceAll reads it with lwc1 for
+                           * cvt.s.w and writes it with sw. backdropDraw wants
                            * only its low halfword and spells that (u16)unk50,
                            * which gcc narrows to the big-endian lhu at +2 --
                            * the same idiom it already uses for (u16)unk4C. */
@@ -2517,11 +2517,11 @@ typedef struct Unk80152220 {
     struct Unk80152220 *unk38;
 } Unk80152220;
 
-/* Unk801EAF00: one definition for 2 files (80114740, 8012C5E0). The text is src/code_80114740.c's. */
-typedef struct Unk801EAF00 {
+/* CreditLine: one definition for 2 files (80114740, 8012C5E0). The text is src/code_80114740.c's. */
+typedef struct CreditLine {
     /* 0x00 */ u8 *unk00;
     /* 0x04 */ u8 *unk04;
-} Unk801EAF00;
+} CreditLine;
 
 /* Unk8028F7D8: one definition for 2 files (8014F400, 80150110). The text is src/code_8014F400.c's. */
 typedef struct {
@@ -2864,7 +2864,7 @@ typedef struct Garib {
     /* 0x0F */ u8    unk0F;
     /* 0x10 */ f32   unk10;
     /* 0x14 */ f32   unk14;
-    /* 0x18 */ Spr   unk18;          /* passed to func_8014B7F0/AC1C */
+    /* 0x18 */ Spr   unk18;          /* passed to sprAnimStart/AC1C */
     /* 0x50 */ f32   unk50;
     /* 0x54 */ struct ObjPlane *unk54;
     /* 0x58 */ u8    pad58[4];

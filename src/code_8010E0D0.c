@@ -14,14 +14,14 @@ f32 gFgSwingAmp[4];
 u8 D_801F60B0[0x78];
 s32 gFgSwingStage[5];
 s32 gMenuItemCount;
-/* UNKNOWN: 0x1D0 bytes nothing references (four ObjB's size). */
+/* UNKNOWN: 0x1D0 bytes nothing references (four ScreenSpr's size). */
 u8 D_801F6140[0x1D0];
 /* Two highlight sprites whose colour (unk20..unk23) highlightPulse pulses.
- * The instruction stream addresses only those bytes; that they are ObjB is
+ * The instruction stream addresses only those bytes; that they are ScreenSpr is
  * read off the spacing (0x78: 0x74 on the global ladder, and the second ends
  * at gMenuCursorX) and the member. */
-ObjB gHighlightA;
-ObjB gHighlightB;
+ScreenSpr gHighlightA;
+ScreenSpr gHighlightB;
 s32 gMenuCursorX;
 s32 gMenuCursorY;
 /* UNKNOWN: 0x28 bytes nothing references; the four in front are the
@@ -29,7 +29,7 @@ s32 gMenuCursorY;
 u8 D_801F6408[0x28];
 f32 gFgSwingSpeed[4];
 /* The two fade sprites, "fade1.bmp" and "fade2.bmp". */
-ObjB gMenuFadeSprites[2];
+ScreenSpr gMenuFadeSprites[2];
 s32 gMenuFadeAlpha;
 
 #include "variables.h"
@@ -179,7 +179,7 @@ extern s32    gFgSwingTick;
 extern u32    gLogoTick;
 extern s16    gLogoScreen;
 /* The menu cursor sprite. */
-extern ObjB   D_801F9208;
+extern ScreenSpr   D_801F9208;
 extern Fog    D_801ED400;
 /* osTvType. */
 extern Unk801F1B24 D_801F1B24[];
@@ -192,10 +192,10 @@ extern u8     D_80092030[];
 extern u8     D_800B7830[];
 
 int  abs(int x);
-void func_8011FF08(ObjB *node);
-void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_8011FF08(ScreenSpr *node);
+void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801C066C(s32 arg0, s32 arg1);
-void func_8014AA20(ObjC *node);
+void backdropLink(ObjC *node);
 s32  crcString(char *name);
 void func_80162694(void *arg0);
 void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
@@ -415,7 +415,7 @@ s32 logoScreens(MenuInput *arg0, State *arg1) {
         gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = 0xFF;
         gMenuBackdrop->unk6F = 0;
         gMenuBackdrop->unk4C = 10;
-        func_8014AA20(gMenuBackdrop);
+        backdropLink(gMenuBackdrop);
         func_8014FCF8(&gMenuBackdrop->unk48,
                       crcString((D_80000300 == 0) ? "n64.bmp" : "licence.bmp"), 1);
         gMenuBackdrop->unk58 = 0x400;
@@ -437,17 +437,17 @@ s32 logoScreens(MenuInput *arg0, State *arg1) {
     }
     gLogoTick++;
     if (gLogoTick == 125 || gLogoTick == 250) {
-        func_8014D4D0();
+        screenFadeOut();
     }
-    if (gLogoTick > 125 && func_8014D5E0() != 0 && gLogoScreen == 0) {
+    if (gLogoTick > 125 && screenFadeIsOut() != 0 && gLogoScreen == 0) {
         if (D_80000300 != 0) {
             goto done;
         }
         gLogoScreen = 1;
         func_8014FCF8(&gMenuBackdrop->unk48, crcString("licence.bmp"), 1);
-        func_8014D548();
+        screenFadeIn();
     }
-    if (gLogoTick > 250 && func_8014D5E0() != 0 && gLogoScreen == 1) {
+    if (gLogoTick > 250 && screenFadeIsOut() != 0 && gLogoScreen == 1) {
 done:
         for (i = 0; i < 5; i++) {
             jfree(&D_8028F7DC[i].unk00);
@@ -495,13 +495,13 @@ s32 highlightPulse(void) {
 void killTitle(void) {
     s32 i;
     s32 j;
-    ObjB *b;
-    ObjB *bnext;
+    ScreenSpr *b;
+    ScreenSpr *bnext;
     Spr *a;
     Spr *anext;
 
     D_801EFC92 = 3;
-    D_801ED3BC = 1.0f;
+    gTextScale = 1.0f;
     stopDrawing("killtitle");
     textQueueReap();
     menuFadeFree();
@@ -521,10 +521,10 @@ void killTitle(void) {
     D_8028F9C8.unk12C = 0;
     D_802004E0 = 0;
     jallocDump();
-    func_8014A9D8();
-    func_8014ABEC();
+    screenSprListInit();
+    sprListInit();
     func_8015C758();
-    func_8014A9FC();
+    backdropListInit();
     func_80188F90();
     func_801779F0();
     for (i = 0; i < 5; i++) {
@@ -540,14 +540,14 @@ void killTitle(void) {
     for (i = 0; i < 38; i++) {
         jfree(&D_801F1B24[i].unk00);
     }
-    for (b = D_8028D9C0.sentinel.next; b != &D_8028D9C0.sentinel; b = bnext) {
+    for (b = gScreenSprs.sentinel.next; b != &gScreenSprs.sentinel; b = bnext) {
         bnext = b->next;
         func_8011FF08(b);
         b->next = NULL;
         jfree(&b);
     }
-    func_8014A9D8();
-    for (a = D_802892D8.sentinel.next; a != &D_802892D8.sentinel; a = anext) {
+    screenSprListInit();
+    for (a = gSprs.sentinel.next; a != &gSprs.sentinel; a = anext) {
         anext = a->next;
         jfree(&a);
     }
@@ -869,7 +869,7 @@ void doMenu(void) {
         D_801ED400.b = 0;
         memFill(D_80092030, 0, 0x25800);
         memFill(D_800B7830, 0, 0x25800);
-        func_8014D548();
+        screenFadeIn();
         func_801890EC(&gMenuLight, 0xFF, 0xC8, 0xFF, 0xFF, 0xC8, 0xFF, 4.0f, 1.0f, 0.0f);
         gMenuLight.next = NULL;
         func_80188FD8(&gMenuLight);
@@ -888,7 +888,7 @@ void doMenu(void) {
             func_8011C810();
             gMenuBackdrop = jalloc(0x70, 1, "Backdrop");
             gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = gMenuBackdrop->unk6F = 0xFF;
-            func_8014AA20(gMenuBackdrop);
+            backdropLink(gMenuBackdrop);
             func_8014FCF8(&gMenuBackdrop->unk48, crcString("backgr.bmp"), 1);
             gMenuBackdrop->unk58 = 0x400;
             gMenuBackdrop->unk5A = 0x400;

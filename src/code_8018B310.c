@@ -82,7 +82,7 @@ extern Unk801F1B24 D_801F1B24[];
  * combo sound (func_8018DFAC, beside the pitch; 0x8C in the plain call). */
 s16 D_801EFD60 = 6;
 s16 D_801EFD62 = 145;
-/* The four garib kinds' sprites, indexed by kind (func_8014B7F0 copies one
+/* The four garib kinds' sprites, indexed by kind (sprAnimStart copies one
  * into the garib's sprite): each names one of the particle textures through
  * a cast, as the ROM holds the record's address. include/variables.h
  * declares it. */
@@ -103,11 +103,11 @@ s16 D_801EFDB6 = 0;
  * ("@Z.?se"), where a `data` filler cannot start; it stays in
  * main_data_r39z (the code_80182090 precedent). */
 extern s16 D_801EFDB8;
-/* The HUD sprite src/code_8014A5C0.c and src/code_8011C7F0.c call ObjB
+/* The HUD sprite src/code_8014A5C0.c and src/code_8011C7F0.c call ScreenSpr
  * D_80289320; func_8018B650 reads its position's x and y (0x8028932C, +0xC). */
 extern Spr D_80289320;
 int abs(int x);
-void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3);
+void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3);
 void func_8018DF4C(void);
 void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2);
 void func_8018C700(s32 arg0, s32 arg1);
@@ -285,8 +285,8 @@ void func_8018B4C4(s16 id, f32 height) {
                     s->unk10 = 1.0f;
                     s->unk14 = 1.0f;
                     s->unk08 = 0;
-                    func_8014B7F0(&s->unk18, &D_801EFD64[s->unk0E], 0);
-                    func_8014AC1C(&s->unk18, NULL);
+                    sprAnimStart(&s->unk18, &D_801EFD64[s->unk0E], 0);
+                    sprLink(&s->unk18, NULL);
                     if (height != 0.0f) {
                         s->unk18.unk0C.y = height;
                     }
@@ -466,7 +466,7 @@ void func_8018B650(void) {
                 }
                 if (best < (r + 15.0) * (r + 15.0)) {
                     s->unk0D = 0;
-                    func_8014ACB4(&s->unk18);
+                    sprUnlink(&s->unk18);
                     func_801B66D4(5, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
                     if (who == 1) {
                         if (D_801EFDB6 < 5) {
@@ -486,14 +486,14 @@ void func_8018B650(void) {
                         p = func_801B66D4(0x1B, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
                         func_8018E260(mult * 500);
                         D_80284DC0[0].unk00 = 0x800;
-                        func_8014E8B4(D_80289320.unk0C.x, D_80289320.unk0C.y, 6, 0);
+                        debrisBurst(D_80289320.unk0C.x, D_80289320.unk0C.y, 6, 0);
                         if (s->unk0E == 2) {
                             func_8018DF4C();
                         } else {
                             func_8018DFAC(&s->unk18.unk0C, 0x80, 0x8C);
                         }
                     } else {
-                        func_8014E8B4(D_80289320.unk0C.x, D_80289320.unk0C.y, 6, 0);
+                        debrisBurst(D_80289320.unk0C.x, D_80289320.unk0C.y, 6, 0);
                         pitch = (D_801EFDB6 - 1) * D_801EFDB8 + 0x80;
                         switch (D_801EFDB6) {
                         case 1:

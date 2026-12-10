@@ -851,7 +851,7 @@ void func_801AEE04(void) {
             if (D_802902D8.unkD4->unk04 != 0x2A) {
                 func_80167604(0x2A);
             } else {
-                func_8014B7F0(D_8028FBD8.unk568[1], &D_801EFD64[1], 0);
+                sprAnimStart(D_8028FBD8.unk568[1], &D_801EFD64[1], 0);
                 D_8028FBD8.unk564 = 0;
             }
         }
@@ -1669,7 +1669,7 @@ void func_801B31A8(Actor *a) {
  * points most upward, and says which.
  * The comparison is spelled c-first: with "(*best)->n.y < c->n.y" the two
  * lwc1 come out in the other order and the fcmp operands swap, 23/26.
- * It used to take views of its own (`ObjB`, `Cand`) of the actor and the
+ * It used to take views of its own (`ScreenSpr`, `Cand`) of the actor and the
  * plane; the same bytes off Actor.unkD8 and the plane's normal. */
 void func_801B33A0(Actor *o, Plane **best, s32 *bestIdx) {
     s32 i;

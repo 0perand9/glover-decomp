@@ -186,3 +186,103 @@ var	D_801E671C	gNameStickDelay	-	func_801198D0: seven ticks between cursor moves
 var	D_801E6724	gNameDone	-	func_801198D0: set when the end cell is taken; no further cell is taken while it is set
 var	D_801E6720	gDifficultyChosen	-	func_801190BC sets it when EASY or NORMAL is chosen; func_8011A99C starts the game only then
 var	D_801E672C	gDifficultyNoteAlpha	-	func_801190BC: the alpha of "BONUS LEVELS CLOSED", rising by 30 while EASY is selected and falling otherwise
+#
+# ---- code_8014A5C0.c: the screen sprites, the world sprites, the backdrop
+# layers, the screen fade, the HUD and the screen debris --------------------
+type	ObjB	ScreenSpr	-	a 2D sprite drawn on the screen through an SDK Sprite: x/y, depth, two scales, an RGBA, the "bit-%d" tile array (func_8014A5C0); the list D_8028D9C0 holds them and func_8014B110 draws one. Every front-end picture ("fade1.bmp", "saveslot.bmp", "arrow.bmp", ...) is one
+type	SprSlot	ScreenDebris	-	the 40 records of D_8028DCD0 func_8014E9F4 hands out, whose unknown-kind error is debugCrash("SCREEN DEBRIS"); a ScreenSpr with a velocity, a life and fading
+type	Unk801EAF00	CreditLine	-	the records of D_801EAF00: { "", "PROGRAMMERS" }, { "DARREN WOOD", "" }, ...: a name and a heading, the credits
+func	func_8014A5C0	screenSprBuild	-	allocates the picture's tiles as jalloc(.., "bit-%d"), sets the sprite white with alpha 0x7F, copies the Sprite template and the picture's format and size into unk28, then lays the tiles out (func_8014A760)
+func	func_8014A760	screenSprTile	-	splits the sprite's picture into 32-wide (16 or 8 for wider pictures) Bitmap tiles in unk24 and points the Sprite's bitmap list at them
+func	func_8014A9D8	screenSprListInit	-	D_8028D9C0's sentinel links to itself, count 0
+func	func_8014AAB8	screenSprUnlink	-	if linked: frees the tiles (jfree unk24), unlinks from D_8028D9C0, count - 1
+func	func_8014AB20	screenSprLink	-	if not linked: inserts into D_8028D9C0 ahead of the first node of lower depth (unk14), count + 1 ("oo la la\n" on a NULL link)
+func	func_8014B110	screenSprDraw	-	draws one ScreenSpr: steps its frame list (unk70), then spInit / spMove to x, y less half the scaled size / spColor / spScale / spDraw into the D_8028D9C0 display-list cursor
+func	func_8014B03C	screenSprDrawOver	-	the render-mode display lists, then screenSprDraw for every D_8028D9C0 node with unk6C clear; graphicsThread calls it after textQueueDraw
+func	func_8014AD0C	hudDraw	-	the render-mode display lists, screenSprDraw for every D_8028D9C0 node with unk6C set, then in game mode 4 the HUD (func_8014D66C); graphicsThread calls it before textQueueDraw
+func	func_8014D66C	hudDrawStatus	-	the in-game readouts: the D_80284DC0 meters eased halfway to their targets, the score ("%8d"), the lives, the "%d/%d" counts, the boss health bar; or the inventory panels while D_801ED408 is set
+var	D_8028D9C0	gScreenSprs	-	the list of ScreenSpr (sentinel, count, display-list cursor) func_8014AB20 links into and func_8014AD0C / func_8014B03C draw
+var	D_801ED628	gScreenSprBitCount	-	the counter func_8014A5C0 prints into the tiles' allocation tag "bit-%d" and increments
+var	D_801ED430	gDlScreenSprMode	-	the RDP set-up (1-cycle, bilinear, translucent surface) func_8014AD0C and func_8014B03C call before drawing the screen sprites
+var	D_801ED4A8	gDlScreenSprGeom	-	clears the geometry mode and texturing; func_8014AD0C and func_8014B03C call it ahead of D_801ED430
+func	func_8014ABEC	sprListInit	-	D_802892D8's sentinel links to itself, count 0, its flags byte (unk21) 1
+func	func_8014AC1C	sprLink	-	links a Spr into D_802892D8 after `after`, or (NULL) before the first node whose flags (unk21) bit 0 is set unless its own is
+func	func_8014ACB4	sprUnlink	-	unlinks a Spr from D_802892D8, stops its animation (unk24.desc.unk05 = 0), count - 1
+func	func_8014B7F0	sprAnimStart	-	copies a WidgetDesc into the Spr's animation, sets the first frame (unk24.unk12), the picture of that frame (unk08), the size and alpha from it
+func	func_8014B8F8	sprAnimStep	-	the Spr's animation per frame: counts down its life, interpolates alpha and size, steps the frame forwards or back by its mode (loop, once, ping-pong, ...)
+func	func_8014BB90	sprDrawList	-	sets up the fog and render mode, then draws (func_8014C054) and animates the D_802892D8 sprites up to the first node with flags bit 0, which it returns; code_801425D0 calls it
+func	func_8014BE1C	sprDrawListFrom	-	as func_8014BB90, from the node it is given to the end of the list
+func	func_8014C054	sprDraw	-	one world sprite: distance-culls it against D_801EC7DA/D_801EC7DC, projects it, fades it near the limits, then hands it to func_8014C6B0
+func	func_8014C6B0	sprDrawRect	-	emits a projected Spr's textured rectangle
+var	D_802892D8	gSprs	-	the SprList func_8014AC1C links Spr into and func_8014BB90 draws
+var	D_801ED558	gDlSprGeom	-	the geometry-mode list func_8014BB90/func_8014BE1C call first
+var	D_801ED578	gDlSprMode	-	the RDP set-up (scissor 320x240, 1-cycle) func_8014BB90/func_8014BE1C call second
+var	D_801ED5E8	gDlSpr2Cycle	-	switches to 2-cycle mode; func_8014BB90/func_8014BE1C call it when the fog is on (D_801ED403)
+func	func_8014A9FC	backdropListInit	-	D_8028F350's sentinel links to itself, count 0; the list of the ObjC records allocated as "Backdrop" (code_8010E0D0, code_80182090)
+func	func_8014AA20	backdropLink	-	inserts a "Backdrop" ObjC into D_8028F350 ahead of the first of lower unk54 (or the same picture and unk54), count + 1, sets its draw flag unk60
+func	func_8014B360	backdropDrawAll	-	the backdrop render mode (D_801ED4C0, D_801ED538), then for each D_8028F350 node with a picture and its draw flag: its RGBA as the prim colour and func_8014B4A4
+func	func_8014B4A4	backdropDraw	-	emits one backdrop's texture rectangle(s): the picture, scale and position, and a second copy when it wraps (unk62)
+func	func_8014CF98	backdropPlaceAll	-	places every D_8028F350 node for the frame: a wrapping one by the camera's bearing and pitch, a child relative to its parent; graphicsThread calls it in the world-less modes
+var	D_801ED4C0	gDlBackdropMode	-	the RDP set-up (1-cycle, RGBA16 palette) func_8014B360 calls before the backdrops
+var	D_801ED538	gDlBackdropGeom	-	the geometry-mode list func_8014B360 calls before the backdrops
+#
+# The screen fade: gGameState's unk0C steps towards unk0E (screenFadeUpdate),
+# the alpha of the fade actor D_8028D7E8.
+func	func_8014D4D0	screenFadeOut	-	black (func_8012A738(0, 0, 0)), gGameState.unk0C 0 -> unk0E 300: the screen goes dark; logoScreens calls it before swapping a logo
+func	func_8014D548	screenFadeIn	-	black, gGameState.unk0C 300 -> unk0E 0: the picture comes back; doMenu and logoScreens call it after setting a screen up
+func	func_8014D5E0	screenFadeIsOut	-	1 when gGameState.unk0C and unk0E are both >= 276 (dark); logoScreens waits for it
+func	func_8014D60C	screenFadeIsIn	-	1 when unk0C and unk0E are both 0 (read as one word)
+func	func_8014D61C	screenFadeSet	-	(r, g, b, level, unk10): the fade colour (func_8012A738) and gGameState.unk0C / unk10
+func	func_8014D3AC	screenFadeDraw	-	with the fog off: the 3D view's matrices, then draws D_8028D7E8 (the actor screenFadeUpdate sets the alpha of) and D_8028D8D8 at depth gGameState.unk5C, turning it 0.12 a frame; graphicsThread's last 2D pass
+#
+# The screen debris (D_8028DCD0, "SCREEN DEBRIS").
+func	func_8014E760	debrisInit	-	clears the 40 D_8028DCD0 slots and loads their six pictures: "sspark1.bmp", "numlives01.bmp", "raindrop.bmp", "ai_snow.bmp", "yes.bmp", "no.bmp"
+func	func_8014E9F4	debrisSpawn	-	takes a free D_8028DCD0 slot (or slot `kind` when forced), sets it up by kind 0..6 (sparkle, life, rain, snow, yes, no) with a life and velocity, links it as a ScreenSpr; any other kind is debugCrash("SCREEN DEBRIS")
+func	func_8014E8B4	debrisBurst	-	spawns `count` debris (func_8014E9F4) evenly round a circle from a random start angle
+func	func_8014ED2C	debrisUpdateAll	-	func_8014ED9C on every D_8028DCD0 slot in use
+func	func_8014ED9C	debrisUpdate	-	one debris per frame: rain and snow drift with the camera, scale and alpha ease to their targets, the life counts down (unlinked at 0 or past the bottom), velocity applied with drag/gravity by its flags
+func	func_8014F38C	debrisFree	-	frees the 40 slots' tile allocations
+var	D_8028DCD0	gDebris	-	the 40 ScreenDebris slots func_8014E9F4 hands out
+var	D_8028D8CC	gDebrisSparkPic	-	func_8014E760 loads "sspark1.bmp" into it; func_8014E9F4 gives it to kinds 0 and 6
+var	D_80289394	gDebrisLivesPic	-	"numlives01.bmp" (func_8014E760); kind 1
+var	D_8028D7D8	gDebrisRainPic	-	"raindrop.bmp" (func_8014E760); kind 2; func_8014ED9C drifts it with the camera
+var	D_8028D8D0	gDebrisSnowPic	-	"ai_snow.bmp" (func_8014E760); kind 3; func_8014ED9C drifts and sways it
+var	D_8028D8D4	gDebrisYesPic	-	"yes.bmp" (func_8014E760); kind 4
+var	D_8028F3C8	gDebrisNoPic	-	"no.bmp" (func_8014E760); kind 5
+#
+# ---- code_80145680.c: the text printer's state (core named its functions)
+func	func_80146468	textFinish	-	spFinish on the display-list cursor it is handed, left one command back; textQueueDraw ends with it
+func	func_801464FC	textSetPos	-	the x and y textEmit hands spMove; textQueueDraw sets them per entry
+func	func_80146594	textSetColor	-	the four bytes textEmit hands spColor; textQueueDraw sets them from each entry's r, g, b, a
+func	func_8014653C	textSetScale	-	the two doubles textEmit hands spScale; textQueueDraw sets them from each entry's scaleX, scaleY
+func	func_801464BC	textSetGrid	-	the columns and rows textEmit sizes the sprite by and lays the string out in (textLayout)
+func	func_80146604	textSetTransparent	-	spSetAttribute or spClearAttribute(&D_801ED34C, 3) (SP_TRANSPARENT | SP_CUTOUT) on the text sprite
+var	D_801ED34C	gTextSprite	-	the SDK Sprite textEmit draws every string through (textReset points its display list); func_8014A5C0 copies it as the template of a ScreenSpr
+var	D_801ED390	gTextR	-	textReset 0xFF, func_80146594; textEmit's spColor red
+var	D_801ED391	gTextG	-	as D_801ED390, green
+var	D_801ED392	gTextB	-	as D_801ED390, blue
+var	D_801ED393	gTextA	-	as D_801ED390, alpha
+var	D_801ED394	gTextX	-	textReset 0, func_801464FC; textEmit's spMove x
+var	D_801ED398	gTextY	-	as D_801ED394, y
+var	D_801ED39C	gTextCols	-	textReset 0x28, func_801464BC; textEmit sizes the sprite by it and passes it to textLayout as the columns
+var	D_801ED3A0	gTextRows	-	textReset 1, func_801464BC; textLayout's rows
+var	D_801ED3A8	gTextScaleX	-	f64; textReset, func_8014653C; textEmit's spScale x
+var	D_801ED3B0	gTextScaleY	-	as D_801ED3A8, y
+var	D_801ED3B8	gTextLen	-	textEmit: strlen of the string being emitted, which bounds the display-list room it checks for
+var	D_801ED3BC	gTextScale	-	textPrint multiplies every entry's two scales by it; the front end sets it to 1.0
+var	D_802846F4	gTextFont	-	the current font: textSetFont points it at D_801ED324 (0) or D_801ED338 (1); textWidth and textQueueAdd read it
+var	D_801ED324	gFontBig	-	font 0: textLoadFonts gives it "bigfinal.bmp" (D_801EC900) and the D_801EC908 character map
+var	D_801ED338	gFontHelp	-	font 1: textLoadFonts gives it "helpfnt3.bmp" (D_802846F0) and the D_801EC940 character map
+var	D_801EC900	gFontBigPic	-	textLoadFonts loads "bigfinal.bmp" into it (func_8014FCF8)
+var	D_802846F0	gFontHelpPic	-	textLoadFonts loads "helpfnt3.bmp" into it
+var	D_801EC908	gFontBigChars	-	font 0's characters in glyph order; textLoadFonts relocates strlen of it glyphs
+var	D_801EC940	gFontHelpChars	-	font 1's characters in glyph order
+var	D_801EC994	gFontBigTexOffsets	-	font 0's per-glyph offsets into its picture; textLoadFonts adds the picture's base into D_801ECAA4[i].buf
+var	D_801ECA00	gFontHelpTexOffsets	-	as D_801EC994, font 1 into D_801ECE04
+var	D_801ECAA4	gFontBigGlyphs	-	font 0's Bitmap per glyph (width, buf relocated by textLoadFonts); textLayout copies them
+var	D_801ECE04	gFontHelpGlyphs	-	as D_801ECAA4, font 1
+var	D_80284800	gTextQueue	-	the text queue's head: textQueueInit points it and D_80284804 at itself; textQueueDraw walks from it
+var	D_80284804	gTextQueueTail	-	the head's second link, set with D_80284800 by textQueueInit
+var	D_80284864	gTextQueueCount	-	cleared by textQueueInit, the count the queue's add/remove maintain (head + 0x64, one TextEntry on)
+var	D_802847F8	gTextLastEntry	-	the entry textPrint allocates ("Text"), fills, queues and returns
+var	D_801EC904	gTextQueueBusy	-	raised around the text queue's list surgery and lowered afterwards

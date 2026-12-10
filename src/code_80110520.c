@@ -60,10 +60,10 @@ s32 gSlotStickDelay = 8;
 extern u8       D_801EC7A7;
 /* The object's .bss, 0x801F65A8..0x801F6866 (notes/code_80110520_DATA.md):
  * the six slot sprites and two scalars. */
-ObjB gSlotSprites[6];
+ScreenSpr gSlotSprites[6];
 s32 gSlotAction;
 s16 gSlotCopySrc;
-extern ObjB     D_801F9208;
+extern ScreenSpr     D_801F9208;
 /* The name drawn on an empty slot, by language. */
 /* The slot screen's texts, [text][language]. The ROM scales the two indices
  * separately (0x80111694), and cse reaches [11][lang] as -0xC off the
@@ -83,9 +83,9 @@ s32  menuNavigate(MenuInput *input, State *state);
 s32  saveSlotIsEmpty(s32 slot);
 void func_8012519C(void);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
-void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void fgSwingLeave(s32 n);
-void func_8011FF08(ObjB *node);
+void func_8011FF08(ScreenSpr *node);
 s32  slotSelUpdate(MenuInput *arg0, State *arg1);
 
 /* Starts or ends a slot copy: the first press remembers the slot under the

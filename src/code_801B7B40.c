@@ -152,12 +152,12 @@ extern u8 D_801F2180;
  * 0x802AA9D4. */
 s16 D_802AA700;
 Quake D_802AA708;
-ObjB D_802AA720;
+ScreenSpr D_802AA720;
 s32 D_802AA794;
 Src *D_802AA798[2];
 ListO D_802AA7A0;
-ObjB D_802AA828;
-ObjB D_802AA8A0;
+ScreenSpr D_802AA828;
+ScreenSpr D_802AA8A0;
 ListP D_802AA918;
 /* UNKNOWN. The ListP above is 0xBC bytes and ends at 0x802AA9D4; the hint
  * table pointer behind it is at 0x802AA9D8, where the ladder (4 for a
@@ -179,8 +179,8 @@ Weather D_802AAFD8;
 
 f32 sqrtf(f32);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, u8 *text, u8 centered);
-void func_8014AAB8(ObjB *node);
-void func_8014AB20(ObjB *node);
+void screenSprUnlink(ScreenSpr *node);
+void screenSprLink(ScreenSpr *node);
 f32 atan2Table(f32 y, f32 x);
 void func_801B0DDC(void);
 void func_801B80A4(Tip *p);
@@ -366,8 +366,8 @@ void func_801B80A4(Tip *p) {
         D_802AA828.unk0C = D_802AA828.unk10 = 0.0f;
         D_802AA8A0.unk0C = 180.0f;
         D_802AA8A0.unk10 = 160.0f;
-        func_8014AB20(&D_802AA828);
-        func_8014AB20(&D_802AA720);
+        screenSprLink(&D_802AA828);
+        screenSprLink(&D_802AA720);
         D_802AA720.unk18 = 0x40;
         D_802AA720.unk1C = 0x40;
         D_802AA720.unk18 = 0x400;
@@ -447,8 +447,8 @@ void func_801B80A4(Tip *p) {
         p->unk14 = 2;
         D_801EC7D2 = 0;
         D_801FAA90[D_80202218].unk060[0] = 1;
-        func_8014AAB8(&D_802AA720);
-        func_8014AAB8(&D_802AA828);
+        screenSprUnlink(&D_802AA720);
+        screenSprUnlink(&D_802AA828);
     }
     i = D_801F2104;
     line = 1;
@@ -1335,15 +1335,15 @@ void func_801BB128(void) {
  *  - in the two smaller sizes the scale follows the stores. Scale first, and
  *    sched1 interleaves the second multiply ahead of the first store. */
 void func_801BB1DC(void) {
-    SprSlot *s;
+    ScreenDebris *s;
     s16 i;
 
     if ((D_802004E0 & 1) && D_802AAFD8.unk0F != 0) {
         D_802AAFD8.unk0F--;
         if (randInt(10) & 1) {
-            func_8014D61C(0xDC, 0xDC, 0xFF, 0xE6, -0x1E);
+            screenFadeSet(0xDC, 0xDC, 0xFF, 0xE6, -0x1E);
         } else {
-            func_8014D61C(0, 0, 0, 0xE6, -0x1E);
+            screenFadeSet(0, 0, 0, 0xE6, -0x1E);
         }
     }
     if (D_802AAFD8.unk04 == 0) {
@@ -1361,7 +1361,7 @@ void func_801BB1DC(void) {
     D_802AAFD8.unk08 += D_802AAFD8.unk00;
     while (D_802AAFD8.unk08 > 0x40) {
         for (i = 0; i < D_802AAFD8.unk02; i++) {
-            s = func_8014E9F4(randInt(0x15E), 0, D_802AAFD8.unk10, D_802AAFD8.unk11, D_802AAFD8.unk06, 0);
+            s = debrisSpawn(randInt(0x15E), 0, D_802AAFD8.unk10, D_802AAFD8.unk11, D_802AAFD8.unk06, 0);
             if (s == NULL) {
                 D_802AAFD8.unk08 %= 0x40;
                 return;

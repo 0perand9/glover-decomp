@@ -44,7 +44,7 @@ extern Level     D_801E6910[];
 extern LevelBest D_801E6790[];
 extern u8  D_80092030[];
 extern u8  D_800B7830[];
-extern ObjB D_801F9208;
+extern ScreenSpr D_801F9208;
 /* Four per-item floats, an array: slotSelUpdate and titleUpdate store
  * gBannerSpin[arg1->cur - 1] (%lo(D_801E6610) off cur * 4). */
 /* THIS OBJECT'S DATA, defined here (notes/code_80118B70_DATA.md).

@@ -87,7 +87,7 @@ typedef struct Slide {
     /* 0x08 */ f32   unk08;
     /* 0x0C */ s32   unk0C;
     /* 0x10 */ f32   unk10;
-    /* 0x14 */ ObjB *unk14;
+    /* 0x14 */ ScreenSpr *unk14;
     /* 0x18 */ s16   unk18;
     /* 0x1A */ s16   unk1A;
     /* 0x1C */ s32   unk1C;
@@ -146,22 +146,22 @@ TextEntry *D_801F847C;
 Bullet *D_801F8480[3];
 s32 D_801F848C;
 /* UNKNOWN: 0x740 bytes nothing references, exactly sixteen ObjBs' worth,
- * directly in front of the ObjB array D_801F8BD0. Whether they are ObjBs the
+ * directly in front of the ScreenSpr array D_801F8BD0. Whether they are ObjBs the
  * ROM does not show; u8 is the smallest claim. */
 u8 D_801F8490[0x740];
-ObjB D_801F8BD0[11];
+ScreenSpr D_801F8BD0[11];
 Slide D_801F90D0[7];
 LightNode D_801F91B0;
 /* Used only by code_8010E0D0, code_80110520, code_80112830, code_80114740 and
  * code_80118B70, never by this file: OWNERSHIP IS BY POSITION ONLY, among
  * this file's ObjBs. */
-ObjB D_801F9208;
-ObjB D_801F9280;
-ObjB D_801F92F8;
-ObjB D_801F9370[3];
+ScreenSpr D_801F9208;
+ScreenSpr D_801F9280;
+ScreenSpr D_801F92F8;
+ScreenSpr D_801F9370[3];
 f32 D_801F94CC;
-ObjB D_801F94D0;
-ObjB D_801F9548;
+ScreenSpr D_801F94D0;
+ScreenSpr D_801F9548;
 
 #include "functions.h"
 #include "variables.h"
@@ -195,7 +195,7 @@ extern s32   D_801E7614;
 
 /* __inline in src/code_8014A5C0.c, which also emits the out-of-line copy this
  * object calls. */
-void func_8014AAB8(ObjB *node);
+void screenSprUnlink(ScreenSpr *node);
 void func_801C0A2C(s32 arg0, s32 arg1);
 s32  func_801C0B00(s32 arg0);
 
@@ -407,7 +407,7 @@ extern char D_802846F8[];
 void func_801C066C(s32 arg0, s32 arg1);
 
 void textQueueRemove(void *node);
-/* Required by func_801230A8. func_8014D61C's fifth parameter is SIGNED:
+/* Required by func_801230A8. screenFadeSet's fifth parameter is SIGNED:
  * -30 reaches it as `addiu $v0,$zero,-0x1E`, which a u16 declaration cannot
  * emit. src/code_8014A5C0.c carried it as u16 -- the callee's own bytes do
  * not discriminate (an `sb` either way) -- and is corrected to s16 with
@@ -526,7 +526,7 @@ void func_8011C810(void) {
         next = n->next;
         jfree(&n);
     }
-    func_8014A9FC();
+    backdropListInit();
 }
 
 /* The inlined twin of func_8011C810 above. It has no address of its own in
@@ -540,7 +540,7 @@ static __inline void drainSceneList(void) {
         next = n->next;
         jfree(&n);
     }
-    func_8014A9FC();
+    backdropListInit();
 }
 
 /* The 12-byte `lw/lw/sw/sw/lw/sw` with both addresses held in pseudos is
@@ -618,15 +618,15 @@ void func_8011C8F4(s32 level) {
 void freeScn(void) {
     s32 i;
     s32 j;
-    ObjB *b;
-    ObjB *bnext;
+    ScreenSpr *b;
+    ScreenSpr *bnext;
 
     func_801C0A2C(3, 1);
     while (func_801C0B00(3) != 0) {
     }
     stopDrawing("freescn");
     textQueueClear();
-    func_8014F38C();
+    debrisFree();
     for (i = 0; i < 5; i++) {
         for (j = 0; j < D_8028F828[i].unk08; j++) {
             func_80162694(D_8028F828[i].unk0C[j].unk04->unk0C);
@@ -640,11 +640,11 @@ void freeScn(void) {
     for (i = 0; i < 38; i++) {
         jfree(&D_801F1B24[i].unk00);
     }
-    for (b = D_8028D9C0.sentinel.next; b != &D_8028D9C0.sentinel; b = bnext) {
+    for (b = gScreenSprs.sentinel.next; b != &gScreenSprs.sentinel; b = bnext) {
         bnext = b->next;
         jfree(&b);
     }
-    func_8014A9D8();
+    screenSprListInit();
     drainSceneList();
     textLoadFonts();
     func_801627AC(&D_8028F8E0);
@@ -677,7 +677,7 @@ void func_8011CCF0(void) {
  * passed by address only. */
 extern char  *D_801F0124;
 extern s32    D_801E7590;
-extern ObjB   D_801F8BD0[];
+extern ScreenSpr   D_801F8BD0[];
 extern Src *D_80297908;
 extern Src *D_8029790C;
 extern Src *D_80297910;
@@ -685,7 +685,7 @@ extern Src *D_8029793C;
 extern Src *D_80297BF0;
 extern u8     D_801EF494[];
 extern u8     D_801EF894[];
-void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_8014A460(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 s32  func_80124F2C(s8 level);
 void func_80179468(void *table);
 void func_8011C8F4(s32 level);
@@ -701,19 +701,19 @@ void func_8011C8F4(s32 level);
 extern s32    *D_8028DA38;
 extern Vec3f   D_801EC7B0;
 extern Vec3f   D_801EC7BC;
-extern ObjB    D_80289320;
-extern ObjB    D_8028F5A0;
-extern ObjB    D_8028F618;
-extern ObjB    D_8028F708;
-extern ObjB    D_8028DA40[];
-extern ObjB    D_8028F3D0[];
-extern ObjB    D_801F92F8;
-void func_8011FF08(ObjB *node);
+extern ScreenSpr    D_80289320;
+extern ScreenSpr    D_8028F5A0;
+extern ScreenSpr    D_8028F618;
+extern ScreenSpr    D_8028F708;
+extern ScreenSpr    D_8028DA40[];
+extern ScreenSpr    D_8028F3D0[];
+extern ScreenSpr    D_801F92F8;
+void func_8011FF08(ScreenSpr *node);
 void func_8011FE48(void);
 
 /* Frees a level: stops the sounds, releases the HUD sprites, every bank's
  * allocations, the enemies, the 120 props, and empties each of the game's
- * lists in turn; then the subsystem init run (with func_8014A9FC when arg0 is
+ * lists in turn; then the subsystem init run (with backdropListInit when arg0 is
  * non-zero, which is also when the scene list and D_8028F7DC are freed) and
  * the heap hand-back, as freeScn ends.
  *
@@ -759,8 +759,8 @@ void freeLevel2(s32 arg0) {
     NodeO *onext;
     Seq *k;
     Seq *knext;
-    ObjB *ob;
-    ObjB *obnext;
+    ScreenSpr *ob;
+    ScreenSpr *obnext;
     Spike *k2;
     Spike *k2next;
     Collect *c3;
@@ -812,7 +812,7 @@ void freeLevel2(s32 arg0) {
         jfree(&D_8029F5D8[i].unkD4);
         D_8029F468.unk161 = 0;
     }
-    func_8014F38C();
+    debrisFree();
     D_801EC7E0 = 0x2D;
     D_801EC7DE = 0x2D;
     jfree(&D_801E76B0);
@@ -934,13 +934,13 @@ void freeLevel2(s32 arg0) {
         }
         jfree(&k);
     }
-    for (ob = D_8028D9C0.sentinel.next; ob != &D_8028D9C0.sentinel; ob = obnext) {
+    for (ob = gScreenSprs.sentinel.next; ob != &gScreenSprs.sentinel; ob = obnext) {
         obnext = ob->next;
         func_8011FF08(ob);
         ob->next = NULL;
         jfree(&ob);
     }
-    func_8014A9D8();
+    screenSprListInit();
     for (k2 = D_80299488.sentinel.prev; k2 != &D_80299488.sentinel; k2 = k2next) {
         k2next = k2->prev;
         jfree(&k2);
@@ -1000,11 +1000,11 @@ void freeLevel2(s32 arg0) {
         platnext = plat->unk00;
         func_80179F5C(plat, 0);
     }
-    for (oa = D_802892D8.sentinel.next; oa != &D_802892D8.sentinel; oa = oanext) {
+    for (oa = gSprs.sentinel.next; oa != &gSprs.sentinel; oa = oanext) {
         oanext = oa->next;
         jfree(&oa);
     }
-    func_8014ABEC();
+    sprListInit();
     jallocDump();
     textLoadFonts();
     gGameState[0].unk54 &= ~1;
@@ -1183,7 +1183,7 @@ void titleScn(void) {
         D_8028F9C8.unk100 = &D_801ED3C4;
         loadLevel(7);
         D_801ED400.enable = 0;
-        func_8014D548();
+        screenFadeIn();
         for (i = 13; i >= 0; i--) {
             D_801F7D90[i] = 0;
         }
@@ -1214,7 +1214,7 @@ void titleScn(void) {
     D_801E747C = D_801E747C + 1;
     if (D_801E7599 == 0) {
         if (func_801399EC(D_80202218) != 0) {
-            func_8014D4D0();
+            screenFadeOut();
             D_801E7599 = 200;
         }
     }
@@ -1238,7 +1238,7 @@ void titleScn(void) {
     if (D_801E7599 != 0) {
         D_801E7599 = D_801E7599 - 1;
     }
-    if (func_8014D5E0() != 0) {
+    if (screenFadeIsOut() != 0) {
         D_801E7599 = 0;
         D_801E747C = 0;
         for (i = 0; i < 14; i++) {
@@ -1391,7 +1391,7 @@ void levelSelect(void) {
     gSaveSlots[gSaveSlotIndex].unk11 = 1;                   /* 0x8011E578..E594 */
     if (D_801E747C == 0) {                              /* 0x8011E5A4 */
         stopDrawing("levelselect");
-        func_8014D548();
+        screenFadeIn();
         for (i = 13; i >= 0; i--) {                     /* 0x8011E5CC, pointer walk down from [13] */
             D_801F7DCC[i] = 0;
         }
@@ -1449,11 +1449,11 @@ void levelSelect(void) {
                      : D_801F7DC8 - 1;                  /* point 2: 0x8011E93C..E988 */
     if (D_801E75A8 == 0) {                              /* 0x8011E98C */
         if (func_801399EC(D_80202218) != 0) {
-            func_8014D4D0();
+            screenFadeOut();
             D_801E75A8 = 200;
         }
     }
-    if (func_8014D5E0() != 0) {                         /* 0x8011E9C0: confirm */
+    if (screenFadeIsOut() != 0) {                         /* 0x8011E9C0: confirm */
         D_801E75A8 = 0;
         D_8028F9C8.unk12C = 0;
         func_8011C810();
@@ -1548,7 +1548,7 @@ void timeTrial(void) {
         stopDrawing("timetrial");
         D_801F7E04 = 0;
         D_801F7E08 = 0;
-        func_8014D548();
+        screenFadeIn();
         for (i = 0; i < 14; i++) {
             for (j = 2; j >= 0; j--) {
                 D_801F7E0C[i][j] = 0;
@@ -1681,7 +1681,7 @@ void timeTrial(void) {
         if (D_801FAA90[D_80202218].unk036[0] != 0 && D_801F7F74 != 0) {
             func_801793DC(0xD8, 100, 0x80, 0x80);
             D_801EC7D2 = 1;
-            func_8014D4D0();
+            screenFadeOut();
             D_801E75B4 = 200;
         } else if (D_801FAA90[D_80202218].unk036[1] != 0 ||
                    (D_801FAA90[D_80202218].unk036[0] != 0 && D_801F7F74 == 0)) {
@@ -1690,12 +1690,12 @@ void timeTrial(void) {
                 D_801F7E08 = 0;
             } else {
                 D_801EC7D2 = 1;
-                func_8014D4D0();
+                screenFadeOut();
                 D_801E75B4 = -200;
             }
         }
     }
-    if (func_8014D5E0() != 0) {
+    if (screenFadeIsOut() != 0) {
         stopDrawing("timetrial");
         D_8028F9C8.unk12C = 0;
         func_8011C810();
@@ -1850,18 +1850,18 @@ __inline void func_8011FD64(void) {
 /* The same 21-call init run as func_8011FE48 below, with one extra call at
  * the end. The two are a genuine source duplicate pair rather than one
  * calling the other: both open-code the whole run, and the only difference in
- * the ROM is the trailing `jal func_8014A9FC`.
+ * the ROM is the trailing `jal backdropListInit`.
  *
  * `__inline`, not static: freeLevel2 and titleScn, above this
  * definition, reach it by `jal`; stNewLevel and func_801282BC, below it,
  * carry the 22 calls open-coded. (Written out in those two the bytes are the
  * same; this file used to write them out in func_801282BC.) */
 __inline void func_8011FD80(void) {
-    func_8014A9D8();
+    screenSprListInit();
     func_80188F90();
     func_80188FB4();
     func_801A6820();
-    func_8014ABEC();
+    sprListInit();
     func_8015C758();
     func_801A8E30();
     func_801B4010();
@@ -1878,15 +1878,15 @@ __inline void func_8011FD80(void) {
     func_801B87C4();
     func_801B7B40();
     func_801779F0();
-    func_8014A9FC();
+    backdropListInit();
 }
 
 void func_8011FE48(void) {
-    func_8014A9D8();
+    screenSprListInit();
     func_80188F90();
     func_80188FB4();
     func_801A6820();
-    func_8014ABEC();
+    sprListInit();
     func_8015C758();
     func_801A8E30();
     func_801B4010();
@@ -1905,10 +1905,10 @@ void func_8011FE48(void) {
     func_801779F0();
 }
 
-/* 0x5C is the sprite's own tile pointer -- ObjB's Sprite sits at 0x28 and its
+/* 0x5C is the sprite's own tile pointer -- ScreenSpr's Sprite sits at 0x28 and its
  * bitmap at 0x34 -- so this drops the sprite's tiles and then the node's. */
-void func_8011FF08(ObjB *node) {
-    func_8014AAB8(node);
+void func_8011FF08(ScreenSpr *node) {
+    screenSprUnlink(node);
     jfree(&node->unk28.bitmap);
     jfree(&node->unk24);
 }
@@ -2008,7 +2008,7 @@ void stNewLevel(s32 level) {
     }
     gGameState[0].unk0C = 300;
     gGameState[0].unk54 &= ~3;
-    func_8014E760();
+    debrisInit();
     D_802AAFD8.unk04 = 0;
     func_8014A460(&D_8028F5A0, "health01.bmp", 0x28, 0xD2, 1, 0);
     func_8014A460(&D_8028F618, "health02.bmp", 0x28, 0xD2, 1, 0);
@@ -2102,7 +2102,7 @@ void stNewLevel(s32 level) {
         func_80178A58(0xF6, 0x46, 0x80);
     }
     gSaveSlots[gSaveSlotIndex].unk14 |= 1 << D_801E6910[level].unk2C;
-    func_8014D548();
+    screenFadeIn();
 }
 
 /* Builds the two fade actors. The store-order oracle does NOT apply to the
@@ -2164,26 +2164,26 @@ void func_80120A90(void) {
  * left, 1 from the right) after a delay, overshoots and settles; unk14 is the
  * sprite it carries, if any, and the lines without one turn a pair of the
  * title-box actors instead. D_801E75B8 holds the six target x. The three
- * sprites and the trophy's (D_801F9548) are separate ObjB globals 0x78 apart
- * (an ObjB is 0x74); D_801F1CE4 is 0x10-byte records stored by address
+ * sprites and the trophy's (D_801F9548) are separate ScreenSpr globals 0x78 apart
+ * (an ScreenSpr is 0x74); D_801F1CE4 is 0x10-byte records stored by address
  * (+0, +0x10, +0x20). D_801F7F7C is the screen's hold-off timer (-1 until
  * the score has counted down), D_801F7F80 what func_8012801C returned, and
  * D_801F7F84 the level's best time before this run. */
 /* (Slide itself is defined at the top of the file, with the .bss that uses it.) */
 
 extern Slide  D_801F90D0[7];
-extern ObjB   D_801F9280;
-extern ObjB   D_801F94D0;
-extern ObjB   D_801F9548;
+extern ScreenSpr   D_801F9280;
+extern ScreenSpr   D_801F94D0;
+extern ScreenSpr   D_801F9548;
 extern u8     D_801F1CE4[][0x10];
 extern s16    D_801E75B8[6];
 extern u8     D_801E75C4;
 extern s16    D_801F7F7C;
 extern s32    D_801F7F80;
 extern s32    D_801F7F84;
-void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8018E260(s32 arg0);
-void func_8014AA20(ObjC *node);
+void backdropLink(ObjC *node);
 s32  func_8012801C(void);
 
 /* The end-of-level screen. The first tick does the level-end bookkeeping
@@ -2261,9 +2261,9 @@ void eolScn(void) {
             func_8014F510(0xE);
         }
         func_80150EA4(0x46);
-        func_8014D548();
+        screenFadeIn();
         bg = jalloc(0x70, 1, "Backdrop");
-        func_8014AA20(bg);
+        backdropLink(bg);
         func_8014FCF8(&bg->unk48, crcString(D_801E7390[gGameState[0].unk03].unk08), 1);
         bg->unk6C = bg->unk6D = bg->unk6E = bg->unk6F = 0xFF;
         bg->unk58 = 0x400;
@@ -2331,7 +2331,7 @@ void eolScn(void) {
         D_801F9548.unk18 = 0x2000;
         D_801F9548.unk1C = 0x2000;
         D_801F9548.unk23 = 0;
-        func_8014E760();
+        debrisInit();
         func_80177A14(0x3B);
         gGameState[0].unk54 &= ~1;
         startDrawing("eolscn");
@@ -2339,7 +2339,7 @@ void eolScn(void) {
     if (D_801F7F7C > 0) {
         D_801F7F7C--;
     }
-    func_8014ED2C();
+    debrisUpdateAll();
     for (i = 0; i < 6; i++) {
         s = &D_801F90D0[i];
         if (s->unk1A != 0) {
@@ -2451,21 +2451,21 @@ void eolScn(void) {
     }
     if (D_801F7F84 >= (s32)D_801F94CC && (gGameState[0].unk54 & 2) && (D_801E746C & 1)) {
         t = (s32)(sineWave(15.0f, D_801E746C, 0) * 20.0f);
-        func_8014E8B4(D_801F90D0[1].unk00 + t, D_801F90D0[1].unk04 + randInt(11) - 5.0f, randInt(3) + 3, 6);
+        debrisBurst(D_801F90D0[1].unk00 + t, D_801F90D0[1].unk04 + randInt(11) - 5.0f, randInt(3) + 3, 6);
     }
     D_801E746C++;
     if ((D_801E75C4 == 0 && D_801FAA90[D_80202218].unk036[0] != 0) || D_801F7F7C == 0) {
         D_801F7F7C = -1;
         D_801E75C4 = 200;
-        func_8014D4D0();
+        screenFadeOut();
         D_801EC7D2 = 1;
     }
-    if (func_8014D5E0() != 0) {
+    if (screenFadeIsOut() != 0) {
         D_801E75C4 = 0;
         D_801EFC92 = 3;
-        func_8014AAB8(&D_801F94D0);
-        func_8014AAB8(&D_801F92F8);
-        func_8014AAB8(&D_801F9280);
+        screenSprUnlink(&D_801F94D0);
+        screenSprUnlink(&D_801F92F8);
+        screenSprUnlink(&D_801F9280);
         D_801E746C = 0;
         fgObjsFree();
         freeScn();
@@ -2482,8 +2482,8 @@ void func_80121FCC(void) {
 /* The foreground actors and the backdrop node, as src/code_8010E0D0.c
  * declares them (fgObjCreate there appends to gFgObjs and counts in
  * D_801EC860). D_801F9370 is three 0x74-byte sprites: the ROM hands
- * base + i * 0x74 to func_8014AAB8 (0x80128C88..0x80128CA4). */
-extern ObjB   D_801F9370[];
+ * base + i * 0x74 to screenSprUnlink (0x80128C88..0x80128CA4). */
+extern ScreenSpr   D_801F9370[];
 /* The language screen's own state: its tick counter (1000 once a choice is
  * made), the stick's repeat delay, and the period and divisor of the selected
  * flag's swing. Each is reached only by selLang, fully symbolically. */
@@ -2608,7 +2608,7 @@ void eowScn(void) {
         }
         func_80150EA4(0x46);
         D_801F83D8 = jalloc(0x70, 1, "Backdrop");
-        func_8014AA20(D_801F83D8);
+        backdropLink(D_801F83D8);
         func_8014FCF8(&D_801F83D8->unk48, crcString(D_801E7390[gGameState[0].unk04].unk08), 1);
         D_801F83D8->unk6C = D_801F83D8->unk6D = D_801F83D8->unk6E = D_801F83D8->unk6F = 0xFF;
         D_801F83D8->unk58 = 0x400;
@@ -2626,19 +2626,19 @@ void eowScn(void) {
         func_80188FD8(&D_801F91B0);
         func_801891E4(&D_802991A0, 100, 0x50, 0x50);
         func_8012A738(0, 0, 0);
-        func_8014E760();
+        debrisInit();
         func_80177A14(0x3B);
         D_801EFC92 = 2;
         gGameState[0].unk54 &= ~1;
-        func_8014D548();
+        screenFadeIn();
         startDrawing("eowscn");
     }
     func_8012643C();
     if (D_801E7474 >= 0x47 && (D_801E7474 & 1)) {
         t = (s32)(sineWave(5.0f, D_801E7474, 0) * 40.0f);
-        func_8014E8B4(t + 160.0f, randInt(11) + 0x41, randInt(3) + 3, 6);
+        debrisBurst(t + 160.0f, randInt(11) + 0x41, randInt(3) + 3, 6);
     }
-    func_8014ED2C();
+    debrisUpdateAll();
     if (D_801E7474 < 20) {
         D_801E75F8 = 200.0f;
         D_801E75FC = -1.0f;
@@ -2708,15 +2708,15 @@ void eowScn(void) {
     }
     if (D_801E75F4 == 0 && D_801E7474 > 500) {
         D_801E75F4 = 200;
-        func_8014D4D0();
+        screenFadeOut();
         D_801EC7D2 = 1;
     }
     if (D_801E75F4 == 0 && func_801399EC(D_80202218) != 0) {
         D_801E75F4 = 200;
-        func_8014D4D0();
+        screenFadeOut();
         D_801EC7D2 = 1;
     }
-    if (func_8014D5E0() != 0) {
+    if (screenFadeIsOut() != 0) {
         D_801EFC92 = 3;
         fgObjsFree();
         freeScn();
@@ -2745,7 +2745,7 @@ void errorScn(void) {
         while (func_801C0B00(1) != 0) {
         }
         freeLevel2(1);
-        func_8014D548();
+        screenFadeIn();
         startDrawing("errorscn");
         textPrint(0xA0, 0x3C, 0xFF, 0xFF, 0x9B, 0xFF, 1.0f, 1.0f, 0,
                       gGameState[0].unk14, 1);
@@ -2755,10 +2755,10 @@ void errorScn(void) {
     if (D_801E760E == 0) {
         if (D_801FAA90[D_80202218].unk036[0] != 0) {
             D_801E760E = 0xC8;
-            func_8014D4D0();
+            screenFadeOut();
         }
     }
-    if (func_8014D5E0() != 0) {
+    if (screenFadeIsOut() != 0) {
         gGameState[0].mode = 1;
         D_801E7478 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
@@ -2844,9 +2844,9 @@ void func_801230A8(void) {
     if ((D_801E7468 >= 20 && D_801E7618 == 0 && D_801FAA90[D_80202218].unk036[0] != 0) ||
         D_801E7468 == 200) {
         D_801E7618 = 200;
-        func_8014D4D0();
+        screenFadeOut();
     }
-    func_8014ED2C();
+    debrisUpdateAll();
     if (D_801E7468 >= 21) {
         if (D_801E7468 >= 41) {
             d = -D_801F83E0 / 4.0f;
@@ -2856,11 +2856,11 @@ void func_801230A8(void) {
             D_801F83E0 = 1.0f;
         }
         if (D_801E7468 == 21) {
-            func_8014D61C(0xFF, 0xFF, 0, 0xFF, -30);
+            screenFadeSet(0xFF, 0xFF, 0, 0xFF, -30);
         }
         if (D_801E7468 == 26) {
             for (i = 0; i < 10; i++) {
-                func_8014E8B4(8 + i * 32 + randInt(8), 30, 4, 6);
+                debrisBurst(8 + i * 32 + randInt(8), 30, 4, 6);
             }
         }
         textPrint(160, 30, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
@@ -2884,7 +2884,7 @@ void func_801230A8(void) {
         textPrint((s16)(160.0f - D_801F83E0), 120, 0xFF, 0xFF, 0xFF, 0xFF,
                       scale, scale, 1, D_801EAB78[2][*mode], 1);
     }
-    if (func_8014D5E0() != 0) {
+    if (screenFadeIsOut() != 0) {
         D_801E7618 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
         gGameState[0].unk0C = 300;
@@ -3008,7 +3008,7 @@ void levelTransition(void) {
         func_80129AFC();
         func_80179524();
     }
-    if (func_8014D5E0() != 0 && (gGameState[0].unk54 & 1)) {
+    if (screenFadeIsOut() != 0 && (gGameState[0].unk54 & 1)) {
         if (D_801EC7F0 == 1) {
             func_8010D5FC(D_801FAA18);
         }
@@ -3598,10 +3598,10 @@ void func_80125294(void) {
     if ((D_801E764C == 0 && D_801FAA90[D_80202218].unk036[0] != 0 && D_801E7470 >= 20) ||
         D_801E7470 == 100) {
         D_801E764C = 200;
-        func_8014D4D0();
+        screenFadeOut();
         gGameState[0].unk54 |= 1;
     }
-    if (func_8014D5E0() != 0) {
+    if (screenFadeIsOut() != 0) {
         D_801E7470 = 0;
         D_801E764C = 0;
         D_801EC7D2 = 0;
@@ -3814,7 +3814,7 @@ void func_80125794(void) {
                             D_8029F978.unk34 = sp28;
                             func_80178134(0x61, &D_8029F978.unk34, 100, 0x80);
                             func_8018C700(0xC, 2);
-                            func_8014D61C(0, 0xC8, 0, 0x118, -30);
+                            screenFadeSet(0, 0xC8, 0, 0x118, -30);
                             D_8029F978.unk28 &= ~0x19;
                         } else {
                             D_8029F978.unk34 = sp28;
@@ -3853,7 +3853,7 @@ void func_80125794(void) {
 /* The pause menu (func_8012643C).
  *
  * D_801E765C is its clock: 0 builds it, 1..5 the two panels (D_802AA720 and
- * D_802AA828, ObjB sprites) grow in, 6..11 the text fades up, then it holds
+ * D_802AA828, ScreenSpr sprites) grow in, 6..11 the text fades up, then it holds
  * at 100; 1000 is "closing" (the text fades for seven ticks, the panels
  * shrink for five) and 1012 puts everything away. D_801F845C lists the lines
  * the menu has this time (0 the one that is always first, 3 the one that is
@@ -3866,8 +3866,8 @@ void func_80125794(void) {
  * array get when one of them is read and written in a block (1744 LCS with
  * a struct; `la $a0,D_801E7667` at 0x80127F40 where the ROM has two %lo).
  * D_801F21A1 likewise is not D_801F2198[9] (1737). D_801E7650 and
- * D_801E7654 are the prompt's two sprites (what func_8014E9F4 returns: its
- * SprSlot, of which this file reaches three members). D_801F844C counts the
+ * D_801E7654 are the prompt's two sprites (what debrisSpawn returns: its
+ * ScreenDebris, of which this file reaches three members). D_801F844C counts the
  * platforms line 1 can pick among, D_801F8448 is the one picked, D_801F8454
  * its node and D_801F8450 the stick's repeat delay. D_801EACE4 is five rows
  * of three languages (it ends where D_801EAD20 begins), read as [k][lang]
@@ -3876,8 +3876,8 @@ extern u8     D_801E7664;
 extern u8     D_801E7665;
 extern u8     D_801E7666;
 extern u8     D_801E7667;
-extern SprSlot  *D_801E7650;
-extern SprSlot  *D_801E7654;
+extern ScreenDebris  *D_801E7650;
+extern ScreenDebris  *D_801E7654;
 extern s32    D_801E765C;
 extern f32    D_801E7660;
 extern s32    D_801F8448;
@@ -3892,7 +3892,7 @@ extern u8     D_801F2198[];
 extern char  *D_801EAB48[];
 extern char  *D_801EACE4[5][3];
 
-void  func_8014AB20(ObjB *node);
+void  screenSprLink(ScreenSpr *node);
 u8    func_801BB710(void);
 
 /* Every frame: the two volumes, then the pause menu if it is up.
@@ -3968,10 +3968,10 @@ void func_8012643C(void) {
     }
     textSetFont(1);
     if (D_801E7650 != NULL) {
-        func_8014ED9C(D_801E7650);
+        debrisUpdate(D_801E7650);
     }
     if (D_801E7654 != NULL) {
-        func_8014ED9C(D_801E7654);
+        debrisUpdate(D_801E7654);
     }
     if (D_801E765C == 0) {
         memFill(D_801F2198, 0xFF, 8);
@@ -4016,7 +4016,7 @@ void func_8012643C(void) {
         D_801EC7D2 = 1;
         D_801E7665 = 0;
         D_802AA828.unk0C = D_802AA828.unk10 = D_802AA720.unk0C = D_802AA720.unk10 = 0.0f;
-        func_8014AB20(&D_802AA828);
+        screenSprLink(&D_802AA828);
         D_802AA720.unk18 = 0;
         D_802AA720.unk1C = 0;
         D_802AA828.unk18 = 0;
@@ -4198,8 +4198,8 @@ void func_8012643C(void) {
                         }
                     }
                 } else {
-                    D_801E7650 = func_8014E9F4(120, y - 40, 0.0f, 0.0f, 4, 1);
-                    D_801E7654 = func_8014E9F4(200, y - 40, 0.0f, 0.0f, 5, 1);
+                    D_801E7650 = debrisSpawn(120, y - 40, 0.0f, 0.0f, 4, 1);
+                    D_801E7654 = debrisSpawn(200, y - 40, 0.0f, 0.0f, 5, 1);
                     D_801E7667 = 1;
                 }
             } else {
@@ -4229,8 +4229,8 @@ void func_8012643C(void) {
                     }
                 }
             } else {
-                D_801E7650 = func_8014E9F4(120, y - 20, 0.0f, 0.0f, 4, 1);
-                D_801E7654 = func_8014E9F4(200, y - 20, 0.0f, 0.0f, 5, 1);
+                D_801E7650 = debrisSpawn(120, y - 20, 0.0f, 0.0f, 4, 1);
+                D_801E7654 = debrisSpawn(200, y - 20, 0.0f, 0.0f, 5, 1);
                 D_801E7667 = 1;
             }
             break;
@@ -4256,8 +4256,8 @@ void func_8012643C(void) {
                     }
                 }
             } else {
-                D_801E7650 = func_8014E9F4(100, y, 0.0f, 0.0f, 4, 1);
-                D_801E7654 = func_8014E9F4(220, y, 0.0f, 0.0f, 5, 1);
+                D_801E7650 = debrisSpawn(100, y, 0.0f, 0.0f, 4, 1);
+                D_801E7654 = debrisSpawn(220, y, 0.0f, 0.0f, 5, 1);
                 D_801E7667 = 1;
             }
             break;
@@ -4285,8 +4285,8 @@ void func_8012643C(void) {
     if (D_801E765C == 1012) {
         D_801EC7D3 = 0;
         D_801EC7D2 = 0;
-        func_8014AAB8(&D_802AA720);
-        func_8014AAB8(&D_802AA828);
+        screenSprUnlink(&D_802AA720);
+        screenSprUnlink(&D_802AA828);
         D_801E765C = 0;
     }
     if (D_801E7667 == 0) {
@@ -4428,7 +4428,7 @@ void func_801282BC(void) {
         D_8028F9C8.unk100 = &D_801ED3C4;
         loadLevel(1);
         D_801ED400.enable = 0;
-        func_8014D548();
+        screenFadeIn();
     }
     if (D_802004E0 >= 0x1A) {
         startDrawing("u3dtg");
@@ -4445,7 +4445,7 @@ void func_801282BC(void) {
         D_801EC7DA = 0x9C4;
         func_8014F510(0);
         drainSceneList();
-        func_8014D548();
+        screenFadeIn();
         textSetFont(1);
     }
     D_801E747C = D_801E747C + 1;
@@ -4519,8 +4519,8 @@ void selLang(void) {
         stopDrawing("sellang");
         func_8014F510(0);
         func_8014F510(2);
-        func_8014E760();
-        func_8014D548();
+        debrisInit();
+        screenFadeIn();
         func_80150EA4(0x46);
         fgObjCreate("flaguk.ndo", 400.0f, -200.0f, 1000.0f, 0.0f, 3.141592654f, 0.0f, 1.6f, 1.6f, 1.6f, 0xFF);
         fgObjCreate("flagfr.ndo", 100.0f, -200.0f, 1000.0f, 0.0f, 3.141592654f, 0.0f, 1.6f, 1.6f, 1.6f, 0xFF);
@@ -4535,7 +4535,7 @@ void selLang(void) {
         }
         gMenuBackdrop = jalloc(0x70, 1, "Backdrop");
         gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = gMenuBackdrop->unk6F = 0xFF;
-        func_8014AA20(gMenuBackdrop);
+        backdropLink(gMenuBackdrop);
         func_8014FCF8(&gMenuBackdrop->unk48, crcString("backgr.bmp"), 1);
         gMenuBackdrop->unk58 = 0x400;
         gMenuBackdrop->unk5A = 0x400;
@@ -4545,11 +4545,11 @@ void selLang(void) {
         startDrawing("sellang");
         func_801C066C(1, 22000);
     }
-    func_8014ED2C();
+    debrisUpdateAll();
     if (D_801E7678 < 1000) {
         if (D_802004E0 > 400 || func_801399EC(D_80202218) != 0) {
             D_801E7678 = 1000;
-            func_8014D4D0();
+            screenFadeOut();
             func_801793DC(0xD8, 0x80, 0x78, 0x78);
         }
     }
@@ -4612,7 +4612,7 @@ void selLang(void) {
             gGameState[0].unk56 = 0;
         }
         for (i = 0; i < 3; i++) {
-            func_8014AAB8(&D_801F9370[i]);
+            screenSprUnlink(&D_801F9370[i]);
         }
         fgObjsFree();
         freeScn();
@@ -4666,7 +4666,7 @@ void levelExitRequest(s32 arg0, s32 arg1, s32 arg2) {
         }
         gGameState[0].unk11 = arg0;
         if (gGameState[0].unk0E == 0) {
-            func_8014D4D0();
+            screenFadeOut();
         }
         D_801E746C = 0;
         if (D_80000300 == 0) {
@@ -4772,14 +4772,14 @@ void func_80128F74(void) {
                     a->unk34.y = -8000.0f;
                 }
             }
-            D_802892D8.sentinel.next->unk0C.y = -8000.0f;
+            gSprs.sentinel.next->unk0C.y = -8000.0f;
             D_801F8478 = jalloc(0x70, 1, "Backdrop");
             func_8014FCF8(&D_801F8478->unk48, crcString("wizend2.bmp"), 1);
             D_801F8478->unk6C = D_801F8478->unk6D = D_801F8478->unk6E = 0xFF;
             D_801F8478->unk58 = 0x400;
             D_801F8478->unk5A = 0x400;
             drainSceneList();
-            func_8014AA20(D_801F8478);
+            backdropLink(D_801F8478);
         }
         D_801F8478->unk6F = MIN(D_801E768C * 30, 0xFF);
         if (D_801F8478->unk6F == 0xFF) {
@@ -4816,7 +4816,7 @@ void func_80128F74(void) {
         }
     }
     if (t >= D_801E767C && t < D_801E767C + 1) {
-        func_8014D61C(0xFF, 0xFF, 0, 0xFF, -30);
+        screenFadeSet(0xFF, 0xFF, 0, 0xFF, -30);
         D_801F8468 = func_801AA5BC(7);
         D_801F8468->act.unk34 = D_801E76B0[1].unk00;
         VSUB(&D_801F8468->act.unk58, &D_801E76B0[0].unk00, &D_801F8468->act.unk34);
@@ -5163,8 +5163,8 @@ Vec3f D_801E7630 = { 0.0f, 600.0f, 900.0f };
 Vec3f D_801E763C = { -160.0f, 300.0f, 200.0f };
 f32 D_801E7648 = 0.0f;
 u8 D_801E764C = 0;
-SprSlot *D_801E7650 = 0;
-SprSlot *D_801E7654 = 0;
+ScreenDebris *D_801E7650 = 0;
+ScreenDebris *D_801E7654 = 0;
 
 s16 D_801E7658 = 0;
 s16 D_801E765A = 0;
@@ -5250,7 +5250,7 @@ void func_80129AFC(void) {
     } else {
         for (i = 0; D_801E743C[i].unk00 != 0; i++) {
             if (func_801A2944(D_801E743C[i].unk00, a) != 0) {
-                func_8014D61C(0xFF, 0xFF, 0xFF, 0x118, 1);
+                screenFadeSet(0xFF, 0xFF, 0xFF, 0x118, 1);
                 D_801F847C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 0,
                                            D_801EAC68[i][gGameState[0].unk56], 1);
                 D_801E76A4 = D_801E743C[i].unk02 + 10;
@@ -5258,7 +5258,7 @@ void func_80129AFC(void) {
         }
     }
     if (func_801A2944(777.0f, a) != 0 || func_801A2944(778.0f, a) != 0 || func_801A2944(779.0f, a) != 0) {
-        func_8014D61C(0xFF, 0, 0, 0xFF, 0);
+        screenFadeSet(0xFF, 0, 0, 0xFF, 0);
     }
     if (func_801A2944(779.0f, a) != 0) {
         D_801ED400.r = 0xA4;
@@ -5309,7 +5309,7 @@ void func_80129AFC(void) {
         func_801B7344(&D_801E76B0[1].unk00, 3, 1.0f);
     }
     if (D_802004E0 == 0x1BD) {
-        func_8014D61C(0xFF, 0x80, 0, 0xC8, 0);
+        screenFadeSet(0xFF, 0x80, 0, 0xC8, 0);
         for (i = 0; i < 12; i++) {
             m = func_801AA5BC(4);
             m->act.unk34.x = -25.0f;

@@ -33,7 +33,7 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-extern struct ObjB D_801F92F8;
+extern struct ScreenSpr D_801F92F8;
 /* Two text tables: a line per language at 0x801EAB30, and a three-line
  * message at 0x801EAB3C (D_801EAB48, src/code_8011C7F0.c, follows it). */
 extern char *D_801EAB30[];
@@ -82,7 +82,7 @@ f32 func_8015B524(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol
 
 void func_8018C700(s16 arg0, s32 arg1);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
-void func_8014A50C(struct ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_8014A50C(struct ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 void func_8012AE8C(Seq *seq);
@@ -470,7 +470,7 @@ s32 func_8012BCA8(void) {
     D_801EC7F0 = 2;
     stNewLevel(0x2B);
     func_80177A14(0x3B);
-    func_8014D548();
+    screenFadeIn();
     D_801EC748 = 1;
     D_8028F9C8.unk1B4 = 0;
     return 1;
@@ -522,7 +522,7 @@ void func_8012BEE0(void) {
             D_801ED634 = textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[2], 1);
         }
     }
-    func_8014D548();
+    screenFadeIn();
     D_801EC748 = 1;
 }
 

@@ -118,7 +118,7 @@ func_801C6000 = 0x801C6000;
 func_801C61A0 = 0x801C61A0;
 func_801C61F4 = 0x801C61F4;
 /* func_801C6270 = guSprite2DInit, now src/libultra/gu/usprite.c. Its one game
- * caller, func_8014B4A4 in src/code_8014A5C0.c, keeps splat's old spelling and
+ * caller, backdropDraw in src/code_8014A5C0.c, keeps splat's old spelling and
  * its own Prim view of the uSprite, for the reason in the block comment
  * above. */
 func_801C6270 = 0x801C6270;
@@ -327,7 +327,7 @@ D_801EC879 = D_801EC878 + 1;
 /* A BYTE OF D_801ED400 (src/code_8014A5C0.c defines it: a Fog), its enable.
  * code_8014A5C0 reads it as `u8 D_801ED403` (include/variables.h): spelled
  * as the member, its -O2 cc1 keeps &D_801ED400.enable in $s0 across
- * func_8014BB90's calls, where the ROM loads the symbol each time (measured).
+ * sprDrawList's calls, where the ROM loads the symbol each time (measured).
  * An offset from the definition. */
 D_801ED403 = D_801ED400 + 3;
 

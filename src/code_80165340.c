@@ -1120,7 +1120,7 @@ s32 func_8016536C(s32 state) {
  *    locals here and all in $f20; one local for the three is the same
  *    bytes.
  *  - the record at D_8029020C has a sprite (`Spr`) at +0xEC: its address
- *    goes to func_8014ACB4 / func_8014AC1C and the four sizes are at +0x18,
+ *    goes to sprUnlink / sprLink and the four sizes are at +0x18,
  *    +0x1A, +0x2C, +0x2E of it (0x80169F94..0x80169FBC).  What
  *    func_8016A058 wrote as unk0F8 is its position, unk0EC.unk0C.
  *  - D_801EFD64 is an array of four 0x10-byte sprite sources (case 42
@@ -1805,8 +1805,8 @@ void func_80167604(s32 state) {
             D_8029020C->sub[0].unk1A = D_801EEC12;
             D_8029020C->sub[0].unk24.desc.unk08 = D_801EEC12;
             D_8029020C->sub[0].unk24.desc.unk0A = D_801EEC12;
-            func_8014ACB4(&D_8029020C->sub[0]);
-            func_8014AC1C(&D_8029020C->sub[0], NULL);
+            sprUnlink(&D_8029020C->sub[0]);
+            sprLink(&D_8029020C->sub[0], NULL);
             VSUB(&D_8029F398[0], &D_8029020C->act.unk34, &D_802902D8.unk34);
         }
         break;
@@ -4233,7 +4233,7 @@ void func_80171924(void) {
     if (D_802902D8.unkD4->unk04 != 0x2A || D_8028FBD8.unk1E != 0) {
         for (i = 0; i < 2; i++) {
             if (D_8028FBD8.unk568[i] != NULL) {
-                func_8014ACB4(D_8028FBD8.unk568[i]);
+                sprUnlink(D_8028FBD8.unk568[i]);
                 jfree((void **)&D_8028FBD8.unk568[i]);
             }
         }
@@ -5017,7 +5017,7 @@ void func_8017479C(void) {
         return;
     }
     if (!(D_80297BEC & 8)) {
-        func_8014E9F4(D_8028F714, D_8028F718, -4.0f, 12.0f, 1, 1);
+        debrisSpawn(D_8028F714, D_8028F718, -4.0f, 12.0f, 1, 1);
         D_80290188[2]--;
         if (D_80290188[2] == -1) {
             D_801E7470 = 1;
@@ -5728,7 +5728,7 @@ void func_80176758(void) {
                 func_8015CB44(&D_802902D8);
                 D_8028FBD8.unk546 = 1;
                 D_802902D8.unkC8 = D_802996E4;
-                func_8014D61C(0, 0xC8, 0, 0xFA, -0x1E);
+                screenFadeSet(0, 0xC8, 0, 0xFA, -0x1E);
                 *D_802902D8.unkD0 = D_801EEB10;
                 D_802902D8.unk70 = D_8028FBCC;
                 D_802902D8.unk28 = D_802902D8.unkD0->unk44;
@@ -5945,12 +5945,12 @@ void func_80177390(void *arg0) {
 
     for (i = 0; i < 2; i++) {
         if (D_8028FBD8.unk568[i] != NULL) {
-            func_8014ACB4(D_8028FBD8.unk568[i]);
+            sprUnlink(D_8028FBD8.unk568[i]);
             jfree((void **)&D_8028FBD8.unk568[i]);
         }
         D_8028FBD8.unk568[i] = jalloc(0x38, 1, "Spr");
         if (i == 1) {
-            func_8014B7F0(D_8028FBD8.unk568[i], arg0, 0);
+            sprAnimStart(D_8028FBD8.unk568[i], arg0, 0);
             D_8028FBD8.unk568[i]->unk22 = -0xE;
             D_8028FBD8.unk568[i]->unk23 = -0x15;
         } else {
@@ -5968,8 +5968,8 @@ void func_80177390(void *arg0) {
         D_8028FBD8.unk568[i]->unk24.desc.unk08 = 0;
         D_8028FBD8.unk568[i]->unk24.desc.unk0A = 0;
     }
-    func_8014AC1C(D_8028FBD8.unk568[0], NULL);
-    func_8014AC1C(D_8028FBD8.unk568[1], D_8028FBD8.unk568[0]);
+    sprLink(D_8028FBD8.unk568[0], NULL);
+    sprLink(D_8028FBD8.unk568[1], D_8028FBD8.unk568[0]);
 }
 
 /* The player's footsteps, by animation frame.  Left foot at frames 27, 69
@@ -6029,8 +6029,8 @@ void func_80177888(Vec3f *a) {
         p->unkE8.unk1A = D_801EEC10;
         p->unkE8.unk24.desc.unk08 = D_801EEC10;
         p->unkE8.unk24.desc.unk0A = D_801EEC10;
-        func_8014ACB4(&p->unkE8);
-        func_8014AC1C(&p->unkE8, NULL);
+        sprUnlink(&p->unkE8);
+        sprLink(&p->unkE8, NULL);
     }
 }
 

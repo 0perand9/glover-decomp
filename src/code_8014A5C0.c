@@ -11,17 +11,17 @@ typedef f32 Mtx4[4][4];
 /* Three circular doubly-linked lists. In each case the counter splat labelled
  * as a standalone global (D_80289310, D_8028DA34, D_8028F3C0) sits at
  * head + sizeof(element), so it is a member of the same object as the head --
- * func_8014B03C literally computes addiu $a0,$a1,-0x74 back from one of them.
+ * screenSprDrawOver literally computes addiu $a0,$a1,-0x74 back from one of them.
  * The distinction is load-bearing, not cosmetic: a plain scalar counter is a
  * non-struct reference, which gcc 2.7's MEM_IN_STRUCT_P rule lets float above
  * the neighbouring link stores. As a member it stays where the ROM has it.
  *
- * D_8028D9C0's list is addressed in two visibly different shapes inside this
- * one file -- `la $r,SYM+off` + `0($r)` in func_8014A9D8/AAB8/AB20/AD0C/B03C,
- * bare %hi/%lo in func_8014E9F4/ED9C -- and that once looked like proof of two
+ * gScreenSprs's list is addressed in two visibly different shapes inside this
+ * one file -- `la $r,SYM+off` + `0($r)` in screenSprListInit/AAB8/AB20/AD0C/B03C,
+ * bare %hi/%lo in debrisSpawn/ED9C -- and that once looked like proof of two
  * declarations in two translation units, which is how this carve came to be
- * split at 0x8014E760 for a few hours. It is one declaration: func_8014AAB8
- * and func_8014AB20 are __inline and the upper two functions contain open-coded
+ * split at 0x8014E760 for a few hours. It is one declaration: screenSprUnlink
+ * and screenSprLink are __inline and the upper two functions contain open-coded
  * copies of them, and expand_inline_function replays the callee's saved RTL
  * without ever reaching memory_address -> break_out_memory_refs -> force_reg,
  * so an inlined member reference keeps the constant address AND
@@ -39,10 +39,10 @@ typedef struct Boss {
 
 /* One colour of the bar palette at D_801F19C0, 8-byte stride. */
 
-extern SprSlot  D_8028DCD0[];
+extern ScreenDebris  gDebris[];
 extern Gfx  *gDisplayListHead;
 
-extern Sprite D_801ED34C;
+extern Sprite gTextSprite;
 extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
 extern u8 *D_80269F3C;
@@ -55,24 +55,24 @@ extern s16 D_8020227A;
 extern s16 D_8020227C;
 /* The camera eye and target. Six separate f32 scalars rather than two Vec3f:
  * as structs, loop-invariant motion hoists the two base addresses into
- * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
+ * callee-saved registers and grows backdropPlaceAll's frame, where the ROM keeps
  * the lui/%lo symbolic form on every load. */
 
 extern Mtx4 D_8028DC88;
 
 
 /* The six texture-bank handles. They are Src * variables, not byte arrays:
- * func_8014E9F4 assigns one of them straight into a slot's unk08 (an lw of the
- * variable's value) and func_8014ED9C compares against two of them, while
- * func_8014E760 hands their ADDRESSES to func_8014FCF8, which is the loader
+ * debrisSpawn assigns one of them straight into a slot's unk08 (an lw of the
+ * variable's value) and debrisUpdate compares against two of them, while
+ * debrisInit hands their ADDRESSES to func_8014FCF8, which is the loader
  * that fills them in. */
-extern Src *D_8028D8CC;
-extern Src *D_80289394;
-extern Src *D_8028D7D8;
-extern Src *D_8028D8D0;
-extern Src *D_8028D8D4;
-extern Src *D_8028F3C8;
-/* D_8028DCF8 is D_8028DCD0 + 0x28; kept under its own name because that is the
+extern Src *gDebrisSparkPic;
+extern Src *gDebrisLivesPic;
+extern Src *gDebrisRainPic;
+extern Src *gDebrisSnowPic;
+extern Src *gDebrisYesPic;
+extern Src *gDebrisNoPic;
+/* D_8028DCF8 is gDebris + 0x28; kept under its own name because that is the
  * relocation the ROM uses here. */
 extern u8 D_8028DCF8[];
 
@@ -109,8 +109,8 @@ s32 D_801ED42C = 0;
 /* Render-state display lists. The words are written out, each with the
  * Fast3D macro it encodes beside it (include/PR/gbi.h has no gs* macros);
  * the two combine modes are not decoded. D_801ED608, the 1-cycle twin of
- * D_801ED5E8, is referenced by nothing. */
-Gfx D_801ED430[15] = {
+ * gDlSpr2Cycle, is referenced by nothing. */
+Gfx gDlScreenSprMode[15] = {
     { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
     { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
     { 0xBA001001, 0x00000000 }, /* gsDPSetTextureLOD(G_TL_TILE) */
@@ -127,12 +127,12 @@ Gfx D_801ED430[15] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx D_801ED4A8[3] = {
+Gfx gDlScreenSprGeom[3] = {
     { 0xB6000000, 0x001F3000 }, /* gsSPClearGeometryMode(G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
     { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx D_801ED4C0[15] = {
+Gfx gDlBackdropMode[15] = {
     { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
     { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
     { 0xBA001001, 0x00000000 }, /* gsDPSetTextureLOD(G_TL_TILE) */
@@ -149,19 +149,19 @@ Gfx D_801ED4C0[15] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx D_801ED538[4] = {
+Gfx gDlBackdropGeom[4] = {
     { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
     { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
     { 0xB7000000, 0x00000204 }, /* gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx D_801ED558[4] = {
+Gfx gDlSprGeom[4] = {
     { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
     { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
     { 0xB7000000, 0x00000204 }, /* gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx D_801ED578[14] = {
+Gfx gDlSprMode[14] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
     { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
@@ -177,7 +177,7 @@ Gfx D_801ED578[14] = {
     { 0xB9000201, 0x00000004 }, /* gsDPSetDepthSource(G_ZS_PRIM) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx D_801ED5E8[4] = {
+Gfx gDlSpr2Cycle[4] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xBA001402, 0x00100000 }, /* gsDPSetCycleType(G_CYC_2CYCLE) */
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
@@ -190,14 +190,14 @@ Gfx D_801ED608[4] = {
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
 
-s32 D_801ED628 = 0;
+s32 gScreenSprBitCount = 0;
 TextEntry *D_801ED62C = NULL;
 TextEntry *D_801ED630 = NULL;
 TextEntry *D_801ED634 = NULL;
 s32 D_801ED638 = 0;
 /* UNKNOWN: a word nothing references. */
 s32 D_801ED63C = 0x00FA0000;
-/* func_8014D66C's settings. None of these is referenced anywhere else in
+/* hudDrawStatus's settings. None of these is referenced anywhere else in
  * this file. */
 s32 D_801ED640 = 80;
 s32 D_801ED644 = 108;
@@ -207,47 +207,47 @@ s16 D_801ED650 = 4;
 f32 D_801ED654 = 20.0f;
 s16 D_801ED658 = 24;
 s16 D_801ED65A = 2;
-/* func_8014ED9C's. */
+/* debrisUpdate's. */
 f32 D_801ED65C = 2000000.0f;
 f32 D_801ED660 = -3000.0f;
 f32 D_801ED664 = -3.0f;
 f32 D_801ED668 = 1200.0f;
-extern ObjB  D_801F8BD0[];
-extern ObjB  D_80289320;
-extern ObjB  D_8028DA40[];
-extern ObjB  D_8028F3D0[];
-extern ObjB  D_8028F5A0;
-extern ObjB  D_8028F618;
-extern ObjB  D_8028F708;
+extern ScreenSpr  D_801F8BD0[];
+extern ScreenSpr  D_80289320;
+extern ScreenSpr  D_8028DA40[];
+extern ScreenSpr  D_8028F3D0[];
+extern ScreenSpr  D_8028F5A0;
+extern ScreenSpr  D_8028F618;
+extern ScreenSpr  D_8028F708;
 extern Boss *D_802997BC[];
 /* The standard prototype on purpose -- the opposite of code_80145680.c. This
  * must be the compiler's BUILTIN strlen (sizetype return, const char *
  * argument, so duplicate_decls keeps DECL_BUILT_IN): preexpand_calls skips
- * builtin callees, and func_8014D66C's `text[strlen(text)] = c` stores need
+ * builtin callees, and hudDrawStatus's `text[strlen(text)] = c` stores need
  * the base pointer loaded before the call, which only the non-pre-expanded
  * order gives. It still compiles to `jal strlen` (no strlensi on MIPS); the
  * symbol is strlen = 0x801D20F8 in linker_scripts/symbol_addrs.txt. */
 extern unsigned int strlen(const char *);
 
-/* func_8014B110's globals. D_801EC7F4 selects which of the two frame buffers'
+/* screenSprDraw's globals. D_801EC7F4 selects which of the two frame buffers'
  * display-list ends (D_80289218 / D_8028D718, compared only by address) bounds
- * the D_8028D9C0.unk78 cursor. */
+ * the gScreenSprs.unk78 cursor. */
 extern u8 D_80289218[];
 extern u8 D_8028D718[];
 
-/* Plain textbook min/max, used by func_8014C6B0. gcc 2.7 turns MAX(v, 0) on
+/* Plain textbook min/max, used by sprDrawRect. gcc 2.7 turns MAX(v, 0) on
  * an int into the nor/sra 31/and mask and MIN(v, 0) into slti/negu/and -- the
  * exact sequences the ROM has -- so no hand-written mask is needed. */
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-void func_8014A760(ObjB *arg0);
-void func_8014B110(ObjB *arg0);
-void func_8014B4A4(ObjC *arg0);
-void func_8014B8F8(Spr *arg0);
-void func_8014C054(Spr *arg0);
-void func_8014D66C(void);
-void func_8014C6B0(Gfx **arg0, Spr *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
+void screenSprTile(ScreenSpr *arg0);
+void screenSprDraw(ScreenSpr *arg0);
+void backdropDraw(ObjC *arg0);
+void sprAnimStep(Spr *arg0);
+void sprDraw(Spr *arg0);
+void hudDrawStatus(void);
+void sprDrawRect(Gfx **arg0, Spr *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
 
 static __inline s32 ceildiv(s32 n, s32 d) {
     return n / d + (n % d != 0);
@@ -269,7 +269,7 @@ static __inline s32 ceildiv(s32 n, s32 d) {
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-void func_8014A5C0(ObjB *arg0) {
+void screenSprBuild(ScreenSpr *arg0) {
     char sp10[16];
     Src *p = arg0->unk08;
     s32 dw;
@@ -286,22 +286,22 @@ void func_8014A5C0(ObjB *arg0) {
     }
     n = ceildiv(p->unk0C, dh) * ceildiv(p->unk0E, dw);
 
-    sprintf(sp10, "bit-%d", D_801ED628++);
+    sprintf(sp10, "bit-%d", gScreenSprBitCount++);
     arg0->unk24 = jalloc(n << 4, 1, sp10);
     arg0->unk22 = 0xFF;
     arg0->unk21 = 0xFF;
     arg0->unk20 = 0xFF;
     arg0->unk23 = 0x7F;
-    arg0->unk28 = D_801ED34C;
+    arg0->unk28 = gTextSprite;
     arg0->unk28.bmfmt = p->unk18;
     arg0->unk28.bmsiz = p->unk1A;
     arg0->unk28.width = p->unk0C;
     arg0->unk28.height = p->unk0E;
     arg0->unk6C = 1;
-    func_8014A760(arg0);
+    screenSprTile(arg0);
 }
 
-void func_8014A760(ObjB *obj) {
+void screenSprTile(ScreenSpr *obj) {
     Src *img;
     Bitmap *p;
     s32 w;
@@ -382,17 +382,17 @@ void func_8014A760(ObjB *obj) {
 }
 
 
-void func_8014A9D8(void) {
-    D_8028D9C0.sentinel.next = D_8028D9C0.sentinel.prev = &D_8028D9C0.sentinel;
-    D_8028D9C0.count = 0;
+void screenSprListInit(void) {
+    gScreenSprs.sentinel.next = gScreenSprs.sentinel.prev = &gScreenSprs.sentinel;
+    gScreenSprs.count = 0;
 }
 
-void func_8014A9FC(void) {
+void backdropListInit(void) {
     D_8028F350.sentinel.next = D_8028F350.sentinel.prev = &D_8028F350.sentinel;
     D_8028F350.count = 0;
 }
 
-void func_8014AA20(ObjC *node) {
+void backdropLink(ObjC *node) {
     ObjC *p;
 
     if (node->next == NULL) {
@@ -414,32 +414,32 @@ void func_8014AA20(ObjC *node) {
 }
 
 /* __inline, and not static: this TU emits the out-of-line copy here *and*
- * open-codes the body into func_8014E9F4 / func_8014ED9C. The two copies look
- * like two different declarations of D_8028D9C0 -- `la` + `0(reg)` here, bare
+ * open-codes the body into debrisSpawn / debrisUpdate. The two copies look
+ * like two different declarations of gScreenSprs -- `la` + `0(reg)` here, bare
  * %hi/%lo there -- because expand_inline_function does not go through
  * expand_expr's force_reg of a COMPONENT_REF's constant address, so the
  * inlined MEM keeps both the symbolic address and MEM_IN_STRUCT_P. It is one
  * declaration. See notes/nearmiss/README_split_code_8014A5C0.md section 5 and
  * probe_member_vs_scalar4.py. */
-__inline void func_8014AAB8(ObjB *node) {
+__inline void screenSprUnlink(ScreenSpr *node) {
     if (node->next != NULL) {
         jfree(&node->unk24);
         node->prev->next = node->next;
         node->next->prev = node->prev;
         node->next = NULL;
-        D_8028D9C0.count--;
+        gScreenSprs.count--;
     }
 }
 
-/* See the note on func_8014AAB8. */
-__inline void func_8014AB20(ObjB *node) {
-    ObjB *p;
+/* See the note on screenSprUnlink. */
+__inline void screenSprLink(ScreenSpr *node) {
+    ScreenSpr *p;
 
     if (node->next != NULL) {
         return;
     }
-    p = D_8028D9C0.sentinel.next;
-    while (p != &D_8028D9C0.sentinel) {
+    p = gScreenSprs.sentinel.next;
+    while (p != &gScreenSprs.sentinel) {
         if (p == NULL) {
             debugPrint(sprintf(gDebugBuf, "oo la la\n"));
         }
@@ -452,22 +452,22 @@ __inline void func_8014AB20(ObjB *node) {
     node->prev = p->prev;
     p->prev->next = node;
     p->prev = node;
-    D_8028D9C0.count++;
+    gScreenSprs.count++;
 }
 
-void func_8014ABEC(void) {
-    D_802892D8.sentinel.next = D_802892D8.sentinel.prev = &D_802892D8.sentinel;
-    D_802892D8.count = 0;
-    D_802892D8.sentinel.unk21 = 1;
+void sprListInit(void) {
+    gSprs.sentinel.next = gSprs.sentinel.prev = &gSprs.sentinel;
+    gSprs.count = 0;
+    gSprs.sentinel.unk21 = 1;
 }
 
-void func_8014AC1C(Spr *node, Spr *after) {
+void sprLink(Spr *node, Spr *after) {
     if (node->next != NULL) {
         return;
     }
     if (after == NULL) {
-        after = &D_802892D8.sentinel;
-        while (after != D_802892D8.sentinel.prev) {
+        after = &gSprs.sentinel;
+        while (after != gSprs.sentinel.prev) {
             if (!(node->unk21 & 1) && (after->next->unk21 & 1)) {
                 break;
             }
@@ -478,11 +478,11 @@ void func_8014AC1C(Spr *node, Spr *after) {
     node->next = after->next;
     after->next->prev = node;
     after->next = node;
-    D_802892D8.count++;
+    gSprs.count++;
     node->unk1C = 0;
 }
 
-void func_8014ACB4(Spr *node) {
+void sprUnlink(Spr *node) {
     if (node->next != NULL) {
         node->unk24.desc.unk05 = 0;
         node->prev->next = node->next;
@@ -491,7 +491,7 @@ void func_8014ACB4(Spr *node) {
             node->next->unk1C = 0;
         }
         node->next = NULL;
-        D_802892D8.count--;
+        gSprs.count--;
     }
 }
 
@@ -501,25 +501,25 @@ void func_8014ACB4(Spr *node) {
  * The three 2147483648.0f entries this function's literal pool ends up holding
  * are gcc's float-to-unsigned bias for the implicit f32 -> u8 alpha store, not
  * constants the author wrote. */
-void func_8014AD0C(void) {
+void hudDraw(void) {
     Gfx *gfx;
-    ObjB *p;
+    ScreenSpr *p;
 
     gfx = gDisplayListHead++;
     gfx->w0 = 0xE7000000;
     gfx->w1 = 0;
     gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)D_801ED4A8;
+    gfx->w1 = (u32)gDlScreenSprGeom;
     gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)D_801ED430;
+    gfx->w1 = (u32)gDlScreenSprMode;
 
-    if (D_8028D9C0.count != 0 && D_801EC7D9 != 0) {
-        p = D_8028D9C0.sentinel.next;
-        while (p != &D_8028D9C0.sentinel) {
+    if (gScreenSprs.count != 0 && D_801EC7D9 != 0) {
+        p = gScreenSprs.sentinel.next;
+        while (p != &gScreenSprs.sentinel) {
             if (p->unk6C != 0) {
-                func_8014B110(p);
+                screenSprDraw(p);
             }
             p = p->next;
         }
@@ -531,7 +531,7 @@ void func_8014AD0C(void) {
     if (gGameState[0].mode == 4) {
         if (gGameState[0].level != 0x2B && gGameState[0].level != 0x27 &&
             gGameState[0].level != 0x2C && gGameState[0].level != 0x2D) {
-            func_8014D66C();
+            hudDrawStatus();
         }
     }
 
@@ -548,35 +548,35 @@ void func_8014AD0C(void) {
     }
 }
 
-void func_8014B03C(void) {
+void screenSprDrawOver(void) {
     Gfx *gfx;
-    ObjB *p;
+    ScreenSpr *p;
 
     gfx = gDisplayListHead++;
     gfx->w0 = 0xE7000000;
     gfx->w1 = 0;
     gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)D_801ED4A8;
+    gfx->w1 = (u32)gDlScreenSprGeom;
     gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)D_801ED430;
+    gfx->w1 = (u32)gDlScreenSprMode;
 
-    if (D_8028D9C0.count != 0 && D_801EC7D9 != 0) {
-        p = D_8028D9C0.sentinel.next;
-        while (p != &D_8028D9C0.sentinel) {
+    if (gScreenSprs.count != 0 && D_801EC7D9 != 0) {
+        p = gScreenSprs.sentinel.next;
+        while (p != &gScreenSprs.sentinel) {
             if (p->unk6C == 0) {
-                func_8014B110(p);
+                screenSprDraw(p);
             }
             p = p->next;
         }
     }
 }
 
-/* Draws one ListB node as a libultra sprite (func_8014B03C walks the list and
+/* Draws one ListB node as a libultra sprite (screenSprDrawOver walks the list and
  * calls this for every node whose unk6C is clear).
  *
- * Shape, in ROM order: bail out if the display-list cursor D_8028D9C0.unk78
+ * Shape, in ROM order: bail out if the display-list cursor gScreenSprs.unk78
  * has already run past this frame's buffer end (D_80289218 / D_8028D718 are
  * the two double-buffered ends, picked by D_801EC7F4), or if either scale is
  * zero; step the node's animation (unk70 / unk16); then spInit, point the
@@ -587,7 +587,7 @@ void func_8014B03C(void) {
  * WHY each spelling is the one that matches (148/148, measured with
  * try_match.sh -O2 -G0, AS_OPT=-O1, game assembler):
  *
- * - D_8028D9C0.unk78, not a scalar extern D_8028DA38. It is ListB's member at
+ * - gScreenSprs.unk78, not a scalar extern D_8028DA38. It is ListB's member at
  *   +0x78 (see ListB). The ROM addresses it three ways inside this one
  *   function -- %hi/%lo at each of the two entry tests (single use per arm),
  *   and `la $s1` held in a callee-saved register across three calls for the
@@ -629,7 +629,7 @@ void func_8014B03C(void) {
  * - `g = gfx++` then two stores through g: the block-local Gfx pointer per
  *   macro site (gSPDisplayList), matching the post-increment the ROM does on
  *   the stack slot. */
-void func_8014B110(ObjB *obj) {
+void screenSprDraw(ScreenSpr *obj) {
     Sprite *sp = &obj->unk28;
     Gfx *gfx;
     Gfx *g;
@@ -640,11 +640,11 @@ void func_8014B110(ObjB *obj) {
     f32 py;
 
     if (D_801EC7F4) {
-        if ((u32)D_80289218 < (u32)D_8028D9C0.unk78) {
+        if ((u32)D_80289218 < (u32)gScreenSprs.unk78) {
             return;
         }
     } else {
-        if ((u32)D_8028D718 < (u32)D_8028D9C0.unk78) {
+        if ((u32)D_8028D718 < (u32)gScreenSprs.unk78) {
             return;
         }
     }
@@ -656,10 +656,10 @@ void func_8014B110(ObjB *obj) {
     }
     if (obj->unk70 != 0) {
         /* A multi-tile sprite (nbitmaps >= 2) is rebuilt from the new frame by
-         * func_8014A760; a single-tile one just repoints its one tile. */
+         * screenSprTile; a single-tile one just repoints its one tile. */
         if (obj->unk28.nbitmaps >= 2) {
             obj->unk08 = obj->unk70->unk00[obj->unk16];
-            func_8014A760(obj);
+            screenSprTile(obj);
         } else {
             obj->unk28.bitmap->buf = (void *)obj->unk70->unk00[obj->unk16]->unk1C;
         }
@@ -671,7 +671,7 @@ void func_8014B110(ObjB *obj) {
 
     gfx = gDisplayListHead;
     spInit(&gfx);
-    sp->rsp_dl_next = D_8028D9C0.unk78;
+    sp->rsp_dl_next = gScreenSprs.unk78;
     img = obj->unk08;
     hw = img->unk0C / 2.0f;
     hh = img->unk0E / 2.0f;
@@ -685,12 +685,12 @@ void func_8014B110(ObjB *obj) {
     g = gfx++;
     g->w0 = 0x06000000;
     g->w1 = (u32)spDraw(sp);
-    D_8028D9C0.unk78 = sp->rsp_dl_next;
+    gScreenSprs.unk78 = sp->rsp_dl_next;
     spFinish(&gfx);
     gDisplayListHead = gfx - 1;
 }
 
-void func_8014B360(void) {
+void backdropDrawAll(void) {
     ObjC *n;
 
     if (D_8028F350.count != 0) {
@@ -702,12 +702,12 @@ void func_8014B360(void) {
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = 0x06000000;
-            g->w1 = (u32)D_801ED4C0;
+            g->w1 = (u32)gDlBackdropMode;
         }
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = 0x06000000;
-            g->w1 = (u32)D_801ED538;
+            g->w1 = (u32)gDlBackdropGeom;
         }
 
         for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = n->next) {
@@ -715,7 +715,7 @@ void func_8014B360(void) {
                 Gfx *g = gDisplayListHead++;
                 g->w0 = 0xFA000000;
                 g->w1 = (n->unk6C << 24) | (n->unk6D << 16) | (n->unk6E << 8) | n->unk6F;
-                func_8014B4A4(n);
+                backdropDraw(n);
             }
         }
     }
@@ -730,7 +730,7 @@ void func_8014B360(void) {
 /* Emits the node's primitive record plus its colour and position commands,
  * then a second copy at +0x30 when unk62 is set -- the wrapped-around half of
  * a scrolling element, kept on screen by the unk4C sign test. */
-void func_8014B4A4(ObjC *n) {
+void backdropDraw(ObjC *n) {
     Gfx *g;
 
     func_801C6270(&n->unk18, n->unk48->unk1C, n->unk48->unk20, n->unk48->unk0C,
@@ -770,7 +770,7 @@ void func_8014B4A4(ObjC *n) {
     }
 }
 
-void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2) {
+void sprAnimStart(Spr *self, WidgetDesc *desc, u16 arg2) {
     self->unk24.desc = *desc;
     self->unk21 = self->unk24.desc.unk0C;
     self->unk24.unk13 = 0;
@@ -843,7 +843,7 @@ static __inline void step16(Spr *self, WidgetAnim *a, u16 from, s32 to) {
     }
 }
 
-void func_8014B8F8(Spr *self) {
+void sprAnimStep(Spr *self) {
     WidgetAnim *a = &self->unk24;
 
     if (self->unk24.desc.unk0E != 0) {
@@ -897,24 +897,24 @@ void func_8014B8F8(Spr *self) {
 }
 
 /* Draws the SprList chain from the head until it reaches a node flagged
- * unk21 & 1, and hands that node back; func_8014BE1C is the same walk resumed
+ * unk21 & 1, and hands that node back; sprDrawListFrom is the same walk resumed
  * from a given node. The `addu $v0,$s0,$zero` in every branch delay slot is
  * that live return value -- src/code_801425D0.c stores the result and passes
  * it on. */
-Spr *func_8014BB90(void) {
+Spr *sprDrawList(void) {
     f32 sp10[16];
     Spr *p;
 
-    D_802892D8.unk40 = 0;
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
+    gSprs.unk40 = 0;
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSprGeom; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSprMode; }
     D_8028DCC8 = 0x1F400 / (D_801ED400.max - D_801ED400.min);
     if (D_801ED403 != 0) {
-        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
+        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSpr2Cycle;
     }
     func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp10);
     func_801C5398(D_8028DC88, sp10);
-    D_802892D8.unk3C = 0;
+    gSprs.unk3C = 0;
     if (D_801ED403 != 0) {
         { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
         { Gfx *g = gDisplayListHead++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
@@ -923,17 +923,17 @@ Spr *func_8014BB90(void) {
         { Gfx *g = gDisplayListHead++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
     }
     if (D_801EC7D2 != 0) {
-        p = D_802892D8.sentinel.next;
-        while (p != &D_802892D8.sentinel && (p->unk21 & 1) == 0) {
-            func_8014C054(p);
+        p = gSprs.sentinel.next;
+        while (p != &gSprs.sentinel && (p->unk21 & 1) == 0) {
+            sprDraw(p);
             p = p->next;
         }
     } else {
-        p = D_802892D8.sentinel.next;
-        while (p != &D_802892D8.sentinel && (p->unk21 & 1) == 0) {
-            func_8014C054(p);
+        p = gSprs.sentinel.next;
+        while (p != &gSprs.sentinel && (p->unk21 & 1) == 0) {
+            sprDraw(p);
             if (p->unk24.desc.unk05 != 0) {
-                func_8014B8F8(p);
+                sprAnimStep(p);
             }
             p = p->next;
         }
@@ -941,16 +941,16 @@ Spr *func_8014BB90(void) {
     return p;
 }
 
-void func_8014BE1C(Spr *arg0) {
+void sprDrawListFrom(Spr *arg0) {
     f32 sp10[16];
     Spr *p;
 
-    D_802892D8.unk40 = 0;
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
+    gSprs.unk40 = 0;
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSprGeom; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSprMode; }
     D_8028DCC8 = 0x1F400 / (D_801ED400.max - D_801ED400.min);
     if (D_801ED403 != 0) {
-        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
+        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSpr2Cycle;
     }
     func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp10);
     func_801C5398(D_8028DC88, sp10);
@@ -963,15 +963,15 @@ void func_8014BE1C(Spr *arg0) {
     }
     p = arg0;
     if (D_801EC7D2 != 0) {
-        while (p != &D_802892D8.sentinel) {
-            func_8014C054(p);
+        while (p != &gSprs.sentinel) {
+            sprDraw(p);
             p = p->next;
         }
     } else {
-        while (p != &D_802892D8.sentinel) {
-            func_8014C054(p);
+        while (p != &gSprs.sentinel) {
+            sprDraw(p);
             if (p->unk24.desc.unk05 != 0) {
-                func_8014B8F8(p);
+                sprAnimStep(p);
             }
             p = p->next;
         }
@@ -980,7 +980,7 @@ void func_8014BE1C(Spr *arg0) {
 
 /* Projects one billboard, culls it against the near/far radii, the frustum and
  * the screen rectangle, then emits its prim/fog colour and hands the rest to
- * func_8014C6B0.
+ * sprDrawRect.
  *
  * Two shapes here are load-bearing rather than cosmetic. The fade is clamped
  * with a conditional expression because the ROM keeps the unclamped value and
@@ -989,7 +989,7 @@ void func_8014BE1C(Spr *arg0) {
  * the two texture scales start from a copy of one another: spelled as two
  * independent `((s32)(d * D_801EC7DE) << 8) / ...` expressions cse folds the
  * two shifts into one and the function comes out a word short. */
-void func_8014C054(Spr *arg0) {
+void sprDraw(Spr *arg0) {
     f32 d;
     f32 pw;
     f32 sx;
@@ -1060,8 +1060,8 @@ void func_8014C054(Spr *arg0) {
         return;
     }
 
-    if (D_802892D8.unk3C == 0 && (arg0->unk21 & 1)) {
-        D_802892D8.unk3C = 1;
+    if (gSprs.unk3C == 0 && (arg0->unk21 & 1)) {
+        gSprs.unk3C = 1;
         if (D_801ED403 != 0) {
             Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4104B50;
         } else {
@@ -1082,19 +1082,19 @@ void func_8014C054(Spr *arg0) {
     tscale = sscale;
     sscale = (sscale << 8) / (arg0->unk18 * 33);
     tscale = (tscale << 8) / (arg0->unk1A * 33);
-    func_8014C6B0(&gDisplayListHead, arg0, sx, sy, (s32)sz, sscale, tscale);
+    sprDrawRect(&gDisplayListHead, arg0, sx, sy, (s32)sz, sscale, tscale);
     {
         Gfx *g = gDisplayListHead++;
         g->w0 = 0xE7000000;
         g->w1 = 0;
     }
-    D_802892D8.unk40 = arg0->unk08;
+    gSprs.unk40 = arg0->unk08;
 }
 
 
-/* Emits one SprList node's textured rectangle (func_8014C054 is the only
+/* Emits one SprList node's textured rectangle (sprDraw is the only
  * caller): G_SETPRIMDEPTH from arg4, then -- only when the node's Src differs
- * from the one last loaded, D_802892D8.unk40, which the caller updates right
+ * from the one last loaded, gSprs.unk40, which the caller updates right
  * after this returns -- the TLUT/tile load chosen by Src.unk1A (0 = CI4,
  * 1 = CI8, 2 = 16b, 3 = 32b), then G_TEXRECT + G_RDPHALF_1 + G_RDPHALF_2.
  * arg5/arg6 are the s/t scales (dsdx/dtdy, 1<<10 = 1:1) the caller derived
@@ -1120,12 +1120,12 @@ void func_8014C054(Spr *arg0) {
  *       number, i.e. declaration order; dtdy must win to take $t6 (ROM) and
  *       leave $t7 to dsdx.
  *
- * - arg4 is s32 (the prototype func_8014C054 is compiled against) and is
+ * - arg4 is s32 (the prototype sprDraw is compiled against) and is
  *   narrowed with (u16) at its one use; the ROM reads only the low half of
  *   the stack slot (`lhu 0x1A($sp)`), and the cast gives exactly that.
  *
- * - D_802892D8.unk40, not a scalar D_80289318: same address (SprList head +
- *   0x40), and func_8014C054 already stores the node's Src there under this
+ * - gSprs.unk40, not a scalar D_80289318: same address (SprList head +
+ *   0x40), and sprDraw already stores the node's Src there under this
  *   name; a single use per block compiles to the same bare %hi/%lo load
  *   either way.
  *
@@ -1142,7 +1142,7 @@ void func_8014C054(Spr *arg0) {
  *   one-expression form the two chains are local quantities of 6 refs each
  *   and outrank the 3-ref literal, which drops to $f6 -- 8 words of FP
  *   register swap. 4096.0f is a plain literal for the same pool-ownership
- *   reason as in func_8014B110 (this object owns D_801064E0).
+ *   reason as in screenSprDraw (this object owns D_801064E0).
  *
  * - The G_RDPHALF_1 word is ONE expression with the s and t selections as
  *   nested conditionals -- the gSPTextureRectangle shape, where s and t are
@@ -1153,7 +1153,7 @@ void func_8014C054(Spr *arg0) {
  *   merges them (-3 words; the ROM keeps both copies), and sched1 also hoists
  *   the next `dl++` above the w1 store. As one expression the arms' RTL is
  *   not identical at jump2 time and the store order stays as in the ROM. */
-void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6) {
+void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6) {
     Gfx *dl = *dlp;
     s32 dtdy;
     s32 dsdx;
@@ -1187,7 +1187,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
     }
     xoff = -16;
 
-    if (w->unk08 != D_802892D8.unk40) {
+    if (w->unk08 != gSprs.unk40) {
         switch (w->unk08->unk1A) {
         case 0:
             {
@@ -1466,13 +1466,13 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
  * position from the camera pitch vector rotated by D_8028F8E0.unk78.x, clamped so it
  * never sinks below hh + D_801ED638. A node with a parent (unk08) is placed
  * relative to the parent's already-computed unk68/unk50 and culled against the
- * 1280x960 screen box. unk60 is the "draw me" flag func_8014B360 tests.
+ * 1280x960 screen box. unk60 is the "draw me" flag backdropDrawAll tests.
  *
  * The float constants are written as plain literals because this object owns
  * its own .rodata block (ROM 0x7440..0x75F4); as externs they become MEMs and
  * the global allocator ranks them differently. 3.141592654 is a double, hence
  * the cvt.d.s / div.d / cvt.s.d around the divide. */
-void func_8014CF98(void) {
+void backdropPlaceAll(void) {
     u8 sp10[0x40];
     f32 sp50[16];
     Vec3f sp90;
@@ -1575,7 +1575,7 @@ void func_8014CF98(void) {
  * load above it (its result feeds the call argument, the store's only
  * successor is the call itself, an anti-dependence of cost zero), and the two
  * come out in the opposite order. */
-void func_8014D3AC(void) {
+void screenFadeDraw(void) {
     u8 *flag;
     u8 saved;
     f32 t;
@@ -1607,7 +1607,7 @@ void func_8014D3AC(void) {
 }
 
 
-void func_8014D4D0(void) {
+void screenFadeOut(void) {
     func_8012A738(0, 0, 0);
     gGameState[0].unk0C = 0;
     gGameState[0].unk0E = 300;
@@ -1619,7 +1619,7 @@ void func_8014D4D0(void) {
     }
 }
 
-void func_8014D548(void) {
+void screenFadeIn(void) {
     func_8012A738(0, 0, 0);
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 0;
@@ -1631,14 +1631,14 @@ void func_8014D548(void) {
     }
 }
 
-s32 func_8014D5E0(void) {
+s32 screenFadeIsOut(void) {
     if (gGameState[0].unk0C >= 0x114 && gGameState[0].unk0E >= 0x114) {
         return 1;
     }
     return 0;
 }
 
-s32 func_8014D60C(void) {
+s32 screenFadeIsIn(void) {
     return *(s32 *)&gGameState[0].unk0C == 0;
 }
 
@@ -1656,13 +1656,13 @@ s32 func_8014D60C(void) {
  * them (sll/sra 16 at 0x801ABEC8..D4) where a u8 parameter is masked: with
  * u8 it is 365 words for 367.  CHOICE between s16 and s32, which give the
  * same bytes there too: s16, as the two parameters behind them. */
-void func_8014D61C(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
+void screenFadeSet(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
     func_8012A738(arg0, arg1, arg2);
     gGameState[0].unk0C = arg3;
     gGameState[0].unk10 = arg4;
 }
 
-/* The display-list macros func_8014D66C uses. Each one declares its own
+/* The display-list macros hudDrawStatus uses. Each one declares its own
  * block-local Gfx pointer rather than assigning a shared one: with a single
  * function-wide `Gfx *gfx` the pseudo lives across every emit site and local
  * allocation inserts a copy at each one, where the ROM gets a fresh register
@@ -1729,10 +1729,10 @@ void func_8014D61C(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
  * earlier history): strlen as the compiler builtin (1068 -> 1079), the
  * second-pass x expression's grouping (-> 1080) and the conditional spelling
  * of the lives clamp (-> 1085). Each is explained at its statement. */
-void func_8014D66C(void) {
+void hudDrawStatus(void) {
     s16 sp10[4];
     Gfx *gfx;
-    ObjB *o;
+    ScreenSpr *o;
     Meter *m;
     s32 i;
     s32 j;
@@ -1758,7 +1758,7 @@ void func_8014D66C(void) {
         /* Inventory screen: ease the cursor toward the selected cell, snapping
          * when it is within a pixel, then draw the eleven panels and grey out
          * the entries whose pickup has not been found yet. */
-        func_8014B110(&D_801F8BD0[0]);
+        screenSprDraw(&D_801F8BD0[0]);
         if (D_801FAA90[D_80202218].stickX == 0 &&
             abs((s32)(D_801F8BD0[9].unk0C - D_801F8BD0[0].unk0C - (f32)D_801ED658)) < 2) {
             D_801F8BD0[9].unk0C = D_801F8BD0[0].unk0C + (f32)D_801ED658;
@@ -1776,7 +1776,7 @@ void func_8014D66C(void) {
                  (f32)D_801FAA90[D_80202218].stickY / D_801ED654 - D_801F8BD0[9].unk10) / 2.0;
         }
         for (i = 0; i < 11; i++) {
-            func_8014B110(&D_801F8BD0[i]);
+            screenSprDraw(&D_801F8BD0[i]);
         }
 
         /* Each tint is written out rather than shared through a helper: with a
@@ -1848,14 +1848,14 @@ void func_8014D66C(void) {
         o->unk18 = o->unk1C = D_80284DC0[2].unk00;
         o->unk23 = D_80284DC0[2].unk08;
         o->unk0C = (f32)(i * 0x10 + 0x20);
-        func_8014B110(o);
+        screenSprDraw(o);
     }
 
     D_8028F708.unk10 = 210.0f;
     D_8028F708.unk18 = D_8028F708.unk1C = D_80284DC0[3].unk00;
     D_8028F708.unk23 = D_80284DC0[3].unk08;
     D_8028F708.unk0C = 280.0f;
-    func_8014B110(&D_8028F708);
+    screenSprDraw(&D_8028F708);
 
     for (i = 0; i < 4; i++) {
         D_80284DC0[3].unk14->text[i] = 0;
@@ -1900,7 +1900,7 @@ void func_8014D66C(void) {
          * the ROM's store order; swapping the two statements gives 1073. */
         for (i = 0; i < D_802997BC[0]->unk00; i++) {
             D_8028DA40[i].unk0C = (f32)(i * 0x20 + 0x2C);
-            func_8014B110(&D_8028DA40[i]);
+            screenSprDraw(&D_8028DA40[i]);
         }
         if (D_802997BC[0]->unk30 == 0) {
             return;
@@ -1916,7 +1916,7 @@ void func_8014D66C(void) {
             D_8028DA40[i].unk21 = 0xFF;
             D_8028DA40[i].unk22 = 0xFF;
         }
-        func_8014B110(&D_8028DA40[i]);
+        screenSprDraw(&D_8028DA40[i]);
         if (D_802997BC[0]->unk30 < 0x14) {
             return;
         }
@@ -1929,7 +1929,7 @@ void func_8014D66C(void) {
     if (D_80299398 != 0) {
         D_80289320.unk23 = D_80284DC0[0].unk08;
         D_80289320.unk18 = D_80289320.unk1C = D_80284DC0[0].unk00;
-        func_8014B110(&D_80289320);
+        screenSprDraw(&D_80289320);
         if (D_80290188[1] >= D_80299398 && D_80299398 > 0) {
             /* All collected: pulse the label. The 2147483648.0f in the pool is
              * gcc's float-to-unsigned bias for the u8 store, not a constant the
@@ -2032,8 +2032,8 @@ void func_8014D66C(void) {
     }
 
     gDPPipeSync(gDisplayListHead++);
-    gSPDisplayList(gDisplayListHead++, D_801ED4A8);
-    gSPDisplayList(gDisplayListHead++, D_801ED430);
+    gSPDisplayList(gDisplayListHead++, gDlScreenSprGeom);
+    gSPDisplayList(gDisplayListHead++, gDlScreenSprMode);
 
     /* Second pass over the same bars, placing the sprite that caps each one. */
     for (i = 0, j = 0; i < 15; i++) {
@@ -2049,7 +2049,7 @@ void func_8014D66C(void) {
              * onto the product (addiu on $v0, 1079), and a separate temporary
              * for sp10[j] + 0x22 perturbs allocation across the loop (1074). */
             D_8028F3D0[j].unk0C = (f32)((j % 2) * 260 + 0x22 + sp10[j]);
-            func_8014B110(&D_8028F3D0[j]);
+            screenSprDraw(&D_8028F3D0[j]);
             j++;
             if (j == 5) {
                 break;
@@ -2059,15 +2059,15 @@ void func_8014D66C(void) {
 }
 
 /* Loads the six texture banks. The six filenames are this function's own
- * literals, in the run between func_8014D66C's and func_8014E8B4's. */
-void func_8014E760(void) {
-    SprSlot *p;
+ * literals, in the run between hudDrawStatus's and debrisBurst's. */
+void debrisInit(void) {
+    ScreenDebris *p;
     s32 i;
 
     for (i = 0; i < 0x28; i++) {
-        p = &D_8028DCD0[i];
-        D_8028DCD0[i].unk88 = 0;
-        D_8028DCD0[i].unk8A = 0;
+        p = &gDebris[i];
+        gDebris[i].unk88 = 0;
+        gDebris[i].unk8A = 0;
         p->unk18 = p->unk1C = 0x400;
         p->unk0C = 0;
         p->unk10 = 0;
@@ -2076,16 +2076,16 @@ void func_8014E760(void) {
         p->unk00 = 0;
     }
 
-    func_8014FCF8(&D_8028D8CC, crcString("sspark1.bmp"), 0);
-    func_8014FCF8(&D_80289394, crcString("numlives01.bmp"), 0);
-    func_8014FCF8(&D_8028D7D8, crcString("raindrop.bmp"), 0);
-    func_8014FCF8(&D_8028D8D0, crcString("ai_snow.bmp"), 0);
-    func_8014FCF8(&D_8028D8D4, crcString("yes.bmp"), 0);
-    func_8014FCF8(&D_8028F3C8, crcString("no.bmp"), 0);
+    func_8014FCF8(&gDebrisSparkPic, crcString("sspark1.bmp"), 0);
+    func_8014FCF8(&gDebrisLivesPic, crcString("numlives01.bmp"), 0);
+    func_8014FCF8(&gDebrisRainPic, crcString("raindrop.bmp"), 0);
+    func_8014FCF8(&gDebrisSnowPic, crcString("ai_snow.bmp"), 0);
+    func_8014FCF8(&gDebrisYesPic, crcString("yes.bmp"), 0);
+    func_8014FCF8(&gDebrisNoPic, crcString("no.bmp"), 0);
 }
 
 /* Spreads `count` debris sprites evenly around a circle, one call to
- * func_8014E9F4 each. `v` is only ever read back through .x and .z, which is
+ * debrisSpawn each. `v` is only ever read back through .x and .z, which is
  * why .y is never initialised -- vec3RotateY copies it through untouched and
  * nothing downstream looks at it.
  *
@@ -2093,7 +2093,7 @@ void func_8014E760(void) {
  * and that is load-bearing rather than cosmetic: as `extern const` they are
  * MEMs, which ranks them differently in the global allocator and exchanges
  * $f24 and $f26 between `step` and the hoisted 3.0f. See glover.yaml. */
-void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3) {
+void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3) {
     Vec3f v;
     s32 i;
     f32 step;
@@ -2109,25 +2109,25 @@ void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3) {
         if (arg3 == 0) {
             v.z = v.z + 1.2;
         }
-        func_8014E9F4(arg0, arg1, v.x, v.z, arg3, 0);
+        debrisSpawn(arg0, arg1, v.x, v.z, arg3, 0);
         ang = ang + step;
     }
 }
 
-/* func_8014E9F4 landed 2026-10-30. The list insert is the inlined copy of
- * this TU's own __inline func_8014AB20 (line 633) -- which is why the counter
- * update comes out symbolic and struct-pinned here (see the D_8028D9C0 note).
+/* debrisSpawn landed 2026-10-30. The list insert is the inlined copy of
+ * this TU's own __inline screenSprLink (line 633) -- which is why the counter
+ * update comes out symbolic and struct-pinned here (see the gScreenSprs note).
  * The kind==0/6 arm is a FLAG OR: p->unk8D = 5 THEN |= 2 (kind 0) / |= 0x10
  * (kind 6); cse folds 5|2/5|0x15 to the constants, but the |= keeps the equiv
  * note off the second setter's pseudo, which is what lets jump2 cross-jump the
  * two sb stores and drop the j. A register local instead reaches the ROM load
  * order but 190/206; every plain-store spelling keeps the j. */
-SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
-    SprSlot *p;
+ScreenDebris *debrisSpawn(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
+    ScreenDebris *p;
     s32 i;
 
     for (i = 0; i < 40; i++) {
-        if (D_8028DCD0[i].unk88 == 0) {
+        if (gDebris[i].unk88 == 0) {
             break;
         }
     }
@@ -2137,7 +2137,7 @@ SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
         }
         i = kind;
     }
-    p = &D_8028DCD0[i];
+    p = &gDebris[i];
     p->unk18 = p->unk1C = 0x400;
     if (kind == 0 || kind == 6) {
         p->unk84 = 0x400;
@@ -2148,7 +2148,7 @@ SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
         p->unk82 = 0;
         p->unk8D = 5;
         if (kind == 0) { p->unk8D |= 2; } else { p->unk8D |= 0x10; }
-        p->unk08 = D_8028D8CC;
+        p->unk08 = gDebrisSparkPic;
     } else if (kind == 1) {
         p->unk8E = 0xF;
         p->unk8D = 7;
@@ -2157,7 +2157,7 @@ SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
         p->unk80 = 0xFF;
         p->unk82 = 0;
         p->unk8A = 0x3C;
-        p->unk08 = D_80289394;
+        p->unk08 = gDebrisLivesPic;
     } else if (kind == 2) {
         p->unk8E = 0xF;
         p->unk8D = 0;
@@ -2166,7 +2166,7 @@ SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
         p->unk80 = 0x64;
         p->unk82 = 0x64;
         p->unk8A = 0x3C;
-        p->unk08 = D_8028D7D8;
+        p->unk08 = gDebrisRainPic;
     } else if (kind == 3) {
         p->unk8E = 0xF;
         p->unk8D = 0;
@@ -2175,7 +2175,7 @@ SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
         p->unk80 = 0x64;
         p->unk82 = 0x64;
         p->unk8A = 0x3C;
-        p->unk08 = D_8028D8D0;
+        p->unk08 = gDebrisSnowPic;
     } else if (kind == 4 || kind == 5) {
         p->unk8E = 0;
         p->unk8D = 8;
@@ -2184,14 +2184,14 @@ SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
         p->unk80 = 0xFF;
         p->unk82 = 0xFF;
         p->unk8A = 2;
-        p->unk08 = D_8028D8D4;
+        p->unk08 = gDebrisYesPic;
         if (kind == 5) {
-            p->unk08 = D_8028F3C8;
+            p->unk08 = gDebrisNoPic;
         }
     } else {
         debugCrash("SCREEN DEBRIS");
     }
-    func_8014A5C0((ObjB *)p);
+    screenSprBuild((ScreenSpr *)p);
     p->unk88 = 1;
     p->unk0C = x;
     p->unk10 = y;
@@ -2200,25 +2200,25 @@ SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
     p->unk78 = arg3;
     p->unk8C = 0;
     p->unk8F = randInt(50);
-    func_8014AB20((ObjB *)p);
+    screenSprLink((ScreenSpr *)p);
     p->unk6C = 0;
     return p;
 }
 
 
-void func_8014ED2C(void) {
+void debrisUpdateAll(void) {
     s32 i;
 
     for (i = 0; i < 40; i++) {
-        if (D_8028DCD0[i].unk88 != 0) {
-            func_8014ED9C(&D_8028DCD0[i]);
+        if (gDebris[i].unk88 != 0) {
+            debrisUpdate(&gDebris[i]);
         }
     }
 }
 
 extern f32  func_801C6000(f32 a);
 
-void func_8014ED9C(SprSlot *p) {
+void debrisUpdate(ScreenDebris *p) {
     Vec3f v;
     f32 ang;
     f32 base;
@@ -2226,7 +2226,7 @@ void func_8014ED9C(SprSlot *p) {
     f32 t;
     s32 n;
 
-    if (p->unk08 == D_8028D8D0 || p->unk08 == D_8028D7D8) {
+    if (p->unk08 == gDebrisSnowPic || p->unk08 == gDebrisRainPic) {
         v.x = 1.0f;
         v.z = 0.0f;
         vec3RotateY(&v, &v, D_8028F8E0.unk78.y);
@@ -2237,7 +2237,7 @@ void func_8014ED9C(SprSlot *p) {
         } else if (p->unk0C < -40.0f) {
             p->unk0C = p->unk0C + 400.0f;
         }
-        if (p->unk08 == D_8028D8D0) {
+        if (p->unk08 == gDebrisSnowPic) {
             p->unk74 = sineWave(10.0f, (f32)p->unk8A, 0) * (f32)p->unk84 / 256.0;
             vec3RotateY(&v, &v, 1.5707964f);
             t = v.x * D_8028F8E0.unk58.x + v.z * D_8028F8E0.unk58.z;
@@ -2296,10 +2296,10 @@ void func_8014ED9C(SprSlot *p) {
     }
 
     if (p->unk8A == 0 ||
-        ((p->unk08 == D_8028D7D8 || p->unk08 == D_8028D8D0) && p->unk10 > 240.0f)) {
+        ((p->unk08 == gDebrisRainPic || p->unk08 == gDebrisSnowPic) && p->unk10 > 240.0f)) {
         p->unk88 = 0;
         p->unk8C = 0;
-        func_8014AAB8((ObjB *)p);
+        screenSprUnlink((ScreenSpr *)p);
     }
 
     p->unk0C = p->unk0C + p->unk74;
@@ -2328,7 +2328,7 @@ void func_8014ED9C(SprSlot *p) {
     p->unk8F = p->unk8F + 1;
 }
 
-void func_8014F38C(void) {
+void debrisFree(void) {
     s32 i;
     u8 *base;
     u8 *p;

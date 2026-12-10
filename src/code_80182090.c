@@ -766,7 +766,7 @@ extern void func_80188FD8(LightNode *l);
 extern MdlNode *func_80152220(MdlNode *arg0, s32 arg1);
 extern void func_8018A9F8(Wind *w);
 extern void func_801B4030(Water *w);
-extern void func_8014AA20(ObjC *node);
+extern void backdropLink(ObjC *node);
 extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
 
 /* The opcode handler for level scenery: ambient sounds (0xBD, 0xBE), the
@@ -799,7 +799,7 @@ extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
  * The last seven words were case 0xBB's end. The sprite set-up is under
  * the test, with one `return 1` behind it; written as an early `return 1`
  * the block is a second return-1 tail, jump2's cross-jumping folds it into
- * the tail behind func_8014AC1C, and that tail and not case 0x98's becomes
+ * the tail behind sprLink, and that tail and not case 0x98's becomes
  * the one the two far branches reach (0x801836F0 and 0x801847A8 go to
  * 0x80183A54 in the ROM) -- and the test's own branch comes out `beql`
  * with an empty slot ahead of it (1147, 1162 words built).
@@ -881,7 +881,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
             tip->unk78.unk1D = tip->unk78.unk1E = tip->unk78.unk1F = tip->unk78.unk20 = 0xFF;
             tip->unk78.unk22 = -tip->unk78.unk08->unk0C / 2;
             tip->unk78.unk23 = -tip->unk78.unk08->unk0E / 2;
-            func_8014AC1C(&tip->unk78, 0);
+            sprLink(&tip->unk78, 0);
         }
         return 1;
     }
@@ -1052,7 +1052,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     }
     if (arg0 == 0x99) {
         bd = jalloc(sizeof(ObjC), 1, "Backdrop");
-        func_8014AA20(bd);
+        backdropLink(bd);
         func_801831FC(&sp54, pp, 4);
         func_8014FCF8((void **)&bd->unk48, sp54, 1);
         bd->unk48->unk0E--;
@@ -1368,12 +1368,12 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         g->unk14 = g->unk10 = 1.0f;
         if (g->unk0E == 0) {
             if (D_80297BEC & 0x2000) {
-                func_8014B7F0(&g->unk18, &D_801EFD64[3], 0);
+                sprAnimStart(&g->unk18, &D_801EFD64[3], 0);
             } else {
-                func_8014B7F0(&g->unk18, &D_801EFD64[0], 0);
+                sprAnimStart(&g->unk18, &D_801EFD64[0], 0);
             }
         } else {
-            func_8014B7F0(&g->unk18, &D_801EFD64[g->unk0E], 0);
+            sprAnimStart(&g->unk18, &D_801EFD64[g->unk0E], 0);
         }
         g->unk18.unk1D = 0xFF;
         g->unk18.unk1E = 0xFF;
@@ -1381,7 +1381,7 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         g->unk18.unk22 = -g->unk18.unk08->unk0C / 2;
         g->unk18.unk23 = -g->unk18.unk08->unk0E / 2;
         if (g->unk0D != 0) {
-            func_8014AC1C(&g->unk18, 0);
+            sprLink(&g->unk18, 0);
         }
         if (g->unk0E != 2) {
             D_80299398 += 1;

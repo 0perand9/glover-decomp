@@ -53,20 +53,20 @@ s32 D_801E66B0 = 0;
 s32 gSfxClickDelay = 5;
 s32 D_801E66B8 = 3;
 
-/* .bss, vram 0x801F6DC0..0x801F7D2C: the screen's sprites, an ObjB, two
- * arrays of sixteen and another ObjB, all globals on the ladder
+/* .bss, vram 0x801F6DC0..0x801F7D2C: the screen's sprites, an ScreenSpr, two
+ * arrays of sixteen and another ScreenSpr, all globals on the ladder
  * (notes/BSS_ALIGNMENT.md). include/variables.h declares none of them. */
-ObjB gOptionsNote;
-ObjB gMusicSlider[16];
-ObjB gSfxSlider[16];
-ObjB gOptionsHorn;
+ScreenSpr gOptionsNote;
+ScreenSpr gMusicSlider[16];
+ScreenSpr gSfxSlider[16];
+ScreenSpr gOptionsHorn;
 
-void func_8011FF08(ObjB *node);
+void func_8011FF08(ScreenSpr *node);
 void fgSwingLeave(s32 n);
 void func_8010E558(void);
 void menuFadeOpen(void);
 void fgSwingInit(s32 n);
-void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 s32  optionsUpdate(MenuInput *arg0, State *arg1);
 void menuFadeClose(void);
 void fgSwingLeaveInit(s32 n);

@@ -40,7 +40,7 @@ f32 D_801F6CBC;
 s32 D_801F6CC0;
 s32 D_801F6CC4;
 /* The two arrows, "arrow.bmp" and "arrowrev.bmp". */
-ObjB gRecordsArrows[2];
+ScreenSpr gRecordsArrows[2];
 s32 D_801F6DB0;
 
 #include "variables.h"
@@ -108,7 +108,7 @@ f32 gRecordsSlideSpeed = -53.0f;
 s32 gRecordsStickDelay = 40;
 extern u8          D_801F652B;
 /* The menu cursor sprite. */
-extern ObjB        D_801F9208;
+extern ScreenSpr        D_801F9208;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 void menuFadeClose(void);
@@ -116,7 +116,7 @@ void func_8010E558(void);
 void menuFadeOpen(void);
 void fgSwingInit(s32 n);
 void fgSwingLeave(s32 n);
-void func_8011FF08(ObjB *node);
+void func_8011FF08(ScreenSpr *node);
 s32  recordsUpdate(MenuInput *arg0, State *arg1);
 void fgSwingLeaveInit(s32 n);
 void fgSwingArrive(s32 n);
@@ -126,7 +126,7 @@ s32  abs(s32 x);
 void func_8012519C(void);
 s32  menuNavigate(MenuInput *input, State *state);
 void textEncodeLarge(u8 *str);
-void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 void creditsPageInit(void) {
@@ -194,7 +194,7 @@ void creditsPageDraw(void) {
 s32 creditsInit(void) {
     gCreditsScroll = 0;
     D_801EFC92 = 3;
-    D_801ED3BC = 1.0f;
+    gTextScale = 1.0f;
     textSetFont(1);
     gMenuReady = 1;
     menuFadeOpen();
@@ -250,7 +250,7 @@ s32 creditsExit(void) {
         return 0;
     }
     D_801EFC92 = 2;
-    D_801ED3BC = 1.0f;
+    gTextScale = 1.0f;
     return 1;
 }
 

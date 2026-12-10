@@ -642,13 +642,13 @@ void func_801919F4(Unk300 *o, s32 type) {
             p->actor.unkD8->unk058[0].unk00.y = -10.0f;
             o->ai.unk1C4 += 10.0f;
             n = func_80152220(p->actor.unkC8->unk0C, crcString("egg1"));
-            func_8014B7F0(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
             n = func_80152220(p->actor.unkC8->unk0C, crcString("egg2"));
-            func_8014B7F0(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
             n = func_80152220(p->actor.unkC8->unk0C, crcString("egg3"));
-            func_8014B7F0(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
             n = func_80152220(p->actor.unkC8->unk0C, crcString("egg4"));
-            func_8014B7F0(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
             break;
         case 21:
             p->actor.unkCC->unk08 = 10.0f;
@@ -2240,7 +2240,7 @@ void func_80195794(Unk300 *o) {
             func_80191548(o, o->actor.unk20);
             o->actor.unkC8 = D_802996E4;
             if (gGameState[0].level != 0x17) {
-                func_8014D61C(0, 0xC8, 0, 0xFA, -0x1E);
+                screenFadeSet(0, 0xC8, 0, 0xFA, -0x1E);
             }
             flags = o->ai.unk198;
             func_80195CD4(o, 0x3A);
@@ -2342,9 +2342,9 @@ void func_80195D50(Unk300 *o) {
         g->unk0D = 0xC;
         g->unk14 = g->unk10 = 1.0f;
         if (D_80297BEC & 0x2000) {
-            func_8014B7F0(&g->unk18, &D_801EFD64[3], 0);
+            sprAnimStart(&g->unk18, &D_801EFD64[3], 0);
         } else {
-            func_8014B7F0(&g->unk18, &D_801EFD64[g->unk0E], 0);
+            sprAnimStart(&g->unk18, &D_801EFD64[g->unk0E], 0);
         }
         g->unk18.unk21 = 0x20;
         g->unk18.unk1D = 0xFF;
@@ -2352,7 +2352,7 @@ void func_80195D50(Unk300 *o) {
         g->unk18.unk1F = 0xFF;
         g->unk18.unk22 = -g->unk18.unk08->unk0C / 2;
         g->unk18.unk23 = -g->unk18.unk08->unk0E / 2;
-        func_8014AC1C(&g->unk18, NULL);
+        sprLink(&g->unk18, NULL);
         g->unk08 = 12.0f;
     }
     if (D_8029F978.unk2C == (Actor *)o) {

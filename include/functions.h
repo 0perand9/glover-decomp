@@ -213,35 +213,35 @@ void mtxStackPop(void);
 void vec3RotateQuat(Vec3f *dst, Vec3f *src, Quat *q);
 
 /* src/code_8014A5C0.c */
-void func_8014A9D8(void);
-void func_8014A9FC(void);
-void func_8014ABEC(void);
-void func_8014AC1C(Spr *node, Spr *after);
-void func_8014ACB4(Spr *node);
-void func_8014AD0C(void);
-void func_8014B03C(void);
-void func_8014B360(void);
+void screenSprListInit(void);
+void backdropListInit(void);
+void sprListInit(void);
+void sprLink(Spr *node, Spr *after);
+void sprUnlink(Spr *node);
+void hudDraw(void);
+void screenSprDrawOver(void);
+void backdropDrawAll(void);
 /* The third argument is UNSIGNED, on two callers' evidence: func_801B66D4
  * loads it from an s16 member with `lhu $a2,0xE6($s0)` (0x801B6948) and
  * func_801A96A8 with `lhu` at 0x801AA464; for an s16 parameter both loads
  * are `lh`. Every other caller passes a literal 0. The definition only
  * stores it (sh), so its own code is the same either way. */
-void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2);
-Spr *func_8014BB90(void);
-void func_8014BE1C(Spr *arg0);
-void func_8014CF98(void);
-void func_8014D3AC(void);
-void func_8014D4D0(void);
-void func_8014D548(void);
-s32 func_8014D5E0(void);
-void func_8014D61C(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);
-void func_8014E760(void);
-void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3);
+void sprAnimStart(Spr *self, WidgetDesc *desc, u16 arg2);
+Spr *sprDrawList(void);
+void sprDrawListFrom(Spr *arg0);
+void backdropPlaceAll(void);
+void screenFadeDraw(void);
+void screenFadeOut(void);
+void screenFadeIn(void);
+s32 screenFadeIsOut(void);
+void screenFadeSet(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);
+void debrisInit(void);
+void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3);
 /* Returns the slot it claimed, or NULL when all 40 are busy. (code_8014A5C0.c) */
-SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
-void func_8014ED2C(void);
-void func_8014ED9C(SprSlot *p);
-void func_8014F38C(void);
+ScreenDebris *debrisSpawn(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
+void debrisUpdateAll(void);
+void debrisUpdate(ScreenDebris *p);
+void debrisFree(void);
 
 /* src/code_8014F400.c */
 void func_8014F400(void);

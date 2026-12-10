@@ -524,7 +524,7 @@ void func_801A8EF8(Bullet *n) {
         n->prev->next = n->next;
         D_8029F210.count--;
         for (i = 0; i < D_801F0330[n->kind].count; i++) {
-            func_8014ACB4(&n->sub[i]);
+            sprUnlink(&n->sub[i]);
         }
         func_80178704(&n->sfx);
         func_801625F0(&n->act, -1);
@@ -946,7 +946,7 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             b->act.unkD0->unk2C = 1.5f;
         }
         for (i = 0; i < D_801F0330[b->kind].count; i++) {
-            func_8014B7F0(&b->sub[i], D_801F0330[b->kind].unk18[i].desc, b->act.unk24);
+            sprAnimStart(&b->sub[i], D_801F0330[b->kind].unk18[i].desc, b->act.unk24);
             b->sub[i].unk22 = -b->sub[i].unk08->unk0C / 2;
             b->sub[i].unk23 = -b->sub[i].unk08->unk0E / 2;
             b->sub[i].unk0C = b->act.unk34;
@@ -954,9 +954,9 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             b->sub[i].unk1E = D_801F0330[b->kind].unk18[i].g;
             b->sub[i].unk1F = D_801F0330[b->kind].unk18[i].b;
             if (i == 0) {
-                func_8014AC1C(&b->sub[0], NULL);
+                sprLink(&b->sub[0], NULL);
             } else {
-                func_8014AC1C(&b->sub[i], &b->sub[i - 1]);
+                sprLink(&b->sub[i], &b->sub[i - 1]);
             }
         }
     }
@@ -1196,7 +1196,7 @@ void func_801AADFC(Actor *b) {
             o->unkE8.unk1F = 0;
         }
     }
-    func_8014D61C(0xFF, 0xC8, 0x32, 0xC8, -0x14);
+    screenFadeSet(0xFF, 0xC8, 0x32, 0xC8, -0x14);
     func_80178134(0x6A, &b->unk34, 0xFF, 0x80);
     /* D_801F1A50/54 are float globals passed in GPRs (mfc1) because arg0 is a
      * pointer: the O32 ABI then routes all later FP args through integer regs.
@@ -1362,14 +1362,14 @@ s32 func_801AB404(Bullet *self) {
                         func_8018DF4C();
                         func_8018E260(500);
                         p->unk0D = 0;
-                        func_8014ACB4(&p->unk18);
+                        sprUnlink(&p->unk18);
                         func_801B66D4(5, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
                         func_801B66D4(0x1B, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
                     } else {
                         func_8018DFAC(&p->unk18.unk0C, 0x80, 0x8C);
                         func_8018E260(10);
                         p->unk0D = 0;
-                        func_8014ACB4(&p->unk18);
+                        sprUnlink(&p->unk18);
                         func_801B66D4(5, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
                         func_801B66D4(0x17, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
                     }
@@ -1497,7 +1497,7 @@ extern s16 D_801F0F0C;
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 /* RULING NEEDED: the red channel is a variable.  `r`, `g` and `bl` are the
- * colour func_8014D61C is called with, set as a triple in each arm of the
+ * colour screenFadeSet is called with, set as a triple in each arm of the
  * inner if; `r` is 0xFF in both.
  *
  * What the ROM shows: $a0 is loaded with 0xFF BEFORE the label the two arms
@@ -1526,7 +1526,7 @@ extern s16 D_801F0F0C;
  * triple in each arm is the spelling of the two that keeps r, g and bl alike.
  * Demonstrated, for a ruling (notes/BLANKET_REVISIT.md).
  *
- * func_8014D61C's first three parameters are s16 (code_8014A5C0.c): this is
+ * screenFadeSet's first three parameters are s16 (code_8014A5C0.c): this is
  * the one caller in the ROM that passes them variables, and it sign-extends
  * them where a u8 parameter would be masked with `andi 0xFF`.
  *
@@ -1570,7 +1570,7 @@ s32 func_801ABD38(Bullet *b) {
                 g = b->act.unk24 * 8 / (D_801F1A6C * 7.0f) * 255.0f;
                 bl = (b->act.unk24 - D_801F1A6C / 2.0f) * 16.0f / (D_801F1A6C * 7.0f) * 255.0f;
             }
-            func_8014D61C(r, g, bl, b->act.unk24 / D_801F1A6C * 255.0f, -30);
+            screenFadeSet(r, g, bl, b->act.unk24 / D_801F1A6C * 255.0f, -30);
         }
         if (gGameState[0].level == 40) {
             b->act.unkBC.x += D_801F1A64 * 2 / (D_801F1A6C * D_801F1A70 - b->act.unk24);

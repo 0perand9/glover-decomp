@@ -227,7 +227,7 @@ char *D_801EAEF4[3] = { "GO!", "PARTEZ!", "LOS!" };
  * behind it ("THE END" among them) and the closing {0, 0} are read by
  * nothing that indexes from here, but the strings show they belong to this
  * initialiser, not to a next one. 199 records, to 0x801EB538. */
-Unk801EAF00 D_801EAF00[199] = {
+CreditLine D_801EAF00[199] = {
     { "", "TEAM LEADER" },
     { "DARREN WOOD", "" },
     { "", "" },

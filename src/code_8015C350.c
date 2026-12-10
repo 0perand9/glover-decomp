@@ -401,7 +401,7 @@ void func_8015C580(MdlNode *arg0) {
             }
             sp->unk22 = -sp->unk08->unk0C / 2;
             sp->unk23 = -sp->unk08->unk0E / 2;
-            func_8014AC1C(sp, 0);
+            sprLink(sp, 0);
             arg0->sub[i].unk04 = sp;
         }
     }
@@ -517,7 +517,7 @@ __inline void func_8015CA7C(MdlNode *arg0, s32 arg1) {
     if (arg0->sub != 0) {
         for (i = 0; i < arg0->nSub; i++) {
             if (arg0->sub[i].unk04 != 0) {
-                func_8014ACB4(arg0->sub[i].unk04);
+                sprUnlink(arg0->sub[i].unk04);
             }
             if (arg1 != 0) {
                 jfree(&arg0->sub[i].unk04);

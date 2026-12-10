@@ -392,9 +392,9 @@ void func_801BB9AC(u8 id, u8 show) {
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
                 if (n->unk0E == 0) {
                     if (on) {
-                        func_8014B7F0(&n->unk18, &D_801EFD64[3], 0);
+                        sprAnimStart(&n->unk18, &D_801EFD64[3], 0);
                     } else {
-                        func_8014B7F0(&n->unk18, &D_801EFD64[0], 0);
+                        sprAnimStart(&n->unk18, &D_801EFD64[0], 0);
                     }
                 }
             }
@@ -475,7 +475,7 @@ void func_801BB9AC(u8 id, u8 show) {
         D_801EC7B0.y = 1.0f;
         break;
     }
-    func_8014D61C(0xFF, 0xFF, 0xFF, 0xFF, -0x1E);
+    screenFadeSet(0xFF, 0xFF, 0xFF, 0xFF, -0x1E);
     if (show) {
         if (D_801F21A4 != NULL) {
             textQueueRemove(D_801F21A4);
@@ -515,7 +515,7 @@ void func_801BC240(void) {
     textPrint(0x70, 200 - D_801F21A8 * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - D_801F21A8 * D_801F2194, 255), 1.0f, 1.0f, 1,
                   D_802AB000, 0);
     if ((D_802004E0 & 1) && D_801F21A8 >= 3) {
-        func_8014E8B4(randInt(60) + 130, 200 - D_801F21A8 * 2, 2, 0);
+        debrisBurst(randInt(60) + 130, 200 - D_801F21A8 * 2, 2, 0);
     }
 }
 
