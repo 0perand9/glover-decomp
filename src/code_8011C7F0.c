@@ -224,7 +224,7 @@ typedef struct World {
     /* 0x00 */ s8 objBank;
     /* 0x01 */ s8 texBank;
     /* 0x02 */ s8 levels[5];         /* levels: [0] the first and [2] the last of the world's own;
-                                     * levelTransition picks [unk11 - 16] and [4] as the next level */
+                                     * levelTransition picks [exitReason - 16] and [4] as the next level */
     /* 0x07 */ u8 pad07;
     /* 0x08 */ char backdrop[0x10];    /* a bitmap name: eowScn hands it to crcString (0x80122238) */
 } World; /* 0x18 */
@@ -1024,7 +1024,7 @@ void freeLevel2(s32 arg0) {
 
 
 /* Loads a level: resets the per-level state, picks the texture and object
- * banks (the world's, from gWorlds, and the level's own, Level.unk28),
+ * banks (the world's, from gWorlds, and the level's own, Level.objBank),
  * loads the HUD and effect bitmaps -- with the eleven controller-diagram
  * sprites when D_801EC7F0 is 2 -- builds the scene (func_80142A10,
  * levelSetup), starts the level's music and sets the squared draw
@@ -1376,7 +1376,7 @@ void titleScn(void) {
  * (0x8011E854..0x8011E8CC: the first decrements from the cursor value
  * already in $a0, the second reloads); D_801FAA90[..].unk036[2] is Pad190's
  * third "went down" byte (lbu of D_801FAA90+0x38 = 0x801FAAC8 at 0x8011E900); the
- * level record's +0x35 byte is Level.unk35 (0x8011E928); the teardown tail
+ * level record's +0x35 byte is Level.song (0x8011E928); the teardown tail
  * repeats titleScn's sequence including the right-to-left
  * `r = g = b = 0` chain (sb +2,+1,+0 at 0x8011EA04..EA14). */
 void levelSelect(void) {
@@ -2912,13 +2912,13 @@ s32  bonusLevelOpen(void);
  * animation is watched for three frames of it, and the end of the animation,
  * the count or the A button makes the change), the warp (gWarpTimer, with
  * its two sounds), or simply the level's clock, D_80290188[4]. Then the
- * three levels with a frame of their own (8 the hub, 0x2F the ending, 0x2E
- * the hub's cutscene). When the fade is over and a change is pending, the
+ * three levels with a frame of their own (8 "CAVE", 0x2F "OUTRO", 0x2E
+ * "INTRO"). When the fade is over and a change is pending, the
  * level is timed, freed (freeLevel2) and the switch on the reason,
  * gGameState[0].exitReason, sets the next level and mode.
  *
  * What the ROM decided:
- *  - unk11 is an s8 (include/structs.h): `lb` at 0x80123588, 0x801237F4,
+ *  - exitReason is an s8 (include/structs.h): `lb` at 0x80123588, 0x801237F4,
  *    0x80123B48 and 0x801244C8, and the switch sign-extends it from eight
  *    bits (0x80123A80). As a u8, 1116/1126 LCS.
  *  - which member's address is formed in a register tells the first
@@ -2938,7 +2938,7 @@ s32  bonusLevelOpen(void);
  *  - cases 6..11 are six written-out copies differing in one constant.
  *  - the switch's arms are in the order 22, 21, 16..19 (falling into) 20,
  *    24, 15, 14, 1, 2, 3, 4, 5, 12, 13, 6..11: the order of the blocks.
- *  - the level table's index in cases 16..20 is `unk11 - 16`, which cc1
+ *  - the level table's index in cases 16..20 is `exitReason - 16`, which cc1
  *    folds into the symbol (`lbu $3,gWorlds-14($2)`, 0x80123B68); the
  *    period assembler's $at there is tools/fixup_asm.py's SYMBASE rule.
  *  - D_80290188[4] is incremented through its address (`la` + lw/sw
@@ -3638,7 +3638,7 @@ extern f32     gCaveBallSpeed;
 f32  func_801570AC(MdlMesh *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 void func_8018C700(s16 arg0, s32 arg1);
 
-/* The hub, one call a frame. With all seven crystals in (slot unk13 == 7)
+/* The cave (level 8, "CAVE"), one call a frame. With all seven crystals in (slot unk13 == 7)
  * the platforms rise in turn, drift to (0, 70, 925) and on past z = 1200,
  * where the seventh ends the game mode. Otherwise the platforms already up
  * pulse, and while the slot has a crystal to place (unk13 < unk12) the ball
@@ -4650,7 +4650,12 @@ s32 bonusLevelOpen(void) {
     return ret;
 }
 
-/* Ends a run. `(f32)D_80290198` is an explicit cast: the ROM does cvt.s.w
+/* (reason, freeze, counts): asks levelTransition for exit `reason` once the
+ * fade is done; `counts` sets exitFlags bit 1 (the exit counts for the best
+ * time and the level's completion). The reasons are listed in
+ * notes/subsystems/flow.md.
+ *
+ * `(f32)D_80290198` is an explicit cast: the ROM does cvt.s.w
  * then cvt.d.s, where `int / double` would be a single cvt.d.w. The two
  * divisors really are typed differently -- div.d against the 60Hz frame time
  * and div.s against 20.0f -- so one is a double literal and the other an
@@ -4718,7 +4723,7 @@ void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_801AE348(Vec3f *pos);
 void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
 
-/* The ending, one call a frame, keyed on the animation time `t` of the first
+/* The outro (level 0x2F, "OUTRO"), one call a frame, keyed on the animation time `t` of the first
  * actor in the list (its ActAnim.unk4C). When that animation reports done
  * the screen whites out over three calls, every actor but the scene's is
  * dropped to y = -8000, the "wizend2" backdrop replaces the scene and fades
@@ -5193,7 +5198,7 @@ s32 D_801E769C = 3;
 u8 gIntroSmokeRgb[3] = { 0x82, 0xFF, 0x14 };
 s16 gIntroCaptionTimer = 0;
 
-/* The hub's cutscene (the one that swaps in "hubevil.bmp"), one call a
+/* The intro (level 0x2E, "INTRO"; it swaps in "hubevil.bmp"), one call a
  * frame, keyed on the frame counter D_802004E0 and on the animation of the
  * first actor in the list (func_801A2944 answers "did it reach frame x this
  * tick"): captions from gIntroCaptions, flashes at 777..779, the fog and the

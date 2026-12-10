@@ -269,7 +269,7 @@ s8 cheatMatch(void) {
 }
 
 /* Throws cheat `id`, and with `show` says so on screen.
- * A record with unk28 == 0 is a switch: its bit in gCheatsOn is flipped and
+ * A record with oneShot == 0 is a switch: its bit in gCheatsOn is flipped and
  * `on` says which way. Then what the cheat does, by number; the ones from 14
  * to 20 are not switches but grants (a power-up for 1000 frames, or taken
  * away if it is running), and set `on` themselves. 22 throws every switch
@@ -299,14 +299,14 @@ void cheatThrow(u8 id, u8 show) {
     }
     gCheatTextTick = 0;
     switch (id) {
-    case 4:
+    case 4: /* POWERBALL */
         if (on) {
             func_8018C700(8, -1);
         } else {
             func_8018D39C(8);
         }
         break;
-    case 5:
+    case 5: /* CONTROL BALL */
         if (on) {
             D_801EFCFC = 0;
             D_8029F978.unk28 = D_801ED934[D_8029F468.unk1F].unk00;
@@ -315,7 +315,7 @@ void cheatThrow(u8 id, u8 show) {
             func_8011BD60();
         }
         break;
-    case 7:
+    case 7: /* ENEMY BALL */
         if (on) {
             switch (gGameState[0].world) {
             case 1:
@@ -358,14 +358,14 @@ void cheatThrow(u8 id, u8 show) {
             }
         }
         break;
-    case 8:
+    case 8: /* LOW GRAVITY */
         if (on) {
             D_801ED680 /= 2.0f;
         } else {
             D_801ED680 *= 2.0f;
         }
         break;
-    case 9:
+    case 9: /* BIG BALL */
         if (!(gCheatsOn & 0x80)) {
             if (on) {
                 D_8029F978.unkD8->unk058[0].unk1C = 20.0f;
@@ -374,20 +374,20 @@ void cheatThrow(u8 id, u8 show) {
             }
         }
         break;
-    case 10:
+    case 10: /* FISH EYE */
         if (on) {
             D_801EC7E0 = 0x78;
         } else {
             D_801EC7E0 = 0x2D;
         }
         break;
-    case 11:
+    case 11: /* CAMERA ROTATE R */
         vec3RotateAxis(&D_801EC7B0, &D_801EC7B0, -0.7853982f, 2);
         break;
-    case 12:
+    case 12: /* CAMERA ROTATE L */
         vec3RotateAxis(&D_801EC7B0, &D_801EC7B0, 0.7853982f, 2);
         break;
-    case 13:
+    case 13: /* MAD GARIBS */
         for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
                 if (n->unk0E == 0) {
@@ -400,7 +400,7 @@ void cheatThrow(u8 id, u8 show) {
             }
         }
         break;
-    case 14:
+    case 14: /* DEATH SPELL */
         if (D_80290188[6] != 0) {
             on = 0;
             func_8018D39C(1);
@@ -409,7 +409,7 @@ void cheatThrow(u8 id, u8 show) {
             func_8018C700(1, 1000);
         }
         break;
-    case 15:
+    case 15: /* FROG SPELL */
         if (D_80290188[7] != 0) {
             on = 0;
             func_8018D39C(2);
@@ -418,7 +418,7 @@ void cheatThrow(u8 id, u8 show) {
             func_8018C700(2, 1000);
         }
         break;
-    case 16:
+    case 16: /* HERCULES */
         if (D_80290188[9] != 0) {
             on = 0;
             func_8018D39C(4);
@@ -427,7 +427,7 @@ void cheatThrow(u8 id, u8 show) {
             func_8018C700(4, 1000);
         }
         break;
-    case 17:
+    case 17: /* SPEEDUP */
         if (D_80290188[10] != 0) {
             on = 0;
             D_80290188[10] = 1;
@@ -436,7 +436,7 @@ void cheatThrow(u8 id, u8 show) {
             func_8018C700(5, 1000);
         }
         break;
-    case 18:
+    case 18: /* BOOMERANG BALL */
         if (D_80290188[18] != 0) {
             on = 0;
             func_8018D39C(0xD);
@@ -445,7 +445,7 @@ void cheatThrow(u8 id, u8 show) {
             func_8018C700(0xD, 1000);
         }
         break;
-    case 19:
+    case 19: /* VANISH BALL */
         if (D_80290188[19] != 0) {
             on = 0;
             func_8018D39C(0xE);
@@ -454,7 +454,7 @@ void cheatThrow(u8 id, u8 show) {
             func_8018C700(0xE, 1000);
         }
         break;
-    case 20:
+    case 20: /* FROGGY */
         if (D_8028FBD8.unk540[2] >= 0x33) {
             on = 0;
             D_8028FBD8.unk540[2] = 0x32;
@@ -464,7 +464,7 @@ void cheatThrow(u8 id, u8 show) {
             D_8028FBD8.unk540[2] = 1000;
         }
         break;
-    case 22:
+    case 22: /* ALL CHEATS OFF! */
         for (i = 0; i < 26; i++) {
             if ((gCheatsOn & (1 << i)) && gCheats[i].oneShot == 0) {
                 cheatThrow(i, 0);
@@ -560,24 +560,24 @@ void cheatCodeDraw(void) {
 
 s32 cheatAllowed(s32 arg0) {
     switch (arg0) {
-    case 1:
+    case 1: /* CALL BALL */
         if (gGameState[0].level == 8) {
             return 0;
         }
         break;
-    case 5:
+    case 5: /* CONTROL BALL */
         if (D_8029F468.unk04 != NULL || D_8028FBD8.unk4F0 != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
             return 0;
         }
         break;
-    case 18:
-    case 19:
+    case 18: /* BOOMERANG BALL */
+    case 19: /* VANISH BALL */
         if (D_801EFCFC != 0 || D_801EC740 == 2) {
             return 0;
         }
         break;
-    case 14:
-    case 15:
+    case 14: /* DEATH SPELL */
+    case 15: /* FROG SPELL */
         if (gGameState[0].level == 13 || gGameState[0].level == 18 || gGameState[0].level == 23 || gGameState[0].level == 28 || gGameState[0].level == 33 || gGameState[0].level == 38 ||
             gGameState[0].level == 40) {
             return 0;
