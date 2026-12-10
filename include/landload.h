@@ -17,14 +17,19 @@ struct Blur {
     /* 0x57C */ u8  unk57C[4];
 };
 
-/* Tele: one definition for 2 files (80182090, 8018E660). The text is src/game/landload.c's. */
+/* "Plat_Tele" (jalloc(0x18, ..) in landLoad): a platform's warp trigger,
+ * Plat.tele. An actor touching the platform arms it in its ActStats.warp
+ * (actorTouchWarp); actorWarpUpdate shrinks the actor over shrinkFrames, moves
+ * it onto `plat` and grows it back over growFrames. One record for the loader,
+ * actor.c (which had it as `Trig`) and puzzle.c; the field types are actor.c's,
+ * the only reader (the loader only stores them). */
 struct PlatTele {
-    /* 0x00 */ f32   unk00[3];
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ s16   on;
-    /* 0x10 */ u16   unk10;
-    /* 0x12 */ u16   unk12;
-    /* 0x14 */ Plat *target;
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ u16   flags;          /* TRIG_* (actor.c): which actors it applies to */
+    /* 0x0E */ s16   live;           /* 1: armed (puzzle ACTION_SWITCH sets it) */
+    /* 0x10 */ s16   shrinkFrames;
+    /* 0x12 */ s16   growFrames;
+    /* 0x14 */ Plat *plat;           /* where it sends the actor */
 };
 
 void landLoad(s32 level);

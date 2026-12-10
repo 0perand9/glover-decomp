@@ -617,7 +617,7 @@ static void actionDo(Action *a) {
                         }
                     }
                     if (a->flags & ACTION_FLAG_TELEPORT) {
-                        p->tele->on = a->value;
+                        p->tele->live = a->value;
                     }
                     if (a->flags & ACTION_FLAG_CATAPULT) {
                         p->cat->on = a->value;

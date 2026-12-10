@@ -18,10 +18,6 @@
 struct ActSkel;
 struct ActCol;
 
-/* Types the four structs below point to that only one file describes. By tag
- * only, completed in that file; the tag names are ours. */
-struct StatsTrig;       /* ActStats.warp, actor.c's `Trig` */
-
 /* Actor.beh, "ActBeh%d". 0x50 bytes by the allocator call, and again by
  * nmeChangeType (nme.c), which points Actor.beh at &gActBeh[i] with
  * the index scaled i*5*16. */
@@ -85,7 +81,7 @@ struct ActStats {
                                      * 0x80169488 (playerSetState) */
     /* 0x0B */ u8  unk0B;           /* 80155B90: sb 0xB($v1) at 0x8015A6D8 (actorCollidePoly);
                                      * 8015C350: sb $zero,0xB($v0) at 0x8015E164 (actorCollideAndFall) */
-    /* 0x0C */ struct StatsTrig *warp; /* 8015C350 */
+    /* 0x0C */ struct PlatTele *warp; /* 8015C350. The armed warp trigger (landload.h) */
     /* 0x10 */ f32 stretchXZ;       /* 801425D0 */
     /* 0x14 */ f32 stretchY;        /* 801425D0 */
     /* 0x18 */ union { s32 i; f32 f; } squash; /* 801425D0; 80191120 reads the float */
@@ -234,6 +230,7 @@ void actorFreeBlocks(Actor *actor, s32 blocks);
 void actorFree(Actor *actor);
 void actorAccelOnSurface(Actor *actor, Vec3f *normal, f32 accel, f32 maxSpeed, f32 angle, s32 cap3D);
 void actorRandomSpinAxis(Actor *actor);
+s32 actorTouchWarp(Actor *actor, Plat *plat);
 
 /* The ball's ActBeh (src/game/nme.c points other actors at elements of
  * the same array). (ball.c) */

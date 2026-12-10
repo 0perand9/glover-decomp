@@ -611,3 +611,11 @@ D_801E58B8 -> gMenuKeepBanks, D_801F6CB0 -> gCreditsLine, and messages.c's
 tables (gMsgPressStart .. gMsgGo, gBuildTag, gCreditsList, gTipsEnglish/
 French/German). Applied across every user by rename.py (worldobj.c's
 included); include/menu.h, records.h, messages.h, game.h, worldobj.h follow.
+Follow-up round, physics/world (by hand, byte-identical): actor.c's `Trig`
+(struct StatsTrig) and landload.h's Plat_Tele were one record; the one
+definition is landload.h's struct PlatTele (typedef Tele) with actor.c's
+member names and types (pos, flags, live, shrinkFrames, growFrames, plat;
+the loader only stores them). ActStats.warp is `struct PlatTele *`.
+actorTouchWarp takes `Plat *` and reads plat->tele (actor.c's `Surf` view
+is gone); include/actor.h declares it. tools/refactor/types.tsv still lists
+struct:StatsTrig (not a group-B file).

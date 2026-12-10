@@ -1867,16 +1867,16 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
         if (target != NULL || shorts[1] == 0) {
             tele = jalloc(0x18, 1, "Plat_Tele");
             if (shorts[1] != 0) {
-                tele->target = target;
+                tele->plat = target;
             }
-            memcpy(&tele->unk10, *pp, 2);
+            memcpy(&tele->shrinkFrames, *pp, 2);
             *pp += 2;
-            memcpy(&tele->unk12, *pp, 2);
+            memcpy(&tele->growFrames, *pp, 2);
             *pp += 2;
             memcpy(tele, *pp, 0xC);
             *pp += 0xC;
-            tele->on = 1;
-            tele->unk0C = shorts[0];
+            tele->live = 1;
+            tele->flags = shorts[0];
             plat->tele = tele;
         } else {
             debugPrint(sprintf(gDebugBuf,

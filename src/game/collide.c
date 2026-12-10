@@ -1019,9 +1019,6 @@ static f32 polyEdgeDist(Vec3f *point, Poly *poly, f32 radius, Vec3f *hit) {
     return 0.0f;
 }
 
-/* Defined in actor.c, which takes the platform through a view of its own
- * (`Surf`), so no header declares it. */
-s32 actorTouchWarp(Actor *actor, Plat *plat);
 void quatToAxisAngle(Quat *dst, Quat *src);
 f32 atan2Table(f32 y, f32 x);
 

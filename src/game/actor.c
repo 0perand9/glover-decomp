@@ -3,7 +3,7 @@
  * warp triggers and teardown.
  *
  * Records: Actor, ActorList, ActBeh, ActStats (include/actor.h), and the
- * warp trigger Trig below. Entry points: actorUpdate, one actor's frame (run
+ * platforms' warp triggers (Tele, include/landload.h). Entry points: actorUpdate, one actor's frame (run
  * by levelUpdate and by the enemy, bullet and particle updates);
  * physicsLateUpdate, once a frame after the player's controls; actorLink,
  * actorUnlink and actorFree; the motion helpers (actorAccel*, actorCap*,
@@ -56,18 +56,7 @@ typedef struct ObjPlane {
     /* 0x74 */ u8 surf;
 } Floor;
 
-/* What a collision surface's unk4C points at: the trigger a touching actor
- * may set off; flags says which kinds of actor it applies to. */
-typedef struct StatsTrig {
-    /* 0x00 */ Vec3f pos;
-    /* 0x0C */ u16   flags;
-    /* 0x0E */ s16   live;
-    /* 0x10 */ s16   shrinkFrames;
-    /* 0x12 */ s16   growFrames;
-    /* 0x14 */ Plat *plat;
-} Trig;
-
-/* Trig.flags: which actors it applies to (actorTouchWarp) and what it does
+/* Tele.flags (the "Plat_Tele" warp trigger, include/landload.h): which actors it applies to (actorTouchWarp) and what it does
  * with them (actorWarpUpdate). */
 #define TRIG_BALL         0x01
 #define TRIG_GLOVER       0x02
@@ -76,12 +65,6 @@ typedef struct StatsTrig {
 #define TRIG_STOP         0x10 /* the velocity is zeroed at the move */
 #define TRIG_ONTO_PLAT    0x20 /* stood on the destination platform */
 #define TRIG_SWAP         0x40 /* Glover and the ball change places */
-
-/* A platform as actorTouchWarp reads it: its warp trigger (Plat.unk4C). */
-typedef struct Surf {
-    /* 0x00 */ u8    pad00[0x4C];
-    /* 0x4C */ Trig *unk4C;
-} Surf;
 
 /* The actor behaviours, one ActBeh per kind (59 x 0x50 bytes): ballInit
  * gives the ball [0], nmeChangeType an enemy [kind]. This object's .data,
@@ -295,7 +278,6 @@ static s32 actorCollideAndFall(Actor *actor);
 static void actorMove(Actor *actor);
 static s32 actorWarpUpdate(Actor *actor);
 static void actorPushAlongHeadingXZ(Actor *pusher, Actor *actor, f32 accel, f32 maxSpeed);
-s32 actorTouchWarp(Actor *actor, Surf *surf);
 void modelFreeDeform(MdlNode *node);
 static __inline void modelFreeSprites(MdlNode *node);
 static void actorAccelOnSurfaceQuat(Actor *actor, Vec3f *normal, f32 accel, f32 maxSpeed, Quat *orient, s32 cap3D);
@@ -1094,7 +1076,7 @@ static void actorMove(Actor *actor) {
  * Spellings (the spark loop, the jitter variable): notes/matching/actor.md. */
 static s32 actorWarpUpdate(Actor *actor) {
     Vec3f pos;
-    Trig *trig;
+    Tele *trig;
     s32 i;
     s32 jitter;
 
@@ -1804,14 +1786,14 @@ void physicsLateUpdate(void) {
  * in Glover's and the ball's when one stands in for the other) and play the
  * trigger sound. Returns whether it fired. playerHoldsBall is open-coded
  * here (notes/matching/actor.md). */
-s32 actorTouchWarp(Actor *actor, Surf *surf) {
-    Trig *trig;
+s32 actorTouchWarp(Actor *actor, Plat *plat) {
+    Tele *trig;
 
-    if (surf->unk4C != 0) {
-        if (surf->unk4C->live != 1) {
+    if (plat->tele != 0) {
+        if (plat->tele->live != 1) {
             return 0;
         }
-        trig = surf->unk4C;
+        trig = plat->tele;
         if ((actor->kind == ACTOR_KIND_GLOVER && (trig->flags & TRIG_GLOVER) && !playerHoldsBall() &&
              gPlayerActor.stats->state != PLAYER_STATE_ON_BALL && gPlayerActor.stats->state != PLAYER_STATE_THROW_LONG) ||
             (actor->kind == ACTOR_KIND_BALL &&
