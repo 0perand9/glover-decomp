@@ -133,8 +133,6 @@ named as archive members, in the same order and with the same gap rule:
 The archives go to ld after the scripts (`libaudiodrv.a libsn.a
 libultra_d.a libgcc.a`, each after the ones that call it), and ld loads a
 member because something references it, as in any link against a library.
-One object is named as a file instead, `parameters.s.o`: here it defines no
-symbol, so nothing would pull it from the archive (notes/LIBRARIES.md).
 
 | ROM range | address | contents |
 |---|---|---|

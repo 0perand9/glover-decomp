@@ -239,7 +239,7 @@ SECTIONS
         . = ALIGN(16); build/lib/libultra_d.a:usprite.o(.rodata);
         . = ALIGN(16); build/lib/libultra_d.a:getcount.o(.rodata);
         . = ALIGN(16); build/lib/libultra_d.a:invaldcache.o(.rodata);
-        . = ALIGN(16); build/lib/libultra/src/os/parameters.s.o(.rodata);
+        . = ALIGN(16); build/lib/libultra_d.a:parameters.o(.rodata);
         . = ALIGN(16); build/lib/libultra_d.a:setintmask.o(.rodata);
         . = ALIGN(16); build/lib/libultra_d.a:writebackdcache.o(.rodata);
         . = ALIGN(16); build/lib/libultra_d.a:writebackdcacheall.o(.rodata);
@@ -495,12 +495,7 @@ SECTIONS
         /* libultra: os */
         . = ALIGN(16); build/lib/libultra_d.a:getcount.o(.text);
         . = ALIGN(16); build/lib/libultra_d.a:invaldcache.o(.text);
-        /* parameters.o is named as a file, not as a libultra_d.a member:
-         * here it holds only its 0x60 bytes of padding and defines no symbol
-         * (the boot-area globals the SDK's parameters.s defines are
-         * assignments in hardcoded_syms.txt), so nothing references it and
-         * ld would not load it from the archive (notes/LIBRARIES.md). */
-        . = ALIGN(16); build/lib/libultra/src/os/parameters.s.o(.text);
+        . = ALIGN(16); build/lib/libultra_d.a:parameters.o(.text);
         . = ALIGN(16); build/lib/libultra_d.a:setintmask.o(.text);
         . = ALIGN(16); build/lib/libultra_d.a:writebackdcache.o(.text);
         . = ALIGN(16); build/lib/libultra_d.a:writebackdcacheall.o(.text);
@@ -759,7 +754,7 @@ SECTIONS
         . = ALIGN(16); build/lib/libultra_d.a:usprite.o(.data);
         . = ALIGN(16); build/lib/libultra_d.a:getcount.o(.data);
         . = ALIGN(16); build/lib/libultra_d.a:invaldcache.o(.data);
-        . = ALIGN(16); build/lib/libultra/src/os/parameters.s.o(.data);
+        . = ALIGN(16); build/lib/libultra_d.a:parameters.o(.data);
         . = ALIGN(16); build/lib/libultra_d.a:setintmask.o(.data);
         . = ALIGN(16); build/lib/libultra_d.a:writebackdcache.o(.data);
         . = ALIGN(16); build/lib/libultra_d.a:writebackdcacheall.o(.data);
@@ -1005,7 +1000,7 @@ SECTIONS
         build/lib/libultra_d.a:usprite.o(.bss COMMON .scommon);
         build/lib/libultra_d.a:getcount.o(.bss COMMON .scommon);
         build/lib/libultra_d.a:invaldcache.o(.bss COMMON .scommon);
-        build/lib/libultra/src/os/parameters.s.o(.bss COMMON .scommon);
+        build/lib/libultra_d.a:parameters.o(.bss COMMON .scommon);
         build/lib/libultra_d.a:setintmask.o(.bss COMMON .scommon);
         build/lib/libultra_d.a:writebackdcache.o(.bss COMMON .scommon);
         build/lib/libultra_d.a:writebackdcacheall.o(.bss COMMON .scommon);
