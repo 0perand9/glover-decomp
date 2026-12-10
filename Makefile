@@ -1393,3 +1393,27 @@ distclean: clean
 	rm -rf asm assets linker_scripts/$(BASENAME).ld \
 	       linker_scripts/undefined_funcs_auto.txt \
 	       linker_scripts/undefined_syms_auto.txt
+
+# ---------------------------------------------------------------------------
+# Behaviour tests (tools/demotest/, notes/DEMOTEST.md). A self-contained block,
+# kept last so it rebases cleanly. A second check beside `make verify`: the
+# built ROM runs in a headless emulator (libretro mupen64plus-next, angrylion
+# RDP) through the game's recorded demos, and every few frames its framebuffer
+# and RAM are compared with references recorded from baserom.z64 into
+# demotest_ref/ (gitignored, derived from the ROM). The emulator core comes
+# from nixpkgs (libretro.mupen64plus) unless DEMOTEST_CORE names one.
+#   make demotest-ref      record the references (from baserom.z64; needs a matching build)
+#   make demotest          every scenario against build/glover.z64
+#   make demotest-quick    the quick subset
+# DEMOTEST_ARGS passes options and scenario names (demotest.py --help).
+.PHONY: demotest demotest-quick demotest-ref
+DEMOTEST := $(PYTHON) tools/demotest/demotest.py
+
+demotest: $(TARGET)
+	$(DEMOTEST) test $(DEMOTEST_ARGS)
+
+demotest-quick: $(TARGET)
+	$(DEMOTEST) test --quick $(DEMOTEST_ARGS)
+
+demotest-ref: $(TARGET)
+	$(DEMOTEST) ref $(DEMOTEST_ARGS)
