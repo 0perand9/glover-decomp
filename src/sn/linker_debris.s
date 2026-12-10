@@ -12,15 +12,14 @@
  * They are not decompilation work: notes/LINKER_FILL.md has the rule and the
  * measurements, and tools/progress.py counts them as "linker output".
  *
- * How it is built. tools/link_fill.py rewrites splat's linker script into
- * build/glover.ld: ". = ALIGN(16);" in front of every input statement of the
- * main segment's .rodata/.text/.data (that is the zeros), and each section of
- * this file placed directly behind the object it follows (that is the rest).
- * A piece runs from the end of that object to the last non-zero byte of the
- * gap; the ALIGN supplies any zeros after it. The object a piece follows is
- * the glover.yaml subsegment it lies in; gaps have no subsegments.
- * `link_fill.py --check` (run after every link) fails the build if a piece
- * does not land at the address in its name.
+ * How it is built. The layout, linker_scripts/rom.ld, puts
+ * ". = ALIGN(16);" in front of every input statement of the main segment's
+ * .rodata/.text/.data (that is the zeros), and each section of this file
+ * directly behind the object it follows (that is the rest). A piece runs from
+ * the end of that object to the last non-zero byte of the gap; the ALIGN
+ * supplies any zeros after it. `tools/link_fill.py --check` (run after every
+ * link) fails the build if a piece is not in the layout or does not land at
+ * the address in its name.
  *
  * Sections are named .<kind>.<vram>:
  *   .debris.*   the linker's buffer contents described above. 114 pieces.

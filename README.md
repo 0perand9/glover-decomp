@@ -80,10 +80,53 @@ misleading and this project does not quote them.
 
 ## The ROM is not part of this repository
 
-`baserom.z64` is in `.gitignore`, along with `asm/`, `assets/` and
-`assets_dump/`, because everything in those directories is derived from the
-copyrighted game image. You supply your own dump. Nothing here redistributes
-the game, and nothing under `assets_dump/` is ever to be committed.
+`baserom.z64` is in `.gitignore`, along with `asm/`, `assets/`,
+`assets_dump/` and `boot_dump/`, because everything in those directories is
+derived from the copyrighted game image. You supply your own dump. Nothing
+here redistributes the game, and nothing under `assets_dump/` or `boot_dump/`
+is ever to be committed.
+
+## Building
+
+What you need:
+
+- `baserom.z64`, your dump of Glover (USA), sha1
+  `270be17b3c8da9b88a7b99c2a545b0bce16837f4`, in the top directory.
+- Nix (`shell.nix`: mips binutils, make, python3, armips) and Wine.
+- The two period compilers, which are not in the repository: SN Systems
+  2.7.2 build 0001 as `tools/sn272/` (`cc1-sn0001` runs `cc1n64.exe` under
+  Wine; see *Compiler*) and IDO 7.1 as `tools/ido/` (`cc` and its passes, for
+  the three audio objects at `0x801BF800`).
+
+Then:
+
+```sh
+nix-shell
+make            # first run: extracts the assets and the IPL3 from baserom.z64
+make verify     # "OK  build matches baserom byte-for-byte"
+```
+
+That is all; `make split` is not needed to build. The ROM is linked from
+tracked source -- the C, the hand-written assembly (`src/header.s`,
+`src/entry.s`, libultra's `.s` objects, SN's code, the RSP microcode, the
+linker debris) and the layout of the whole cartridge,
+`linker_scripts/rom.ld` -- plus the only two things that are copyrighted
+data rather than source, each extracted from your ROM **once**, on the first
+`make`, into a gitignored directory and never overwritten after:
+
+| extracted | from ROM | to | |
+|---|---|---|---|
+| the asset files | `0x0F6680`-`0x800000` | `assets_dump/rom_files/` | the game's textures, models, levels, audio (edit them: *Editing assets*) |
+| the IPL3 boot code | `0x000040`-`0x001000` | `boot_dump/ipl3_6102.bin` | Nintendo's CIC-6102 boot code; not the game's, and not something to write as source |
+
+To extract either again, delete it (`make assets-extract ASSETS_FORCE=1` for
+the assets). A clean build takes about 25 seconds.
+
+`make split` runs splat over the ROM and writes the disassembly to `asm/`. It
+is a development aid -- for reading code that is still being matched, and for
+the tools that work from it and from splat's symbol files
+(`tools/rename.py`, `tools/diff_func.py`, `tools/callgraph.py`) -- and the
+build does not read it.
 
 ## The contract
 
@@ -185,11 +228,16 @@ performs, is still rejected.
 
 ## Layout
 
+The whole cartridge is one file, `linker_scripts/rom.ld`: every segment and
+every object's sections in ROM order, with the original linker's rules
+written out and commented. It is the link, kept by hand (not generated).
+
 | ROM range             | VRAM                      | Contents                            |
 |-----------------------|---------------------------|-------------------------------------|
-| `0x000000`–`0x000040` | —                         | cartridge header                    |
-| `0x000040`–`0x001000` | `0xA4000040`              | IPL3 boot code                      |
-| `0x001000`–`0x0F6680` | `0x80100000`              | main segment: `.text/.rodata/.data` |
+| `0x000000`–`0x000040` | —                         | cartridge header, `src/header.s` (CRCs filled after the link) |
+| `0x000040`–`0x001000` | `0xA4000040`              | IPL3 boot code, extracted to `boot_dump/` |
+| `0x001000`–`0x001040` | `0x80100000`              | crt0, `src/entry.s`                 |
+| `0x001040`–`0x0F6680` | `0x80100040`              | main segment: `.rodata/.text/.data` |
 | —                     | `0x801F5680`–`0x802B0D10` | `.bss` (0xBB690, zeroed at boot)    |
 | `0x0F6680`–`0x800000` | —                         | assets, built from `assets_dump/rom_files` |
 
@@ -328,12 +376,15 @@ the original had an `if` block, `&&` where it had `?:`).
 
 ```sh
 nix-shell            # mips binutils + make
-make split           # disassemble baserom.z64 -> asm/ + assets/, and extract
-                     #   the asset files to assets_dump/ if not there   (once)
-make                 # assemble + pack the assets + link -> build/glover.z64
+make                 # compile + pack the assets + link -> build/glover.z64
 make verify          # prove build/glover.z64 == baserom.z64
 make verify-quick    # hash only, no diff attribution
 make objcheck        # rebuild C objects, compare each with a verified baseline
+make symcheck REF=x  # every symbol of a trusted build's ELF x at the same address
+                     #   (.bss included, which verify cannot see)
+make split           # disassemble baserom.z64 -> asm/ (development only)
+make layout-check    # after a glover.yaml change and a split: does
+                     #   linker_scripts/rom.ld list the objects in the same order
 make progress        # how much is decompiled to C
 make assets-views    # PNG/OBJ/WAV views of assets_dump/rom_files (index.html)
 make assets-verify   # prove the dump packs back to the ROM's asset region
@@ -350,22 +401,22 @@ The build does not cut the asset region out of `baserom.z64`. It goes
 ```
 baserom.z64 --extract (once)--> assets_dump/rom_files/ + manifest.json
             --pack (every make)--> build/assets.bin + build/assets_syms.ld
-            --objcopy----------> build/assets.o  (glover.yaml's `o` segment "assets")
+            --objcopy----------> build/assets.o  (the layout's .assets segment)
 ```
 
 and the header CRCs are recomputed after the link (the region starts inside
 the megabyte the CIC-6102 boot code checksums). Extraction happens when
-`assets_dump/manifest.json` is missing, i.e. on a clean tree or at
-`make split`, and never over an existing dump. Packing takes well under a
+`assets_dump/manifest.json` is missing, i.e. on the first `make` of a clean
+tree (or at `make split`), and never over an existing dump. Packing takes well under a
 second (FLA2 output is cached by content in `build/assets_cache/`) and
 replaces `build/assets.bin` only when its bytes change. An unedited dump
 packs to exactly the original bytes, so `make verify` is unaffected.
 
 The code reaches every asset file through an address compiled into it
 (`D_B0xxxxxx`, 0xB0000000 + ROM offset). Those names are defined by the pack
-(`build/assets_syms.ld`), not by numbers: `tools/asset_syms.py` removes them
-from splat's `undefined_syms_auto.txt` and fails the link if any linker script
-still holds an address inside the region as a number. A file that outgrows its
+(`build/assets_syms.ld`), not by numbers: `tools/asset_syms.py` fails the
+link if any other linker script assigns one of them, or holds an address
+inside the region as a number. A file that outgrows its
 slot pushes the files behind it along and the code is relinked against their
 new addresses; `notes/assets_build/` has the shift test that proves every
 reference follows (282 of 282).
@@ -413,6 +464,9 @@ promotion of a region is only accepted if `make verify` still passes.
 | `check_candidates.py` | fails if a preserved near-miss carries no actual code |
 | `fixup_asm.py` | bridges GNU `as` to the period assembler; each rewrite is justified by a ROM-wide count in its comment |
 | `notes/reconcile/objcheck.py` | behind `make objcheck`: compares every C object, as the linker will write it, with a verified baseline, and names the function that changed |
+| `symcheck.py` | behind `make symcheck`: compares two linked ELFs' symbol tables, so a layout change that moves a `.bss` variable (not in the ROM, invisible to `verify`) fails |
+| `link_fill.py` | `--check`, after every link: every piece of `src/sn/linker_debris.s` and `src/bss_unowned.s` landed at the address in its name |
+| `layout_check.py` | behind `make layout-check`: the object order of `linker_scripts/rom.ld` against glover.yaml's (splat's script) |
 | `notes/code_80147000/intra_object_calls.py`, `notes/allc-8018_o3check.py` | list an object's calls into itself (callee size, defined before or after its caller), and compare an object at `-O2` with its `inline` keywords against `-O3` without them |
 
 `check_candidates.py` exists because the preservation rule was once satisfied in

@@ -325,3 +325,37 @@ D_801ED403 = D_801ED400 + 3;
  * as `u8 D_801F652B`. An offset from the definition; it goes when that file
  * reads the word. */
 D_801F652B = gMenuFadeAlpha + 3;
+
+/* ADDRESSES OUTSIDE EVERY OBJECT. Until 2026-12-10 these came from splat's
+ * undefined_syms_auto.txt, written at every split; the link no longer reads
+ * that file (linker_scripts/rom.ld, Makefile SYM_SCRIPTS), so each name an
+ * object references and no object defines is here, with what it is. */
+
+/* The boot area, 0x80000000-0x80000400: globals IPL3 and the SDK's boot code
+ * leave at fixed addresses (the SDK's parameters.s binds its names to them
+ * the same way). osTvType, osResetType and osAppNMIBuffer are above. */
+D_80000300 = osTvType;     /* the TV type under its placeholder spelling */
+osRomBase = 0x80000308;    /* the cartridge's PI base address */
+
+/* The RAM below the code, 0x80000400-0x80100000. No object is linked there:
+ * the game lays its big buffers out in it by address. */
+D_80000430 = 0x80000430;   /* code_80139D70.c: the RDP depth (Z) image */
+D_430 = 0x430;             /* the same buffer as a physical address
+                            * (code_80139D70.c's colour-image setup for it).
+                            * A number, not "D_80000430 & 0x1FFFFFFF": objcheck
+                            * reads only numbers and names here. */
+D_80025C60 = 0x80025C60;   /* code_80139D70.c: Gfx buffers, one per frame */
+D_8002DC90 = 0x8002DC90;   /* code_801326F0.c: the audio heap */
+D_80077070 = 0x80077070;   /* code_801326F0.c: an audio bank buffer */
+D_80092030 = 0x80092030;   /* the two framebuffers, 320x240 16-bit, */
+D_800B7830 = 0x800B7830;   /*   0x25800 bytes each, back to back */
+gFontTexBank = 0x800DD030; /* code_8014F400.c: the font texture bank, right
+                            * behind the second framebuffer */
+
+/* The heap above .bss. jallocInit(&D_802B0D10, 0x80400000 - &D_802B0D10)
+ * hands everything from the end of .bss to the top of the 4 MiB RAM to the
+ * allocator, so the name is the layout's end of .bss, not a number: it
+ * follows .bss if .bss changes size. func_8013F2E4 (code_80139D70.c) clears
+ * the megabyte from 0x30 bytes above it. */
+D_802B0D10 = main_BSS_END;
+D_802B0D40 = main_BSS_END + 0x30;

@@ -1,22 +1,20 @@
 #!/usr/bin/env python3
-"""Make the link take every asset address from the asset pack.
+"""Check that the link takes every asset address from the asset pack.
 
 The code reaches its asset files through addresses (D_B0xxxxxx = 0xB0000000
-+ ROM offset). splat writes each one it saw referenced into
-undefined_syms_auto.txt as a number, which is the ORIGINAL address. The
-pack's symbol file (gloverassets pack --syms) assigns the same names the
-address each file has in the region actually linked. This writes a copy of
-splat's file without the names the pack defines, so the link has one
-definition of each and it is the pack's: a file that grows and pushes the
-files behind it along takes the code's references with it.
++ ROM offset). The pack's symbol file (gloverassets pack --syms) assigns each
+of those names the address its file has in the region actually linked, so a
+file that grows and pushes the files behind it along takes the code's
+references with it. That only holds if nothing else assigns them.
 
-It fails, rather than linking a ROM that would read the wrong bytes, when a
-linker script the link uses still assigns a name the pack defines, or
-assigns any other symbol a number inside the asset region (an address that
-would not follow a shift).
+This fails, rather than linking a ROM that would read the wrong bytes, when a
+linker script the link uses assigns a name the pack defines, or assigns any
+other symbol a number inside the asset region (an address that would not
+follow a shift). It writes a script holding one ASSERT: that the layout puts
+the region where the pack laid it out.
 
-    asset_syms.py build/assets_syms.ld linker_scripts/undefined_syms_auto.txt \\
-        -o build/undefined_syms_auto.ld --check linker_scripts/hardcoded_syms.txt ...
+    asset_syms.py build/assets_syms.ld -o build/assets_check.ld \\
+        --check linker_scripts/hardcoded_syms.txt ...
 """
 import argparse
 import os
@@ -47,24 +45,13 @@ def raw_asset_address(value):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("pack_syms", help="gloverassets pack --syms output")
-    ap.add_argument("splat_syms", help="splat's undefined_syms_auto.txt")
     ap.add_argument("-o", "--output", required=True)
     ap.add_argument("--check", nargs="*", default=[],
-                    help="other linker scripts of the link, checked but not copied")
+                    help="the other linker scripts of the link")
     a = ap.parse_args()
 
     packed = {name for _, _, name, _ in assignments(a.pack_syms)}
     errors = []
-    out = []
-    with open(a.splat_syms) as f:
-        for n, line in enumerate(f, 1):
-            m = ASSIGN.match(line)
-            if m and m.group(1) in packed:
-                continue
-            if m and raw_asset_address(m.group(2).strip()):
-                errors.append("%s:%d: %s is a raw asset address the pack does not "
-                              "define" % (a.splat_syms, n, m.group(1)))
-            out.append(line)
     for path in a.check:
         for n, _, name, value in assignments(path):
             if name in packed:
@@ -80,11 +67,10 @@ def main():
 
     # The pack lays the region out from REGION_START; the link must put it
     # there too, or every asset address is off by the difference.
-    out.append('ASSERT(assets_ROM_START == 0x%X, "the asset region must start at '
-               'ROM 0x%X (tools/gloverassets catalog.REGION_START)");\n'
-               % (catalog.REGION_START, catalog.REGION_START))
     with open(a.output, "w") as f:
-        f.writelines(out)
+        f.write('ASSERT(assets_ROM_START == 0x%X, "the asset region must start at '
+                'ROM 0x%X (tools/gloverassets catalog.REGION_START)");\n'
+                % (catalog.REGION_START, catalog.REGION_START))
     return 0
 
 

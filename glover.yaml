@@ -14,7 +14,9 @@ options:
   platform: n64
   compiler: IDO
 
-  ld_script_path: linker_scripts/glover.ld
+  # splat's linker script is not what `make` links (that is the hand-kept
+  # linker_scripts/rom.ld); it is written out of the way, for comparison.
+  ld_script_path: build/splat/glover.ld
   symbol_addrs_path:
     - linker_scripts/symbol_addrs.txt
   undefined_funcs_auto_path: linker_scripts/undefined_funcs_auto.txt
