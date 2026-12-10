@@ -1569,7 +1569,7 @@ void bulletUpdateAll(void) {
             }
         }
         if (b->act.flags & 0x200000) {
-            b->act.stats->unk09 = 0;
+            b->act.stats->waterState = 0;
             for (p = gWaters.sentinel.prev; p != &gWaters.sentinel; p = p->prev) {
                 if (boxContains(&p->box, &b->act.pos) != 0) {
                     waterTestActor(&b->act, p, 1);

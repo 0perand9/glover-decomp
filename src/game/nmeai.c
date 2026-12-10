@@ -393,7 +393,7 @@ void nmeExecInstruction(Nme *o) {
             if (o->actor.anim->seg == 8 && o->actor.anim->ended != 0) {
                 next = ai->step + 1;
                 done = 1;
-            } else if (o->actor.stats->unk09 != 0 || o->actor.col->unk188 != 0) {
+            } else if (o->actor.stats->waterState != 0 || o->actor.col->unk188 != 0) {
                 if (!(in->unk1C.i & 0x4000)) {
                     animPlay(&o->actor, 8, 0, 0, 0.0f);
                 } else {

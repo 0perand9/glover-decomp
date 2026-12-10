@@ -807,7 +807,7 @@ f32 func_801B150C(void) {
 
 /* 1 when Glover stands on the ball: after a run of vetoes, within 0.8 of
  * the ball's radius across, and above it by less than the two radii + 5 (3
- * more when the ball's stats unk09 is set). */
+ * more when the ball's stats waterState is set). */
 s32 ballPlayerOnTop(void) {
     f32 reach;
     f32 dy;
@@ -842,7 +842,7 @@ s32 ballPlayerOnTop(void) {
     if (gPlayerActor.vel.y > 0.0f && gPlayerActor.stats->state != PLAYER_STATE_POUND_LAND && gPlayer.unk532 == 0) {
         return 0;
     }
-    if (gBall.col->unk188 == 0 && gBall.stats->unk09 == 0) {
+    if (gBall.col->unk188 == 0 && gBall.stats->waterState == 0) {
         return 0;
     }
     if (!(vecXZDist(&gPlayerActor.pos, &gBall.pos) < gBall.col->spheres[0].unk18 * 0.8)) {
@@ -854,7 +854,7 @@ s32 ballPlayerOnTop(void) {
     }
     reach = gPlayerActor.radius + gBall.col->spheres[0].unk18 + 5.0;
     dy = gPlayerActor.pos.y - gBall.pos.y;
-    if (gBall.stats->unk09 != 0) {
+    if (gBall.stats->waterState != 0) {
         reach += 3.0;
     }
     if (ABS(dy) < reach) {

@@ -74,8 +74,8 @@ struct ActStats {
     /* 0x06 */ s16 prevState;       /* 80165340 */
     /* 0x08 */ u8  unk08;           /* 80191120 (lbu $v0,0x8($v0) at 0x80193CA8, nmePickWanderPoint; again at
                                      * 0x80194C60). 80133E60 names it too; no instruction of its own */
-    /* 0x09 */ u8  unk09;           /* 8011AB30, 80165340, 801779C0, 80197360, 80133E60 (lbu 0x9($v0) at
-                                     * 0x801368C0), 801B4010: where the actor is against the surface, 1..4 */
+    /* 0x09 */ u8  waterState;           /* 8011AB30, 80165340, 801779C0, 80197360, 80133E60 (lbu 0x9($v0) at
+                                     * 0x801368C0), 801B4010: a WaterState (water.h) */
     /* 0x0A */ u8  unk0A;           /* named by 801B4010 ("it has been under one"). 80165340 clears the
                                      * ball's: `sb $zero,0xA($v0)` at 0x80168950 and `sb $zero,0xA($t0)` at
                                      * 0x80169488 (playerSetState) */

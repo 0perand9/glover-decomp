@@ -1401,7 +1401,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                     }
                     if ((plat->act.flags & 0x200000) && (actor->flags & 0x200000)) {
                         onTop = 0;
-                        if (actor->stats->unk09 != 0) {
+                        if (actor->stats->waterState != 0) {
                             relVel.y = relVel.y / 2.0f;
                         } else {
                             plat->act.vel.y *= 0.9;

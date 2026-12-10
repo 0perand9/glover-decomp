@@ -38,6 +38,7 @@
 #include "platform.h"
 #include "player.h"
 #include "sound.h"
+#include "water.h"
 
 /* This object's .bss, defined above include/levplat.h because most of it is
  * static and its order is the order of first declaration. */
@@ -451,7 +452,7 @@ void atBonus(void) {
     s32 kind;
     s32 pushKind;
 
-    if (gPlayerActor.stats->unk09 == 3 && (gGameState[0].exitFlags & 1) == 0) {
+    if (gPlayerActor.stats->waterState == WATER_UNDER && (gGameState[0].exitFlags & 1) == 0) {
         sAtBonusFallFrames = sAtBonusFallFrames + 1;
         if (sAtBonusFallFrames >= 0x15) {
             levelExitRequest(5, 0, 0);

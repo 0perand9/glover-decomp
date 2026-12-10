@@ -1433,7 +1433,7 @@ void nmeUpdateJoff(Nme *o) {
         }
     }
 
-    if (o->actor.stats->unk09 != 0) {
+    if (o->actor.stats->waterState != 0) {
         pos.x = 0.0f;
         pos.z = -55.0f;
         vec3RotateY(&pos, &pos, o->actor.rot.y);

@@ -3105,7 +3105,7 @@ void pauseMenuUpdate(void) {
              (gPlayerActor.col->unk188 != 0 || gBall.owner == &gPlayerActor) &&
              gPlayer.deathTimer == 0 && gBallState.lostTimer == 0 &&
              (D_801EFCFC != 0 || gBall.col->unk188 != 0 ||
-              ((gBall.flags & 0x200000) && gBall.stats->unk09 != 0)))) {
+              ((gBall.flags & 0x200000) && gBall.stats->waterState != 0)))) {
             sPauseLineOn[0] = 1;
             sPauseLines[sPauseLineCount++] = 1;
         } else {

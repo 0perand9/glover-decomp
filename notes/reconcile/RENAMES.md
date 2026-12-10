@@ -619,3 +619,4 @@ the loader only stores them). ActStats.warp is `struct PlatTele *`.
 actorTouchWarp takes `Plat *` and reads plat->tele (actor.c's `Surf` view
 is gone); include/actor.h declares it. tools/refactor/types.tsv still lists
 struct:StatsTrig (not a group-B file).
+Follow-up round, physics (physics.tsv, last block): ActStats.unk09 -> waterState (a WaterState); include/actor.h follows, every user by rename.py; the Trig member rows are scoped PlatTele now.

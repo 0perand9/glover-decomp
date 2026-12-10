@@ -208,12 +208,15 @@ member	unk18	anim	ActSkel	the model's own animation record (ActAnim, anim.c play
 #
 # ==== batch 4: the warp trigger, the per-kind radius view, five more ====
 # Trig (actor.c's completion of struct StatsTrig, ActStats.warp): read only by func_8016225C and func_8015F098
-member	unk00	pos	Trig	where func_8015F098 puts the actor: the point itself, or relative to the platform unk14 (turned by its angles)
-member	unk0C	flags	Trig	which actors it applies to (1 the ball, 2 Glover, 4 others, 8 the ball in Glover's state 3; func_8016225C) and what it does (0x10 stop, 0x20 onto the platform, 0x40 swap Glover and the ball; func_8015F098)
-member	unk0E	live	Trig	func_8016225C ignores the trigger unless it is 1
-member	unk10	shrinkFrames	Trig	func_8016225C arms ActStats.warpTimer with it; func_8015F098 scales the actor by warpTimer / unk10 while it shrinks
-member	unk12	growFrames	Trig	func_8015F098 sets warpTimer to -unk12 at the move and scales by (unk12 + warpTimer) / unk12 while it grows back
-member	unk14	plat	Trig	the platform the destination rides (Plat *): func_8015F098 adds its position and, with flag 0x20, stands the actor on it
+# (Follow-up round: scoped PlatTele, the one definition of the record, landload.h; the
+# loader's own spellings `on` and `target` became live and plat by hand -- rename.py
+# refuses two rows with one new name.)
+member	unk00	pos	PlatTele	where func_8015F098 puts the actor: the point itself, or relative to the platform unk14 (turned by its angles)
+member	unk0C	flags	PlatTele	which actors it applies to (1 the ball, 2 Glover, 4 others, 8 the ball in Glover's state 3; func_8016225C) and what it does (0x10 stop, 0x20 onto the platform, 0x40 swap Glover and the ball; func_8015F098)
+member	unk0E	live	PlatTele	func_8016225C ignores the trigger unless it is 1
+member	unk10	shrinkFrames	PlatTele	func_8016225C arms ActStats.warpTimer with it; func_8015F098 scales the actor by warpTimer / unk10 while it shrinks
+member	unk12	growFrames	PlatTele	func_8015F098 sets warpTimer to -unk12 at the move and scales by (unk12 + warpTimer) / unk12 while it grows back
+member	unk14	plat	PlatTele	the platform the destination rides (Plat *): func_8015F098 adds its position and, with flag 0x20, stands the actor on it
 # Rank (ball.c's view of gActBehRadius, one 0x50-byte ActBeh per ball kind)
 member	unk00	sphereRadius	Rank	ActBeh.sphereRadius of entry [kind]: the ball's stock radius (func_801AEC14, func_801B0DDC, func_801B3EF4, func_801AEE04)
 func	func_8015CC70	velAddPush	-	adds push arg1 to velocity arg0 when they oppose, otherwise raises each axis to the push where the push is larger in its own direction (no stacking); func_8015F910 adds a hanging platform's push with it, func_80157708 the platforms' (D_8028F8C8)
@@ -282,3 +285,6 @@ static	gEntrySpeedXZ	sEntrySpeedXZ	src/game/collide.c	static since step 2 (file-
 static	gPlatPush	sPlatPush	src/game/collide.c	static since step 2 (file-local); NAMING.md's s-prefix
 static	D_8028F89C	sEntryEdgePoly	src/game/collide.c	actorCollidePoly: of the triangles the actor lands on, the steepest (lowest normal y) with an edge within reach of the actor's entry position (sEntryPos); actorCollideWorld sweeps toward that edge
 member	unk4C	carryPos	Actor	platCarry writes it (its second argument) as the position carried round by the platform before the platform's push is added; actorRoll measures the motion relative to a pushing platform as pos - it; platform.c copies pos into it (platFollowParent)
+#
+# --- follow-up round (2026-12-10): requested by render (ActStats is physics') ---
+member	unk09	waterState	ActStats	a WaterState: waterActorUpdate (water.c) stores WATER_ABOVE / AFLOAT / UNDER / FLAGGED while the actor is in a water box, waterUpdate clears it every frame; player.c, levplat.c and shadow.c compare it with 1, 2 and 3

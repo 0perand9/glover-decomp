@@ -890,7 +890,7 @@ static s32 actorCollideAndFall(Actor *actor) {
         }
         if (actor->flags & ACTOR_FLAG_NO_SPEED_CAP) {
             minY = -100000.0f;
-        } else if (!(actor->flags & 0x200000) && actor->stats != NULL && actor->stats->unk09 != 0) {
+        } else if (!(actor->flags & 0x200000) && actor->stats != NULL && actor->stats->waterState != 0) {
             minY = -3.75f;
             grav /= 2.5;
         } else {

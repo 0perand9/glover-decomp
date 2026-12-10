@@ -141,16 +141,16 @@ void waterActorUpdate(Water *w, Actor *a, s32 addCurrent) {
         }
         if (a->stats != NULL) {
             if (a->flags & 0x200000) {
-                a->stats->unk09 = WATER_FLAGGED;
+                a->stats->waterState = WATER_FLAGGED;
             } else if (w->level < a->pos.y) {
-                a->stats->unk09 = WATER_ABOVE;
+                a->stats->waterState = WATER_ABOVE;
             } else if (a->pos.y + a->radius / 2.0f < w->level) {
-                a->stats->unk09 = WATER_UNDER;
+                a->stats->waterState = WATER_UNDER;
             } else {
-                a->stats->unk09 = WATER_AFLOAT;
+                a->stats->waterState = WATER_AFLOAT;
             }
         }
-        if (a->stats != NULL && a->stats->unk09 == WATER_UNDER && a == &gPlayerActor && gModeFrames % 10 == 0) {
+        if (a->stats != NULL && a->stats->waterState == WATER_UNDER && a == &gPlayerActor && gModeFrames % 10 == 0) {
             if (randInt(10) < 5) {
                 up.x = 0.0f;
                 up.z = 0.0f;
@@ -235,7 +235,7 @@ void waterActorUpdate(Water *w, Actor *a, s32 addCurrent) {
 
             if (a == &gBall && g->stats->state == 0xE) {
                 playerSetState(0xF);
-            } else if (a->stats->unk09 != 0) {
+            } else if (a->stats->waterState != 0) {
                 if (a->kind == 4 || gPlayerActor.stats->state != 0xE) {
                     a->stats->unk0A = 0;
                     a->vel.y *= 0.8;
@@ -365,11 +365,11 @@ void waterUpdate(void) {
             }
         }
         if (a->stats != NULL) {
-            a->stats->unk09 = 0;
+            a->stats->waterState = 0;
         }
     }
     if (gPlayer.unk518 != NULL) {
-        gPlayer.unk518->act.stats->unk09 = 0;
+        gPlayer.unk518->act.stats->waterState = 0;
     }
     for (w = gWaters.sentinel.prev; w != &gWaters.sentinel; w = w->prev) {
         if (w->level != w->levelTo) {
@@ -547,7 +547,7 @@ static void underwaterUpdate(void) {
         if (!(gCheatsOn & 0x400)) {
             gViewFovTarget = 0x46;
         }
-        if (gPlayerActor.stats->unk09 == WATER_UNDER) {
+        if (gPlayerActor.stats->waterState == WATER_UNDER) {
             switch (randInt(100)) {
             case 1:
                 sfxPlayAt(0x115, &gCamEye.pos, 0x3C, 0x80);
@@ -615,7 +615,7 @@ static void underwaterUpdate(void) {
         gLights.a.l.col[2] = gLights.a.l.col[2] - d;
         gLights.a.l.colc[2] = gLights.a.l.colc[2] - d;
     }
-    gCamEye.stats->unk09 = gEyeUnderwater;
+    gCamEye.stats->waterState = gEyeUnderwater;
 }
 
 /* One actor against one body of water: inside the box the actor gets
@@ -642,7 +642,7 @@ s32 waterTestActor(Actor *a, Water *w, s32 wake) {
             ret = 1;
         }
     }
-    if (a->stats != NULL && a->stats->unk09 != 0) {
+    if (a->stats != NULL && a->stats->waterState != 0) {
         ret = 1;
     }
     return ret;
