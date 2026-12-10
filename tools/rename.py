@@ -63,6 +63,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SYMS = os.path.join(ROOT, "linker_scripts", "symbol_addrs.txt")
 HARD = os.path.join(ROOT, "linker_scripts", "hardcoded_syms.txt")
+AUTO = [os.path.join(ROOT, "linker_scripts", f) for f in ("undefined_syms_auto.txt", "undefined_funcs_auto.txt")]
 ELF = os.path.join(ROOT, "build", "glover.elf")
 KINDS = ("func", "var", "static", "type", "member")
 KEYWORDS = set("""auto break case char const continue default do double else enum extern float for goto if
@@ -273,18 +274,27 @@ def duplicate_syms(text):
 def linker_additions(rows, texts):
     """Lines to append to symbol_addrs.txt for address-named symbols the asm still uses.
     Nothing for a row whose new name already has a line (a row half applied by
-    a merge: the line came in with the other branch)."""
+    a merge: the line came in with the other branch). An address no object
+    defines (splat lists it in undefined_*_auto.txt, e.g. a fixed RDRAM
+    address) gets a line without `defined:True`, so that the next split emits
+    the new name there instead."""
     cand = [r for r in rows if r.kind in ("func", "var", "static") and ADDR.match(r.old)
             and not sym_line(r.old, texts[SYMS]) and not sym_line(r.new, texts[SYMS])]
     if not cand:
         return []
+    auto = ""
+    for f in AUTO:
+        if os.path.exists(f):
+            auto += open(f).read()
     used = asm_mentions([r.old for r in cand])
     if used is None:
         sys.exit("rename.py: no asm/ to check which symbols the assembly uses; run make split first")
     out = []
     for r in cand:
-        if r.old in used:
-            addr = ADDR.match(r.old).group(1)
+        addr = ADDR.match(r.old).group(1)
+        if sym_line(r.old, auto):
+            out.append("%s = 0x%s;%s" % (r.new, addr, " // type:func" if r.old.startswith("func_") else ""))
+        elif r.old in used:
             out.append("%s = 0x%s;%s // defined:True" % (r.new, addr, " // type:func" if r.old.startswith("func_") else ""))
     return [ln.replace("; // type:func // defined:True", "; // type:func defined:True") for ln in out]
 

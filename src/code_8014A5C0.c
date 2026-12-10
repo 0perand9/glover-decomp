@@ -47,7 +47,7 @@ extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
 extern u8 *D_80269F3C;
 /* The viewport: vscale x/y/z at 0x70/0x72/0x74, vtrans x/y/z at 0x78/0x7A/0x7C. */
-extern s16 D_80202270;
+extern s16 gViewport;
 extern s16 D_80202272;
 extern s16 D_80202274;
 extern s16 D_80202278;
@@ -229,7 +229,7 @@ extern Boss *D_802997BC[];
  * symbol is strlen = 0x801D20F8 in linker_scripts/symbol_addrs.txt. */
 extern unsigned int strlen(const char *);
 
-/* func_8014B110's globals. D_801EC7F4 selects which of the two frame buffers'
+/* func_8014B110's globals. gFrameIndex selects which of the two frame buffers'
  * display-list ends (D_80289218 / D_8028D718, compared only by address) bounds
  * the D_8028D9C0.unk78 cursor. */
 extern u8 D_80289218[];
@@ -578,7 +578,7 @@ void func_8014B03C(void) {
  *
  * Shape, in ROM order: bail out if the display-list cursor D_8028D9C0.unk78
  * has already run past this frame's buffer end (D_80289218 / D_8028D718 are
- * the two double-buffered ends, picked by D_801EC7F4), or if either scale is
+ * the two double-buffered ends, picked by gFrameIndex), or if either scale is
  * zero; step the node's animation (unk70 / unk16); then spInit, point the
  * sprite's display list at the cursor, spMove/spColor/spScale, emit a
  * G_DL (0x06) branch to the list spDraw returns, write the advanced cursor
@@ -639,7 +639,7 @@ void func_8014B110(ObjB *obj) {
     f32 px;
     f32 py;
 
-    if (D_801EC7F4) {
+    if (gFrameIndex) {
         if ((u32)D_80289218 < (u32)D_8028D9C0.unk78) {
             return;
         }
@@ -912,7 +912,7 @@ Spr *func_8014BB90(void) {
     if (D_801ED403 != 0) {
         Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
     }
-    func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp10);
+    func_801C5710(gGfxFrame + 0x4080, gGfxFrame, sp10);
     func_801C5398(D_8028DC88, sp10);
     D_802892D8.unk3C = 0;
     if (D_801ED403 != 0) {
@@ -922,7 +922,7 @@ Spr *func_8014BB90(void) {
         { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0x00553078; }
         { Gfx *g = gDisplayListHead++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
     }
-    if (D_801EC7D2 != 0) {
+    if (gWorldFrozen != 0) {
         p = D_802892D8.sentinel.next;
         while (p != &D_802892D8.sentinel && (p->unk21 & 1) == 0) {
             func_8014C054(p);
@@ -952,7 +952,7 @@ void func_8014BE1C(Spr *arg0) {
     if (D_801ED403 != 0) {
         Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
     }
-    func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp10);
+    func_801C5710(gGfxFrame + 0x4080, gGfxFrame, sp10);
     func_801C5398(D_8028DC88, sp10);
     if (D_801ED403 != 0) {
         { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
@@ -962,7 +962,7 @@ void func_8014BE1C(Spr *arg0) {
         { Gfx *g = gDisplayListHead++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
     }
     p = arg0;
-    if (D_801EC7D2 != 0) {
+    if (gWorldFrozen != 0) {
         while (p != &D_802892D8.sentinel) {
             func_8014C054(p);
             p = p->next;
@@ -987,7 +987,7 @@ void func_8014BE1C(Spr *arg0) {
  * the clamped one in separate registers (`mov.s $f24,$f4` ahead of the branch),
  * which `if (a < 0.0f) a = 0.0f;` on a single variable does not produce. And
  * the two texture scales start from a copy of one another: spelled as two
- * independent `((s32)(d * D_801EC7DE) << 8) / ...` expressions cse folds the
+ * independent `((s32)(d * gViewFov) << 8) / ...` expressions cse folds the
  * two shifts into one and the function comes out a word short. */
 void func_8014C054(Spr *arg0) {
     f32 d;
@@ -1013,10 +1013,10 @@ void func_8014C054(Spr *arg0) {
     }
 
     d = vec3DistSq(&D_8028F8E0.unk34, &arg0->unk0C.x);
-    if (d > (f32)(D_801EC7DA * D_801EC7DA)) {
+    if (d > (f32)(gViewFar * gViewFar)) {
         return;
     }
-    if (d < (f32)(D_801EC7DC * D_801EC7DC)) {
+    if (d < (f32)(gViewNear * gViewNear)) {
         return;
     }
 
@@ -1029,7 +1029,7 @@ void func_8014C054(Spr *arg0) {
         return;
     }
     sx = D_8028DC88[0][0] * arg0->unk0C.x + D_8028DC88[1][0] * arg0->unk0C.y + D_8028DC88[2][0] * arg0->unk0C.z + D_8028DC88[3][0];
-    sx = sx * D_80202270 / pw + D_80202278;
+    sx = sx * gViewport / pw + D_80202278;
     sz = (sz * D_80202274 / pw + D_8020227C) * 32.0f;
     sy = D_8028DC88[0][1] * arg0->unk0C.x + D_8028DC88[1][1] * arg0->unk0C.y + D_8028DC88[2][1] * arg0->unk0C.z + D_8028DC88[3][1];
     sy = sy * D_80202272 / pw + D_8020227A;
@@ -1044,19 +1044,19 @@ void func_8014C054(Spr *arg0) {
     d = sqrtf(d);
 
     w = arg0->unk18 * 33;
-    sx = sx + (f32)((arg0->unk22 * w) << 4) / (d * D_801EC7DE);
+    sx = sx + (f32)((arg0->unk22 * w) << 4) / (d * gViewFov);
     if (sx > 1280.0f) {
         return;
     }
-    if (sx + (f32)((arg0->unk08->unk0C * w) << 4) / (d * D_801EC7DE) <= 0.0f) {
+    if (sx + (f32)((arg0->unk08->unk0C * w) << 4) / (d * gViewFov) <= 0.0f) {
         return;
     }
     h = arg0->unk1A * 33;
-    sy = sy + (f32)((arg0->unk23 * h) << 4) / (d * D_801EC7DE);
+    sy = sy + (f32)((arg0->unk23 * h) << 4) / (d * gViewFov);
     if (sy > 960.0f) {
         return;
     }
-    if (sy + (f32)((arg0->unk08->unk0E * h) << 4) / (d * D_801EC7DE) <= 0.0f) {
+    if (sy + (f32)((arg0->unk08->unk0E * h) << 4) / (d * gViewFov) <= 0.0f) {
         return;
     }
 
@@ -1078,7 +1078,7 @@ void func_8014C054(Spr *arg0) {
         g->w0 = 0xFA000000;
         g->w1 = (arg0->unk1D << 24) | (arg0->unk1E << 16) | (arg0->unk1F << 8) | arg0->unk20;
     }
-    sscale = (s32)(d * D_801EC7DE);
+    sscale = (s32)(d * gViewFov);
     tscale = sscale;
     sscale = (sscale << 8) / (arg0->unk18 * 33);
     tscale = (tscale << 8) / (arg0->unk1A * 33);
@@ -1485,7 +1485,7 @@ void func_8014CF98(void) {
     f32 y;
     f32 t;
 
-    func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp50);
+    func_801C5710(gGfxFrame + 0x4080, gGfxFrame, sp50);
     func_801C5398(sp10, sp50);
 
     for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = n->next) {
@@ -1583,14 +1583,14 @@ void func_8014D3AC(void) {
     flag = &D_801ED403;
     saved = *flag;
     *flag = 0;
-    func_8013CEEC();
+    gfxInitState();
     D_801EC818 = 1;
-    func_8013A284();
-    func_8013A1F4();
-    func_8013A6B0();
+    gfxSetupView();
+    gfxLoadModelIdentity();
+    gfxSetupViewOrigin();
     if (D_80269F3C != NULL) {
         func_801437E4(&D_8028D7E8);
-        if (D_801EC7DE >= 0x47) {
+        if (gViewFov >= 0x47) {
             t = 150.0f;
             if (gGameState[0].unk5C < 0x97) {
                 t = gGameState[0].unk5C;

@@ -948,7 +948,7 @@ void func_80178E04(void) {
 
 
 
-/* Per-frame update of the registry.  While D_801EC7D2 is set or the game is
+/* Per-frame update of the registry.  While gWorldFrozen is set or the game is
  * paused (gGameState[0].unk54 bit 0) it only re-applies the master level
  * D_801E765A.  Otherwise each node is either a fixed sound (position
  * &D_801ED3C4), re-levelled -- sound 0xDF also has its pitch and level
@@ -968,7 +968,7 @@ void func_80178E98(void) {
     f32 f;
     s32 v;
 
-    if (D_801EC7D2 != 0 || (gGameState[0].unk54 & 1)) {
+    if (gWorldFrozen != 0 || (gGameState[0].unk54 & 1)) {
         for (n = D_802903C0.sentinel.prev; n != &D_802903C0.sentinel; n = n->prev) {
             if (n->slot.handle != 0) {
                 func_801C0C70(n->slot.handle, n->slot.vol * D_801E765A / 0x8000);

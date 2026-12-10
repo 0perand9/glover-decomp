@@ -349,7 +349,7 @@ s32 func_80133E60(void) {
  *   - on the port in play, a centred stick takes the direction of buttons
  *     6..9 at full deflection;
  *   - unk004 is the stick's length and, if it is not zero, unk008 its angle;
- *   - while a demo is being recorded (D_801EC7F0 == 1) the recorded port's
+ *   - while a demo is being recorded (gDemoMode == 1) the recorded port's
  *     buttons are packed into a mask, and each frame the mask changes the
  *     pair (frame, raw buttons) is appended to the record.
  *
@@ -490,7 +490,7 @@ void func_8013407C(s32 pad) {
     if (D_802004E0 < 10) {
         D_801EC770 = 0;
     }
-    if (D_801EC7F0 == 1 && D_801EC744 == D_80202218 && D_802004E0 >= 10) {
+    if (gDemoMode == 1 && D_801EC744 == D_80202218 && D_802004E0 >= 10) {
         if (D_802004E0 == D_801FA9E0) {
             return;
         }
@@ -567,7 +567,7 @@ void func_80135568(s32 pad) {
         levelExitRequest(0xF, 1, 0);
         jfree((void **)&D_801EC768);
         D_801FB260 = NULL;
-        D_801EC7F0 = 0;
+        gDemoMode = 0;
         D_801EC772 = -1;
         D_801FA9E4 = 0;
     }
@@ -590,7 +590,7 @@ void func_80135568(s32 pad) {
             }
             jfree((void **)&D_801EC768);
             D_801FB260 = NULL;
-            D_801EC7F0 = 0;
+            gDemoMode = 0;
             D_801FA9E4 = 0;
             return;
         }

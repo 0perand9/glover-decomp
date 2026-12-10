@@ -89,7 +89,7 @@ extern u8 D_B04D58A0[], D_B0607280[];
  * rebuilds 0xB04DA9A0 for the second call and 0xB04E3EE0 for the third, so
  * each is a second symbol. Landed by owner ruling 2026-12-01. */
 extern u8 _B04D58A0SegmentRomEnd[], _B04E3EE0SegmentRomStart[];
-extern u8 D_801EC7AB;
+extern u8 gAudioThreadPri;
 extern u8 gSched[];
 extern u8 D_8002DC90[];
 /* The sound effects' stream table and per-effect values: src/code_801E7760.c,
@@ -117,7 +117,7 @@ void func_801326F0(void) {
     D_801FA940.unk00 = 0;
     D_801FA940.unk04 = 24;
     D_801FA940.unk08 = gSched;
-    D_801FA940.unk0C = D_801EC7AB;
+    D_801FA940.unk0C = gAudioThreadPri;
     D_801FA940.heap = D_8002DC90;
     D_801FA940.heapSize = 300000;
     D_801FA940.unk18 = D_80290410;

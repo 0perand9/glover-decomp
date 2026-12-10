@@ -62,7 +62,7 @@
 
 
 
-extern Vec3f D_801EC7BC;
+extern Vec3f gViewUp;
 
 /* The 0x80-byte layout is src/code_8011C7F0.c's (SfxSlot at 0x58); the members
  * between are read off func_801B8824 and func_801B889C. */
@@ -279,7 +279,7 @@ void func_801B7C0C(void) {
     D_801F20F0 = 0;
     for (p = D_802AA918.sentinel.prev; p != &D_802AA918.sentinel; p = p->prev) {
         p->unkB0++;
-        if (D_801EC7D2 == 0 && p->unk14 == 0) {
+        if (gWorldFrozen == 0 && p->unk14 == 0) {
             if (p->unk15 == 0) {
                 bob = sineWave(5.0f, D_802004E0, 0) * 10.0f;
                 p->unk78.unk18 = bob + 48.0f;
@@ -360,7 +360,7 @@ void func_801B80A4(Tip *p) {
 
     textSetFont(1);
     if (p->unk16 == 0) {
-        D_801EC7D2 = 1;
+        gWorldFrozen = 1;
         D_802AA720.unk0C = 80.0f;
         D_802AA720.unk10 = 60.0f;
         D_802AA828.unk0C = D_802AA828.unk10 = 0.0f;
@@ -445,7 +445,7 @@ void func_801B80A4(Tip *p) {
     }
     if (p->unk16 == 1012) {
         p->unk14 = 2;
-        D_801EC7D2 = 0;
+        gWorldFrozen = 0;
         D_801FAA90[D_80202218].unk060[0] = 1;
         func_8014AAB8(&D_802AA720);
         func_8014AAB8(&D_802AA828);
@@ -834,14 +834,14 @@ NodeO *func_801B985C(NodeO *n, s32 id) {
 /* Arms the timed effect at 0x802AA708: a duration (halved, plus one, under
  * flag 4), the rate that carries a phase through arg3 turns in that time, and
  * a start time back-dated so the phase begins at 3*pi/2. Does nothing while
- * D_801EC7F0 is set.
+ * gDemoMode is set.
  *
  * __inline and not static, as func_801BA5BC: it is open-coded at the end of
  * func_801B9974. The three doubles are its own pool, at 4 mod 8, and are
  * written as the decimal literals they round from (2*pi and 3*pi to ten
  * figures); 2.0 really is pooled and divided by. */
 __inline void func_801B9894(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags) {
-    if (D_801EC7F0 == 0) {
+    if (gDemoMode == 0) {
         if (flags & 4) {
             D_802AA708.unk00 = arg0 / 2 + 1;
         } else {
@@ -879,7 +879,7 @@ void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags)
     f32 lo;
     f32 hi;
 
-    if (D_801EC7F0 == 2) {
+    if (gDemoMode == 2) {
         return;
     }
     d = vec3Dist(D_8028F9C8.unk100, pos);
@@ -930,7 +930,7 @@ void func_801B9C44(void) {
         t = (sineWave(D_802AA708.unk0C, D_802AA708.unk08, D_802004E0) + 1.0) / 2.0;
         amp = t * D_802AA708.unk04 + (1.0f - t) * D_802AA708.unk06;
         if (D_802AA708.unk10 & 2) {
-            vec3RotateAxis(&D_801EC7BC, &D_801EC7B0, sineWave(D_801F2118, D_802004E0, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, 2);
+            vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(D_801F2118, D_802004E0, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, 2);
             if (D_802AA708.unk10 & 8) {
                 if (D_802AA708.unk00 & 1) {
                     D_8028F8E0.unk34.y += amp / (D_801F2110 * 2.0f);

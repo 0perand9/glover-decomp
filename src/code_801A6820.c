@@ -438,11 +438,11 @@ void func_801A6FD0(Ptcl *p) {
     guScaleF(scale.m, p->unk38, 1.0f, p->unk38);
     guMtxCatF(rot.m, trans.m, m.m);
     guMtxCatF(scale.m, m.m, m.m);
-    guMtxF2L(m.m, (Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C);
+    guMtxF2L(m.m, (Mtx *)(gGfxFrame + 0x80) + D_801EC86C);
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0x01040040;
-        _g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
+        _g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + D_801EC86C++) - 0x80000000;
     }
     p->unk48[0].ob[0] = 10;
     p->unk48[0].ob[1] = 0;
@@ -588,11 +588,11 @@ void func_801A77D8(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *v
     guScaleF(scale.m, s, 1.0f, s);
     guMtxCatF(rot.m, trans.m, m.m);
     guMtxCatF(scale.m, m.m, m.m);
-    guMtxF2L(m.m, (Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C);
+    guMtxF2L(m.m, (Mtx *)(gGfxFrame + 0x80) + D_801EC86C);
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0x01040040;
-        _g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
+        _g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + D_801EC86C++) - 0x80000000;
     }
     {
         Gfx *_g = gDisplayListHead++;
@@ -888,10 +888,10 @@ void func_801A8528(void) {
 }
 
 void func_801A8794(void) {
-    func_8013CEEC();
-    func_8013A874();
-    func_8013A284();
-    func_8013A1F4();
+    gfxInitState();
+    gfxSetRenderMode();
+    gfxSetupView();
+    gfxLoadModelIdentity();
 }
 
 /* The player's step, `arg0` to the side of it. In water (ActStats.unk09 1

@@ -467,7 +467,7 @@ s32 func_8012BCA8(void) {
     func_8011FD80();
     gSaveSlotIndex = 6;
     func_8011F9F4();
-    D_801EC7F0 = 2;
+    gDemoMode = 2;
     stNewLevel(0x2B);
     func_80177A14(0x3B);
     func_8014D548();

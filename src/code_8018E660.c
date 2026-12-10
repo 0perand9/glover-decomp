@@ -389,7 +389,7 @@ void func_8018E9AC(Action *a) {
         D_801ED400.g = a->unk14.w[1];
         D_801ED400.b = a->unk14.w[2];
         D_801ED400.min = a->unk14.w[3];
-        D_801EC7DA = a->unk14.w[4];
+        gViewFar = a->unk14.w[4];
         D_8028D7E0 = D_801ED400;
         break;
     case 40:

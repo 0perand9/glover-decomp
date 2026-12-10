@@ -138,11 +138,11 @@ s32 func_801399EC(u8 pad);
 /* src/code_80139D70.c */
 void debugPrint(s32 arg0);
 void debugCrash(s32 arg0);
-void func_8013A1F4(void);
-void func_8013A284(void);
-void func_8013A6B0(void);
-void func_8013A874(void);
-void func_8013CEEC(void);
+void gfxLoadModelIdentity(void);
+void gfxSetupView(void);
+void gfxSetupViewOrigin(void);
+void gfxSetRenderMode(void);
+void gfxInitState(void);
 void gfxCloseTask(s32 arg0, s32 arg1);
 
 /* src/code_8013FBC0.c */

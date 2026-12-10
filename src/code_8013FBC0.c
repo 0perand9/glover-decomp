@@ -176,7 +176,7 @@ void *jalloc(s32 size, s32 clear, char *name) {
     if (size % 16) {
         size += 0x10 - (size % 16);
     }
-    if (D_802004E0 != 0 && D_801EC7CC >= 2) {
+    if (D_802004E0 != 0 && gGfxFrameCount >= 2) {
         ret = jallocDynamic(size, clear, name);
     } else {
         ret = jallocStatic(size, clear, name);

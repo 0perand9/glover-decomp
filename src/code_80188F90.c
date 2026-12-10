@@ -31,7 +31,7 @@ s32 D_801EFD50 = 0;
 
 /* The SDK light records the RSP consumes (PR/gbi.h). D_80297C38 is 0xC80
  * bytes, exactly 100 slots of two lights (one per viewport, indexed by
- * D_801EC7F4); the next symbol, D_802988B8, starts right after it. */
+ * gFrameIndex); the next symbol, D_802988B8, starts right after it. */
 
 /* Same layout the byte-exact code_801425D0.c and code_8014A5C0.c recovered.
  * The `enable` flag at +3 is what splat calls D_801ED403; spelling it as the
@@ -184,7 +184,7 @@ void func_801891E4(Lights *t, u8 r, u8 g, u8 b) {
  *
  * Three spellings the ROM's codegen pins down:
  *
- * - D_801EFD50 and D_801EC7F4 are read into locals *before* the six float
+ * - D_801EFD50 and gFrameIndex are read into locals *before* the six float
  *   conversions. The ROM's two loads sit in the loop body's first basic block
  *   while the shift-and-add forming the light address sits in the join block
  *   after the last conversion, and a single &D_80297C38[D_801EFD50][...]
@@ -224,7 +224,7 @@ void func_80189224(Actor *arg0) {
         for (n = D_802991A0.list.sentinel.next; n != &D_802991A0.list.sentinel; n = n->next) {
             if (n->unk09 != 2) {
                 idx = D_801EFD50;
-                sub = D_801EC7F4;
+                sub = gFrameIndex;
                 r = n->cur.x;
                 g = n->cur.y;
                 b = n->cur.z;
@@ -245,7 +245,7 @@ void func_80189224(Actor *arg0) {
                 l->l.dir[0] = dx;
                 l->l.dir[1] = dy;
                 l->l.dir[2] = dz;
-                { Gfx *g2 = gDisplayListHead++; g2->w0 = 0x03000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&D_80297C38[D_801EFD50][D_801EC7F4]; }
+                { Gfx *g2 = gDisplayListHead++; g2->w0 = 0x03000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&D_80297C38[D_801EFD50][gFrameIndex]; }
                 num++;
                 D_801EFD50 = D_801EFD50 + 1;
                 if (D_801EFD50 >= 100) {
@@ -257,7 +257,7 @@ void func_80189224(Actor *arg0) {
         { Gfx *g = gDisplayListHead; g->w0 = 0xBC000002; g->w1 = (D_802991A0.list.count + 1) * 32 - 0x80000000; gDisplayListHead = g + 1; }
         for (n = D_802991A0.list.sentinel.next; n != &D_802991A0.list.sentinel; n = n->next) {
             idx = D_801EFD50;
-            sub = D_801EC7F4;
+            sub = gFrameIndex;
             r = n->cur.x;
             g = n->cur.y;
             b = n->cur.z;
@@ -278,7 +278,7 @@ void func_80189224(Actor *arg0) {
             l->l.dir[0] = dx;
             l->l.dir[1] = dy;
             l->l.dir[2] = dz;
-            { Gfx *g2 = gDisplayListHead++; g2->w0 = 0x03000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&D_80297C38[D_801EFD50][D_801EC7F4]; }
+            { Gfx *g2 = gDisplayListHead++; g2->w0 = 0x03000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&D_80297C38[D_801EFD50][gFrameIndex]; }
             num++;
             D_801EFD50 = D_801EFD50 + 1;
             if (D_801EFD50 >= 100) {
@@ -470,7 +470,7 @@ void func_80189C9C(void) {
  *                       (D_80109540) -- identical f32 literals in one function
  *                       share a constant-pool slot.
  *   80189EF8..80189F04  vec3DistSq(&mid, &D_8028F914)
- *   80189F08..80189F2C  (f32)(D_801EC7DA * D_801EC7DA), c.lt.s, early return
+ *   80189F08..80189F2C  (f32)(gViewFar * gViewFar), c.lt.s, early return
  *   80189F30..80189F58  free-slot scan, unk1C (+0x1C) == 0, stride 0x28
  *   80189F5C            i == 50 -> return
  *   80189F64..80189F68  lui/addiu D_802989D0 into $a0 -- the standalone base
@@ -485,7 +485,7 @@ void func_80189C9C(void) {
  * Two spellings are forced by the ROM and are not free choices:
  *
  *  1. The guard is written call-first:
- *         if (vec3DistSq(...) > (f32)(D_801EC7DA * D_801EC7DA))
+ *         if (vec3DistSq(...) > (f32)(gViewFar * gViewFar))
  *     With the int->float conversion spelled first its cvt.s.w result is live
  *     across the call, takes callee-saved $f20, pushes arg8/arg9 up to
  *     $f22/$f24, adds a second swc1/lwc1 save pair and grows the frame by 8.
@@ -533,7 +533,7 @@ void func_80189E78(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u
     s32 i;
 
     vec3Combine(&mid, pos, 0.5f, dir, 0.5f);
-    if (vec3DistSq(&mid, &D_8028F8E0.unk34) > (f32)(D_801EC7DA * D_801EC7DA)) {
+    if (vec3DistSq(&mid, &D_8028F8E0.unk34) > (f32)(gViewFar * gViewFar)) {
         return;
     }
     for (i = 0; i < 50; i++) {

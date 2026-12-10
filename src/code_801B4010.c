@@ -132,7 +132,7 @@ s32 D_801F1B14 = 0;
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the one word at 0x8029FA70
  * (func_801B5490's shake phase). include/variables.h declares it. */
 s32 D_8029FA70;
-extern Vec3f D_801EC7BC;
+extern Vec3f gViewUp;
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -774,7 +774,7 @@ NodeJ *func_801B5458(s32 id) {
  * quarter of the way to the underwater values or back to the level's own
  * (D_8028D7E0); the music is ducked and filtered (func_801C0E3C,
  * func_801C0C70), the player now and then makes one of five bubble sounds
- * while under, the vector D_801EC7BC sways about D_801EC7B0 on a 20-frame
+ * while under, the vector gViewUp sways about gViewUpRest on a 20-frame
  * wave started when the eye went under, the scrolling textures of the list
  * at 0x802991A8 are driven or put back to rest, and the two ambient colours
  * at 0x802991A0 are eased like the fog.
@@ -870,7 +870,7 @@ void func_801B5490(void) {
         func_801C0E3C(D_80290420.handle, 0x3C);
         func_801C0C70(D_80290420.handle, 0x37);
         if (!(D_80297BEC & 0x400)) {
-            D_801EC7E0 = 0x46;
+            gViewFovTarget = 0x46;
         }
         if (D_802902D8.unkD4->unk09 == 3) {
             switch (randInt(100)) {
@@ -897,7 +897,7 @@ void func_801B5490(void) {
         if (!was) {
             D_8029FA70 = -D_802004E0;
         }
-        vec3RotateAxis(&D_801EC7BC, &D_801EC7B0, sineWave(20.0f, D_802004E0, D_8029FA70) / 10.0f, 2);
+        vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(20.0f, D_802004E0, D_8029FA70) / 10.0f, 2);
         for (p = D_802991A0.list.sentinel.next; p != &D_802991A0.list.sentinel; p = p->next) {
             p->duv[0] = angleWrap(p->duv[1] + 0.05);
             p->duv[1] = angleWrap(p->duv[1] + 0.1);
@@ -907,16 +907,16 @@ void func_801B5490(void) {
         func_801C0C70(D_80290420.handle, 0x50);
         if (!(D_80297BEC & 0x400)) {
             if (gGameState[0].level < 0x2E) {
-                D_801EC7E0 = 0x2D;
+                gViewFovTarget = 0x2D;
             } else {
-                D_801EC7E0 = 0x23;
+                gViewFovTarget = 0x23;
             }
         }
         r = D_802988B8;
         g = D_802988B9;
         b = D_802988BA;
-        vec3Combine(&D_801EC7BC, &D_801EC7BC, 0.49f, &D_801EC7B0, 0.51f);
-        vec3Normalize(&D_801EC7BC);
+        vec3Combine(&gViewUp, &gViewUp, 0.49f, &gViewUpRest, 0.51f);
+        vec3Normalize(&gViewUp);
         for (p = D_802991A0.list.sentinel.next; p != &D_802991A0.list.sentinel; p = p->next) {
             p->duv[0] = p->unk4C[0];
             p->duv[1] = p->unk4C[1];
@@ -989,7 +989,7 @@ s32 func_801B5F74(Actor *a, NodeJ *n, s32 arg2) {
 }
 
 /* The ripple an actor leaves while it straddles a surface: every third
- * frame, and only within twice D_801EC7A0 of the actor at 0x8028F8E0, one
+ * frame, and only within twice gViewFarSq of the actor at 0x8028F8E0, one
  * "Footprint" particle at pos + vel, lifted to the surface height y, sized by
  * the actor's horizontal speed clamped to 1.5..2.0, and fainter (0x32 against
  * 0x5A) when the actor is nearly still. Called only by func_801B5F74, which
@@ -1023,7 +1023,7 @@ void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q
     if (D_802004E0 % 3 != 0) {
         return;
     }
-    if (vec3DistSq(pos, &D_8028F8E0.unk34) > D_801EC7A0 + D_801EC7A0) {
+    if (vec3DistSq(pos, &D_8028F8E0.unk34) > gViewFarSq + gViewFarSq) {
         return;
     }
     if (speed < 0.5) {

@@ -1705,10 +1705,10 @@ D_801EFDB6 = 0x801EFDB6; // defined:True
 
 // src/code_8017F25C.c and src/code_80179810.c DEFINE their .data: bytes at odd
 // addresses and halfwords at 2 mod 4 they or others name, and the axis array.
-D_801EFC91 = 0x801EFC91; // defined:True
-D_801EFC92 = 0x801EFC92; // defined:True
-D_801EFC98 = 0x801EFC98; // size:0x4
-D_801EFC9C = 0x801EFC9C; // size:0x4
+gFrameIntervalCur = 0x801EFC91; // defined:True
+gFrameInterval = 0x801EFC92; // defined:True
+gSchedRetraceCount = 0x801EFC98; // size:0x4
+gSchedTimerCount = 0x801EFC9C; // size:0x4
 D_801EFC80 = 0x801EFC80; // size:0x3
 
 // src/code_801779C0.c DEFINES its .data: the sizes of its two cue tables, so
@@ -1765,28 +1765,28 @@ D_801D41D0 = 0x801D41D0; // size:0x9C42
 D_801DDE20 = 0x801DDE20; // size:0x7A18
 // src/code_80139D70.c's .data: its variables at addresses that are not a
 // multiple of four, which splat would otherwise write as numbers.
-D_801EC7A5 = 0x801EC7A5; // defined:True
-D_801EC7A6 = 0x801EC7A6; // defined:True
+gDrawRequest = 0x801EC7A5; // defined:True
+gDrawActive = 0x801EC7A6; // defined:True
 D_801EC7A7 = 0x801EC7A7; // defined:True
-D_801EC7AA = 0x801EC7AA; // defined:True
-D_801EC7AB = 0x801EC7AB; // defined:True
-D_801EC7AD = 0x801EC7AD; // defined:True
-D_801EC7AE = 0x801EC7AE; // defined:True
-D_801EC7D1 = 0x801EC7D1; // defined:True
-D_801EC7D2 = 0x801EC7D2; // defined:True
+gIdleThreadPri = 0x801EC7AA; // defined:True
+gAudioThreadPri = 0x801EC7AB; // defined:True
+gGraphicsThreadPri = 0x801EC7AD; // defined:True
+gControllerThreadPri = 0x801EC7AE; // defined:True
+gMicrocodeDefault = 0x801EC7D1; // defined:True
+gWorldFrozen = 0x801EC7D2; // defined:True
 D_801EC7D3 = 0x801EC7D3; // defined:True
 D_801EC7D9 = 0x801EC7D9; // defined:True
-D_801EC7DA = 0x801EC7DA; // defined:True
-D_801EC7DE = 0x801EC7DE; // defined:True
-D_801EC7E2 = 0x801EC7E2; // defined:True
-D_801EC7E3 = 0x801EC7E3; // defined:True
-D_801EC7E5 = 0x801EC7E5; // defined:True
-D_801EC7E6 = 0x801EC7E6; // defined:True
-D_801EC7E7 = 0x801EC7E7; // defined:True
-D_801EC7E9 = 0x801EC7E9; // defined:True
+gViewFar = 0x801EC7DA; // defined:True
+gViewFov = 0x801EC7DE; // defined:True
+gRenderTexEdge = 0x801EC7E2; // defined:True
+gRenderXlu = 0x801EC7E3; // defined:True
+gRenderAAMode = 0x801EC7E5; // defined:True
+gRenderZBuffer = 0x801EC7E6; // defined:True
+gClipRatio = 0x801EC7E7; // defined:True
+gShadingMode = 0x801EC7E9; // defined:True
 D_801EC7EA = 0x801EC7EA; // defined:True
-D_801EC7EB = 0x801EC7EB; // defined:True
-D_801EC7F6 = 0x801EC7F6; // defined:True
+gMicrocode = 0x801EC7EB; // defined:True
+gControllerBusy = 0x801EC7F6; // defined:True
 // src/code_801425D0.c's .data: two odd-address variables, and the s16
 // D_801EC878 given its size so that its low byte (D_801EC879, which
 // hardcoded_syms.txt names as an offset) is not written as a number.
@@ -1850,3 +1850,25 @@ gJalloc = 0x8025D690; // defined:True
 gCrcTable = 0x801FB2A0; // defined:True
 gRandSeed = 0x801ED3F0; // defined:True
 gMtxStack = 0x80284870; // defined:True
+gGfxTasks = 0x80202244; // defined:True
+gGfxTaskPtrs = 0x8025D0F0; // defined:True
+gGfxTaskRecords = 0x80200920; // defined:True
+gGfxTaskDlSize = 0x8025D0C8; // defined:True
+gGfxFrame = 0x8025D0C0; // defined:True
+gGfxFrames = 0x80202280; // defined:True
+gFramebuffers = 0x8025D0B8; // defined:True
+gGfxMesgQ = 0x80258EE0; // defined:True
+gGfxMesgBuf = 0x80200900; // defined:True
+gGfxClient = 0x802008F8; // defined:True
+gGfxDoneMsg = 0x802586E0; // defined:True
+gGameMesgQ = 0x8025D140; // defined:True
+gGameMesgBuf = 0x80202220; // defined:True
+gGameClient = 0x80202210; // defined:True
+gViewport = 0x80202270; // defined:True
+gViewEye = 0x80202248; // defined:True
+gViewAt = 0x802586F8; // defined:True
+gPiMgrMesgQ = 0x801FBC80; // defined:True
+gPiMgrMesgBuf = 0x801FBC50; // defined:True
+gFrameStartCount = 0x80296C30; // defined:True
+gRetraceTicks = 0x802586E8; // defined:True
+gGfxFifo = 0x80025C60;

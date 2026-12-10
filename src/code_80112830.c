@@ -65,7 +65,7 @@ s32  func_80112F80(MenuInput *arg0, State *arg1);
 
 void func_80112830(void) {
     textSetFont(0);
-    D_801EC7F0 = 0;
+    gDemoMode = 0;
     func_8014ABEC();
     if (D_801F9208.unk24 == NULL) {
         func_8014A50C(&D_801F9208, "glob01.bmp", 0x69, 0x3C, 0, 1);
@@ -401,9 +401,9 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
         return 1;
     }
     if (D_801FAA90[4].unk036[2] != 0) {
-        D_801EC7F0++;
-        if (D_801EC7F0 >= 3) {
-            D_801EC7F0 = 0;
+        gDemoMode++;
+        if (gDemoMode >= 3) {
+            gDemoMode = 0;
         }
     }
     D_801F6128[4] = 1;
@@ -465,7 +465,7 @@ s32 func_801145A4(void) {
     func_801BB9AC(0x16, 0);
     D_801F21A8 = 1;
     func_8011F9F4();
-    D_801EC7F0 = 2;
+    gDemoMode = 2;
     switch (D_801E662C) {
     case 0:
         stNewLevel(10);
@@ -483,7 +483,7 @@ s32 func_801145A4(void) {
         stNewLevel(30);
         break;
     case 5:
-        D_801EC7F0 = 0;
+        gDemoMode = 0;
         func_8012BEE0();
         break;
     }

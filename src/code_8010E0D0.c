@@ -408,7 +408,7 @@ s32 func_8010E86C(MenuInput *arg0, State *arg1) {
 
     if (D_801E64D4 == 0) {
         func_8014F510(0);
-        D_801EC7DA = 30000;
+        gViewFar = 30000;
     }
     if (D_801E64D4 == 1) {
         D_801F6098 = jalloc(0x70, 1, "Backdrop");
@@ -500,7 +500,7 @@ void killTitle(void) {
     Spr *a;
     Spr *anext;
 
-    D_801EFC92 = 3;
+    gFrameInterval = 3;
     D_801ED3BC = 1.0f;
     stopDrawing("killtitle");
     textQueueReap();
@@ -857,7 +857,7 @@ void doMenu(void) {
     if (D_801E747C == 0) {
         stopDrawing("domenu");
         D_801E58B0 = 0;
-        D_801EFC92 = 2;
+        gFrameInterval = 2;
         func_8011FD80();
         D_8028F9C8.unk100 = &D_801ED3C4;
         D_801ED400.enable = 0;
@@ -898,7 +898,7 @@ void doMenu(void) {
         D_801ED400.enable = 1;
         D_801ED400.min = 990;
         D_801ED400.max = 1000;
-        D_801EC7DA = 2500;
+        gViewFar = 2500;
         gGameState[0].unk0C = 0;
         gGameState[0].unk0E = 0;
         textSetFont(1);

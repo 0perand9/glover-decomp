@@ -101,7 +101,7 @@ void func_80182018(Actor *actor);
  * the two subsystems, then re-derive the listener position at D_8028FA00 --
  * 100 units straight out along z, pitched by -D_8028F958 and yawed by
  * D_8028F95C, offset from the camera at D_8028F914. Skipped entirely while
- * D_8028FB6C or D_801EC7D2 is set. The 100.0f is this function's own pooled
+ * D_8028FB6C or gWorldFrozen is set. The 100.0f is this function's own pooled
  * literal (D_801089F4 in run 34). */
 void func_80180A80(void) {
     Vec3f sp10;
@@ -112,7 +112,7 @@ void func_80180A80(void) {
     if (D_80297BEC & 0x20) {
         func_8011BCB8();
     }
-    if (D_8028F9C8.unk1A4 == 0 && D_801EC7D2 == 0) {
+    if (D_8028F9C8.unk1A4 == 0 && gWorldFrozen == 0) {
         sp10.x = 0.0f;
         sp10.y = 0.0f;
         sp10.z = 100.0f;
@@ -380,7 +380,7 @@ void func_80180B78(void) {
     cam = (D_802902D8.unkD4->unk04 == 3) ? &D_8029F978 : &D_802902D8;
     if (D_801FAA90[4].unk01A[0]) {
         if (D_801FAA90[4].unk036[1]) {
-            if (D_801EC7F0 == 1) {
+            if (gDemoMode == 1) {
                 /* This store is what makes the cursor `s16 *`: the ROM loads
                  * the constant with `li $v0,-1`, and through a u16 pointer
                  * cc1 gives `li $v0,0xFFFF` (measured, one word). */
@@ -409,7 +409,7 @@ void func_80180B78(void) {
                 func_8010D728(D_801FAA18, D_801EC768, i);
                 func_8010D5FC(D_801FAA18);
                 jfree(&D_801EC768);
-                D_801EC7F0 = 0;
+                gDemoMode = 0;
             }
             gGameState[0].mode = 1;
             D_8028F814 = 0;
@@ -484,7 +484,7 @@ void func_80181B4C(void) {
     s32 t;
 
     stopDrawing("scchot");
-    D_801EC7A8 = 1;
+    gGfxFreeze = 1;
     debugPrint(sprintf(gDebugBuf, "==================\n"));
     debugPrint(sprintf(gDebugBuf, "Taking screen shot\n"));
     sprintf(name, "c:\\n64%04d.bmp", D_801EFCBC++);
@@ -513,7 +513,7 @@ void func_80181B4C(void) {
         func_8010D728(fd, line, 0x3C0);
     }
     func_8010D5FC(fd);
-    D_801EC7A8 = 0;
+    gGfxFreeze = 0;
     startDrawing("bum");
 }
 

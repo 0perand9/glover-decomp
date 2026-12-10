@@ -376,16 +376,16 @@ void func_801BB9AC(u8 id, u8 show) {
         break;
     case 10:
         if (on) {
-            D_801EC7E0 = 0x78;
+            gViewFovTarget = 0x78;
         } else {
-            D_801EC7E0 = 0x2D;
+            gViewFovTarget = 0x2D;
         }
         break;
     case 11:
-        vec3RotateAxis(&D_801EC7B0, &D_801EC7B0, -0.7853982f, 2);
+        vec3RotateAxis(&gViewUpRest, &gViewUpRest, -0.7853982f, 2);
         break;
     case 12:
-        vec3RotateAxis(&D_801EC7B0, &D_801EC7B0, 0.7853982f, 2);
+        vec3RotateAxis(&gViewUpRest, &gViewUpRest, 0.7853982f, 2);
         break;
     case 13:
         for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
@@ -470,9 +470,9 @@ void func_801BB9AC(u8 id, u8 show) {
                 func_801BB9AC(i, 0);
             }
         }
-        D_801EC7B0.x = 0.0f;
-        D_801EC7B0.z = 0.0f;
-        D_801EC7B0.y = 1.0f;
+        gViewUpRest.x = 0.0f;
+        gViewUpRest.z = 0.0f;
+        gViewUpRest.y = 1.0f;
         break;
     }
     func_8014D61C(0xFF, 0xFF, 0xFF, 0xFF, -0x1E);
@@ -522,7 +522,7 @@ void func_801BC240(void) {
 void func_801BC43C(void) {
     s32 i = 0;
 
-    if (D_801EC7D2 != 0 || gGameState[0].level == 45) {
+    if (gWorldFrozen != 0 || gGameState[0].level == 45) {
         for (; i < 8; i++) {
             switch (D_801F2198[i]) {
             case 2:
@@ -547,7 +547,7 @@ void func_801BC43C(void) {
             return;
         }
     }
-    if (D_801EC7D2 != 0) {
+    if (gWorldFrozen != 0) {
         textSetFont(1);
         textPrint(0x70, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_802AAFF0, 0);
     }

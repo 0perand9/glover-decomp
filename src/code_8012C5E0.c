@@ -233,12 +233,12 @@ void func_801305D8(s16 id, s16 stop);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* The per-level frame: unless the level is over (D_801EC7D2), the level's own
+/* The per-level frame: unless the level is over (gWorldFrozen), the level's own
  * frame function; then the level's clock. The clock starts D_801E76D4 seconds
  * in (a "second" is D_801FA6A0 frames, 20 or 17 by osTvType), counts
  * D_801FA754 down from the level table's limit with a tick sound, pulses the
  * digits for ten frames after each tick (D_801E76D0), and at zero ends the
- * level: D_801EC7D2 is set, "time up" grows in over ten frames and
+ * level: gWorldFrozen is set, "time up" grows in over ten frames and
  * levelExitRequest is called when D_801E76DC has run down. A limit of -1 is no
  * clock, except that with save flag unk11 == 2 the level gets one anyway
  * (4 at frame 0, then the best time on record).
@@ -271,7 +271,7 @@ void func_801305D8(s16 id, s16 stop);
 void func_8012C5E0(void) {
     char sp30[8];
 
-    if (D_801EC7D2 == 0) {
+    if (gWorldFrozen == 0) {
         switch (gGameState[0].level) {
         case 0xD:
             break;
@@ -335,7 +335,7 @@ void func_8012C5E0(void) {
         } else {
             D_801FA6A0 = 20;
         }
-        if (D_801FA754 == -1 && gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].unk03 != 0 && gGameState[0].level < 0x2E && gGameState[0].level != 0x2A && D_801EC7F0 == 0) {
+        if (D_801FA754 == -1 && gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].unk03 != 0 && gGameState[0].level < 0x2E && gGameState[0].level != 0x2A && gDemoMode == 0) {
             D_801FA754 = D_801E76D4 = 4;
         } else if (D_801FA754 != -1) {
             D_801E76D4 = 0;
@@ -343,7 +343,7 @@ void func_8012C5E0(void) {
     }
     if (D_802004E0 == D_801E76D4 * D_801FA6A0) {
         D_801FA754 = D_801E6910[gGameState[0].level].unk36;
-        if (D_801FA754 == -1 && gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].unk03 != 0 && gGameState[0].level < 0x2E && gGameState[0].level != 0x2A && D_801EC7F0 == 0) {
+        if (D_801FA754 == -1 && gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].unk03 != 0 && gGameState[0].level < 0x2E && gGameState[0].level != 0x2A && gDemoMode == 0) {
             D_801FA754 = D_801E6790[D_801E6910[gGameState[0].level].unk2C].score;
         }
         if (D_801FA754 == -1) {
@@ -357,7 +357,7 @@ void func_8012C5E0(void) {
     if (gGameState[0].unk54 & 1) {
         return;
     }
-    if (D_801EC7D2 == 0 && D_802004E0 % D_801FA6A0 == 0 && D_802004E0 != 0 && D_801E7460 == 0 && D_801E7620 == 0 && D_801FA754 > 0) {
+    if (gWorldFrozen == 0 && D_802004E0 % D_801FA6A0 == 0 && D_802004E0 != 0 && D_801E7460 == 0 && D_801E7620 == 0 && D_801FA754 > 0) {
         if (D_801E76D4 != 0 && D_801E76D4 * D_801FA6A0 >= D_802004E0) {
             func_801793DC(D_801E76D6, 0xC8, 0x80, 0x80);
         } else if (D_802004E0 % (D_801FA6A0 * 2) != 0) {
@@ -368,7 +368,7 @@ void func_8012C5E0(void) {
         D_801FA754--;
         D_801E76D0 = 10.0f;
         if (D_801FA754 == 0 && D_802004E0 >= D_801E76D4 * D_801FA6A0) {
-            D_801EC7D2 = 1;
+            gWorldFrozen = 1;
             D_801E76DC = D_801E76DA;
         }
     }
@@ -1650,7 +1650,7 @@ void func_80131424(void) {
             D_801FA6FC--;
         }
         D_802902D8.unkD4->unk04 = 0x29;
-        if (D_801EC7D2 == 0) {
+        if (gWorldFrozen == 0) {
             D_801FA6F0[1] -= D_801FAA90[D_80202218].stickX / D_801E7738;
             D_801FA6F0[1] = MIN(MAX(4.712388981, D_801FA6F0[1]), 7.853981635);
             D_801FA6F0[0] += D_801FAA90[D_80202218].stickY / D_801E7734;

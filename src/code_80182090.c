@@ -939,7 +939,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(&D_801ED400.g, pp, 1);
         func_801831FC(&D_801ED400.b, pp, 1);
         func_801831FC(&D_801ED400.min, pp, 2);
-        func_801831FC(&D_801EC7DA, pp, 2);
+        func_801831FC(&gViewFar, pp, 2);
         func_80181DC8(&D_801ED400.r, &D_801ED400.g, &D_801ED400.b);
         D_8028D7E0 = D_801ED400;
         return 1;

@@ -2025,7 +2025,7 @@ void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags) {
  * runs it (func_80195224) or, when it is asleep, only carries its position
  * to the sprites of its model's root node.  An enemy runs when its type has
  * flag 0x200000, when the frame counter is at zero, when it is the one the
- * player is holding, when it is within sqrt(D_801EC7DA^2 + 40000) of the
+ * player is holding, when it is within sqrt(gViewFar^2 + 40000) of the
  * camera's actor D_8028F8E0, or when it is a type 9 with its first sound
  * playing.  Two flags are cleared for the next frame either way.
  *
@@ -2049,7 +2049,7 @@ void func_80194FE8(void) {
         func_80178760(&D_802996E8[i].unk2C8[1]);
         if ((D_801ED8F0[D_802996E8[i].actor.unk20].unk44 & 0x200000) || D_802004E0 == 0 ||
             D_8029F468.unk04 == &D_802996E8[i] ||
-            vec3DistSq(&D_802996E8[i].actor.unk34, &D_8028F8E0.unk34) <= D_801EC7DA * D_801EC7DA + 40000 ||
+            vec3DistSq(&D_802996E8[i].actor.unk34, &D_8028F8E0.unk34) <= gViewFar * gViewFar + 40000 ||
             (D_802996E8[i].actor.unk20 == 9 && D_802996E8[i].unk2C8[0].handle != 0)) {
             func_80195224(i);
         } else if (D_802996E8[i].actor.unkC8->unk0C->nSub > 0) {

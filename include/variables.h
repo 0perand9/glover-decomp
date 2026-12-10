@@ -209,35 +209,35 @@ extern s32 D_801EC740;
 extern u8 D_801EC748;
 extern u8 D_801EC749;
 extern s16 *D_801EC768;
-extern f32 D_801EC7A0;
+extern f32 gViewFarSq;
 extern u8 D_801EC7A4;
-extern u8 D_801EC7A5;
-extern u8 D_801EC7A6;
+extern u8 gDrawRequest;
+extern u8 gDrawActive;
 extern u8 D_801EC7A7;
-extern u8 D_801EC7A8;
-extern Vec3f D_801EC7B0;
-extern s32 D_801EC7C8;
+extern u8 gGfxFreeze;
+extern Vec3f gViewUpRest;
+extern s32 gGfxTasksPending;
 
 /* jalloc's switch between the two ends of the table: allocations made
- * once the frame counter D_802004E0 is running, with D_801EC7CC at 2 or more,
+ * once the frame counter D_802004E0 is running, with gGfxFrameCount at 2 or more,
  * are dynamic. Both are s32 in the files that own them. (code_8013FBC0.c) */
-extern s32 D_801EC7CC;
+extern s32 gGfxFrameCount;
 
-extern u8 D_801EC7D0;
-extern u8 D_801EC7D2;
+extern u8 gGfxTaskCount;
+extern u8 gWorldFrozen;
 extern u8 D_801EC7D3;
 extern u8 D_801EC7D8;
-extern s16 D_801EC7DA;
-extern s16 D_801EC7DC;
-extern s16 D_801EC7DE;
-extern s16 D_801EC7E0;
-extern u8 D_801EC7E2;
-extern u8 D_801EC7E3;
-extern u8 D_801EC7E6;
-extern u8 D_801EC7EB;
+extern s16 gViewFar;
+extern s16 gViewNear;
+extern s16 gViewFov;
+extern s16 gViewFovTarget;
+extern u8 gRenderTexEdge;
+extern u8 gRenderXlu;
+extern u8 gRenderZBuffer;
+extern u8 gMicrocode;
 extern u8 D_801EC7EC;
-extern s32 D_801EC7F0;
-extern u8 D_801EC7F4;
+extern s32 gDemoMode;
+extern u8 gFrameIndex;
 extern s32 D_801EC818;
 extern s32 D_801EC860;
 extern s32 D_801EC86C;
@@ -284,7 +284,7 @@ extern f32 D_801EF474;
 extern s32 D_801EF480;
 extern s32 D_801EF484;
 extern s8 D_801EFC80[];
-extern u8 D_801EFC92;
+extern u8 gFrameInterval;
 extern u8 D_801EFCA0;
 extern Vec3f D_801EFCCC;
 extern Vec3f D_801EFCD8;
@@ -464,7 +464,7 @@ extern u8 D_80202218;
 
 extern u8 gGraphicsThread[];
 extern u8 D_8025D0B0;
-extern u8 *D_8025D0C0;
+extern u8 *gGfxFrame;
 extern u8 gDmaIoMesg[];
 
 /* The shared buffer every file formats its debug output into; the result

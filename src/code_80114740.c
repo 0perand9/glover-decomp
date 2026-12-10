@@ -193,7 +193,7 @@ void func_80114784(void) {
 
 s32 func_80114C5C(void) {
     D_801E6680 = 0;
-    D_801EFC92 = 3;
+    gFrameInterval = 3;
     D_801ED3BC = 1.0f;
     textSetFont(1);
     D_801E5898 = 1;
@@ -249,7 +249,7 @@ s32 func_80114F64(void) {
         }
         return 0;
     }
-    D_801EFC92 = 2;
+    gFrameInterval = 2;
     D_801ED3BC = 1.0f;
     return 1;
 }

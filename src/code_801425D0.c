@@ -160,7 +160,7 @@ extern u8      D_8028F914[];
 /* D_80269F80, D_80269F84 and D_8026A054 are this object's fields at +0x10,
  * +0x14 and +0xE4. The target's `addiu $v0,$v0,-0xE4` is cc1's related-value
  * CSE, which only fires when the addresses share one symbol. */
-extern u8      D_801EC7D1;
+extern u8      gMicrocodeDefault;
 extern u8      D_801EC7E4;
 extern u8      D_80263AC0[];
 extern u8     *D_80269F3C;
@@ -654,15 +654,15 @@ void func_801431AC(void) {
     }
     profStop(3);
     D_801EC86C = 0;
-    D_801EC7E6 = 1;
+    gRenderZBuffer = 1;
     D_801EC866 = 0;
-    D_80269F3C = D_80263AC0 + D_801EC7F4 * 12800;
+    D_80269F3C = D_80263AC0 + gFrameIndex * 12800;
     profStart(3, "NEAR");
-    D_801EC7EB = D_801EC7D1;
-    func_8013CEEC();
-    func_8013A874();
-    func_8013A284();
-    func_8013A1F4();
+    gMicrocode = gMicrocodeDefault;
+    gfxInitState();
+    gfxSetRenderMode();
+    gfxSetupView();
+    gfxLoadModelIdentity();
     if (D_801ED400.enable != 0) {
         g = gDisplayListHead++;
         g->w0 = 0xF8000000;
@@ -696,14 +696,14 @@ void func_801431AC(void) {
     }
     if (D_80289310 != 0) {
         sp = func_8014BB90();
-        D_801EC7EB = D_801EC7D1;
+        gMicrocode = gMicrocodeDefault;
         g3 = gDisplayListHead++;
         g3->w0 = 0xE7000000;
         g3->w1 = 0;
-        func_8013CEEC();
-        func_8013A874();
-        func_8013A284();
-        func_8013A1F4();
+        gfxInitState();
+        gfxSetRenderMode();
+        gfxSetupView();
+        gfxLoadModelIdentity();
     }
     for (q = D_80269F70.sentinel.unk14; q != &D_80269F70.sentinel; q = q->unk14) {
         m = q->unkC8->unk0C;
@@ -745,9 +745,9 @@ void func_801431AC(void) {
         func_801BB0A4();
         D_801EC7EC = 0;
     }
-    func_8013A6B0();
+    gfxSetupViewOrigin();
     D_801EC866 = 1;
-    func_8013A874();
+    gfxSetRenderMode();
     for (i = 0; i < D_801EC860; i++) {
         D_80269F40[i]->unk18 = 0;
         if ((D_80269F40[i]->unkC8->unk0C->flags.h.h32 & 8) == 0) {
@@ -804,7 +804,7 @@ void func_801437E4(Actor *a) {
      * function then gets emitted here instead of at its real position. See
      * the note in the commit message. */
     if (D_801EC866 == 0 && func_80145258(a) == 0) return;
-    if (D_801EC7D2 == 0 && D_8025D0B0 != 0) {
+    if (gWorldFrozen == 0 && D_8025D0B0 != 0) {
         p = a->unkD4;
         if (p == NULL || p->unk02 == -1 || D_8029999C[p->unk02].unk00 == 0) {
             func_80133BD0(a);
@@ -1092,23 +1092,23 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
     D_801EC8E4 = 0;
     if (D_801EC7E4 == 0) {
         if (m->flags.h.h32 & 4) {
-            if (D_801EC7E2 == 0) {
-                D_801EC7E2 = 1;
+            if (gRenderTexEdge == 0) {
+                gRenderTexEdge = 1;
                 D_801EC8E4 = 1;
             }
         } else {
-            if (D_801EC7E2 == 1) {
-                D_801EC7E2 = 0;
+            if (gRenderTexEdge == 1) {
+                gRenderTexEdge = 0;
                 D_801EC8E4 = 1;
             }
         }
         if (m->flags.h.h32 & 2) {
-            if (D_801EC7E3 == 0) {
-                D_801EC7E3 = 1;
+            if (gRenderXlu == 0) {
+                gRenderXlu = 1;
                 D_801EC8E4 = 1;
             }
             if (m->unk18 == NULL) {
-                D_801EC7E3 = 1;
+                gRenderXlu = 1;
             }
             frac = (f32)D_801EC87A / 100.0f;
             frac = frac * (f32)m->unk0D;
@@ -1121,13 +1121,13 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
             }
             D_801EC878 = alpha;
         } else {
-            if (D_801EC7E3 == 1) {
-                D_801EC7E3 = 0;
+            if (gRenderXlu == 1) {
+                gRenderXlu = 0;
                 D_801EC8E4 = 1;
             }
         }
         if (D_801EC8E4 != 0) {
-            func_8013A874();
+            gfxSetRenderMode();
         }
     } else {
         Gfx *g = gDisplayListHead++;
@@ -1137,22 +1137,22 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
 
     if (D_801EC87C == 1 || D_8026A144 == 0) {
         mtxStackCopyTop();
-        guMtxF2L(D_80284D74.m, (Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C);
+        guMtxF2L(D_80284D74.m, (Mtx *)(gGfxFrame + 0x80) + D_801EC86C);
         if (D_801EC87C == 1 && D_80263ABC != 0) {
             guMtxF2L(D_80284D74.m, (Mtx *)D_80263ABC);
         }
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = 0x01040040;
-            g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
+            g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + D_801EC86C++) - 0x80000000;
         }
         D_801EC870++;
     } else {
-        ((Mtx *)(D_8025D0C0 + 0x80))[D_801EC86C] = *(Mtx *)D_80263ABC;
+        ((Mtx *)(gGfxFrame + 0x80))[D_801EC86C] = *(Mtx *)D_80263ABC;
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = 0x01040040;
-            g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
+            g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + D_801EC86C++) - 0x80000000;
         }
         D_801EC870++;
     }
@@ -1402,7 +1402,7 @@ s32 func_80145258(Actor *a) {
     f32 scratch[16];
     f32 d;
 
-    d = a->unk30 + (f32)D_801EC7DA;
+    d = a->unk30 + (f32)gViewFar;
     if (d * d < a->unk18) {
         return 0;
     }

@@ -582,7 +582,7 @@ void func_8011C8F4(s32 level) {
     debugPrint(sprintf(gDebugBuf, "IMP:level:%d\n", level));
     func_8015C924(&D_802902D8);
     func_8015C924(&D_8029F978);
-    D_801EC7DA = 1000;
+    gViewFar = 1000;
     func_80182090(level);
     if (level == 8) {
         for (i = gSaveSlots[gSaveSlotIndex].unk13 + 1; i < 8; i++) {
@@ -668,7 +668,7 @@ void func_8011CCF0(void) {
 }
 
 /* What loadLevel resets and loads. D_801EC7A4, D_801E7658, D_801EEB78,
- * D_801ED408, D_801F8BD0, D_802AA720/798/828 and D_801EC7A0 are declared as
+ * D_801ED408, D_801F8BD0, D_802AA720/798/828 and gViewFarSq are declared as
  * the files that own or share them do (code_80139D70.c, code_8010E0D0.c,
  * code_80162BE0.c, code_8014A5C0.c, code_801B7B40.c, code_801B4010.c). The
  * five bitmap handles are handed to func_8014FCF8 by address and typed like
@@ -699,8 +699,8 @@ void func_8011C8F4(s32 level);
  * (func_80128F74 reads the first of records 0..8 and both of record 0). */
 
 extern s32    *D_8028DA38;
-extern Vec3f   D_801EC7B0;
-extern Vec3f   D_801EC7BC;
+extern Vec3f   gViewUpRest;
+extern Vec3f   gViewUp;
 extern ObjB    D_80289320;
 extern ObjB    D_8028F5A0;
 extern ObjB    D_8028F618;
@@ -801,27 +801,27 @@ void freeLevel2(s32 arg0) {
         }
     }
     stopDrawing("freelevel2");
-    D_801EC7D2 = 0;
-    D_801EC7B0.x = 0.0f;
-    D_801EC7B0.y = 1.0f;
-    D_801EC7B0.z = 0.0f;
-    D_801EC7BC.x = 0.0f;
-    D_801EC7BC.y = 1.0f;
-    D_801EC7BC.z = 0.0f;
+    gWorldFrozen = 0;
+    gViewUpRest.x = 0.0f;
+    gViewUpRest.y = 1.0f;
+    gViewUpRest.z = 0.0f;
+    gViewUp.x = 0.0f;
+    gViewUp.y = 1.0f;
+    gViewUp.z = 0.0f;
     for (i = 0; i < 4; i++) {
         jfree(&D_8029F5D8[i].unkD4);
         D_8029F468.unk161 = 0;
     }
     func_8014F38C();
-    D_801EC7E0 = 0x2D;
-    D_801EC7DE = 0x2D;
+    gViewFovTarget = 0x2D;
+    gViewFov = 0x2D;
     jfree(&D_801E76B0);
     D_8028F814 = 0;
     D_8028F9C8.unk12C = 0;
     if (D_8028FBD8.unk546 != 0) {
         func_80176AFC();
     }
-    if (D_801EC7F4 != 0) {
+    if (gFrameIndex != 0) {
         D_8028DA38 = &D_80284E98;
     } else {
         D_8028DA38 = &D_80289398;
@@ -1026,7 +1026,7 @@ void freeLevel2(s32 arg0) {
 /* Loads a level: resets the per-level state, picks the texture and object
  * banks (the world's, from D_801E7390, and the level's own, Level.unk28),
  * loads the HUD and effect bitmaps -- with the eleven controller-diagram
- * sprites when D_801EC7F0 is 2 -- builds the scene (func_80142A10,
+ * sprites when gDemoMode is 2 -- builds the scene (func_80142A10,
  * func_8011C8F4), starts the level's music and sets the squared draw
  * distance.
  *
@@ -1036,7 +1036,7 @@ void freeLevel2(s32 arg0) {
  *    0x8011DDCC). With the test as `== 0x2C` it is a `bnel` and three words
  *    short (434/437 LCS).
  *  - the draw distance is a 46-way `switch (level)`, jtbl_80100FC0, with the
- *    squared D_801EC7DA under the case labels and 40000.0f as the default
+ *    squared gViewFar under the case labels and 40000.0f as the default
  *    (anything from 46 up takes the 40000.0f arm).
  *  - D_801F0124 is a `char *`: the byte at [10] is set to '1' plus
  *    func_801A67E4()'s result, a digit in a file name.
@@ -1046,7 +1046,7 @@ void freeLevel2(s32 arg0) {
  * from 0x8011DDF0 is cse sharing the member's address along each path; every
  * access is written gGameState[0].level. */
 void loadLevel(s32 level) {
-    D_801EC7D2 = 0;
+    gWorldFrozen = 0;
     stopDrawing("loadlevel");
     D_801EC7A4 = 0;
     D_801E7468 = 0;
@@ -1056,7 +1056,7 @@ void loadLevel(s32 level) {
     gGameState[0].level = level;
     D_80297BEC &= 0xFFEFF87F;
     D_801F0124[10] = func_801A67E4() + '1';
-    D_801EFC92 = 3;
+    gFrameInterval = 3;
     D_801E765A = 0;
     D_801E7658 = 0;
     D_801EEB78 = 1;
@@ -1067,7 +1067,7 @@ void loadLevel(s32 level) {
     func_80191260();
     func_8014F510(2);
     D_801ED408 = 0;
-    if (D_801EC7F0 == 2) {
+    if (gDemoMode == 2) {
         D_801ED408 = 1;
         func_8014F510(0x12);
         func_8014A460(&D_801F8BD0[0], "padnobut1.bmp", 0x2E, 0xB6, 0, 1);
@@ -1127,10 +1127,10 @@ void loadLevel(s32 level) {
     func_80150EA4(D_801E6910[gGameState[0].level].unk28);
     func_80142A10();
     func_8011C8F4(level);
-    D_801EC7CC = 0;
+    gGfxFrameCount = 0;
     if (gGameState[0].level == 0x2A) {
         func_80177A14(D_801E6910[D_801E7390[gGameState[0].unk03].unk02[0]].unk35);
-    } else if (D_801EC7F0 != 2 || gGameState[0].level == 0x27) {
+    } else if (gDemoMode != 2 || gGameState[0].level == 0x27) {
         if (gGameState[0].mode == 0xF) {
             func_80177A14(0x19);
         } else {
@@ -1146,10 +1146,10 @@ void loadLevel(s32 level) {
     case 33: case 34:
     case 38:
     case 40: case 41: case 42: case 43: case 44: case 45:
-        D_801EC7A0 = D_801EC7DA * D_801EC7DA;
+        gViewFarSq = gViewFar * gViewFar;
         break;
     default:
-        D_801EC7A0 = 40000.0f;
+        gViewFarSq = 40000.0f;
         break;
     }
     D_801FAA90[D_80202218].unk0E0[2] = 99999;
@@ -1680,7 +1680,7 @@ void timeTrial(void) {
         }
         if (D_801FAA90[D_80202218].unk036[0] != 0 && D_801F7F74 != 0) {
             func_801793DC(0xD8, 100, 0x80, 0x80);
-            D_801EC7D2 = 1;
+            gWorldFrozen = 1;
             func_8014D4D0();
             D_801E75B4 = 200;
         } else if (D_801FAA90[D_80202218].unk036[1] != 0 ||
@@ -1689,7 +1689,7 @@ void timeTrial(void) {
             if (D_801F7E08 != 0) {
                 D_801F7E08 = 0;
             } else {
-                D_801EC7D2 = 1;
+                gWorldFrozen = 1;
                 func_8014D4D0();
                 D_801E75B4 = -200;
             }
@@ -1956,7 +1956,7 @@ void stNewLevel(s32 level) {
     s32 i;
 
     if (level == 0x27) {
-        D_801EC7F0 = 2;
+        gDemoMode = 2;
     }
     D_801ED670 = 0;
     if (gSaveSlots[gSaveSlotIndex].unk11 == 0) {
@@ -1979,16 +1979,16 @@ void stNewLevel(s32 level) {
     D_8028F9C8.unk100 = &D_802902D8.unk34;
     D_80201004 = 0;
     D_802004E0 = 0;
-    D_801EC7CC = 0;
+    gGfxFrameCount = 0;
     D_801ED680 = 1.2f;
     stopDrawing("stnewlevel");
     textQueueClear();
     func_8011FD80();
     D_801EF480 = D_801E6910[level].unk30;
-    if (D_801EC7F0 == 1) {
+    if (gDemoMode == 1) {
         D_801EC768 = jalloc(0x2800, 0, "reckey");
         D_801FB260 = D_801EC768 + 2;
-    } else if (D_801EC7F0 == 2) {
+    } else if (gDemoMode == 2) {
         D_801EC768 = (s16 *)func_801526C4(level);
     }
     func_8011C870();
@@ -2086,12 +2086,12 @@ void stNewLevel(s32 level) {
     if (gGameState[0].mode != 0xD) {
         if (gGameState[0].level < 0x2E) {
             gGameState[0].mode = 4;
-            D_801EC7E0 = 0x2D;
-            D_801EC7DE = 0x2D;
+            gViewFovTarget = 0x2D;
+            gViewFov = 0x2D;
         } else {
             gGameState[0].mode = 5;
-            D_801EC7E0 = 0x23;
-            D_801EC7DE = 0x23;
+            gViewFovTarget = 0x23;
+            gViewFov = 0x23;
         }
     }
     if (gGameState[0].level == 0x19 || gGameState[0].level == 0x1C) {
@@ -2246,14 +2246,14 @@ void eolScn(void) {
     if (D_801E746C == 0) {
         D_801F7F84 = D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score;
         D_801F7F80 = func_8012801C();
-        D_801EFC92 = 2;
+        gFrameInterval = 2;
         D_801F7F7C = -1;
         gGameState[0].unk0C = 300;
         D_801ED400.r = 0;
         D_801ED400.b = 0;
         D_801ED400.g = 0;
         D_801ED400.enable = 0;
-        D_801EC7DA = 1000;
+        gViewFar = 1000;
         D_802978E8.unk00.x = 5000.0f;
         if (gGameState[0].unk03 < 4) {
             func_8014F510(1);
@@ -2458,11 +2458,11 @@ void eolScn(void) {
         D_801F7F7C = -1;
         D_801E75C4 = 200;
         func_8014D4D0();
-        D_801EC7D2 = 1;
+        gWorldFrozen = 1;
     }
     if (func_8014D5E0() != 0) {
         D_801E75C4 = 0;
-        D_801EFC92 = 3;
+        gFrameInterval = 3;
         func_8014AAB8(&D_801F94D0);
         func_8014AAB8(&D_801F92F8);
         func_8014AAB8(&D_801F9280);
@@ -2620,7 +2620,7 @@ void eowScn(void) {
         func_80133998(D_80269F40[2], 0, 1, 1, 0.8f);
         D_80269F40[2]->unkBC.x = 2.0f;
         D_80269F40[2]->unkBC.y = 1.5f;
-        D_801EC7DA = 10000;
+        gViewFar = 10000;
         func_801890EC(&D_801F91B0, 0xFF, 0x82, 0xFF, 0xFF, 0x82, 0xFF, 4.0f, 1.0f, 0.0f);
         D_801F91B0.next = NULL;
         func_80188FD8(&D_801F91B0);
@@ -2628,7 +2628,7 @@ void eowScn(void) {
         func_8012A738(0, 0, 0);
         func_8014E760();
         func_80177A14(0x3B);
-        D_801EFC92 = 2;
+        gFrameInterval = 2;
         gGameState[0].unk54 &= ~1;
         func_8014D548();
         startDrawing("eowscn");
@@ -2709,15 +2709,15 @@ void eowScn(void) {
     if (D_801E75F4 == 0 && D_801E7474 > 500) {
         D_801E75F4 = 200;
         func_8014D4D0();
-        D_801EC7D2 = 1;
+        gWorldFrozen = 1;
     }
     if (D_801E75F4 == 0 && func_801399EC(D_80202218) != 0) {
         D_801E75F4 = 200;
         func_8014D4D0();
-        D_801EC7D2 = 1;
+        gWorldFrozen = 1;
     }
     if (func_8014D5E0() != 0) {
-        D_801EFC92 = 3;
+        gFrameInterval = 3;
         func_8010F94C();
         freeScn();
         stNewLevel(gGameState[0].level);
@@ -2949,7 +2949,7 @@ void levelTransition(void) {
     if (gGameState[0].mode < 4 || gGameState[0].mode > 5) {
         return;
     }
-    if (D_801EC7D2 == 0) {
+    if (gWorldFrozen == 0) {
         if (D_801E7466 != 0) {
             if (--D_801E7466 == 0) {
                 levelExitRequest(gGameState[0].unk11, 1, 1);
@@ -2976,7 +2976,7 @@ void levelTransition(void) {
                     VSCALE(&D_802902D8.unkBC, 0.8);
                 }
             }
-            if (D_801EC7D2 == 0 && (D_802902D8.unkDC->unk04 == 4 || --D_801E7460 == 0 ||
+            if (gWorldFrozen == 0 && (D_802902D8.unkDC->unk04 == 4 || --D_801E7460 == 0 ||
                                     (D_801FB280[D_80202218].button & 0x8000))) {
                 levelExitRequest(gGameState[0].unk11, 1, 1);
             }
@@ -3009,7 +3009,7 @@ void levelTransition(void) {
         func_80179524();
     }
     if (func_8014D5E0() != 0 && (gGameState[0].unk54 & 1)) {
-        if (D_801EC7F0 == 1) {
+        if (gDemoMode == 1) {
             func_8010D5FC(D_801FAA18);
         }
         if (D_80000300 == 0) {
@@ -3071,7 +3071,7 @@ void levelTransition(void) {
             break;
         case 2:
             if (gGameState[0].level == 0x26) {
-                D_801EC7F0 = 2;
+                gDemoMode = 2;
             }
             D_801EFD00 = -1;
             gGameState[0].mode = 8;
@@ -3541,7 +3541,7 @@ void func_80125294(void) {
     if (gGameState[0].level == 40) {
         if (D_801E7470 == 1) {
             func_8010F94C();
-            D_801EC7D2 = 0;
+            gWorldFrozen = 0;
             func_8012AD30(2);
             D_802902D8.unk26 = 100;
             D_80299960 = 200;
@@ -3604,7 +3604,7 @@ void func_80125294(void) {
     if (func_8014D5E0() != 0) {
         D_801E7470 = 0;
         D_801E764C = 0;
-        D_801EC7D2 = 0;
+        gWorldFrozen = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
         gGameState[0].unk0C = 300;
         func_801C0A2C(1, 1);
@@ -3947,7 +3947,7 @@ void func_8012643C(void) {
     s16 y;
     u8 alpha;
 
-    if (D_801EC7D2 != 0 || (gGameState[0].unk54 & 1)) {
+    if (gWorldFrozen != 0 || (gGameState[0].unk54 & 1)) {
         if (D_801E76DC == 0 && D_801F20F0 == 0 && D_801E7470 == 0 &&
             (gSaveSlots[gSaveSlotIndex].unk11 != 2 || D_801FA754 != 0)) {
             D_801E7658 *= 0.9;
@@ -4013,7 +4013,7 @@ void func_8012643C(void) {
             break;
         }
         D_801E7667 = 0;
-        D_801EC7D2 = 1;
+        gWorldFrozen = 1;
         D_801E7665 = 0;
         D_802AA828.unk0C = D_802AA828.unk10 = D_802AA720.unk0C = D_802AA720.unk10 = 0.0f;
         func_8014AB20(&D_802AA828);
@@ -4241,7 +4241,7 @@ void func_8012643C(void) {
                     levelExitRequest(0xF, 1, 0);
                     D_801E765C = 0;
                     D_801EC7D3 = 0;
-                    D_801EC7D2 = 0;
+                    gWorldFrozen = 0;
                     D_801E7667 = 0;
                     D_802004E0 = 0;
                     D_801E747C = 0;
@@ -4284,7 +4284,7 @@ void func_8012643C(void) {
     }
     if (D_801E765C == 1012) {
         D_801EC7D3 = 0;
-        D_801EC7D2 = 0;
+        gWorldFrozen = 0;
         func_8014AAB8(&D_802AA720);
         func_8014AAB8(&D_802AA828);
         D_801E765C = 0;
@@ -4435,14 +4435,14 @@ void func_801282BC(void) {
     }
     func_80125040();
     if (D_801E747C == 0) {
-        D_801E7668 = D_801EC7DE;
-        D_801EC7E0 = 0x2D;
-        D_801EC7DE = 0x2D;
+        D_801E7668 = gViewFov;
+        gViewFovTarget = 0x2D;
+        gViewFov = 0x2D;
         D_801ED400.r = 0x82;
         D_801ED400.g = 0x82;
         D_801ED400.b = 0xC8;
         D_801ED400.enable = 1;
-        D_801EC7DA = 0x9C4;
+        gViewFar = 0x9C4;
         func_8014F510(0);
         drainSceneList();
         func_8014D548();
@@ -4675,7 +4675,7 @@ void levelExitRequest(s32 arg0, s32 arg1, s32 arg2) {
             D_801F94CC = (f32)D_80290188[4] / 20.0f;
         }
         if (arg1 != 0) {
-            D_801EC7D2 = 1;
+            gWorldFrozen = 1;
         }
         if (arg0 == 15) {
             func_8012A77C(D_80290188[0]);
@@ -5266,7 +5266,7 @@ void func_80129AFC(void) {
         D_801ED400.b = 2;
         D_801ED400.min = 0x3D4;
         D_8028D7E0 = D_801ED400;
-        D_801EC7DA = 3000;
+        gViewFar = 3000;
         func_8014FCF8(&D_8028F350.sentinel.next->unk48, crcString("hubevil.bmp"), 1);
         D_8028F350.sentinel.next->unk48->unk0E--;
     }

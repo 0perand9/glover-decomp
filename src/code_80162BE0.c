@@ -421,7 +421,7 @@ void func_80162FF8(void) {
             sp20.z = D_8028F9C8.unk100->z - D_8028F8E0.unk34.z;
             D_8028F9C8.unk158 = angleWrap(atan2Table(sp20.x, sp20.z));
             if (D_8028F9C8.unk14C == 0) {
-                if (D_8028F9C8.unk1A8 == 0 && D_801EC7D2 == 0 &&
+                if (D_8028F9C8.unk1A8 == 0 && gWorldFrozen == 0 &&
                     sqrtf(D_802902D8.unk58.x * D_802902D8.unk58.x + D_802902D8.unk58.z * D_802902D8.unk58.z) > D_801EEBB4 &&
                     D_802902D8.unkD4->unk04 != 0x1D) {
                     a = angleDiff(D_8028F8E0.unk78.y, angleWrap(D_802902D8.unk78.y));

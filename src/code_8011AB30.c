@@ -256,7 +256,7 @@ void func_8011AB30(void) {
     cam->act.unk28 = cam->act.unk28 | 0x4000;
     cam->unk2C->unk44.y = cam->unk2C->unk38.y;
     cam->unk2C->unk44.x = cam->unk2C->unk38.x;
-    if (D_801EC7D2 == 0) {
+    if (gWorldFrozen == 0) {
         if (D_801F9628.head.next == NULL || D_801F9628.head.next->unk08 == 0) {
             cam->unk2C->unk38.y = angleWrap(
                 cam->unk2C->unk38.y -
@@ -337,7 +337,7 @@ void func_8011AB30(void) {
                   1.0f - D_801E6740);
     func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z, &D_801F7D40,
                   &D_801ED3C4, 0xA, 0);
-    if (D_801EC7D2 != 0) {
+    if (gWorldFrozen != 0) {
         return;
     }
     if (D_801F9628.head.next != NULL && D_801F9628.head.next->unk08 != 0) {

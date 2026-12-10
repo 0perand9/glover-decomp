@@ -500,3 +500,9 @@ boot/threads/game loop, scheduler, profiler, Jalloc and the ROM loader, LZSS,
 CRC-32, EEPROM save, maths, text printer) and notes/names/core_modes.tsv (the
 game-mode handlers, stopDrawing/startDrawing, `Unk801E7530` -> `GameState`,
 `D_801E7530` -> `gGameState`, `GameState.unk00/unk01` -> `.mode/.level`).
+
+Phase 2, core + audio (notes/names/core.tsv from "Phase 2", notes/names/audio.tsv):
+the graphics state and frame tasks of code_80139D70 (gfx*, gView*, gRender*,
+gGfxTask*, the local `Task` -> `GfxTask` with the SDK's OSScTask member names),
+the scheduler record's members (`Sched`/`GameCtx`, OSSched's roles) and its
+globals; include/variables.h and include/functions.h follow the tables.
