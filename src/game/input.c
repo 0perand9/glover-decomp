@@ -22,6 +22,7 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "collect.h"
 #include "collide.h"
 #include "draw.h"
 #include "game.h"
@@ -429,7 +430,7 @@ static void lookViewEnter(void) {
     D_8028FB98 = 0;
     gCamera.unk1A4 = 0;
     gCamEye.targetRot.y = gCamEye.rot.y;
-    gCamEye.beh->steer[1] = 1;
+    gCamEye.beh->steer[1] = STEER_HALF;
     gHitMarkScaleTarget = 0.002f;
     gCamEye.col->spheres[0].unk18 = gCamEye.col->spheres[0].unk1C = 5.0f;
     gLookSavedYaw = gCamEye.rot.y;
@@ -443,14 +444,14 @@ void lookViewExit(void) {
 
     dir.z = sLookAtDistance * MIN(MAX(0.5, D_801EEB84), 1.0);
     dir.x = dir.y = 0.0f;
-    vec3RotateAxis(&dir, &dir, -gCamEye.rot.x, 0);
+    vec3RotateAxis(&dir, &dir, -gCamEye.rot.x, AXIS_X);
     vec3RotateY(&dir, &dir, gCamEye.rot.y);
     gCamera.lookAt.pos.x = gCamEye.pos.x + dir.x;
     gCamera.lookAt.pos.y = gCamEye.pos.y + dir.y;
     gCamera.lookAt.pos.z = gCamEye.pos.z + dir.z;
     gControlMode = CONTROL_MODE_NORMAL;
     gCamera.unk1A4 = 1;
-    gCamEye.beh->steer[1] = 0;
+    gCamEye.beh->steer[1] = STEER_OFF;
     gCamEye.beh->turnSpeed = 0.05f;
     gCamera.unk17C = 0.0f;
     gCamera.unk174 = 1.0f;
@@ -484,7 +485,7 @@ void playerControls(void) {
     f32 len;
 
     if (gPads[gPadPort].pressed[PAD_START] && gPaused == 0 && gGameState[0].fade == 0 && gGameOverTick == 0 && gPauseBlocked == 0) {
-        sfxPlay(0xB3, 0x78, 0x80, 0x80);
+        sfxPlay(SFX_PAUSE, 0x78, 0x80, 0x80);
         gPaused = 1;
     }
     if (gPlayer.inputLock != 0) {
@@ -499,7 +500,7 @@ void playerControls(void) {
         if (gPads[gPadPort].pressed[PAD_CUP]) {
             lookViewEnter();
         }
-    } else if (gCamEye.beh->steer[1] == 2) {
+    } else if (gCamEye.beh->steer[1] == STEER_FULL) {
         if (gPads[gPadPort].pressed[PAD_CDOWN] || gPads[gPadPort].pressed[PAD_CUP] || gPads[gPadPort].pressed[PAD_A] ||
             gPads[gPadPort].pressed[PAD_B] || gPads[gPadPort].pressed[PAD_Z]) {
             D_8028FB98 = 1;
@@ -535,7 +536,7 @@ void playerControls(void) {
         vec2.z = -20.0f;
         vec2.x = 0.0f;
         vec2.y = 15.0f;
-        vec3RotateAxis(&vec, &vec2, -gCamEye.rot.x, 0);
+        vec3RotateAxis(&vec, &vec2, -gCamEye.rot.x, AXIS_X);
         vec3RotateY(&vec2, &vec, gCamEye.rot.y);
         vec2.x += gPlayerActor.pos.x;
         vec2.y += gPlayerActor.pos.y;
@@ -544,7 +545,7 @@ void playerControls(void) {
         vec.y = vec2.y - gCamEye.pos.y;
         vec.z = vec2.z - gCamEye.pos.z;
         dist = VEC_LEN(&vec);
-        if (gCamEye.beh->steer[1] == 2) {
+        if (gCamEye.beh->steer[1] == STEER_FULL) {
             if (D_8028FB98 != 0) {
                 gCamEye.targetRot.x = sLookExitPitch;
                 gCamEye.targetRot.y = gLookSavedYaw;
@@ -568,7 +569,7 @@ void playerControls(void) {
                     vec2.z = -20.0f;
                     vec2.x = 0.0f;
                     vec2.y = 15.0f;
-                    vec3RotateAxis(&vec, &vec2, -gCamEye.targetRot.x, 0);
+                    vec3RotateAxis(&vec, &vec2, -gCamEye.targetRot.x, AXIS_X);
                     vec3RotateY(&vec2, &vec, gCamEye.targetRot.y);
                     vec2.x += gPlayerActor.pos.x;
                     vec2.y += gPlayerActor.pos.y;
@@ -596,13 +597,13 @@ void playerControls(void) {
                 gCamEye.beh->turnSpeed = MIN(20.0f / dist, 0.2);
             } else {
                 gCamEye.beh->turnSpeed = 0.1f;
-                gCamEye.beh->steer[1] = 2;
+                gCamEye.beh->steer[1] = STEER_FULL;
             }
         }
         vec2.z = -20.0f;
         vec2.x = 0.0f;
         vec2.y = 15.0f;
-        vec3RotateAxis(&vec, &vec2, -gCamEye.rot.x, 0);
+        vec3RotateAxis(&vec, &vec2, -gCamEye.rot.x, AXIS_X);
         vec3RotateY(&vec2, &vec, gCamEye.rot.y);
         vec2.x += gPlayerActor.pos.x;
         vec2.y += gPlayerActor.pos.y;
@@ -626,23 +627,23 @@ void playerControls(void) {
             gPads[gPadPort].stickAngle = atan2Table(gPads[gPadPort].stickX, gPads[gPadPort].stickY);
             gPads[gPadPort].stickAngle = angleWrap(gPads[gPadPort].stickAngle);
         }
-        if (D_801EC78C == 1 && (gPlayerActor.stats->state == 5 || gPlayerActor.stats->state == 0xB)) {
+        if (D_801EC78C == 1 && (gPlayerActor.stats->state == PLAYER_STATE_AIM_LONG || gPlayerActor.stats->state == PLAYER_STATE_AIM_HIGH)) {
             gPlayerActor.targetRot.y = angleWrap(gPads[gPadPort].stickX / sStickTurnDivisor + gPlayerActor.targetRot.y);
-        } else if (((gPlayerActor.stats->state != 0xB && gPlayerActor.stats->state != 5) ||
+        } else if (((gPlayerActor.stats->state != PLAYER_STATE_AIM_HIGH && gPlayerActor.stats->state != PLAYER_STATE_AIM_LONG) ||
                     (gPads[gPadPort].stickMag2 > sStickTurnMin && gPads[gPadPort].stickMag > sStickTurnMin)) &&
                    gPlayerActor.stats->state != 0x29 && gPlayerActor.stats->state != PLAYER_STATE_HURT &&
                    (gPlayerActor.stats->state != 0x26 || gPlayerActor.col->onGround) && gPlayerActor.stats->state != PLAYER_STATE_CROUCH &&
                    gPlayerActor.stats->state != PLAYER_STATE_EDGE_HANG && gPlayerActor.stats->state != PLAYER_STATE_LEDGE_GRAB && gPlayerActor.stats->state != PLAYER_STATE_SKID &&
                    gPlayerActor.stats->state != PLAYER_STATE_SLIDE && gPlayerActor.stats->state != 0x2C &&
-                   (gPlayerActor.stats->state != PLAYER_STATE_CAST || gPlayerStats[PSTAT_CAST] != 0xF)) {
+                   (gPlayerActor.stats->state != PLAYER_STATE_CAST || gPlayerStats[PSTAT_CAST] != POWERUP_NONE)) {
             gPlayerActor.targetRot.y = angleWrap(-gPads[gPadPort].stickAngle + gCamEye.rot.y);
         }
-        if (gPlayerActor.stats->state == 5 || gPlayerActor.stats->state == 0xB) {
+        if (gPlayerActor.stats->state == PLAYER_STATE_AIM_LONG || gPlayerActor.stats->state == PLAYER_STATE_AIM_HIGH) {
             gPlayerActor.beh->turnSpeed = gPads[gPadPort].stickMag / 80.0f * 0.6;
         }
         gPlayerActor.damping = D_8028FBCC;
     } else {
-        if (gPlayerActor.stats->state == 0xB || gPlayerActor.stats->state == 5) {
+        if (gPlayerActor.stats->state == PLAYER_STATE_AIM_HIGH || gPlayerActor.stats->state == PLAYER_STATE_AIM_LONG) {
             gPlayerActor.targetRot.y = gPlayerActor.rot.y;
         }
     }
@@ -732,7 +733,7 @@ void playerControls(void) {
             pushLen = VEC_LEN_XZ(&vec);
             if (pushLen != 0.0f) {
                 vec2 = gPlayerActor.vel;
-                if (gPlayerActor.flags & 0x8000) {
+                if (gPlayerActor.flags & ACTOR_FLAG_CAP_3D) {
                     actorAccelOnSurface(&gPlayerActor, &plane->n, pushLen, gPlayerActor.beh->moveSpeed, gPlayerActor.targetRot.y, 1);
                 } else {
                     if (gSurfTypes[plane->surf].grip == 1.0f) {
@@ -841,7 +842,7 @@ void playerControls(void) {
         vec.z *= 0.32;
         vec3Negate(&vec);
         speed = VEC_LEN_XZ(&gBall.vel);
-        if (gSaveSlots[gSaveSlotIndex].unk11 == 0) {
+        if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_EASY) {
             gBall.vel.x -= vec.x;
             gBall.vel.y -= vec.y;
             gBall.vel.z -= vec.z;
@@ -860,7 +861,7 @@ void playerControls(void) {
             }
         }
     } else {
-        if (!(gPlayerActor.flags & 0x1000000)) {
+        if (!(gPlayerActor.flags & ACTOR_FLAG_NO_SPEED_CAP)) {
             actorCapSpeedXZ(&gPlayerActor, gPlayerActor.beh->moveSpeed, 10000.0f);
             gPlayer.unk4A8.x = gPlayer.unk4A8.y = gPlayer.unk4A8.z = 0.0f;
         }
