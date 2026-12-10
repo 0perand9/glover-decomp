@@ -174,7 +174,7 @@ void windUpdate(void) {
                     }
                     (&pos.x)[j] += n->corner[j];
                 }
-                p = pclSpawn(0x10, &pos, &n->dir, 0, 0);
+                p = pclSpawn(PCL_P, &pos, &n->dir, 0, 0);
                 if (p != NULL) {
                     p->act.vel.x *= f;
                     p->act.vel.y *= f;

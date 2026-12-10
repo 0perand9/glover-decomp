@@ -309,7 +309,7 @@ void carnivalBonusUpdate(void) {
             }
             sfxPlayAt(0x1B, &bullet->act.pos, 0x50,
                           (s16)(randInt(0x18) + 0x74));
-            pclSpawn(0xF, &bullet->act.pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_POPB, &bullet->act.pos, &gVec3Zero, 0, 0);
             speed = randInt(0x3E) / 10;
             for (i = 0; i < 5; i++) {
                 sCarnivalVec.x = sCarnivalVec.z = 0.0f;
@@ -320,7 +320,7 @@ void carnivalBonusUpdate(void) {
                 sCarnivalEye.x = sCarnivalVec.x + bullet->act.pos.x;
                 sCarnivalEye.y = sCarnivalVec.y + bullet->act.pos.y;
                 sCarnivalEye.z = sCarnivalVec.z + bullet->act.pos.z;
-                pcl = pclSpawn(0x10, &sCarnivalEye, &sCarnivalVec, 0, 0);
+                pcl = pclSpawn(PCL_P, &sCarnivalEye, &sCarnivalVec, 0, 0);
                 if (pcl != NULL) {
                     pcl->act.timer = 5;
                     pcl->act.beh->damping = 0.6f;
@@ -333,14 +333,14 @@ void carnivalBonusUpdate(void) {
                 sCarnivalVec.y = sCarnivalVec.y + (f32)(randInt(0xF) - 7);
                 sCarnivalVec.z = sCarnivalVec.z + (f32)(randInt(0xF) - 7);
                 if (i < 5) {
-                    pcl = pclSpawn(0x10, &bullet->act.pos, &sCarnivalVec, 0, 0);
+                    pcl = pclSpawn(PCL_P, &bullet->act.pos, &sCarnivalVec, 0, 0);
                     if (pcl != NULL) {
                         pcl->act.timer = 8;
                         pcl->act.beh->damping = 0.6f;
                         pcl->act.damping = 0.6f;
                     }
                 } else {
-                    pcl = pclSpawn(0x13, &bullet->act.pos, &sCarnivalVec, 0, 0);
+                    pcl = pclSpawn(PCL_STAR, &bullet->act.pos, &sCarnivalVec, 0, 0);
                     if (pcl != NULL) {
                         pcl->act.flags = pcl->act.flags & ~0x800000;
                         pcl->act.beh->damping = 0.6f;

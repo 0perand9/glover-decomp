@@ -1110,7 +1110,7 @@ static s32 actorWarpUpdate(Actor *actor) {
             pos.y += jitter;
             jitter = randInt(31) - 15;
             pos.z += jitter;
-            pclSpawn(5, &pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_BSTAR, &pos, &gVec3Zero, 0, 0);
         }
         if (actor->stats->warpTimer == 0) {
             trig = actor->stats->warp;

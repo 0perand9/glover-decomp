@@ -973,7 +973,7 @@ static void bulletRingEnd(Actor *b) {
 }
 
 static void bulletPuffEnd(Actor *b) {
-    Pcl *p = pclSpawn(0xB, &b->prevPos, &gVec3Zero, 0, 0);
+    Pcl *p = pclSpawn(PCL_FARDUS4, &b->prevPos, &gVec3Zero, 0, 0);
 
     if (p != NULL) {
         p->spr.anim.desc.mode = 2;
@@ -1007,7 +1007,7 @@ static void bulletStingEnd(Actor *b) {
         vel.y = 10.0f;
         vel.z = 0.0f;
         vec3RotateY(&vel, &vel, t);
-        o = pclSpawn(2, &b->pos, &vel, 0, 0);
+        o = pclSpawn(PCL_PLAT, &b->pos, &vel, 0, 0);
         if (o != NULL) {
             /* 0xFF and 0x64 recur every iteration past a call, so the compiler
              * hoists them into callee-saved $s3/$s1 as loop invariants. */
@@ -1024,8 +1024,8 @@ static void bulletStingEnd(Actor *b) {
      * their low 16 bits are zero. */
     blastAt(&b->pos, D_801F1A50, D_801F1A54, (Nme *) b->owner, 25.0f, 0.2f);
     quakeStartAt(&b->pos, 0xE, 500.0f, 250.0f, 1, 3);
-    pclSpawn(0xE, &b->pos, &gVec3Zero, 0, 0);
-    pclSpawn(0xF, &b->pos, &gVec3Zero, 0, 0);
+    pclSpawn(PCL_POPA, &b->pos, &gVec3Zero, 0, 0);
+    pclSpawn(PCL_POPB, &b->pos, &gVec3Zero, 0, 0);
 }
 
 static s32 bulletMissileUpdate(Bullet *o) {
@@ -1155,15 +1155,15 @@ static s32 bulletGball22Update(Bullet *self) {
                         scoreAdd(500);
                         p->state = 0;
                         sprUnlink(&p->spr);
-                        pclSpawn(5, &p->spr.pos, &gVec3Zero, 0, 0);
-                        pclSpawn(0x1B, &p->spr.pos, &gVec3Zero, 0, 0);
+                        pclSpawn(PCL_BSTAR, &p->spr.pos, &gVec3Zero, 0, 0);
+                        pclSpawn(PCL_SCORE + 4, &p->spr.pos, &gVec3Zero, 0, 0);
                     } else {
                         garibCollected(&p->spr.pos, 0x80, 0x8C);
                         scoreAdd(10);
                         p->state = 0;
                         sprUnlink(&p->spr);
-                        pclSpawn(5, &p->spr.pos, &gVec3Zero, 0, 0);
-                        pclSpawn(0x17, &p->spr.pos, &gVec3Zero, 0, 0);
+                        pclSpawn(PCL_BSTAR, &p->spr.pos, &gVec3Zero, 0, 0);
+                        pclSpawn(PCL_SCORE, &p->spr.pos, &gVec3Zero, 0, 0);
                     }
                 }
             }
@@ -1541,13 +1541,13 @@ static s32 bulletStingUpdate(Bullet *b) {
         pos.x += b->act.pos.x;
         pos.y += b->act.pos.y;
         pos.z += b->act.pos.z;
-        pclSpawn(1, &pos, &vel, 0, 0);
+        pclSpawn(PCL_SMK, &pos, &vel, 0, 0);
     } else {
         vel = b->act.vel;
         vel.x = vel.x * 0.7;
         vel.y = vel.y * 0.7;
         vel.z = vel.z * 0.7;
-        pclSpawn(1, &b->act.pos, &vel, 0, 0);
+        pclSpawn(PCL_SMK, &b->act.pos, &vel, 0, 0);
     }
     return 0;
 }
@@ -1673,7 +1673,7 @@ void bulletUpdateAll(void) {
             d.z = 0.0f;
             d.y = 0.0f;
             vec3RotateY(&d, &d, randInt(7));
-            pclSpawnShort(10, &b->act.prevPos, &d, b->unk163);
+            pclSpawnShort(PCL_FARDUS, &b->act.prevPos, &d, b->unk163);
         }
         if (b->target == NULL) {
             continue;
@@ -2020,7 +2020,7 @@ void pclSpawnShort(s16 kind, Vec3f *pos, Vec3f *vel, s32 arg3) {
 void bulletFlash(Vec3f *pos) {
     Pcl *p;
 
-    p = pclSpawn(9, pos, &gVec3Zero, 0, 0);
+    p = pclSpawn(PCL_SFAIR, pos, &gVec3Zero, 0, 0);
     if (p != NULL) {
         p->spr.r = 0;
         p->spr.g = 0xA0;
@@ -2035,7 +2035,7 @@ void bulletFlash(Vec3f *pos) {
         p->spr.anim.desc.life = 6;
         p->spr.anim.desc.scaleStart = p->spr.anim.desc.scaleStart * 4;
     }
-    p = pclSpawn(0xB, pos, &gVec3Zero, (s32)&p->spr, 0);
+    p = pclSpawn(PCL_FARDUS4, pos, &gVec3Zero, (s32)&p->spr, 0);
     if (p != NULL) {
         p->spr.scaleX = p->spr.scaleX * 4;
         p->spr.scaleY = p->spr.scaleY * 4;

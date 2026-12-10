@@ -2270,7 +2270,7 @@ static void playerStateUpdate(void) {
             vec.x = vec.x + gPlayerActor.pos.x;
             vec.y = vec.y + gPlayerActor.pos.y;
             vec.z = vec.z + gPlayerActor.pos.z;
-            pcl = pclSpawn(7, &vec, &gPlayerActor.vel, 0, 0);
+            pcl = pclSpawn(PCL_NEWISP, &vec, &gPlayerActor.vel, 0, 0);
             if (pcl != NULL) {
                 pcl->act.flags = pcl->act.flags | 0x41;
                 pcl->act.beh->damping = 0.6f;
@@ -2981,7 +2981,7 @@ static void playerStateUpdate(void) {
                 vec2.x = (f32)(gPlayerActor.vel.x / 1.4);
                 vec2.y = 2.0f;
                 vec2.z = (f32)(gPlayerActor.vel.z / 1.4);
-                pclSpawn(0, &vec, &vec2, 0, 0);
+                pclSpawn(PCL_SMOKE, &vec, &vec2, 0, 0);
             }
         }
         break;
@@ -3613,7 +3613,7 @@ static void playerStateUpdate(void) {
         fv = (f32)(randInt(0x1E) - 0xF);
         fv = fv / 1.0e1f;
         vec.z = vec.z + fv;
-        pclSpawn(6, &vec, &gVec3Zero, 0, 0);
+        pclSpawn(PCL_GLOW, &vec, &gVec3Zero, 0, 0);
         gPlayerActor.timer = gPlayerActor.timer - 1;
         if (gPlayerActor.timer == 0) {
             gPlayer.unk16 = 0;
@@ -3663,7 +3663,7 @@ static void playerStateUpdate(void) {
         vec = gBall.pos;
         vec.y = vec.y - gBall.col->spheres[0].unk18 * 0.8;
         if (gBall.prevVel.y < (-1.0e1f)) {
-            pclSpawn(0, &vec, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_SMOKE, &vec, &gVec3Zero, 0, 0);
         }
     }
 }
@@ -4524,7 +4524,7 @@ void playerLoseLife(void) {
         return;
     }
     if (!(gCheatsOn & CHEAT_BIT(CHEAT_INFINITE_LIVES))) {
-        debrisSpawn(D_8028F714, D_8028F718, -4.0f, 12.0f, 1, 1);
+        debrisSpawn(D_8028F714, D_8028F718, -4.0f, 12.0f, DEBRIS_LIVES, 1);
         gPlayerStats[PSTAT_LIVES]--;
         if (gPlayerStats[PSTAT_LIVES] == -1) {
             gGameOverTick = 1;
@@ -4679,7 +4679,7 @@ static void playerCompanionsUpdate(void) {
         if (D_8028F1FC[gPlayer.unk1F8.kind] >= 0x10 && !(gModeFrames & 1)) {
             off.x = off.z = 0.0f;
             off.y = 5.0f;
-            pclSpawnShort(6, &gPlayer.unk1F8.pos, &off, gPlayer.unk1F8.kind - 0x3E8);
+            pclSpawnShort(PCL_GLOW, &gPlayer.unk1F8.pos, &off, gPlayer.unk1F8.kind - 0x3E8);
         }
     }
     if (gPlayer.unk2DC.model != NULL) {
@@ -4698,7 +4698,7 @@ static void playerCompanionsUpdate(void) {
         if (D_8028F1FC[gPlayer.unk2DC.kind] >= 0x10 && !(gModeFrames & 1)) {
             off.x = off.z = 0.0f;
             off.y = 5.0f;
-            pclSpawnShort(6, &gPlayer.unk2DC.pos, &off, gPlayer.unk2DC.kind - 0x3E8);
+            pclSpawnShort(PCL_GLOW, &gPlayer.unk2DC.pos, &off, gPlayer.unk2DC.kind - 0x3E8);
         }
     }
     if (gPlayer.unk3C0.model != NULL) {
@@ -4794,7 +4794,7 @@ static void playerThrowLong(Actor *a) {
  * state.
  * Matching notes: notes/matching/player.md, playerMakeBallCopy. */
 static void playerMakeBallCopy(void) {
-    gPlayer.unk518 = pclSpawn(0xD, &gBall.pos, &gVec3Zero, 0, 0);
+    gPlayer.unk518 = pclSpawn(PCL_TRAJ, &gBall.pos, &gVec3Zero, 0, 0);
     if (gPlayer.unk518 != NULL) {
         *gPlayer.unk518->act.beh = *gBall.beh;
         if (D_801EF468 != 0) {
@@ -5413,7 +5413,7 @@ static void playerFootsteps(void) {
 static void func_80177888(Vec3f *a) {
     Pcl *p;
 
-    p = pclSpawn(0x16, a, &gVec3Zero, 0, 0);
+    p = pclSpawn(PCL_TRAIL, a, &gVec3Zero, 0, 0);
     if (p != NULL) {
         p->spr.g = 0;
         p->spr.b = 0;

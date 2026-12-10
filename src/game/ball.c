@@ -350,7 +350,7 @@ void ballUpdate(void) {
             v.y += (f32)(randInt(0x65) - 0x32) / 50.0;
             v.z += (f32)(randInt(0x65) - 0x32) / 50.0;
             vec3AddScaled(&w, &gBallHitMarks[mark].pos, &v, gBall.radius / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z));
-            pcl = pclSpawn(0x10, &w, &v, 0, 0);
+            pcl = pclSpawn(PCL_P, &w, &v, 0, 0);
             if (pcl != NULL) {
                 pcl->spr.a = pcl->spr.anim.desc.alphaStart = gBallState.hitGrace * 3 + 0x3C;
                 pcl->spr.anim.desc.alphaEnd = 0;
@@ -401,7 +401,7 @@ void ballUpdate(void) {
             w.x = 0.0f;
             w.y = 5.0f;
             w.z = 0.0f;
-            pcl = pclSpawn(0x15, &v, &w, 0, 0);
+            pcl = pclSpawn(PCL_PUFF, &v, &w, 0, 0);
             if (pcl != NULL) {
                 pcl->spr.anim.life = 0x14;
                 pcl->spr.anim.desc.life = 0x14;
@@ -501,7 +501,7 @@ void ballUpdate(void) {
             v.z = gBall.pos.z + randInt(0xF) - 7.0f;
             vecXZCopy(&w, &gBall.vel);
             w.y = gBall.vel.y + gGravity;
-            pclSpawn(10, &v, &w, 0, 0);
+            pclSpawn(PCL_FARDUS, &v, &w, 0, 0);
         }
     }
     if (gBallState.unk104 != 0) {
@@ -564,7 +564,7 @@ void ballUpdate(void) {
         if (D_8028F1FC[gBallState.unk020.kind] >= 0x10 && !(gModeFrames & 1)) {
             v.x = v.z = 0.0f;
             v.y = 5.0f;
-            pclSpawnShort(6, &gBallState.unk020.pos, &v, gBallState.unk020.kind - 1000);
+            pclSpawnShort(PCL_GLOW, &gBallState.unk020.pos, &v, gBallState.unk020.kind - 1000);
         }
     }
     if (gBall.stats->warp == NULL) {
@@ -624,7 +624,7 @@ void ballUpdate(void) {
         }
         gBall.flags &= ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS);
         if (gBall.beh->squashMax != 0.0f) {
-            pcl = pclSpawn(0x10, &gBall.pos, &gBall.vel, 0, 0);
+            pcl = pclSpawn(PCL_P, &gBall.pos, &gBall.vel, 0, 0);
             if (pcl != NULL) {
                 pcl->spr.anim.desc.alphaEnd = 0;
                 vec3Negate(&pcl->act.vel);
@@ -1359,7 +1359,7 @@ void actorThrowPieces(Actor *actor, struct ActSkel *model, s32 n, f32 speed) {
         dir.z *= 0.7;
         vec3RotateY(&dir, &dir, ang + (randInt(11) - 5) / 20.0f);
         ang += step;
-        pcl = pclSpawn(4, &pos, &dir, 0, 0);
+        pcl = pclSpawn(PCL_BURSTER, &pos, &dir, 0, 0);
         if (pcl != NULL) {
             pcl->act.model = model;
             pcl->act.timer = pcl->life -= 4;

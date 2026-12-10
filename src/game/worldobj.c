@@ -201,7 +201,7 @@ void tipsUpdate(void) {
                     pos.x += randInt(7) - 3;
                     pos.y -= 5.0f;
                     pos.z += randInt(7) - 3;
-                    pclSpawn(7, &pos, &dir, 0, 0);
+                    pclSpawn(PCL_NEWISP, &pos, &dir, 0, 0);
                 }
                 if (randInt(0x14) == 1) {
                     p->spr.pic = gTipSprites[1];
@@ -601,7 +601,7 @@ void ventUpdate(VentNode *n) {
                 pos.x += randInt(10) - 5;
                 pos.y += randInt(10) - 5;
                 pos.z += randInt(10) - 5;
-                pclSpawn(0x14, &pos, &dir, 0, 0);
+                pclSpawn(PCL_BUBBLE, &pos, &dir, 0, 0);
             }
         } else {
             b = bulletNew(n->bulletKind);
@@ -633,12 +633,12 @@ void ventUpdate(VentNode *n) {
                 }
             } else if (n->bulletKind == 0x18) {
                 sfxPlayAt(0x1B, &b->act.pos, 0x64, 0x64);
-                pclSpawn(0xF, &b->act.pos, &gVec3Zero, 0, 0);
+                pclSpawn(PCL_POPB, &b->act.pos, &gVec3Zero, 0, 0);
                 for (i = 0; i < 5; i++) {
                     dir.x = b->act.vel.x / 2.0f + randInt(7) - 3.0f;
                     dir.y = b->act.vel.y / 2.0f + randInt(7) - 3.0f;
                     dir.z = b->act.vel.z / 2.0f + randInt(7) - 3.0f;
-                    p = pclSpawn(0x10, &b->act.pos, &dir, 0, 0);
+                    p = pclSpawn(PCL_P, &b->act.pos, &dir, 0, 0);
                     if (p != NULL) {
                         p->act.timer = 5;
                         p->act.beh->damping = 0.6f;
@@ -1195,7 +1195,7 @@ void weatherSet(s16 kind, s16 rate, s16 perBatch, u8 alphaLarge, u8 alphaMedium,
  * sizes. The pair of 2147483648.0f the pool ends on are cc1's own, one per
  * float-to-u16 conversion. */
 void colourPuffSpawn(Vec3f *pos, Vec3f *vel, f32 scale) {
-    Pcl *p = pclSpawn(0x15, pos, vel, 0, 0);
+    Pcl *p = pclSpawn(PCL_PUFF, pos, vel, 0, 0);
 
     if (p != NULL) {
         u8 i = randInt(5);

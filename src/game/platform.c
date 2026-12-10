@@ -167,7 +167,7 @@ void platsUpdate(void) {
                     vel.y *= 0.2;
                     vel.z *= 0.2;
                     vel.y = randInt(0xA) + 5;
-                    piece = pclSpawn(4, &pos, &vel, 0, 0);
+                    piece = pclSpawn(PCL_BURSTER, &pos, &vel, 0, 0);
                     if (piece != NULL) {
                         piece->act.flags |= 0x10000;
                         piece->act.model = o->dest->model;
@@ -181,7 +181,7 @@ void platsUpdate(void) {
                         vel.x = (randInt(0x65) - 0x32) / 10.0f;
                         vel.z = (randInt(0x65) - 0x32) / 10.0f;
                         vel.y = randInt(0x65) / 10.0f;
-                        pclSpawn(2, &pos, &vel, 0, 0);
+                        pclSpawn(PCL_PLAT, &pos, &vel, 0, 0);
                     }
                 }
             }

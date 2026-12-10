@@ -271,7 +271,7 @@ void nmeUpdateSwish(Nme *o) {
             dust.pos.z += randInt(5) - 2;
             dust.pos.y += 4.0f;
 
-            pclSpawn(0, &dust.pos, &o->actor.vel, 0, 0);
+            pclSpawn(PCL_SMOKE, &dust.pos, &o->actor.vel, 0, 0);
         }
 
         vec3Normalize(&o->actor.vel);
@@ -531,7 +531,7 @@ void nmeUpdateSucker(Nme *o) {
         vel.x = vel.z = 0.0f;
         vel.y = 3.0f;
         vec3AccScaled(&vel, &o->actor.vel, 0.8f);
-        pclSpawn(1, &v, &vel, 0, 0);
+        pclSpawn(PCL_SMK, &v, &vel, 0, 0);
     }
 
     if (gBallState.holder == o && o->actor.anim->seg != 10 && o->actor.anim->seg != 3) {
@@ -674,7 +674,7 @@ void nmeUpdateOpec(Nme *o) {
         vel.x = o->actor.vel.x + vel.x;
         vel.y = o->actor.vel.y + vel.y;
         vel.z = o->actor.vel.z + vel.z;
-        pclSpawn(1, &pos, &vel, 0, 0);
+        pclSpawn(PCL_SMK, &pos, &vel, 0, 0);
     }
 
     if (o->actor.anim->seg == 4) {
@@ -772,7 +772,7 @@ void nmeUpdateRobes(Nme *o) {
         }
     }
     if (gModeFrames % sRobesPclPeriod == 0) {
-        p = pclSpawn(0xC, &o->actor.pos, &gVec3Zero, 0, 0);
+        p = pclSpawn(PCL_SFAIR2, &o->actor.pos, &gVec3Zero, 0, 0);
         if (p != NULL) {
             p->spr.r = 0xB4;
             p->spr.g = 0xFF;
@@ -898,7 +898,7 @@ void nmeUpdateRobes(Nme *o) {
                         v.x += (randInt(11) - 5) * 3;
                         v.y += (randInt(11) - 5) * 3;
                         v.z += (randInt(11) - 5) * 3;
-                        p = pclSpawn(0xB, &v, &gVec3Zero, 0, 0);
+                        p = pclSpawn(PCL_FARDUS4, &v, &gVec3Zero, 0, 0);
                         if (p != NULL) {
                             s32 k = i % 3 + 3;
                             p->spr.scaleX *= k;
@@ -995,7 +995,7 @@ void nmeUpdateRaptor(Nme *o) {
             pos.x = o->actor.pos.x + (f32)randInt(5) - 2.0f;
             pos.y = o->actor.pos.y - o->actor.radius + 3.0f;
             pos.z = o->actor.pos.z + (f32)randInt(5) - 2.0f;
-            pclSpawn(0, &pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_SMOKE, &pos, &gVec3Zero, 0, 0);
         }
         o->actor.damping = 0.96f;
     } else {
@@ -1248,7 +1248,7 @@ void nmeUpdateTracey(Nme *o) {
             vel.x = randInt(5) - 2;
             vel.z = randInt(5) - 2;
             vel.y = 4.0f;
-            pclSpawn(0x12, &pos, &vel, 0, 0);
+            pclSpawn(PCL_HEART, &pos, &vel, 0, 0);
         }
     }
     if (o->ai.instr.op == NME_OP_JUMP) {
@@ -1463,7 +1463,7 @@ void nmeUpdateJoff(Nme *o) {
             vel.y = randInt(9) + 4;
             vel.z = randInt(5) - 2;
             pos.y = pos.y - 15.0f;
-            pcl = pclSpawn(3, &pos, &vel, 0, 0);
+            pcl = pclSpawn(PCL_AI_SPL, &pos, &vel, 0, 0);
             if (pcl != 0) {
                 if (randInt(0xA) < 5) {
                     pcl->spr.flags |= 2;
@@ -1521,7 +1521,7 @@ void nmeUpdateJoff(Nme *o) {
             pos.y = pos.y + o->actor.pos.y;
             pos.z = pos.z + o->actor.pos.z;
             angle = angle + step;
-            pcl = pclSpawn(0, &pos, &vel, 0, 0);
+            pcl = pclSpawn(PCL_SMOKE, &pos, &vel, 0, 0);
             if (pcl != 0) {
                 if (i & 1) {
                     pcl->spr.flags |= 2;
@@ -2759,7 +2759,7 @@ void nmeUpdateEvilGlove(Nme *o) {
             if (gGameState[0].level == LEVEL_CARNIVAL_BOSS) {
                 actorLoadModel(&gBossWeapon, "bomb.ndo", 0.0f, 300.0f, 0.0f, 0);
                 pclBurst(&sEvilGloveProp->pos, 5, 0x13);
-                pclSpawn(0xF, &sEvilGloveProp->pos, &gVec3Zero, 0, 0);
+                pclSpawn(PCL_POPB, &sEvilGloveProp->pos, &gVec3Zero, 0, 0);
                 actorFree(sEvilGloveProp);
                 gBossWeapon.flags |= 4;
                 gBossWeapon.flags &= ~1;
@@ -2786,7 +2786,7 @@ void nmeUpdateEvilGlove(Nme *o) {
         v.y = randInt(0x19) - 12;
         v.z = randInt(0x19) - 12;
         VADD(&v, &v, &o->actor.pos);
-        pclSpawn(6, &v, &gVec3Zero, 0, 0);
+        pclSpawn(PCL_GLOW, &v, &gVec3Zero, 0, 0);
     } else {
         sEvilGloveDyingSfx = 0;
     }
@@ -2801,12 +2801,12 @@ void nmeUpdateEvilGlove(Nme *o) {
                 sfxPlayAt(0x1B, &gVec3Zero, 0x64, 0x78);
                 sfxPlayAt(0x68, &gVec3Zero, 0x64, 0x78);
                 pclBurst(&o->actor.pos, 5, 0x13);
-                pclSpawn(0xF, &o->actor.pos, &gVec3Zero, 0, 0);
+                pclSpawn(PCL_POPB, &o->actor.pos, &gVec3Zero, 0, 0);
                 for (i = 0; i < 10; i++) {
                     v.x = randInt(0xB) - 5;
                     v.z = randInt(0xB) - 5;
                     v.y = randInt(6) + 3;
-                    p = pclSpawn(0x10, &o->actor.pos, &v, 0, 0);
+                    p = pclSpawn(PCL_P, &o->actor.pos, &v, 0, 0);
                     if (p != NULL) {
                         p->act.timer = 5;
                         p->act.beh->damping = 0.6f;
@@ -3245,7 +3245,7 @@ void nmeUpdateEvilRobot(Nme *o) {
         VADD(&v, &v, &o->actor.pos);
         VADD(&w, &o->actor.vel, &w);
         sEvilRobotExhaustAngle += 0.4;
-        p = pclSpawn(0x15, &v, &w, 0, 0);
+        p = pclSpawn(PCL_PUFF, &v, &w, 0, 0);
         if (p != NULL) {
             c = randInt(5);
             p->spr.r = sEvilRobotColours[c][0];
@@ -3261,7 +3261,7 @@ void nmeUpdateEvilRobot(Nme *o) {
         v.z = 0.0f;
         vec3RotateY(&v, &v, sEvilRobotExhaustAngle);
         VADD(&v, &v, &o->actor.pos);
-        p = pclSpawn(0x15, &v, &w, 0, 0);
+        p = pclSpawn(PCL_PUFF, &v, &w, 0, 0);
         if (p != NULL) {
             c = randInt(5);
             p->spr.r = sEvilRobotColours[c][0];
@@ -3436,7 +3436,7 @@ static void nmeTrailParticles(Nme *o, Vec3f *vel) {
     pos.x += o->actor.pos.x;
     pos.y += o->actor.pos.y;
     pos.z += o->actor.pos.z;
-    p = pclSpawn(0xC, &pos, vel, 0, 0);
+    p = pclSpawn(PCL_SFAIR2, &pos, vel, 0, 0);
     if (p != NULL) {
         p->act.flags &= ~0x800000;
         r = randInt(0x6E) - 0x37;
@@ -3451,7 +3451,7 @@ static void nmeTrailParticles(Nme *o, Vec3f *vel) {
     pos.x += o->actor.pos.x;
     pos.y += o->actor.pos.y;
     pos.z += o->actor.pos.z;
-    p = pclSpawn(0xC, &pos, vel, 0, 0);
+    p = pclSpawn(PCL_SFAIR2, &pos, vel, 0, 0);
     if (p != NULL) {
         p->act.flags &= ~0x800000;
         r = randInt(0x6E) - 0x37;

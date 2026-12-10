@@ -337,7 +337,7 @@ static void garibsUpdate(void) {
                 if (best < (r + 15.0) * (r + 15.0)) {
                     s->state = GARIB_HIDDEN;
                     sprUnlink(&s->spr);
-                    pclSpawn(5, &s->spr.pos, &gVec3Zero, 0, 0);
+                    pclSpawn(PCL_BSTAR, &s->spr.pos, &gVec3Zero, 0, 0);
                     if (who == 1) {
                         if (gComboCount < 5) {
                             gComboCount++;
@@ -353,42 +353,42 @@ static void garibsUpdate(void) {
                             gPlayerStats[PSTAT_HEALTH]++;
                             gHudMeters[2].value = 0x800;
                         }
-                        p = pclSpawn(0x1B, &s->spr.pos, &gVec3Zero, 0, 0);
+                        p = pclSpawn(PCL_SCORE + 4, &s->spr.pos, &gVec3Zero, 0, 0);
                         scoreAdd(mult * 500);
                         gHudMeters[0].value = 0x800;
-                        debrisBurst(D_80289320.pos.x, D_80289320.pos.y, 6, 0);
+                        debrisBurst(D_80289320.pos.x, D_80289320.pos.y, 6, DEBRIS_SPARK);
                         if (s->kind == GARIB_KIND_LIFE) {
                             gainLife();
                         } else {
                             garibCollected(&s->spr.pos, 0x80, 0x8C);
                         }
                     } else {
-                        debrisBurst(D_80289320.pos.x, D_80289320.pos.y, 6, 0);
+                        debrisBurst(D_80289320.pos.x, D_80289320.pos.y, 6, DEBRIS_SPARK);
                         pitch = (gComboCount - 1) * gComboPitchStep + 0x80;
                         switch (gComboCount) {
                         case 1:
-                            p = pclSpawn(0x17, &s->spr.pos, &gVec3Zero, 0, 0);
+                            p = pclSpawn(PCL_SCORE, &s->spr.pos, &gVec3Zero, 0, 0);
                             scoreAdd(mult * 10);
                             break;
                         case 2:
-                            p = pclSpawn(0x18, &s->spr.pos, &gVec3Zero, 0, 0);
+                            p = pclSpawn(PCL_SCORE + 1, &s->spr.pos, &gVec3Zero, 0, 0);
                             scoreAdd(mult * 20);
                             break;
                         case 3:
-                            p = pclSpawn(0x19, &s->spr.pos, &gVec3Zero, 0, 0);
+                            p = pclSpawn(PCL_SCORE + 2, &s->spr.pos, &gVec3Zero, 0, 0);
                             scoreAdd(mult * 50);
                             break;
                         case 4:
-                            p = pclSpawn(0x1A, &s->spr.pos, &gVec3Zero, 0, 0);
+                            p = pclSpawn(PCL_SCORE + 3, &s->spr.pos, &gVec3Zero, 0, 0);
                             scoreAdd(mult * 100);
                             break;
                         default:
                             if (best == dPlayer) {
                                 pitch -= gComboPitchStep;
-                                p = pclSpawn(0x1A, &s->spr.pos, &gVec3Zero, 0, 0);
+                                p = pclSpawn(PCL_SCORE + 3, &s->spr.pos, &gVec3Zero, 0, 0);
                                 scoreAdd(mult * 100);
                             } else {
-                                p = pclSpawn(0x1B, &s->spr.pos, &gVec3Zero, 0, 0);
+                                p = pclSpawn(PCL_SCORE + 4, &s->spr.pos, &gVec3Zero, 0, 0);
                                 scoreAdd(mult * 500);
                             }
                             break;
@@ -403,7 +403,7 @@ static void garibsUpdate(void) {
                         p->act.pos.y += 6.0f;
                     }
                     if (mult == 2) {
-                        p = pclSpawn(0x1C, &s->spr.pos, &gVec3Zero, 0, 0);
+                        p = pclSpawn(PCL_SCORE + 5, &s->spr.pos, &gVec3Zero, 0, 0);
                         if (p != NULL) {
                             p->act.pos.y -= 2.0f;
                         }

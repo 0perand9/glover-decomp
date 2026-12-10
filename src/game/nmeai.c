@@ -976,12 +976,12 @@ static void nmeUpdateThrice(Nme *o) {
         vel.y = randInt(5) + 10;
         vel.z = 0.0f;
         vec3RotateY(&vel, &vel, randInt(6));
-        pclSpawn(2, &pos, &vel, 0, 0);
+        pclSpawn(PCL_PLAT, &pos, &vel, 0, 0);
         vel.x = 5.0f;
         vel.y = randInt(5) + 10;
         vel.z = 0.0f;
         vec3RotateY(&vel, &vel, randInt(6));
-        pclSpawn(2, &pos, &vel, 0, 0);
+        pclSpawn(PCL_PLAT, &pos, &vel, 0, 0);
         quakeStartAt(&o->actor.pos, 6, 800.0f, 600.0f, 1, 0xA);
         sfxPlayAt(0x32, &o->actor.pos, 0x64, 0x80);
         nmeSpawnRing(&pos, 0xA, 0.0f, 0.2f);
@@ -1175,12 +1175,12 @@ static void nmeUpdateGeneralw(Nme *o) {
             vel.y = randInt(5) + 10;
             vel.z = 0.0f;
             vec3RotateY(&vel, &vel, randInt(6));
-            pclSpawn(2, &pos, &vel, 0, 0);
+            pclSpawn(PCL_PLAT, &pos, &vel, 0, 0);
             vel.x = 5.0f;
             vel.y = randInt(5) + 10;
             vel.z = 0.0f;
             vec3RotateY(&vel, &vel, randInt(6));
-            pclSpawn(2, &pos, &vel, 0, 0);
+            pclSpawn(PCL_PLAT, &pos, &vel, 0, 0);
         }
     }
 }
@@ -1312,7 +1312,7 @@ static void nmeUpdateWilly(Nme *o) {
             pos.x = o->actor.pos.x + randInt(5) - 2.0f;
             pos.y = o->actor.pos.y - o->actor.radius + 3.0f;
             pos.z = o->actor.pos.z + randInt(5) - 2.0f;
-            pclSpawn(0, &pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_SMOKE, &pos, &gVec3Zero, 0, 0);
         }
         o->actor.damping = 0.96f;
     } else {
