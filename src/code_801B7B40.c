@@ -35,8 +35,8 @@
  * landed under an owner ruling; the evidence is at the function.
  *
  * What lives here: the hint-givers (Tip) and their text panel, the beams
- * (NodeO), the launchers (NodeN), the screen shake (Quake), the blast, the
- * motion-blur trails (NodeQ, "Blur" to its allocator) and the weather.
+ * (BuzzerNode), the launchers (VentNode), the screen shake (Quake), the blast, the
+ * motion-blur trails (BlurTrail, "Blur" to its allocator) and the weather.
  */
 
 #include "common.h"
@@ -155,21 +155,21 @@ Quake gQuake;
 ObjB D_802AA720;
 s32 gBuzzerPhase;
 Src *gTipSprites[2];
-ListO gBuzzerList;
+BuzzerList gBuzzerList;
 ObjB D_802AA828;
 ObjB D_802AA8A0;
-ListP gTipList;
-/* UNKNOWN. The ListP above is 0xBC bytes and ends at 0x802AA9D4; the hint
+TipList gTipList;
+/* UNKNOWN. The TipList above is 0xBC bytes and ends at 0x802AA9D4; the hint
  * table pointer behind it is at 0x802AA9D8, where the ladder (4 for a
  * pointer) would have put it at 0x802AA9D4. So four bytes nothing in the
  * ROM references lie between: an unused variable of four bytes or less, or
- * a ListP declared larger than its members (its type is shared and not this
+ * a TipList declared larger than its members (its type is shared and not this
  * file's to change). Defined as four bytes, the smaller claim; the type is
  * not known. */
 u8 D_802AA9D4[4];
 TipLine *gTipLines;
-ListQ gBlurList;
-ListN gVentList;
+BlurList gBlurList;
+VentList gVentList;
 Weather gWeather;
 
 
@@ -185,11 +185,11 @@ f32 atan2Table(f32 y, f32 x);
 void func_801B0DDC(void);
 void tipPanelUpdate(Tip *p);
 
-void buzzerUpdate(NodeO *n);
+void buzzerUpdate(BuzzerNode *n);
 s32 actorTouchesSegment(Actor *a, Vec3f *p0, Vec3f *p1);
-void ventUpdate(NodeN *n);
-void blurFade(NodeQ *n);
-void blurDraw(NodeQ *n);
+void ventUpdate(VentNode *n);
+void blurFade(BlurTrail *n);
+void blurDraw(BlurTrail *n);
 
 /* Empties the registry and picks the cue table for the current language.
  * Chained, with `next` inner, as buzzerListInit below. */
@@ -472,8 +472,8 @@ void buzzerListInit(void) {
     gBuzzerList.count = 0;
 }
 
-void buzzerAdd(NodeO *n) {
-    NodeO *h = gBuzzerList.sentinel.prev;
+void buzzerAdd(BuzzerNode *n) {
+    BuzzerNode *h = gBuzzerList.sentinel.prev;
 
     n->next = h;
     n->prev = h->prev;
@@ -485,7 +485,7 @@ void buzzerAdd(NodeO *n) {
 /* Runs every enabled node, with gBuzzerPhase handing each one a phase 60 further
  * on than the last. */
 void buzzersUpdate(void) {
-    NodeO *p;
+    BuzzerNode *p;
 
     gBuzzerPhase = 0;
     for (p = gBuzzerList.sentinel.prev; p != &gBuzzerList.sentinel; p = p->prev) {
@@ -531,7 +531,7 @@ static __inline s32 clamp(s16 x) {
  *    lh; with a u16 parameter that load is an lhu. The definition in
  *    src/code_80188F90.c used to say u16 and now says s16: its own code only
  *    stores the value into a 16-bit member and is the same either way. */
-void buzzerUpdate(NodeO *n) {
+void buzzerUpdate(BuzzerNode *n) {
     Vec3f a;
     Vec3f b;
     Vec3f d;
@@ -659,8 +659,8 @@ void ventListInit(void) {
     gVentList.count = 0;
 }
 
-void ventAdd(NodeN *n) {
-    NodeN *h = gVentList.sentinel.prev;
+void ventAdd(VentNode *n) {
+    VentNode *h = gVentList.sentinel.prev;
 
     n->next = h;
     n->prev = h->prev;
@@ -669,14 +669,14 @@ void ventAdd(NodeN *n) {
     gVentList.count++;
 }
 
-void ventRemove(NodeN *n) {
+void ventRemove(VentNode *n) {
     n->next->prev = n->prev;
     n->prev->next = n->next;
     gVentList.count--;
 }
 
 void ventsUpdate(void) {
-    NodeN *p;
+    VentNode *p;
 
     for (p = gVentList.sentinel.prev; p != &gVentList.sentinel; p = p->prev) {
         if (p->unk0D != 0) {
@@ -697,7 +697,7 @@ void ventsUpdate(void) {
  * into that (the same 368 words with or without a temporary, so there is
  * none). A zero-length "on" span restarts the cycle by calling this function
  * again, and returns without the tail call the other paths share. */
-void ventUpdate(NodeN *n) {
+void ventUpdate(VentNode *n) {
     Vec3f dir;
     Vec3f pos;
     Bullet *b;
@@ -798,8 +798,8 @@ void ventUpdate(NodeN *n) {
  * for the reason given on func_801B5458 in src/code_801B4010.c: an s16
  * parameter forces a sign-extending sll into the loop-guard branch's delay
  * slot and the beql degrades to beq. */
-NodeN *ventFindNext(NodeN *n, s32 id) {
-    NodeN *p;
+VentNode *ventFindNext(VentNode *n, s32 id) {
+    VentNode *p;
 
     for (p = n->prev; p != &gVentList.sentinel; p = p->prev) {
         if (p->id == id) {
@@ -820,8 +820,8 @@ NodeP *ambSndFindNext(NodeP *n, s32 id) {
     return NULL;
 }
 
-NodeO *buzzerFindNext(NodeO *n, s32 id) {
-    NodeO *p;
+BuzzerNode *buzzerFindNext(BuzzerNode *n, s32 id) {
+    BuzzerNode *p;
 
     for (p = n->prev; p != &gBuzzerList.sentinel; p = p->prev) {
         if (p->id == id) {
@@ -1067,7 +1067,7 @@ void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 arg4, f3
  * and not static: it exists at its own address and is also open-coded in
  * blurAdd, where the template is read through four absolute loads
  * instead of the hoisted register it gets here. */
-__inline void blurClear(NodeQ *n) {
+__inline void blurClear(BlurTrail *n) {
     s32 i;
 
     for (i = 0; i < 15; i++) {
@@ -1081,7 +1081,7 @@ __inline void blurClear(NodeQ *n) {
 }
 
 /* Starts a trail at its first cross-section. */
-void blurStart(NodeQ *n, Vec3f *a, Vec3f *b, u8 arg3, u8 arg4, u8 arg5, u8 arg6) {
+void blurStart(BlurTrail *n, Vec3f *a, Vec3f *b, u8 arg3, u8 arg4, u8 arg5, u8 arg6) {
     n->unk575 = 0;
     n->unk576 = 0;
     n->unk571 = arg3;
@@ -1096,7 +1096,7 @@ void blurStart(NodeQ *n, Vec3f *a, Vec3f *b, u8 arg3, u8 arg4, u8 arg5, u8 arg6)
 }
 
 /* Appends a cross-section at the ring's write index. */
-void blurAddSeg(NodeQ *n, Vec3f *a, Vec3f *b) {
+void blurAddSeg(BlurTrail *n, Vec3f *a, Vec3f *b) {
     n->unk008[n->unk575].unk00 = *a;
     n->unk008[n->unk575].unk0C = *b;
     n->unk008[n->unk575].unk18 = n->unk571;
@@ -1109,7 +1109,7 @@ void blurAddSeg(NodeQ *n, Vec3f *a, Vec3f *b) {
 
 /* Fades every cross-section by the trail's two rates. An alpha of 1 is the
  * floor for a live segment; from there the next step takes it to 0. */
-void blurFade(NodeQ *n) {
+void blurFade(BlurTrail *n) {
     s32 i;
 
     for (i = 0; i < 15; i++) {
@@ -1210,7 +1210,7 @@ void blurFade(NodeQ *n) {
  * cross-sections and twenty-eight vertices are collected and `nv > 30` is
  * never true. It is in the ROM all the same (its 27-step loop tests at
  * 0x801BAE4C, `slti $v0,$a3,0x1B`). */
-void blurDraw(NodeQ *n) {
+void blurDraw(BlurTrail *n) {
     s32 i;
     s32 nv = 0;
     s32 k;
@@ -1266,8 +1266,8 @@ void blurListInit(void) {
 
 /* Clears a trail and links it in. The head is read at the declaration: the
  * ROM loads it ahead of the open-coded blurClear. */
-void blurAdd(NodeQ *n) {
-    NodeQ *h = gBlurList.sentinel.prev;
+void blurAdd(BlurTrail *n) {
+    BlurTrail *h = gBlurList.sentinel.prev;
 
     blurClear(n);
     n->unk577 = 0;
@@ -1280,7 +1280,7 @@ void blurAdd(NodeQ *n) {
 
 /* __inline for the same reason as blurClear: blursUpdate has it
  * open-coded. */
-__inline void blurRemove(NodeQ *n) {
+__inline void blurRemove(BlurTrail *n) {
     if (n->prev != NULL) {
         n->next->prev = n->prev;
         n->prev->next = n->next;
@@ -1291,7 +1291,7 @@ __inline void blurRemove(NodeQ *n) {
 
 /* Draws every trail, behind one G_DL to the shared render state. */
 void blursDraw(void) {
-    NodeQ *p;
+    BlurTrail *p;
 
     if (gBlurList.count != 0) {
         Gfx *g = gDisplayListHead++;
@@ -1309,8 +1309,8 @@ void blursDraw(void) {
  * out here instead, loop.c hoists the count's address into a fourth
  * callee-saved register and the function comes out a word long. */
 void blursUpdate(void) {
-    NodeQ *p;
-    NodeQ *next;
+    BlurTrail *p;
+    BlurTrail *next;
 
     for (p = gBlurList.sentinel.prev; p != &gBlurList.sentinel; p = next) {
         next = p->prev;

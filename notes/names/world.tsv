@@ -208,3 +208,16 @@ var	D_801F2130	gBlurRenderDl	-	Gfx[10]: the trails' render state, called with G_
 var	D_802AAFD8	gWeather	-	Weather: the record weatherSet fills and weatherUpdate runs
 var	D_801F2180	gWeatherDropSize	-	weatherUpdate: which of three sizes the next drop is (0..2, cycled)
 var	D_801F20F4	gPuffColours	-	u8[5][3]: the five colours colourPuffSpawn picks from
+#
+# --- types (batch 2) ---
+# NodeN and NodeO are what the loader allocates as "Vent" and "Buzzer"; the
+# loader's own views (code_80182090.c's local typedefs Vent and Buzzer) hold
+# those two names, and renaming them would rewrite the allocation strings, so
+# the shared records are VentNode and BuzzerNode.
+type	NodeN	VentNode	-	jalloc(0x70, 1, "Vent") in landLoad is linked by ventAdd (func_801B9164 takes a NodeN); ventUpdate runs it
+type	ListN	VentList	-	the registry at 0x802AAF60 (gVentList) of VentNode
+type	NodeO	BuzzerNode	-	jalloc(0x80, 1, "Buzzer") in landOpPlatAttach is linked by buzzerAdd (func_801B87E8 takes a NodeO); buzzerUpdate runs it
+type	ListO	BuzzerList	-	the registry at 0x802AA7A0 (gBuzzerList) of BuzzerNode
+type	ListP	TipList	-	the registry at 0x802AA918 (gTipList) of Tip ("tip")
+type	NodeQ	BlurTrail	-	the motion-blur trail code_80165340.c allocates as jalloc(0x578, 1, "Blur") and blurAdd links; `Blur` is already the loader's 0x580 view (not reconciled, see structs.h)
+type	ListQ	BlurList	-	the registry at 0x802AA9E0 (gBlurList) of BlurTrail

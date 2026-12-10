@@ -807,19 +807,19 @@ extern s32 gBuzzerPhase;
  * frame. */
 extern Src *gTipSprites[2];
 
-extern ListO gBuzzerList;
+extern BuzzerList gBuzzerList;
 extern ObjB D_802AA828;
 extern ObjB D_802AA8A0;
-extern ListP gTipList;
-/* Four bytes nothing references, between the ListP and the hint table
+extern TipList gTipList;
+/* Four bytes nothing references, between the TipList and the hint table
  * (code_801B7B40.c defines them as an unknown; see its note). */
 extern u8 D_802AA9D4[4];
 
 /* The hint table in use, one of the three by language (tipListInit). */
 extern TipLine *gTipLines;
 
-extern ListQ gBlurList;
-extern ListN gVentList;
+extern BlurList gBlurList;
+extern VentList gVentList;
 extern Weather gWeather;
 extern u8 D_802AAFF0[];
 extern s32 D_802AAFFC;

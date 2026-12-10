@@ -294,10 +294,10 @@ extern Src   D_80297918[];
 
 extern Camera D_8028F9C8;
 
-/* NodeO/ListO and NodeN/ListN are src/code_801B7B40.c's layouts with the
+/* BuzzerNode/BuzzerList and VentNode/VentList are src/code_801B7B40.c's layouts with the
  * padding past what that file needed spelled out: its
- * `ListO { NodeO sentinel; u8 unk2C[0x54]; s32 count; }` is the same 0x84
- * bytes as a 0x80 NodeO followed by the count, and likewise ListN. These two
+ * `BuzzerList { BuzzerNode sentinel; u8 unk2C[0x54]; s32 count; }` is the same 0x84
+ * bytes as a 0x80 BuzzerNode followed by the count, and likewise VentList. These two
  * and the list of bullets (BulletList, include/structs.h) are walked through
  * sentinel.prev, which is src/code_801B7B40.c's own idiom. */
 
@@ -691,8 +691,8 @@ void func_80179468(void *table);
 void func_8011C8F4(s32 level);
 
 /* The lists freeLevel2 empties. Each is declared with the node type of
- * the file that owns it (ListB, ListC, BulletList, ListN, ListO, ListP,
- * ListQ, PtclList, WindList, CollectList, ListJ, GaribList, SpikeList,
+ * the file that owns it (ListB, ListC, BulletList, VentList, BuzzerList, TipList,
+ * BlurList, PtclList, WindList, CollectList, ListJ, GaribList, SpikeList,
  * PuzzleList, Lights, Plat). */
 
 /* What D_801E76B0 points to: 0x24-byte records opening with two vectors
@@ -751,12 +751,12 @@ void freeLevel2(s32 arg0) {
     Ptcl *cnext;
     NodeP *r;
     NodeP *rnext;
-    NodeQ *q;
-    NodeQ *qnext;
+    BlurTrail *q;
+    BlurTrail *qnext;
     Tip *p;
     Tip *pnext;
-    NodeO *o;
-    NodeO *onext;
+    BuzzerNode *o;
+    BuzzerNode *onext;
     Seq *k;
     Seq *knext;
     ObjB *ob;
@@ -775,8 +775,8 @@ void freeLevel2(s32 arg0) {
     Wind *fnext;
     LightNode *l5;
     LightNode *l5next;
-    NodeN *n;
-    NodeN *nnext;
+    VentNode *n;
+    VentNode *nnext;
     Actor *act;
     Actor *actnext;
     Bullet *m;
@@ -5459,8 +5459,8 @@ void func_8012A77C(s32 score) {
  * annulled slot -- 165/235. Reusing `i` puts it back and closes the
  * function. */
 void func_8012A850(void) {
-    NodeO *o;
-    NodeN *n;
+    BuzzerNode *o;
+    VentNode *n;
     Bullet *m;
     Plat *plat;
     s32 i;

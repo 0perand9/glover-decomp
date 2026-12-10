@@ -101,7 +101,7 @@ void actionsStep(ActionList *l);
 void actionsStart(ActionList *l);
 /* What actionDo reaches, each as far as it reads it. The registries
  * are the owning files' (the list types and their names are theirs:
- * src/code_801B7B40.c's ListN and ListO, src/code_801779C0.c's ListR,
+ * src/code_801B7B40.c's VentList and BuzzerList, src/code_801779C0.c's ListR,
  * src/code_8018A9D0.c's List, src/code_8011C7F0.c's ListC), cut down to the
  * members used here and padded to the owners' sizes. */
 struct StatsTrig;
@@ -115,8 +115,8 @@ extern NmeType D_801EFDE4[];
 
 s32 actionHasCamAction(s16 a);
 Plat *platFind(s32 id);
-NodeN *ventFindNext(NodeN *n, s32 id);
-NodeO *buzzerFindNext(NodeO *n, s32 id);
+VentNode *ventFindNext(VentNode *n, s32 id);
+BuzzerNode *buzzerFindNext(BuzzerNode *n, s32 id);
 NodeP *ambSndFindNext(NodeP *n, s32 id);
 void func_801779C0(NodeP *n);
 void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8,
@@ -332,8 +332,8 @@ void actionDo(Action *a) {
     NodeP *q;
     Plat *it;
     Plat *p;
-    NodeN *n;
-    NodeO *o;
+    VentNode *n;
+    BuzzerNode *o;
     NodeP *r;
     Wind *b;
     Collect *g;

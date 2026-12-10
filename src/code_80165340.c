@@ -25,8 +25,8 @@
  *
  * The motion-blur trail objects of the player's state handler (func_8016A058
  * allocates the first as "Blur"). */
-NodeQ *D_801EEBD0 = NULL;
-NodeQ *D_801EEBD4 = NULL;
+BlurTrail *D_801EEBD0 = NULL;
+BlurTrail *D_801EEBD4 = NULL;
 /* The identity rotation. */
 Quat D_801EEBD8 = { 0.0f, 0.0f, 0.0f, 1.0f };
 f32 D_801EEBE8 = -0.4f;
@@ -317,7 +317,7 @@ void func_801B7344(Vec3f *a, s32 b, f32 c);
 void blurStart(void *a, Vec3f *b, Vec3f *c, u8 arg3, u8 arg4, u8 arg5, u8 arg6);
 void blurAddSeg(void *a, Vec3f *b, Vec3f *c);
 void blurAdd(void *a);
-void blurRemove(NodeQ *n);
+void blurRemove(BlurTrail *n);
 f32 sqrtf(f32);
 int abs(int x);
 s32 sprintf(void *buf, void *fmt, ...);

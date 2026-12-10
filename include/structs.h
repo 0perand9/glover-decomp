@@ -1075,7 +1075,7 @@ typedef struct PlatSpin {
  * are s16 as code_80179810.c compares them; the loader's u16 stores are the
  * same `sh`.
  * CHOICE of names: the typedef after the allocation and the tag, as
- * PlatFan; `sfx` as code_8011C7F0.c and NodeO. */
+ * PlatFan; `sfx` as code_8011C7F0.c and BuzzerNode. */
 typedef struct PlatCrumb {
     /* 0x00 */ s16   unk00;
     /* 0x02 */ s16   unk02;
@@ -2237,10 +2237,10 @@ typedef struct NmeType {
     /* 0x08 */ s32 unk08;
 } NmeType;
 
-/* NodeN: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
-typedef struct NodeN {
-    /* 0x00 */ struct NodeN *prev;
-    /* 0x04 */ struct NodeN *next;
+/* VentNode: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct VentNode {
+    /* 0x00 */ struct VentNode *prev;
+    /* 0x04 */ struct VentNode *next;
     /* 0x08 */ s16 unk08;
     /* 0x0A */ s16 id;
     /* 0x0C */ u8 unk0C;
@@ -2256,12 +2256,12 @@ typedef struct NodeN {
     /* 0x44 */ Plat *unk44;
     /* 0x48 */ SfxSlot sfx;
     /* 0x64 */ Vec3f unk64;
-} NodeN; /* 0x70 */
+} VentNode; /* 0x70 */
 
-/* NodeO: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
-typedef struct NodeO {
-    /* 0x00 */ struct NodeO *prev;
-    /* 0x04 */ struct NodeO *next;
+/* BuzzerNode: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct BuzzerNode {
+    /* 0x00 */ struct BuzzerNode *prev;
+    /* 0x04 */ struct BuzzerNode *next;
     /* 0x08 */ Vec3f unk08;
     /* 0x14 */ Vec3f unk14;
     /* 0x20 */ Plat *unk20;
@@ -2283,7 +2283,7 @@ typedef struct NodeO {
     /* 0x54 */ f32 unk54;
     /* 0x58 */ SfxSlot sfx;
     /* 0x74 */ Vec3f unk74;
-} NodeO; /* 0x80 */
+} BuzzerNode; /* 0x80 */
 
 /* NodeP: one definition for 3 files (801779C0, 8018E660, 801B7B40). The text is src/code_801779C0.c's. */
 typedef struct NodeP {
@@ -2314,7 +2314,7 @@ typedef struct TipLine {
 } TipLine; /* 0x08 */
 
 /* A hint-giver, "tip" to its allocator (jalloc(sizeof(Tip), 1, "tip")
- * in code_80182090.c), a node of the registry at 0x802AA918 (ListP): a
+ * in code_80182090.c), a node of the registry at 0x802AA918 (TipList): a
  * position, the plane under it and its height above that plane
  * (code_80182090.c fills both from func_8015B524, whose out-parameter +0x24
  * is; code_801A6820.c draws its shadow from them), and the sprite it is
@@ -2326,7 +2326,7 @@ typedef struct TipLine {
  * unk18, unk1A, unk20).
  * It is not a NodeP, which the carve of code_801B7B40.c had borrowed for it:
  * +0x4A is not an id here.
- * CHOICE of link names: code_801B7B40.c's and code_801A6820.c's, as NodeO's;
+ * CHOICE of link names: code_801B7B40.c's and code_801A6820.c's, as BuzzerNode's;
  * the other two called +0 `next`. */
 typedef struct Tip {
     /* 0x00 */ struct Tip *prev;
@@ -2822,17 +2822,17 @@ typedef struct Blk {
     /* 0x0B0 */ u8 *unk0B0;
 } Blk;
 
-/* ListN: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
-typedef struct ListN {
-    /* 0x00 */ NodeN sentinel;
+/* VentList: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct VentList {
+    /* 0x00 */ VentNode sentinel;
     /* 0x70 */ s32 count;
-} ListN;
+} VentList;
 
-/* ListO: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
-typedef struct ListO {
-    /* 0x00 */ NodeO sentinel;
+/* BuzzerList: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct BuzzerList {
+    /* 0x00 */ BuzzerNode sentinel;
     /* 0x80 */ s32 count;
-} ListO;
+} BuzzerList;
 
 /* ListJ: one definition for 2 files (801A8E30, 801B4010). The text is src/code_801B4010.c's. */
 typedef struct ListJ {
@@ -3132,12 +3132,12 @@ typedef struct WindList {
 
 /* The hint-givers' registry, 0x802AA918 (code_801B7B40.c). The count is a
  * member: tipAdd is byte-exact only so (the measurement is there). */
-typedef struct ListP {
+typedef struct TipList {
     /* 0x00 */ Tip sentinel;
     /* 0xB8 */ s32 count;
-} ListP;
+} TipList;
 
-/* One cross-section of a motion-blur trail (NodeQ): its two ends and their
+/* One cross-section of a motion-blur trail (BlurTrail): its two ends and their
  * two alphas. code_801B7B40.c called it Seg, a name five other files use for
  * records of their own. */
 typedef struct BlurSeg {
@@ -3148,7 +3148,7 @@ typedef struct BlurSeg {
 } BlurSeg; /* 0x1C */
 
 /* The motion-blur trail, "Blur" to its allocator, and a node of the list at
- * 0x802AA9E0 (ListQ): a ring of fifteen cross-sections and two buffers of the
+ * 0x802AA9E0 (BlurList): a ring of fifteen cross-sections and two buffers of the
  * thirty vertices they are drawn from. The two buffers are one [2][30] array:
  * blurDraw picks one with unk570 * 0x1E0, and blurClear fills both
  * the same way spelled either way. The first vertex array sits at 0x1B0, four
@@ -3158,9 +3158,9 @@ typedef struct BlurSeg {
  * NOT RECONCILED with Blur below: code_80182090.c allocates a platform's as
  * 0x580 bytes and writes an f32 at 0x578, while the list head's count is at
  * +0x578 (0x802AAF58), so the node type stops where the head's does. */
-typedef struct NodeQ {
-    /* 0x000 */ struct NodeQ *prev;
-    /* 0x004 */ struct NodeQ *next;
+typedef struct BlurTrail {
+    /* 0x000 */ struct BlurTrail *prev;
+    /* 0x004 */ struct BlurTrail *next;
     /* 0x008 */ BlurSeg unk008[15];
     /* 0x1B0 */ Vtx unk1B0[2][30];
     /* 0x570 */ u8 unk570;
@@ -3171,13 +3171,13 @@ typedef struct NodeQ {
     /* 0x575 */ u8 unk575;
     /* 0x576 */ u8 unk576;
     /* 0x577 */ u8 unk577;
-} NodeQ; /* 0x578 */
+} BlurTrail; /* 0x578 */
 
 /* The trails' registry, 0x802AA9E0 (code_801B7B40.c). */
-typedef struct ListQ {
-    /* 0x000 */ NodeQ sentinel;
+typedef struct BlurList {
+    /* 0x000 */ BlurTrail sentinel;
     /* 0x578 */ s32 count;
-} ListQ;
+} BlurList;
 
 /* Level: one definition for 3 files (80118B70, 8011C7F0, 8012C5E0). Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does. */
 typedef struct Level {

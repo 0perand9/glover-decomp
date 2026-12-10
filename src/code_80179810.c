@@ -33,7 +33,7 @@ PlatList gPlatList;
 
 
 /* What hangs off Plat+0x58, handed to blurAddSeg with two points; one
- * float of it is read here.  (src/code_801B7B40.c's NodeQ / `Blur` is 0x578
+ * float of it is read here.  (src/code_801B7B40.c's BlurTrail / `Blur` is 0x578
  * bytes of node with a count or a float behind it.) */
 
 /* What hangs off Plat+0x54: a scale the object eases towards, an armed flag,
