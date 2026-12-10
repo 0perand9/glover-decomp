@@ -2213,7 +2213,7 @@ void levelTransition(void) {
             actorSteerAngle(&gPlayerActor, STEER_HALF);
             if (gPlayerActor.anim->seg == 3) {
                 if (nmeAnimPassed(1163.0f, &gPlayerActor) != 0) {
-                    gPlayerActor.stats->state = 0x29;
+                    gPlayerActor.stats->state = PLAYER_STATE_SCRIPTED;
                     gBall.vel.y = 9.0f;
                 }
                 if (nmeAnimPassed(1177.0f, &gPlayerActor) != 0) {
@@ -2964,7 +2964,7 @@ static void caveUpdate(void) {
                             sfxPlayAt(randInt(4) + 0x10D, &gPlayerActor.pos, 100, 0x80);
                             animPlay(&gPlayerActor, 0x17, 0, 0, 0);
                             gPlayerActor.targetRot.y = angleWrap(gCamEye.rot.y - 1.570796327);
-                            gPlayerActor.stats->state = 0x29;
+                            gPlayerActor.stats->state = PLAYER_STATE_SCRIPTED;
                             gPlayer.stateLock = 0x3FF;
                             playerLockInput(20);
                             gBall.pos = dir;

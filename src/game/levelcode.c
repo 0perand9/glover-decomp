@@ -1425,7 +1425,7 @@ static void spaceBoss2Update(void) {
         if (sSpaceFireTimer != 0) {
             sSpaceFireTimer--;
         }
-        gPlayerActor.stats->state = 0x29;
+        gPlayerActor.stats->state = PLAYER_STATE_SCRIPTED;
         if (gWorldFrozen == 0) {
             sSpaceAngles[1] -= gPads[gPadPort].stickX / sSpaceYawDiv;
             sSpaceAngles[1] = MIN(MAX(4.712388981, sSpaceAngles[1]), 7.853981635);
