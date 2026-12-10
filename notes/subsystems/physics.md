@@ -136,19 +136,30 @@ holder/holdSphere/holdOffset, released by ballRelease.
 
 ## Left unnamed, and why
 
-- functions: func_8015C4C8 (ball held by Glover in a set of his states:
-  what the set means is the player's), func_801AEB0C and func_801B13CC
-  (texture/shadow swaps for enemy and level events), func_801B1498 /
-  func_801B150C (per-kind speeds whose context is the player's states),
-  func_801B182C / func_801B1B4C / func_801B1E48 (Glover placed behind the
-  ball; the states are the player's), func_801B2A1C, func_801B2AF0,
-  func_801B392C.
-- Actor.unk22, unk23, unk4C; ActBeh.unk2C; ActStats.unk08..unk0B, unk30;
-  SurfType.unk18; BallState.unk18..unk1D, unk020 (an actor that circles the
-  ball: likely the carried power-up, not shown), unk104/108, unk10C, unk160.
-- D_801F1A90/94 (a scale offset the hit marks use; input.c sets the
-  second), D_801F1A98, D_801EEB64, D_801EEB68, D_8028F89C, D_80269F70 (in
-  hardcoded_syms.txt, no owner listed).
+Refactor step 2 (2026-12-10, notes/names/physics.tsv batch 5) named
+playerHoldsBall, ballPushSpeed, ballPushSpot, playerSnapToPushSpot,
+playerEaseToPushSpot, ballTurnWithPlayer, ballCameraWanted,
+ballTextureMixKind, gProbeHeight, gHitMarkScaleTarget, gBallKindPotion, the
+ball's tuning statics and Actor.carryPos (was unk4C). What is left:
+
+- functions: func_801AEB0C (links the three extra actors D_80297940[0..2],
+  starts BallState.unk104 and swaps the ball's textures to gTexRestart's:
+  what the effect is, the ROM does not say), func_801B13CC (shadows back,
+  gPlayer.unk23 = 7, the camera to Glover: the meaning of unk23 is the
+  player's), func_801B150C (the ball's moveSpeed in Glover's state 5, which
+  is unnamed).
+- Actor.unk22, unk23; ActBeh.unk2C; ActStats.unk08..unk0B, unk30;
+  SurfType.unk18; BallState.unk18..unk1D, unk020, unk104/108, unk10C, unk160.
+- D_801EEB64 (static, always 1), D_801F1AA4 (static, write-only), the
+  model-patch pointers D_8029F438..D_8029FA60, D_80269F70.
+
+## Constants (refactor step 2)
+
+include/actor.h: `enum ActorKind` (1, 2, 4), the `ACTOR_FLAG_*` bits of the
+table above (0x200000, 0x400, 0x200, 0x800000, 0x8000000 stay numbers),
+`enum ActSteer`. include/collide.h: `enum SurfKind` (5 water, 6 deadly, 9
+hurt, 10/11 snow, 12 ripple). include/ball.h: `enum BallStateKind`. actor.c:
+`TRIG_*`.
 
 ## Requests to other owners
 

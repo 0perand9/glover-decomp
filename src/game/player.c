@@ -278,7 +278,7 @@ void actorSquash(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void lightAdd(LightNode *n);
 void actorRoll(Actor *a, f32 b, f32 c);
-void func_801B182C(void);
+void playerEaseToPushSpot(void);
 void actorTopPlane(Actor *a, Plane **best, s32 *bestIdx);
 void pclRing(Vec3f *a, s32 b, f32 c);
 void blurStart(void *a, Vec3f *b, Vec3f *c, u8 arg3, u8 arg4, u8 arg5, u8 arg6);
@@ -766,7 +766,7 @@ static s32 playerCanEnterState(s32 state) {
                 }
                 off.x = 0.0f;
                 off.z = 18.0f;
-                off.y = D_801EEB68;
+                off.y = gProbeHeight;
                 vec3RotateY(&off, &off, f);
                 VADD(&gPlayer.probe.pos, &gPlayerActor.pos, &off);
                 pos = gPlayer.probe.pos;
@@ -1042,7 +1042,7 @@ void playerSetState(s32 state) {
     if (gPlayer.stateLock != 0 && gGameState[0].cameoActive != 0) {
         return;
     }
-    if (state == PLAYER_STATE_HURT && func_8015C4C8() != 0) {
+    if (state == PLAYER_STATE_HURT && playerHoldsBall() != 0) {
         func_801B13CC();
     }
     gPlayerActor.stats->prevState = gPlayerActor.stats->state;
@@ -1143,7 +1143,7 @@ void playerSetState(s32 state) {
             /* Actor +0x64 is copied whole (three lw/sw, 0x80167D5C..0x80167D74):
              * it is a Vec3f, and include/maths.h has it as one since this copy. */
             gBall.vel = gBall.prevVel;
-            func_801B182C();
+            playerEaseToPushSpot();
             if (gPlayerStats[18] != 0 && gBallState.unk1A >= 0x32) {
                 VSCALE(&gBall.vel, 0.35);
             }
@@ -1315,7 +1315,7 @@ void playerSetState(s32 state) {
         if (pl != NULL && pl->n.y > 0.1) {
             gBall.vel.y = gPlayerSizeScale * 84.0 / 0.05 / MIN(MAX(gBall.beh->mass, 10.0f), 15.0);
         }
-        gBall.beh->moveSpeed = func_801B1498();
+        gBall.beh->moveSpeed = ballPushSpeed();
         playerScaleSize(&gPlayerActor.col->spheres[0].unk1C, 12.0f);
         gBall.stats->unk0A = 0;
         break;
@@ -1918,7 +1918,7 @@ static void playerStateUpdate(void) {
     if (gPlayer.unk504 != 0) {
         gPlayer.unk504 = gPlayer.unk504 - 1;
     }
-    if (func_8015C4C8() == 0 && gPlayerActor.stats->state != 0x21 &&
+    if (playerHoldsBall() == 0 && gPlayerActor.stats->state != 0x21 &&
         gPads[gPadPort].down[PAD_B] != 0) {
         gPlayer.unk504 = gPlayer.unk504 + 1;
     }
@@ -2244,7 +2244,7 @@ static void playerStateUpdate(void) {
             animPlay(&gPlayerActor, 0x48, 0, 0, (-1.0f));
             break;
         }
-        func_801B1E48();
+        playerSnapToPushSpot();
         gPlayerActor.vel = D_801ED3C4;
         if (gPlayer.stateFrames < 0x15) { break; }
         if (gPlayer.unk518 != NULL) { break; }
@@ -2838,7 +2838,7 @@ static void playerStateUpdate(void) {
             gPlayer.unk504 = sBlendFrames - 1;
         }
         if (gBall.owner == &gPlayerActor && gBallState.ownerTimer == 0) {
-            func_801B2A1C();
+            ballTurnWithPlayer();
             hi = gGravity * 5.0f *
                  (gPlayerActor.beh->mass /
                   (gPlayerActor.beh->mass + gBall.beh->mass * 3.0f / 4.0f));
@@ -3407,8 +3407,8 @@ static void playerStateUpdate(void) {
                     /* 0x801709B0..D0: lh / sw [23] / lh again / sh unk556 /
                      * sw [24].  The table is read twice; one chained
                      * assignment reads it once and is shorter (measured). */
-                    gPlayerStats[PSTAT_CAST] = D_801F1A98[gBallState.kind];
-                    gPlayerStats[24] = D_801F1A98[gBallState.kind];
+                    gPlayerStats[PSTAT_CAST] = gBallKindPotion[gBallState.kind];
+                    gPlayerStats[24] = gBallKindPotion[gBallState.kind];
                     gPlayer.unk556 = -1;
                     playerSetState(PLAYER_STATE_CAST);
                     break;
@@ -3638,7 +3638,7 @@ static void playerStateUpdate(void) {
         }
     }
     if (gPlayerActor.col->unk188 == 1 && gPlayer.contactPrev == 0 &&
-        func_8015C4C8() == 0 && gPlayer.otherGlove == 0) {
+        playerHoldsBall() == 0 && gPlayer.otherGlove == 0) {
         if (gPlayerActor.prevVel.y < -7.0) {
             if (gPlayerActor.vel.y == -15.0) {
                 animPlay(&gPlayerActor, 0x50, 0, 0, 0.0f);
@@ -3869,7 +3869,7 @@ void playerUpdate(void) {
     if (gPlayer.inputLock != 0) {
         gPlayer.inputLock--;
     }
-    if (func_8015C4C8() != 0) {
+    if (playerHoldsBall() != 0) {
         a = &gBall;
     } else if (gPlayerActor.owner != NULL) {
         a = gPlayerActor.owner;
@@ -3922,7 +3922,7 @@ void playerUpdate(void) {
         gBall.owner = &gPlayerActor;
         gBallState.ownerTimer = 0;
         gPlayer.unk23 = 0;
-        if (gBallState.unk1A == 0 && func_8015C4C8() != 0) {
+        if (gBallState.unk1A == 0 && playerHoldsBall() != 0) {
             gBall.col->spheres[0].unk1C = 0.0f;
             func_801B13CC();
             playerToIdle();
@@ -4043,7 +4043,7 @@ void playerUpdate(void) {
             gPads[gPadPort].ignore[PAD_Z] = 1;
         }
     } else if (gPlayerActor.stats->state != 0x21 && gPlayer.otherGlove == 0 && gPlayerActor.stats->unk09 == 0 &&
-               func_8015C4C8() == 0 && playerCanEnterState(PLAYER_STATE_BALL) == 0 &&
+               playerHoldsBall() == 0 && playerCanEnterState(PLAYER_STATE_BALL) == 0 &&
                (gBall.owner != &gPlayerActor || gPlayer.unk23 != 0) && gPlayerActor.col->planes[0] != NULL) {
         if (gPlayerActor.shadow->ground != NULL && gPlayerActor.shadow->ground->n.y > 0.0f) {
             found = 0;
@@ -4203,7 +4203,7 @@ static void playerCatapultUpdate(void) {
             }
             if (gPlayerActor.stats->state == PLAYER_STATE_BALL) {
                 vecXZCopy(&gBall.vel, &D_801ED3C4);
-                func_801B182C();
+                playerEaseToPushSpot();
             } else {
                 vecXZCopy(&gPlayerActor.vel, &D_801ED3C4);
             }
@@ -4248,7 +4248,7 @@ static void playerCatapultUpdate(void) {
             (gPlayerActor.stats->state != PLAYER_STATE_BALL && vec3Dist(&gPlayerActor.col->unk010[0], &cup) < 10.0f)) {
             if (gPlayerActor.stats->state == PLAYER_STATE_BALL) {
                 vecXZCopy(&gBall.vel, &D_801ED3C4);
-                func_801B1E48();
+                playerSnapToPushSpot();
                 gBall.spin.w = 0.0f;
             } else {
                 playerToIdle();
@@ -4455,7 +4455,7 @@ void playerDamage(s32 kind, s16 amount) {
         gPlayerStats[PSTAT_HEALTH] = 0;
     }
     playerLockInput(0x14);
-    if (func_8015C4C8() == 1) {
+    if (playerHoldsBall() == 1) {
         playerSetState(9);
         gPlayerActor.vel = D_801ED3C4;
         gPlayerActor.flags |= 0x18;

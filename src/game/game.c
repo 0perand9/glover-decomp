@@ -3373,7 +3373,7 @@ void levelExitObjUpdate(Plat *o) {
         pos = &gBall.pos;
     }
     if (o->unk18 == 3) {
-        if (gBall.col->plats[0] == o && func_8015C4C8() != 0) {
+        if (gBall.col->plats[0] == o && playerHoldsBall() != 0) {
             playerLockInput(500);
             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
             if (gWarpTimer == 0 && (gGameState[0].exitFlags & 1) == 0) {
@@ -3408,10 +3408,10 @@ void levelExitObjUpdate(Plat *o) {
                vec3Dist(pos, &o->act.pos) < o->act.radius) {
         if (o->unk18 == 0x15 || gGameState[0].level == 0x2A || gGameState[0].level == 0xE ||
             (o->unk18 == 0xD && (gSaveSlots[gSaveSlotIndex].unk13 == gSaveSlots[gSaveSlotIndex].unk12 || D_801EFCFC != 0)) ||
-            (o->unk18 != 0xD && (func_8015C4C8() != 0 || gBall.owner == &gPlayerActor))) {
+            (o->unk18 != 0xD && (playerHoldsBall() != 0 || gBall.owner == &gPlayerActor))) {
             if ((o->unk18 == 1 || gGameState[0].level == 9) && gGameState[0].level != 0x26 &&
                 gGameState[0].level != 0xC && gGameState[0].level != 0xF) {
-                if (gGameState[0].level != 9 || func_8015C4C8() != 0 || gBall.owner == &gPlayerActor) {
+                if (gGameState[0].level != 9 || playerHoldsBall() != 0 || gBall.owner == &gPlayerActor) {
                     sfxPlayAt(randInt(4) + 0x10D, &gPlayerActor.pos, 100, 0x80);
                     gExitWalkTimer = 10000;
                     powerUpEnd(4);
@@ -3428,7 +3428,7 @@ void levelExitObjUpdate(Plat *o) {
             }
         }
     }
-    if (gBall.owner != &gPlayerActor && func_8015C4C8() == 0) {
+    if (gBall.owner != &gPlayerActor && playerHoldsBall() == 0) {
         if ((o->unk18 == 0xC || o->unk18 == 6 || o->unk18 == 7 || o->unk18 == 8 || o->unk18 == 9 ||
              o->unk18 == 10 || o->unk18 == 11) &&
             (gGameState[0].exitFlags & 1) == 0 && D_801EFCFC != 2 &&
@@ -3723,7 +3723,7 @@ void caveUpdate(void) {
         D_801E7468 = 0;
         gPlayerActor.rot.y = gPlayerActor.targetRot.y = 3.141592654f;
     }
-    func_801B392C(6);
+    ballTextureMixKind(6);
     ballBlendPalette(6, 0, 1.0f);
     *D_8029F45C = D_8029F458->unk1C;
     *D_8029FA5C = D_8029F458->unk20;

@@ -699,7 +699,7 @@ void platFollowParent(Plat *o, Vec3f *arg1) {
     s32 i;
     s32 axis;
 
-    o->act.unk4C = o->act.pos;
+    o->act.carryPos = o->act.pos;
     for (par = o->parent; par != NULL; par = par->parent) {
         for (i = 0; i < 3; i++) {
             (&o->act.pos.x)[i] += (&par->act.pos.x)[i] - (&par->act.prevPos.x)[i];

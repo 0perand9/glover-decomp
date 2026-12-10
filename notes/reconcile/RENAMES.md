@@ -577,3 +577,6 @@ Refactor step 2, player (notes/names/player.tsv, "clean-player"): include/player
 follows the table for gSavedContactCount, gSavedSpherePos, gSavedSphereOffset and
 the Player members actionDelay, hopCount, bounceCount, ledgeDepth, wallFrames (used
 by player.c alone); the rest of the rows are player.c's statics.
+Phase 2 / refactor step 2, physics (notes/names/physics.tsv, batch 5): the
+functions, globals and statics left in actor.c, collide.c and ball.c, and
+Actor.unk4C -> carryPos; include/actor.h and include/ball.h follow the table.

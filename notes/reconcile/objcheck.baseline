@@ -203,7 +203,7 @@
 ".rodata": "1 2 2d8 16 5acb8211d2753e4c",
 ".text": "1 6 6884 16 3a1c97f9b9c24e8a"
 },
-"symbols": "40 743e3f6f27074aa5"
+"symbols": "32 9a5a1c5b20e6361c"
 },
 "build/src/game/anim.c.o": {
 "functions": {
@@ -282,7 +282,7 @@
 ".rodata": "1 2 544 16 f24b35d5ecce8413",
 ".text": "1 6 5b00 16 e8b828da36c06592"
 },
-"symbols": "62 7acd3ed0ba5820ac"
+"symbols": "46 41b74a1c35effab0"
 },
 "build/src/game/bullet.c.o": {
 "functions": {
@@ -449,7 +449,7 @@
 ".rodata": "1 2 314 16 3ac07feb44bd1ec0",
 ".text": "1 6 67bc 16 525ce97ef0db8374"
 },
-"symbols": "32 1fc17aa87654920a"
+"symbols": "17 f462eb3a9cd04de3"
 },
 "build/src/game/crc.c.o": {
 "functions": {

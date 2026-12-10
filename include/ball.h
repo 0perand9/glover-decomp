@@ -2,8 +2,9 @@
 #define BALL_H
 
 /*
- * src/game/ball.c (physics): the ball: ballInit/ballUpdate/ballHit;
- * "newball2.bmp", "bowling.bmp", "beach.bmp"
+ * The ball (src/game/ball.c): its state record, its actor and hit marks, the
+ * ball-state constants, and the functions that run the ball, Glover's push
+ * and carry, and the roll every rolling actor uses.
  */
 
 #include "types.h"
@@ -11,42 +12,10 @@
 #include "maths.h"
 #include "sound.h"
 
-/* The object at 0x8029F468.  Three results put it together:
- *
- *   - 0x8029F46C..0x8029F487 is one object by src/game/ball.c's result
- *     (its `Party`): ballRelease's stores to +0x1A, +0x00, a 12-byte copy
- *     at +0x04 and +0x12 keep their order only as members of one object.
- *   - 0x8029F487 on is the same symbol by address arithmetic.  powerUpStart
- *     forms 0x8029F488 as "addiu $s3,$s2,0x1" and 0x8029F550 as
- *     "addiu $a0,$s2,0xC9" off &gBallKind (0x8018CF70, 0x8018CF90);
- *     ballHit forms 0x8029F5A8 as "addiu $a0,$s1,0x121" off
- *     &gBallKind (0x801AEDD8); ballUpdate reads 0x8029F5A8 as
- *     "lw -0x22($s2)" off &D_8029F5CA (0x801AF1D4) and 0x8029F487 as
- *     "lb -0x13D($a3)" off &D_8029F5C4 (0x801AF9AC).  So the two words at
- *     0x8029F5C4 / 0x8029F5C8 are in it too, and the last address the ROM
- *     relates is 0x8029F5CA.
- *   - 0x8029F468 is a member of an aggregate: this function's tail has
- *     `la $t0` + lw/sw 0($t0) for it (0x80171568, 0x801715F4), playerDie
- *     and ballUpdate read and write it through a register the same way
- *     (0x80174368, 0x801B0AC8, 0x801B0D7C), and spelled as a scalar here 36
- *     instructions differ (measured).
- *
- * ODDITY: what is NOT shown is that 0x8029F468 is this object's first member
- * rather than a one-word aggregate of its own.  No instruction relates it to
- * 0x8029F46C; the function matches with it at offset 0, at a non-zero offset
- * of a lower symbol, and in a struct by itself (all measured).  It is placed
- * here because it is a member of something, it is the word directly below an
- * object that must start on a 4-byte boundary at or below 0x8029F484, and
- * the alternative is an aggregate of one s32.  The end is likewise the last
- * related address rounded up, 0x8029F5CC, not a size the ROM states.
- *
- * +0x20..+0x103 is an actor record (unk020): powerUpLoadModel (collect.c)
- * tests its unkC8 (0x8029F550) and writes its unk78.y (0x8029F504) exactly as
- * it does the player's second actor gPlayer.unk1F8, and ballUpdate
- * takes an actor's member offsets off it (+0x34, +0x78, +0x7C, +0x9C from
- * 0x8029F504) and its +0xC8 from 0x8029F487. 0xE4 bytes, sizeof(Actor).
- * unk15C is read as a float here (0x8016A994 lwc1); src/game/ball.c,
- * which had it and unk160 as a `Timers` of its own, only stores zero to it. */
+/* The ball's state, gBallState (0x8029F468..0x8029F5CC). That this is one
+ * object, where it starts and ends, and what is inferred about its base:
+ * notes/matching/ball.md (an ODDITY is recorded there). +0x20 is an actor
+ * record, likely the carried power-up's. */
 struct BallState {
     /* 0x000 */ s32     lostTimer;  /* frames until playerLoseLife once the ball is gone */
     /* 0x004 */ Nme *holder;     /* the enemy holding the ball. `Nme *` in src/game/nme.c;
@@ -85,21 +54,44 @@ struct BallState {
                                      * hits (ballHit) */
 };
 
-void func_801AEB0C(void *arg0);
-void ballSetLost(s32 arg0);
-void ballRelease(s16 arg0);
-void func_801B13CC(void);
-f32 func_801B1498(void);
-f32 func_801B150C(void);
-void func_801B1E48(void);
-void func_801B2A1C(void);
-void actorThrowPieces(Actor *a, struct ActSkel *model, s32 n, f32 speed);
-void func_801B392C(s32 arg0);
-void ballBlendPalette(s32 arg0, s32 arg1, f32 arg2);
-void ballEndGrowth(void);
+/* BallState.state. */
+enum BallStateKind {
+    BALL_STATE_FREE      = 0,
+    BALL_STATE_HELD      = 1, /* by an enemy, BallState.holder (nme.c sets it) */
+    BALL_STATE_DESTROYED = 2, /* ballDestroy, ballShatter: the burst ballUpdate plays */
+    BALL_STATE_INSIDE    = 5  /* inside its holder: physicsLateUpdate puts it there, actorCollideAndFall
+                               * confines it (actorConfineToSphere) */
+};
 
-extern f32 D_801F1A94;
-extern s16 D_801F1A98[];
+void ballInit(void);
+void func_801AEB0C(void *frames);
+void ballHit(void);
+void ballUpdate(void);
+void ballDestroy(void);
+void ballSetLost(s32 frames);
+void actorSquash(Actor *actor, Vec3f *dir, f32 speed, f32 max);
+void ballRelease(s16 ownerFrames);
+void func_801B13CC(void);
+f32 ballPushSpeed(void);
+f32 func_801B150C(void);
+s32 ballPlayerOnTop(void);
+void playerEaseToPushSpot(void);
+void playerSnapToPushSpot(void);
+void ballCarry(void);
+void ballTurnWithPlayer(void);
+s32 ballCameraWanted(void);
+void actorRoll(Actor *actor, f32 dx, f32 dz);
+void actorRollWithPlatform(Actor *actor);
+void ballShatter(void);
+void actorThrowPieces(Actor *actor, struct ActSkel *model, s32 n, f32 speed);
+void ballTextureMixKind(s32 tex);
+void ballBlendPalette(s32 dst, s32 src, f32 t);
+void ballSetKind(s32 kind);
+void ballEndGrowth(void);
+void ballPlaceHitMarks(void);
+
+extern f32 gHitMarkScaleTarget;
+extern s16 gBallKindPotion[];
 
 /* The ball's hold height, now and where it is heading (ball.c). */
 extern f32 gBallHoldOffset;

@@ -692,7 +692,7 @@ void lookViewEnter(void) {
     gCamera.unk1A4 = 0;
     gCamEye.targetRot.y = gCamEye.rot.y;
     gCamEye.beh->steer[1] = 1;
-    D_801F1A94 = 0.002f;
+    gHitMarkScaleTarget = 0.002f;
     gCamEye.col->spheres[0].unk18 = gCamEye.col->spheres[0].unk1C = 5.0f;
     gLookSavedYaw = gCamEye.rot.y;
 }
@@ -723,7 +723,7 @@ void lookViewExit(void) {
     gCamEye.beh->turnSpeed = 0.05f;
     gCamera.unk17C = 0.0f;
     gCamera.unk174 = 1.0f;
-    D_801F1A94 = 0.003f;
+    gHitMarkScaleTarget = 0.003f;
     gCamEye.col->spheres[0].unk18 = gCamEye.col->spheres[0].unk1C = 40.0f;
 }
 

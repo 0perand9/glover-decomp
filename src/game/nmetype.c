@@ -295,7 +295,7 @@ void nmeUpdateSwish(Nme *o) {
         o->actor.flags &= ~0x01000000;
     }
 
-    if (gBallState.state != 2 && o->ai.attackTime == 0 && func_8015C4C8() == 0 &&
+    if (gBallState.state != 2 && o->ai.attackTime == 0 && playerHoldsBall() == 0 &&
         actorFacesActor(&gPlayerActor, &o->actor, 1.2f) != 0 &&
         actorFacesActor(&o->actor, &gPlayerActor, 1.2f) == 0 &&
         gPlayerActor.stats->state != 0x1C && gPlayerActor.stats->state != 9 &&
@@ -1047,7 +1047,7 @@ void nmeUpdateChuck(Nme *o) {
     }
 
     if (o->actor.anim->seg == 7 && (o->ai.instr.flags & 0x80)) {
-        if (func_8015C4C8() == 0) {
+        if (playerHoldsBall() == 0) {
             gBall.vel.x = gBall.vel.x * 0.7;
             gBall.vel.z = gBall.vel.z * 0.7;
         }
@@ -2423,7 +2423,7 @@ void nmeUpdateBabySpk(Nme *o) {
         }
     }
     if (o->ai.cooldown < 2) {
-        if (func_8015C4C8()) {
+        if (playerHoldsBall()) {
             o->ai.cooldown = 2;
         }
     }

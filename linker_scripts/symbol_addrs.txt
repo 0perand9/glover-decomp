@@ -881,9 +881,9 @@ D_8010BA70 = 0x8010BA70; // type:f32 size:0x4
 D_8010B848 = 0x8010B848; // type:f32 size:0x4
 D_8010B84C = 0x8010B84C; // type:f32 size:0x4
 D_8010BA74 = 0x8010BA74; // type:f32 size:0x4
-// func_801B182C's last 1.0f.  The same fold: spimdisasm read it as an f64
-// with the high word of func_801B1B4C's double at 0x8010B8F4 (4 mod 8),
-// which has to stay in func_801B1B4C.s now that func_801B182C's C pool
+// playerEaseToPushSpot's last 1.0f.  The same fold: spimdisasm read it as an f64
+// with the high word of ballPushSpot's double at 0x8010B8F4 (4 mod 8),
+// which has to stay in ballPushSpot.s now that playerEaseToPushSpot's C pool
 // emits the 1.0f.
 D_8010B8F0 = 0x8010B8F0; // type:f32 size:0x4
 D_8010B8F4 = 0x8010B8F4; // type:f32 size:0x4
@@ -894,7 +894,7 @@ D_8010B8F4 = 0x8010B8F4; // type:f32 size:0x4
 D_8010B660 = 0x8010B660; // type:f32 size:0x4
 D_8010B664 = 0x8010B664; // type:f32 size:0x4
 
-// NO ENTRY IS NEEDED FOR jtbl_8010B880 any more -- func_801B1498 is C and cc1
+// NO ENTRY IS NEEDED FOR jtbl_8010B880 any more -- ballPushSpeed is C and cc1
 // emits its own table -- but the trap it hit is worth recording here, because
 // the next migrated jump table will hit it too. When splat packages a jump
 // table as the FIRST element of a function's ".late_rodata" it writes a

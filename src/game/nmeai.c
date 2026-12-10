@@ -617,9 +617,9 @@ static s32 nmeConditionsMet(Nme *o, Instr *in) {
         }
         break;
     case 11:
-        return func_8015C4C8();
+        return playerHoldsBall();
     case 12:
-        return func_8015C4C8() == 0;
+        return playerHoldsBall() == 0;
     case 13:
         return &o->actor == gBall.owner;
     case 14:

@@ -671,7 +671,7 @@ void carnivalBossUpdate(void) {
             sfxPlayAt(0xA7, &c->act.pos, 0x64, 0x64);
         }
     }
-    if (gBall.col->plats[2] != NULL && (func_8015C4C8() == 0 || gPlayerActor.stats->state == 0x10) && VEC_LEN_XZ(&gBall.vel) > 3.0f) {
+    if (gBall.col->plats[2] != NULL && (playerHoldsBall() == 0 || gPlayerActor.stats->state == 0x10) && VEC_LEN_XZ(&gBall.vel) > 3.0f) {
         if (gBall.col->plats[2]->id == 1 && o->actor.stats->health >= 2) {
             p = platFindNext(&gPlatList.sentinel, 4);
             if (p->path->wait == -0x65) {
@@ -1461,7 +1461,7 @@ void prehistBossUpdate(void) {
     box.size.y = 370.0f;
     box.size.z = 300.0f;
     if (boxContains(&box, &gPlayerActor.pos)) {
-        if (func_8015C4C8() == 1 || gPlayerActor.stats->state == 0x14) {
+        if (playerHoldsBall() == 1 || gPlayerActor.stats->state == 0x14) {
             playerSetState(9);
         }
     }
