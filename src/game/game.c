@@ -2837,8 +2837,8 @@ static void caveUpdate(void) {
         D_801E7468 = 0;
         gPlayerActor.rot.y = gPlayerActor.targetRot.y = 3.141592654f;
     }
-    ballTextureMixKind(6);
-    ballBlendPalette(6, 0, 1.0f);
+    ballTextureMixKind(BALL_KIND_CBALL);
+    ballBlendPalette(BALL_KIND_CBALL, BALL_KIND_NORMAL, 1.0f);
     *D_8029F45C = D_8029F458->unk1C;
     *D_8029FA5C = D_8029F458->unk20;
     if (gPlayerActor.anim->seg == 0x17) {
@@ -2882,8 +2882,8 @@ static void caveUpdate(void) {
     } else {
         D_801E7468 = 0;
     }
-    if (gPlayerStats[17] != 0) {
-        gPlayerStats[17] = 2;
+    if (gPlayerStats[PSTAT_POWERUP(POWERUP_CBALL)] != 0) {
+        gPlayerStats[PSTAT_POWERUP(POWERUP_CBALL)] = 2;
     }
     if (D_801F842C.handle != 0) {
         sfxSlotUpdate(&D_801F842C);
@@ -2969,7 +2969,7 @@ static void caveUpdate(void) {
                             playerLockInput(20);
                             gBall.pos = dir;
                             sfxPlayAt(0x61, &gBall.pos, 100, 0x80);
-                            powerUpStart(0xC, 2);
+                            powerUpStart(POWERUP_CBALL, 2);
                             screenFadeSet(0, 0xC8, 0, 0x118, -30);
                             gBall.flags &= ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD);
                         } else {
