@@ -412,19 +412,18 @@ segments:
       # `#ident` lines; the twelve-byte build stamp under it (0x7434) is not
       # the compiler's and is the blob main_rdata2a1c.
       - [0x7440, .rodata, code_8014A5C0]
-      # 0x75F4 is the next object's unreferenced 12-byte build stamp followed by
-      # its "$Revision:" rcsid pair, the same 0x30-byte header every source file
-      # in this ROM emits ahead of its own literals.
+      # 0x75F4 is the next object's unreferenced 12-byte build stamp, not the
+      # compiler's.
       - [0x75F4, rodata, main_rdata2a1b]
-      # Run 24's object owns 0x7600..0x7890; this piece, 0x7818..0x7890, is
-      # the part of it the object's jump table and texture-error format string
-      # need (19 entries plus 11 bytes of trailing data). The end must stay
-      # 16-aligned: cutting at 0x7885 shifted .text off a word boundary and
-      # every jump target with it. Renamed from code_8014F510 when
-      # func_8014F400 and func_8014F510 were merged into one TU -- 0x8014F510
-      # was never an object start (see the `c` segment comment below).
-      # Still a partial claim: run 24's literals begin at 0x7624.
-      - [0x7818, .rodata, code_8014F400]
+      # Run 24's object, code_8014F400, owns 0x7600..0x7890: its "$Revision:"
+      # pair (two `#ident` lines), func_8014F510's texture-bank names and
+      # messages, its 19-entry jump table and func_8014FCF8's format string,
+      # plus 11 bytes of trailing data. The end must stay 16-aligned: cutting
+      # at 0x7885 shifted .text off a word boundary and every jump target with
+      # it. Renamed from code_8014F510 when func_8014F400 and func_8014F510
+      # were merged into one TU -- 0x8014F510 was never an object start (see
+      # the `c` segment comment below).
+      - [0x7600, .rodata, code_8014F400]
       - [0x7890, rodata, main_rdata2a2]
       # Run 25's object: the level-name literals its loader uses plus its
       # 72-case jump table. Starts 8-aligned so the table's section-relative
