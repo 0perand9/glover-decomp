@@ -77,7 +77,7 @@ typedef struct ObjPlane {
 
 /* .data, in the ROM's order (notes/matching/input.md).
  * The view mode: 0 is the look-around view, 1 and 2 the ordinary ones. */
-s32 gControlMode = 1;
+s32 gControlMode = CONTROL_MODE_NORMAL;
 /* The port whose buttons are recorded. Nothing writes it. */
 static s32 gDemoRecordPort = 0;
 u8 gPauseBlocked = 0;
@@ -438,7 +438,7 @@ static void lookViewEnter(void) {
     if (gPlayerActor.stats->state == PLAYER_STATE_WALK) {
         playerSetState(PLAYER_STATE_IDLE);
     }
-    gControlMode = 0;
+    gControlMode = CONTROL_MODE_LOOK;
     D_8028FB98 = 0;
     gCamera.unk1A4 = 0;
     gCamEye.targetRot.y = gCamEye.rot.y;
@@ -461,7 +461,7 @@ void lookViewExit(void) {
     gCamera.lookAt.pos.x = gCamEye.pos.x + dir.x;
     gCamera.lookAt.pos.y = gCamEye.pos.y + dir.y;
     gCamera.lookAt.pos.z = gCamEye.pos.z + dir.z;
-    gControlMode = 1;
+    gControlMode = CONTROL_MODE_NORMAL;
     gCamera.unk1A4 = 1;
     gCamEye.beh->steer[1] = 0;
     gCamEye.beh->turnSpeed = 0.05f;
@@ -508,7 +508,7 @@ void playerControls(void) {
         (gPlayerActor.col->unk188 || gPlayerActor.stats->state == PLAYER_STATE_EDGE_HANG || gPlayerActor.stats->state == PLAYER_STATE_LEDGE_GRAB ||
          (gBall.owner == &gPlayerActor &&
           (gBall.col->unk188 || ((gBall.flags & 0x200000) && gBall.stats->unk09)))) &&
-        (gControlMode == 1 || gControlMode == 2)) {
+        (gControlMode == CONTROL_MODE_NORMAL || gControlMode == CONTROL_MODE_BALL_CAM)) {
         if (gPads[gPadPort].pressed[PAD_CUP]) {
             lookViewEnter();
         }
@@ -543,7 +543,7 @@ void playerControls(void) {
             }
         }
     }
-    if (gControlMode == 0) {
+    if (gControlMode == CONTROL_MODE_LOOK) {
         gPlayer.unk4A8.x = gPlayer.unk4A8.y = gPlayer.unk4A8.z = 0.0f;
         vec2.z = -20.0f;
         vec2.x = 0.0f;
@@ -630,7 +630,7 @@ void playerControls(void) {
             gCamEye.pos = vec2;
         }
     }
-    if (gControlMode != 1 && gControlMode != 2) {
+    if (gControlMode != CONTROL_MODE_NORMAL && gControlMode != CONTROL_MODE_BALL_CAM) {
         return;
     }
     if (gPads[gPadPort].stickMag >= 5.0f) {

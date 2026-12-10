@@ -112,6 +112,13 @@ struct Pad {
 #define L_CBUTTONS   0x0002
 #define R_CBUTTONS   0x0001
 
+/* gControlMode: the view the controls work in. lookViewEnter sets LOOK and
+ * lookViewExit puts NORMAL back; playerControls moves the player only in
+ * NORMAL and BALL_CAM (2, the ball camera: player.c's reading). */
+#define CONTROL_MODE_LOOK     0
+#define CONTROL_MODE_NORMAL   1
+#define CONTROL_MODE_BALL_CAM 2
+
 s32 padInit(void);
 void padRead(s32 pad);
 void padReadDemo(s32 pad);
