@@ -9,18 +9,18 @@
 #include "types.h"
 #include "maths.h"
 
-void func_8011AB30(void);
-void func_8011BB3C(void);
-void func_8011BBD0(void);
-void func_8011BCB8(void);
-void func_8011BD60(void);
+void carnivalBonusUpdate(void);
+void fearBonusUpdate(void);
+void prehistBonusUpdate(void);
+void ballCamModeEnter(void);
+void ballCamModeExit(void);
 void atBonus(void);
-void func_8011C36C(void);
+void spBtweenUpdate(void);
 
 /* The two globals of src/game/levplat.c's .bss (levelcode.c reads them), in
  * order. The rest of the block is static; that file defines it above its
  * #include of this header, so this list cannot reorder it. */
-extern s32 D_801F7D84;
-extern s32 D_801F7D88;
+extern s32 gCarnivalShots;
+extern s32 gCarnivalHits;
 
 #endif /* LEVPLAT_H */

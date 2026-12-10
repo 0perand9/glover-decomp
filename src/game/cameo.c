@@ -211,7 +211,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
 
     switch (step->op) {
     case CAMEO_OP_LIGHTNING:
-        gWeather.unk0F = step->arg.s.unk00 + randInt(step->arg.s.unk02);
+        gWeather.flash = step->arg.s.unk00 + randInt(step->arg.s.unk02);
         sfxPlay(0xF8, 200, 0x80, 0x80);
         break;
     case CAMEO_OP_ANIMATE:
@@ -401,7 +401,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
         case 0:
             pos = &gPlayerActor.pos;
             gPlayerActor.owner = actor;
-            gPlayer.unk502 = 0;
+            gPlayer.releaseTimer = 0;
             break;
         default:
             pos = &gNmes[step->target - 1].actor.pos;

@@ -129,7 +129,7 @@ struct Player {
                                     * 0x8016FEA0, ... after each pointer store */
     /* 0x4F4 */ Vec3f   rideOffset;
     /* 0x500 */ s16    rideSphere;
-    /* 0x502 */ s16    unk502;     /* 80191120, 8019A990, 80165340 (func_80173F6C); sh at 0x8012BAE4,
+    /* 0x502 */ s16    releaseTimer;     /* 80191120, 8019A990, 80165340 (playerRelease); sh at 0x8012BAE4,
                                     * 0x8017401C, 0x80194F5C */
     /* 0x504 */ s16    unk504;     /* head: la $s0 + lh/sh 0($s0), 0x8016A708 */
     /* 0x506 */ u8     unk506[2];
@@ -225,6 +225,10 @@ enum PlayerState {
 #define PSTAT_GARIBS      1  /* collect.c counts a garib into it; compared with gGaribTotal; the HUD prints it "%4d/%d" */
 #define PSTAT_LIVES       2  /* playerLoseLife decrements it; the HUD prints it "%2d"; collect.c adds one */
 #define PSTAT_HEALTH      3  /* playerDamage subtracts from it, playerDie at 0; refilled to 3 */
+/* 5..19: a timer per power-up kind (enum PowerUpKind, collect.h): powerUpStart
+ * sets or extends gPlayerStats[5 + kind], gloverAddEffectTime caps them, the
+ * code tests a kind's timer for its effect. */
+#define PSTAT_POWERUP(kind) (5 + (kind))
 #define PSTAT_HURT_FRAMES 21 /* 0x3C after a hit: playerDamage ignores hits and playerUpdate flickers the player while it counts down */
 #define PSTAT_POTION      22 /* the potion R casts: PLAYER_STATE_CAST's test copies it to [23] and [24] */
 #define PSTAT_CAST        23 /* the potion being cast: PLAYER_STATE_CAST's entry and body switch on it */
@@ -232,7 +236,7 @@ enum PlayerState {
 void playerSetState(s32 state);
 void playerUpdate(void);
 void playerLockInput(s16 frames);
-void func_80173F6C(s16 frames);
+void playerRelease(s16 frames);
 void playerDie(s16 kind);
 void playerDamage(s32 kind, s16 amount);
 void playerLoseLife(void);
@@ -332,9 +336,9 @@ extern Vec3f gSavedSphereOffset[8];
 extern s32 *D_802902D0[2];
 
 /* An actor record: Glover, in actor.c's reading of actorTouchWarp
- * (the ROM does not name it). BASE: func_8011C36C (levplat.c)
+ * (the ROM does not name it). BASE: spBtweenUpdate (levplat.c)
  * forms 0x802902D8 as "addiu $a0,$s0,-0x34" off &0x8029030C, and 0x8029030C
- * itself as -0x54 off &0x80290360; func_8011BD60 forms 0x8029030C and
+ * itself as -0x54 off &0x80290360; ballCamModeExit forms 0x8029030C and
  * 0x80290330 as -0x88 and -0x64 off &0x80290394. cse's use_related_value can
  * only relate two addresses that share a symbol base, so these are one
  * object and it starts at or below 0x802902D8. That it starts AT 0x802902D8

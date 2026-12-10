@@ -37,7 +37,6 @@
 /* The spikes (include/spike.h). */
 SpikeList gSpikeList;
 
-void ballDestroy(void);
 f32 sqrtf(f32 x);
 
 /* The "$Revision:" pair every game object puts at the head of its .rodata

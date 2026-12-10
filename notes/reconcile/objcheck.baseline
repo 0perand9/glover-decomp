@@ -407,7 +407,7 @@
 "func_8018B47C": "e538915436eb3fad",
 "func_8018B48C": "71c08015c2ad7a11",
 "func_8018B4C4": "eb33665b7503cc18",
-"func_8018B650": "7904be58458a9a64",
+"func_8018B650": "2bab1803c12537b7",
 "func_8018BFA4": "c256e0285fc6f7ea",
 "func_8018C55C": "cbd4bf6c31dd4f6c",
 "func_8018C584": "54b0475c445402e6",
@@ -421,11 +421,11 @@
 },
 "sections": {
 ".bss": "8 3 1ec 16 da39a3ee5e6b4b0d",
-".data": "1 3 58 16 84c028e79d021de5",
+".data": "1 3 5a 16 d59b46f64990010b",
 ".rodata": "1 2 1d0 16 c2919d3e1a0e55fc",
-".text": "1 6 306c 16 e749a0cd5a765ae3"
+".text": "1 6 306c 16 f8e33f243a359cb0"
 },
-"symbols": "23 a0350028618da388"
+"symbols": "24 db98309924aa122c"
 },
 "build/src/game/collide.c.o": {
 "functions": {
@@ -610,7 +610,7 @@
 },
 "build/src/game/landload.c.o": {
 "functions": {
-"func_80182090": "718f0eabb86b20b7",
+"func_80182090": "dd5c854ebbf1b876",
 "func_80182EB4": "a11498a4b44b1de5",
 "func_80182F0C": "d522be2fc9bf14f6",
 "func_80182F64": "c24dc9b264770f43",
@@ -618,24 +618,24 @@
 "func_801831FC": "7c10e095c1b25748",
 "func_80183240": "758a11d9f594aed2",
 "func_80183340": "5ceca38c17c8eb6d",
-"func_801835F4": "742cb0898a3548b1",
+"func_801835F4": "f7c68a0180880d97",
 "func_80184814": "5a594f6fa9bfe10d",
 "func_80184FC0": "3006c5b04992fd8f",
 "func_801852EC": "af59fbaab3b79ccc",
 "func_801857D4": "5f4b1a250569f65d",
-"func_80186420": "7689fb06d3c899e4",
+"func_80186420": "c96ab9e1e79dc9c4",
 "func_80187444": "77638f7738293f02",
 "func_801877C0": "19eab80be35ec5ba",
 "func_801884A4": "765cb5bb1c605c20",
-"func_80188A5C": "699e5e85f1cbba95"
+"func_80188A5C": "129c31b749726ff0"
 },
 "sections": {
 ".bss": "8 3 24 16 da39a3ee5e6b4b0d",
-".data": "1 3 84 16 fc27abc0909510cc",
+".data": "1 3 86 16 de51d4abea6546c3",
 ".rodata": "1 2 950 16 1ff25b103a5f5bdc",
-".text": "1 6 6ef8 16 922ac99e74e9da89"
+".text": "1 6 6ef8 16 0ae79b5f4810b155"
 },
-"symbols": "12 0f8569196367adf7"
+"symbols": "13 cecdca6eb7031c1c"
 },
 "build/src/game/levelcode.c.o": {
 "functions": {
@@ -1017,16 +1017,16 @@
 "func_801A446C": "df6a928726d9a22b",
 "func_801A44F8": "7d23822cf0090f0e",
 "func_801A5EDC": "2b304b00d91dfdd0",
-"func_801A6170": "5c0d9475f74ba01b",
+"func_801A6170": "0b673cd41c033a7a",
 "func_801A67E4": "8eb98e1dc1da2c22"
 },
 "sections": {
 ".bss": "8 3 54 16 da39a3ee5e6b4b0d",
-".data": "1 3 78 16 74340244289bde42",
+".data": "1 3 7e 16 d21770fba6547642",
 ".rodata": "1 2 8ac 16 b2479e16d94484df",
-".text": "1 6 be84 16 f3443a2d57996aca"
+".text": "1 6 be84 16 9aa970a1fa9b6781"
 },
-"symbols": "35 00cc8768a490a7fc"
+"symbols": "36 549a414d49f4105b"
 },
 "build/src/game/objbank.c.o": {
 "functions": {
@@ -1575,17 +1575,17 @@
 "func_801BB064": "bb4f539122d4e98c",
 "func_801BB0A4": "82814bf3b21e5fd1",
 "func_801BB128": "52320d848f11925a",
-"func_801BB1DC": "1cb872198436817b",
+"func_801BB1DC": "b2bf6ec900716ce3",
 "func_801BB554": "e8a6a48bd9f47d77",
 "func_801BB5C4": "5722209af1b5b857"
 },
 "sections": {
 ".bss": "8 3 8ec 16 da39a3ee5e6b4b0d",
-".data": "1 3 90 16 d8a8250129d1aca7",
+".data": "1 3 91 16 bb8c16d2989bffa7",
 ".rodata": "1 2 190 16 18f2ebf55eb36adc",
-".text": "1 6 3bc4 16 9b19337a1b194583"
+".text": "1 6 3bc4 16 35542d8bc0bc00a2"
 },
-"symbols": "44 7166955a20638704"
+"symbols": "45 13864724f14bc58d"
 },
 "build/src/libaudio/auxbus.c.o": {
 "functions": {

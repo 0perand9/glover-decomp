@@ -593,9 +593,30 @@ Refactor step 2, core (notes/names/core.tsv, "Refactor step 2"): the globals
 made static take the s prefix (chained rows); gFramebuffer0/1, gDepthBuffer
 (hardcoded_syms.txt); maths.h's gVec3Zero, gQuatIdentity, gUpAxisAngle;
 main.h's gStatMtxBuilt; gfxDrawScene. Applied across every user by rename.py.
+Follow-up round, world (notes/names/world.tsv, the "REQUESTED" rows): the
+bonus-level updates carnivalBonusUpdate / prehistBonusUpdate /
+fearBonusUpdate / spBtweenUpdate, ballCamModeEnter/Exit, gCarnivalShots/Hits
+(include/levplat.h), gLastGaribTotal (include/collect.h; game.c's local
+extern follows). tools/demotest/layout.py tracks gCollectList with an
+explicit 0x108, the extent the references had while D_80299394 was skipped.
+Follow-up round, world members (world.tsv, same block): Plat exitKind /
+carry / pull / bounce / bounceAxes, PlatMvSpn vel / standId / velBias, the
+PlatCat members, the rest of Weather's; include/platform.h and worldobj.h
+follow the table.
+Follow-up round, enemies (enemies.tsv, last block): func_801AE204 -> gloverEffectEnd, func_801AE2E8 -> pclSpawnShort; include/bullet.h follows.
+Follow-up round, player (player.tsv, last block): func_80173F6C -> playerRelease, Player.unk502 -> releaseTimer; include/player.h follows. (rename.py check on player.tsv alone reports six chain rows 'found nowhere' -- their static rows are in core.tsv; apply core.tsv with it.)
 
 Follow-up round, frontend (notes/names/frontend.tsv, "follow-up round"):
 D_801E58B8 -> gMenuKeepBanks, D_801F6CB0 -> gCreditsLine, and messages.c's
 tables (gMsgPressStart .. gMsgGo, gBuildTag, gCreditsList, gTipsEnglish/
 French/German). Applied across every user by rename.py (worldobj.c's
 included); include/menu.h, records.h, messages.h, game.h, worldobj.h follow.
+Follow-up round, physics/world (by hand, byte-identical): actor.c's `Trig`
+(struct StatsTrig) and landload.h's Plat_Tele were one record; the one
+definition is landload.h's struct PlatTele (typedef Tele) with actor.c's
+member names and types (pos, flags, live, shrinkFrames, growFrames, plat;
+the loader only stores them). ActStats.warp is `struct PlatTele *`.
+actorTouchWarp takes `Plat *` and reads plat->tele (actor.c's `Surf` view
+is gone); include/actor.h declares it. tools/refactor/types.tsv still lists
+struct:StatsTrig (not a group-B file).
+Follow-up round, physics (physics.tsv, last block): ActStats.unk09 -> waterState (a WaterState); include/actor.h follows, every user by rename.py; the Trig member rows are scoped PlatTele now.

@@ -122,15 +122,15 @@ struct Tip {
 struct Weather {
     /* 0x00 */ s16 rate;
     /* 0x02 */ s16 perBatch;
-    /* 0x04 */ s16 unk04;
+    /* 0x04 */ s16 timer;
     /* 0x06 */ s16 kind;
     /* 0x08 */ s32 accum;
-    /* 0x0C */ u8 unk0C;
-    /* 0x0D */ u8 unk0D;
-    /* 0x0E */ u8 unk0E;
-    /* 0x0F */ u8 unk0F;
-    /* 0x10 */ s8 unk10;
-    /* 0x11 */ s8 unk11;
+    /* 0x0C */ u8 alphaLarge;
+    /* 0x0D */ u8 alphaMedium;
+    /* 0x0E */ u8 alphaSmall;
+    /* 0x0F */ u8 flash;
+    /* 0x10 */ s8 velX;
+    /* 0x11 */ s8 velY;
     /* 0x12 */ u8 life;
 };
 

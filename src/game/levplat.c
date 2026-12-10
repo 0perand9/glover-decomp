@@ -1,10 +1,10 @@
 /*
  * levplat.c: the per-level code of four bonus levels and of SPBTWEEN, called
  * from levelCodeUpdate by level: atBonus ("ATLANTIS BONUS", stopDrawing
- * label "atbonus"), func_8011AB30 (CARNIVAL BONUS: Glover on a turret
- * shooting thirty targets down), func_8011BBD0 (PREHIST BONUS),
- * func_8011BB3C (FEAR BONUS), func_8011C36C (SPBTWEEN, between the space
- * bosses), and the ball-camera pair func_8011BCB8 / func_8011BD60 (Glover
+ * label "atbonus"), carnivalBonusUpdate (CARNIVAL BONUS: Glover on a turret
+ * shooting thirty targets down), prehistBonusUpdate (PREHIST BONUS),
+ * fearBonusUpdate (FEAR BONUS), spBtweenUpdate (SPBTWEEN, between the space
+ * bosses), and the ball-camera pair ballCamModeEnter / ballCamModeExit (Glover
  * hidden and the camera on the ball, and back).
  *
  * The assembler stays at -O1 for this object, and its .bss is defined above
@@ -23,6 +23,7 @@
 #include "bullet.h"
 #include "cameo.h"
 #include "camera.h"
+#include "crc.h"
 #include "draw.h"
 #include "game.h"
 #include "input.h"
@@ -37,6 +38,7 @@
 #include "platform.h"
 #include "player.h"
 #include "sound.h"
+#include "water.h"
 
 /* This object's .bss, defined above include/levplat.h because most of it is
  * static and its order is the order of first declaration. */
@@ -49,8 +51,8 @@ static s32 sCarnivalExitTimer;
 static f32 sCarnivalShake;
 static s32 sAtBonusFallFrames;
 static s32 sSpBtweenFrames;
-s32 D_801F7D84;
-s32 D_801F7D88;
+s32 gCarnivalShots;
+s32 gCarnivalHits;
 #include "levplat.h"
 
 extern u8    *D_801F0118[];
@@ -88,8 +90,6 @@ static s32 sAtBonusLookMinZ = -3865;
 static f32 sSpBtweenKick = 17.0f;
 static f32 sSpBtweenRangeSq = 900.0f;
 
-s32   crcString(u8 *arg0);
-
 /* CARNIVAL BONUS: Glover rides a turret (platform 1) the stick turns; the
  * camera sits behind it, the turning plays a sound, and a button fires a ball with
  * one of three models and a ring of sparks. Platforms 0x46..0x77 are the
@@ -97,7 +97,7 @@ s32   crcString(u8 *arg0);
  * frames the level ends. gCarnival* count the hits and the shots for the
  * HUD. `speed` doubles as the sparks' base angle: the ROM keeps both in one
  * register (notes/matching/levplat.md). */
-void func_8011AB30(void) {
+void carnivalBonusUpdate(void) {
     Plat *gun;
     Plat *plat;
     Bullet *bullet;
@@ -113,10 +113,10 @@ void func_8011AB30(void) {
     gun = platFind(1);
     n = 0;
     if (gModeFrames == 0) {
-        gCamEye.flags = gCamEye.flags & ~0x10;
-        D_801F7D88 = 0;
+        gCamEye.flags = gCamEye.flags & ~ACTOR_FLAG_HIT_WORLD;
+        gCarnivalHits = 0;
         sCarnivalExitTimer = 0;
-        D_801F7D84 = 0;
+        gCarnivalShots = 0;
         sCarnivalFireTimer = 0;
         gun->spin->angle.x = 5.9f;
         gPlayerActor.owner = &gBall;
@@ -148,10 +148,10 @@ void func_8011AB30(void) {
             n = n + 1;
         }
     }
-    if (D_801F7D88 != n) {
-        D_801F7D88 = (n < D_801F7D88) ? D_801F7D88 - 1 : D_801F7D88 + 1;
+    if (gCarnivalHits != n) {
+        gCarnivalHits = (n < gCarnivalHits) ? gCarnivalHits - 1 : gCarnivalHits + 1;
     }
-    if (D_801F7D88 == 0x1E) {
+    if (gCarnivalHits == 0x1E) {
         if (sCarnivalExitTimer == 0) {
             sCarnivalExitTimer = 0x3C;
         } else {
@@ -169,7 +169,7 @@ void func_8011AB30(void) {
     }
     gPlayerActor.flags = 0;
     gPlayerActor.stats->state = 0x29;
-    gun->act.flags = gun->act.flags | 0x4000;
+    gun->act.flags = gun->act.flags | ACTOR_FLAG_SPIN;
     gun->spin->prevAngle.y = gun->spin->angle.y;
     gun->spin->prevAngle.x = gun->spin->angle.x;
     if (gWorldFrozen == 0) {
@@ -272,7 +272,7 @@ void func_8011AB30(void) {
         vec3RotateQuat(&sCarnivalVec, &sCarnivalVec, &gPlayerActor.orient);
         gun->act.pos.x = gun->act.pos.x + sCarnivalVec.x;
         gun->act.pos.y = gun->act.pos.y + sCarnivalVec.y;
-        D_801F7D84 = D_801F7D84 + 1;
+        gCarnivalShots = gCarnivalShots + 1;
         sCarnivalFireTimer = sCarnivalFireDelay;
         gun->act.pos.z = gun->act.pos.z + sCarnivalVec.z;
         bullet = bulletFire(&gPlayerActor, 0x16, 0);
@@ -309,7 +309,7 @@ void func_8011AB30(void) {
             }
             sfxPlayAt(0x1B, &bullet->act.pos, 0x50,
                           (s16)(randInt(0x18) + 0x74));
-            pclSpawn(0xF, &bullet->act.pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_POPB, &bullet->act.pos, &gVec3Zero, 0, 0);
             speed = randInt(0x3E) / 10;
             for (i = 0; i < 5; i++) {
                 sCarnivalVec.x = sCarnivalVec.z = 0.0f;
@@ -320,7 +320,7 @@ void func_8011AB30(void) {
                 sCarnivalEye.x = sCarnivalVec.x + bullet->act.pos.x;
                 sCarnivalEye.y = sCarnivalVec.y + bullet->act.pos.y;
                 sCarnivalEye.z = sCarnivalVec.z + bullet->act.pos.z;
-                pcl = pclSpawn(0x10, &sCarnivalEye, &sCarnivalVec, 0, 0);
+                pcl = pclSpawn(PCL_P, &sCarnivalEye, &sCarnivalVec, 0, 0);
                 if (pcl != NULL) {
                     pcl->act.timer = 5;
                     pcl->act.beh->damping = 0.6f;
@@ -333,14 +333,14 @@ void func_8011AB30(void) {
                 sCarnivalVec.y = sCarnivalVec.y + (f32)(randInt(0xF) - 7);
                 sCarnivalVec.z = sCarnivalVec.z + (f32)(randInt(0xF) - 7);
                 if (i < 5) {
-                    pcl = pclSpawn(0x10, &bullet->act.pos, &sCarnivalVec, 0, 0);
+                    pcl = pclSpawn(PCL_P, &bullet->act.pos, &sCarnivalVec, 0, 0);
                     if (pcl != NULL) {
                         pcl->act.timer = 8;
                         pcl->act.beh->damping = 0.6f;
                         pcl->act.damping = 0.6f;
                     }
                 } else {
-                    pcl = pclSpawn(0x13, &bullet->act.pos, &sCarnivalVec, 0, 0);
+                    pcl = pclSpawn(PCL_STAR, &bullet->act.pos, &sCarnivalVec, 0, 0);
                     if (pcl != NULL) {
                         pcl->act.flags = pcl->act.flags & ~0x800000;
                         pcl->act.beh->damping = 0.6f;
@@ -372,9 +372,9 @@ void func_8011AB30(void) {
     gPlayerActor.pos.z = sCarnivalVec.z + gun->act.pos.z;
 }
 
-void func_8011BB3C(void) {
+void fearBonusUpdate(void) {
     gCamera.unk1B4 = 0;
-    func_8011BCB8();
+    ballCamModeEnter();
     if (gBallState.lostTimer != 0) {
         if (gCamera.mode == 0) {
             if (gCamera.shotTimer == 0) {
@@ -388,7 +388,7 @@ void func_8011BB3C(void) {
 /* PREHIST BONUS: Glover is hidden and the ball steered; a fixed camera
  * shot while the ball is lost, and the level ends when the ball passes
  * z 3750. The 5.8 is a double, as the ROM's arithmetic is. */
-void func_8011BBD0(void) {
+void prehistBonusUpdate(void) {
     if (gBallState.lostTimer != 0) {
         if (gCamera.mode == 0) {
             if (gCamera.shotTimer == 0) {
@@ -400,7 +400,7 @@ void func_8011BBD0(void) {
     if (gBallState.lostTimer != 0) {
         gCamEye.pos.z = gCamEye.pos.z + 5.8;
     }
-    func_8011BCB8();
+    ballCamModeEnter();
     if (gBall.pos.z > 3750.0f) {
         levelExitRequest(5, 1, 1);
     }
@@ -409,33 +409,33 @@ void func_8011BBD0(void) {
 /* Hides Glover and points the camera at the ball (gControlMode 2, the
  * ball-camera mode); the scale is one chained assignment, the ROM's
  * store order. */
-void func_8011BCB8(void) {
+void ballCamModeEnter(void) {
     gPlayerActor.alpha = 0;
     gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.0f;
-    if (gControlMode == 1) {
+    if (gControlMode == CONTROL_MODE_NORMAL) {
         if (gPlayer.inputLock == 0) {
             gCamera.follow = &gBall.pos;
             gCamera.lead = &gBall.vel;
-            gControlMode = 2;
+            gControlMode = CONTROL_MODE_BALL_CAM;
         }
     }
     if (gBall.owner != &gPlayerActor) {
-        playerSetState(3);
+        playerSetState(PLAYER_STATE_BALL);
     }
 }
 
 /* Brings Glover back and the camera onto him (gControlMode 1). The chain
  * comes first: the ROM's addresses are formed off its head
  * (notes/matching/levplat.md). */
-void func_8011BD60(void) {
+void ballCamModeExit(void) {
     gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.05f;
     gPlayerActor.alpha = 0xFF;
     gCamera.follow = &gPlayerActor.pos;
     gCamera.lead = &gPlayerActor.vel;
-    if (gControlMode == 0) {
+    if (gControlMode == CONTROL_MODE_LOOK) {
         lookViewExit();
     }
-    gControlMode = 1;
+    gControlMode = CONTROL_MODE_NORMAL;
 }
 
 /* ATLANTIS BONUS: the camera and Glover are held between the level's z
@@ -452,7 +452,7 @@ void atBonus(void) {
     s32 kind;
     s32 pushKind;
 
-    if (gPlayerActor.stats->unk09 == 3 && (gGameState[0].exitFlags & 1) == 0) {
+    if (gPlayerActor.stats->waterState == WATER_UNDER && (gGameState[0].exitFlags & 1) == 0) {
         sAtBonusFallFrames = sAtBonusFallFrames + 1;
         if (sAtBonusFallFrames >= 0x15) {
             levelExitRequest(5, 0, 0);
@@ -563,7 +563,7 @@ void atBonus(void) {
  * the enemy at 0x802999E8 is stepped and followed by the camera. Platform
  * 5 keeps platform 4's z. D_80299A40 is reached through its own symbol
  * (notes/matching/levplat.md). */
-void func_8011C36C(void) {
+void spBtweenUpdate(void) {
     Plat *cannon;
     Plat *follower;
     Bullet *bullet;
@@ -579,7 +579,7 @@ void func_8011C36C(void) {
             gCamEye.pos = gCamera.glideTo;
         }
     }
-    gCamEye.flags = gCamEye.flags & ~0x10;
+    gCamEye.flags = gCamEye.flags & ~ACTOR_FLAG_HIT_WORLD;
     if (gPlayerActor.stats->state == 0x29) {
         sSpBtweenFrames = sSpBtweenFrames + 1;
         if (cannon->act.pos.z > -100.0f) {
@@ -622,7 +622,7 @@ void func_8011C36C(void) {
         gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
         gPlayerActor.stats->state = 0x29;
         animPlay(&gPlayerActor, 0x3E, 0, 0, 0.0f);
-        gPlayerActor.flags = gPlayerActor.flags & ~0x11;
+        gPlayerActor.flags = gPlayerActor.flags & ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_WORLD);
     }
     follower->act.pos.z = cannon->act.pos.z;
 }

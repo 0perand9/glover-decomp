@@ -152,3 +152,7 @@ member	unk22	hopCount	Player	AIR's entry from ON_BALL on a squashy ball adds 1.2
 member	unk24	bounceCount	Player	AIR's entry on a bouncy platform (playerOnBouncyPlat) adds 2 x it upward and counts it to 4; LAND's entry clears it
 member	unk4A4	ledgeDepth	Player	playerCanEnterState (LEDGE_GRAB) stores the floor's distance below the probe (0..12) in it, -1 when refused; LEDGE_GRAB's body lowers the probe by it
 member	unk4B4	wallFrames	Player	playerCanEnterState (PUSH): ++ each frame a steep plane faces the push, PUSH allowed from the fourth, 0 when none does
+#
+# --- follow-up round (2026-12-10) ---
+func	func_80173F6C	playerRelease	-	releases Glover from what holds him: velocity and ride cleared, AIR, input locked 0x14 frames, the owner cleared after `frames` frames (releaseTimer), the camera back on him; nme.c, nmeai.c and bullet.c call it when an enemy or bullet lets go
+member	unk502	releaseTimer	Player	playerRelease sets it to its argument; playerUpdate counts it down and clears gPlayerActor.owner at 0; enemies, bullets and cameos clear it when they take Glover again

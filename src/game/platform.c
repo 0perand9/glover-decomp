@@ -20,6 +20,7 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collect.h"
 #include "collide.h"
 #include "debug.h"
@@ -72,11 +73,7 @@ s8 gEulerOrder[3] = { 1, 2, 0 };
 static f32 gPlatGroundMargin = 1.0f;
 
 f32 sqrtf(f32 x);
-extern void waterActorUpdate(Water *n, Actor *a, s32 c);
 void quatToMtx(Quat *q, f32 *m);
-void polyDropSharedEdges(s32 n, Poly *polys, s32 i);
-void polyInit(Poly *arg0);
-void polyUpdate(Poly *arg0);
 static void platBuildPlanes(Plat *o, f32 lift);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
@@ -92,12 +89,8 @@ f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, void *arg3);
 void quatToAxisAngle(Quat *dst, Quat *src);
 void blurAddSeg(Blur *t, Vec3f *a, Vec3f *b);
 void actorUpdate(Actor *a);
-void physicsLateUpdate(void);
 void camUpdate(void);
-void ballInit(void);
-void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 static void platChainsUpdate(void);
-void footprintFree(Footprint *n);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -134,7 +127,7 @@ void platsUpdate(void) {
         n++;
         if (o->flags & PLAT_FLAG_DESTROY) {
             if (o->dest != NULL) {
-                if (o->id == 0x74 && gGameState[0].level == 0x23) {
+                if (o->id == 0x74 && gGameState[0].level == LEVEL_SPACE_1) {
                     screenFadeSet(0xDC, 0x64, 0x64, 0xFF, -0x1E);
                     for (i = 0; i < 20; i++) {
                         chunk = bulletNew(4);
@@ -166,7 +159,7 @@ void platsUpdate(void) {
                     vel.y *= 0.2;
                     vel.z *= 0.2;
                     vel.y = randInt(0xA) + 5;
-                    piece = pclSpawn(4, &pos, &vel, 0, 0);
+                    piece = pclSpawn(PCL_BURSTER, &pos, &vel, 0, 0);
                     if (piece != NULL) {
                         piece->act.flags |= 0x10000;
                         piece->act.model = o->dest->model;
@@ -180,7 +173,7 @@ void platsUpdate(void) {
                         vel.x = (randInt(0x65) - 0x32) / 10.0f;
                         vel.z = (randInt(0x65) - 0x32) / 10.0f;
                         vel.y = randInt(0x65) / 10.0f;
-                        pclSpawn(2, &pos, &vel, 0, 0);
+                        pclSpawn(PCL_PLAT, &pos, &vel, 0, 0);
                     }
                 }
             }
@@ -200,7 +193,7 @@ void platsUpdate(void) {
             p->act.pos.x = p->crumb->home.x + (f32)(randInt(0x19) - 0xD) / 10.0;
             p->act.pos.z = p->crumb->home.z + (f32)(randInt(0x19) - 0xD) / 10.0;
         }
-        if (p->spin != NULL && !(p->act.flags & 0x4000)) {
+        if (p->spin != NULL && !(p->act.flags & ACTOR_FLAG_SPIN)) {
             eulerToQuat(&p->act.orient, &p->spin->angle.x);
         }
     }
@@ -660,7 +653,7 @@ static void platSpinUpdate(Plat *o) {
     f32 b;
     f32 d;
 
-    if (o->act.flags & 0x4000) {
+    if (o->act.flags & ACTOR_FLAG_SPIN) {
         axisAngleToQuat(&step, &o->act.spin);
         quatMul(&o->act.orient, &step, &o->act.orient);
         o->act.spin.w *= o->spin->damping;
@@ -907,7 +900,7 @@ static void platMove(Plat *o) {
     f32 lim;
     f32 h;
 
-    if (o->act.flags & 1) {
+    if (o->act.flags & ACTOR_FLAG_GRAVITY) {
         lim = o->halfExt.y + gPlatGroundMargin;
         probe.y = o->act.pos.y;
         probe.x = o->act.pos.x + o->halfExt.x - 0.1;
@@ -1132,10 +1125,10 @@ static void platTurn(Plat *o) {
         if (o->mvSpn != NULL) {
             if (o->mvSpn->turnVelScale != 0.0f) {
                 for (q = platFindNext(&gPlatList.sentinel, o->mvSpn->turnVelId); q != NULL; q = platFindNext(q, o->mvSpn->turnVelId)) {
-                    q->act.vel = o->mvSpn->unk00;
-                    q->act.vel.x += q->mvSpn->unk34.x;
-                    q->act.vel.y += q->mvSpn->unk34.y;
-                    q->act.vel.z += q->mvSpn->unk34.z;
+                    q->act.vel = o->mvSpn->vel;
+                    q->act.vel.x += q->mvSpn->velBias.x;
+                    q->act.vel.y += q->mvSpn->velBias.y;
+                    q->act.vel.z += q->mvSpn->velBias.z;
                     q->act.vel.x *= (&o->spin->turn.x)[i] * o->mvSpn->turnVelScale;
                     q->act.vel.y *= (&o->spin->turn.x)[i] * o->mvSpn->turnVelScale;
                     q->act.vel.z *= (&o->spin->turn.x)[i] * o->mvSpn->turnVelScale;
@@ -1224,7 +1217,7 @@ void platUpdate(Plat *o) {
     if (o->act.unk23 != 0 && o->planesFrame < gModeFrames) {
         platUpdatePlanes(o);
     }
-    if (o->unk18 != 0) {
+    if (o->exitKind != 0) {
         levelExitObjUpdate(o);
     }
     if (o->act.flags & 0x200000) {
@@ -1595,7 +1588,7 @@ void platRestSequence(void) {
     f32 k;
     f64 d;
 
-    if (gGameState[0].mode == 1) {
+    if (gGameState[0].mode == GAME_MODE_MENU) {
         return;
     }
     if (gPlayer.unk508 == NULL) {
@@ -1603,35 +1596,35 @@ void platRestSequence(void) {
     }
     rest = gPlayer.unk508->rest;
     if (rest->countdown == 0x41) {
-        if (gGameState[0].world != 0 && gGameState[0].level != 0x2A) {
+        if (gGameState[0].world != 0 && gGameState[0].level != LEVEL_WAYROOM) {
             gPlayerStats[PSTAT_HURT_FRAMES] = 0x46;
         }
-        gCheatsOn &= ~0x20;
-        func_8011BD60();
+        gCheatsOn &= ~CHEAT_BIT(CHEAT_CONTROL_BALL);
+        ballCamModeExit();
         if (gPlayer.sfx[0].handle != 0) {
             sfxSlotStop(&gPlayer.sfx[0]);
         }
-        playerSetState(0);
+        playerSetState(PLAYER_STATE_IDLE);
         gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C = 13.0f;
         gCamera.follow = &gPlayer.unk508->act.pos;
         gCamera.lookAt.pos = *gCamera.follow;
         gCamera.lead = &gPlayerActor.vel;
         gCamera.shotTimer = 0;
-        if (gControlMode == 0) {
+        if (gControlMode == CONTROL_MODE_LOOK) {
             lookViewExit();
         }
         gBallState.unk10C = 0;
         gBallState.lostTimer = 0;
         gPlayer.deathTimer = 0;
         gPlayerActor.owner = NULL;
-        if (gGameState[0].level != 0x1C && gGameState[0].level != 0x21 && gGameState[0].level != 0x26 && gGameState[0].level != 0x28 && gGameState[0].level != 0xD && gGameState[0].level != 0x17 && gGameState[0].level != 0x12) {
+        if (gGameState[0].level != LEVEL_PREHIST_BOSS && gGameState[0].level != LEVEL_FEAR_BOSS && gGameState[0].level != LEVEL_SPACE_BOSS_1 && gGameState[0].level != LEVEL_SPACE_BOSS_2 && gGameState[0].level != LEVEL_ATLANTIS_BOSS && gGameState[0].level != LEVEL_PIRATES_BOSS && gGameState[0].level != LEVEL_CARNIVAL_BOSS) {
             for (i = 0; i < gNmeCount; i++) {
                 nmePlace(&gNmes[i], gNmes[i].ai.home.x, gNmes[i].ai.home.y, gNmes[i].ai.home.z, gNmes[i].ai.unk19C, gNmes[i].ai.heading, gNmes[i].actor.kind);
             }
         }
         gPlayerStats[PSTAT_CAST] = gPlayerStats[24] = POWERUP_NONE;
         gCamera.unk1C8 = 0;
-        if (gGameState[0].level == 0x28) {
+        if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             gPlayerActor.pos = gPlayer.unk508->act.pos;
             rest->countdown = 0;
             gPlayerActor.rot.y = gPlayerActor.targetRot.y = angleWrap(gPlayer.unk508->rest->facing + 3.141592654);
@@ -1649,7 +1642,7 @@ void platRestSequence(void) {
         bulletFreeHoming();
         for (i = 0; i < 3; i++) {
             if (gPlayer.unk540[i] != 0) {
-                func_801AE204(i);
+                gloverEffectEnd(i);
                 gPlayer.unk540[i] = 0;
             }
         }
@@ -1661,7 +1654,7 @@ void platRestSequence(void) {
         if (gBallState.unk104 != 0) {
             gBallState.unk104 = 1;
         }
-        gPlayerActor.flags &= ~0x4000;
+        gPlayerActor.flags &= ~ACTOR_FLAG_SPIN;
         if (D_801EFCF8 != 0) {
             gBall.scale.x = gBall.scale.y = gBall.scale.z = 0.0f;
         }
@@ -1696,7 +1689,7 @@ void platRestSequence(void) {
         gBallState.unk18 = 0;
         gPlayer.fallFrames = 0;
         playerInit(0);
-    } else if (gGameState[0].level == 0x28) {
+    } else if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
         return;
     }
     if (rest->countdown <= 0) {
@@ -1722,12 +1715,12 @@ void platRestSequence(void) {
         }
     }
     if (rest->countdown == 0x23) {
-        if (D_801EFCF8 == 0 && (gGameState[0].cameoActive == 0 || gGameState[0].level == 0xE)) {
+        if (D_801EFCF8 == 0 && (gGameState[0].cameoActive == 0 || gGameState[0].level == LEVEL_ATLANTIS_BONUS)) {
             gCamera.follow = &gPlayerActor.pos;
             gCamera.lead = &gPlayerActor.vel;
             gCamera.unk174 = 5.0f;
         }
-        playerSetState(2);
+        playerSetState(PLAYER_STATE_AIR);
         gPlayerActor.vel.y = gGravity * 5.0f + 3.0f;
         gPlayerActor.rotVel[2] = 1.257f;
         gPlayerActor.rot.z = gPlayerActor.targetRot.z = 0.0f;

@@ -3,7 +3,7 @@
  * warp triggers and teardown.
  *
  * Records: Actor, ActorList, ActBeh, ActStats (include/actor.h), and the
- * warp trigger Trig below. Entry points: actorUpdate, one actor's frame (run
+ * platforms' warp triggers (Tele, include/landload.h). Entry points: actorUpdate, one actor's frame (run
  * by levelUpdate and by the enemy, bullet and particle updates);
  * physicsLateUpdate, once a frame after the player's controls; actorLink,
  * actorUnlink and actorFree; the motion helpers (actorAccel*, actorCap*,
@@ -21,7 +21,9 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "draw.h"
 #include "game.h"
 #include "input.h"
@@ -54,18 +56,7 @@ typedef struct ObjPlane {
     /* 0x74 */ u8 surf;
 } Floor;
 
-/* What a collision surface's unk4C points at: the trigger a touching actor
- * may set off; flags says which kinds of actor it applies to. */
-typedef struct StatsTrig {
-    /* 0x00 */ Vec3f pos;
-    /* 0x0C */ u16   flags;
-    /* 0x0E */ s16   live;
-    /* 0x10 */ s16   shrinkFrames;
-    /* 0x12 */ s16   growFrames;
-    /* 0x14 */ Plat *plat;
-} Trig;
-
-/* Trig.flags: which actors it applies to (actorTouchWarp) and what it does
+/* Tele.flags (the "Plat_Tele" warp trigger, include/landload.h): which actors it applies to (actorTouchWarp) and what it does
  * with them (actorWarpUpdate). */
 #define TRIG_BALL         0x01
 #define TRIG_GLOVER       0x02
@@ -74,12 +65,6 @@ typedef struct StatsTrig {
 #define TRIG_STOP         0x10 /* the velocity is zeroed at the move */
 #define TRIG_ONTO_PLAT    0x20 /* stood on the destination platform */
 #define TRIG_SWAP         0x40 /* Glover and the ball change places */
-
-/* A platform as actorTouchWarp reads it: its warp trigger (Plat.unk4C). */
-typedef struct Surf {
-    /* 0x00 */ u8    pad00[0x4C];
-    /* 0x4C */ Trig *unk4C;
-} Surf;
 
 /* The actor behaviours, one ActBeh per kind (59 x 0x50 bytes): ballInit
  * gives the ball [0], nmeChangeType an enemy [kind]. This object's .data,
@@ -281,10 +266,7 @@ extern f32   sqrtf(f32 arg0);
 extern f32   sinf(f32 arg0);
 extern f32   cosf(f32 arg0);
 extern f32   atan2Table(f32 y, f32 x);
-extern void  powerUpEnd(s32 arg0);
 extern s32   sprintf(void *buf, void *fmt, ...);
-extern s32   crcString(u8 *name);
-extern void  nmeChangeType(Nme *o, s32 idx);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
@@ -295,7 +277,6 @@ static s32 actorCollideAndFall(Actor *actor);
 static void actorMove(Actor *actor);
 static s32 actorWarpUpdate(Actor *actor);
 static void actorPushAlongHeadingXZ(Actor *pusher, Actor *actor, f32 accel, f32 maxSpeed);
-s32 actorTouchWarp(Actor *actor, Surf *surf);
 void modelFreeDeform(MdlNode *node);
 static __inline void modelFreeSprites(MdlNode *node);
 static void actorAccelOnSurfaceQuat(Actor *actor, Vec3f *normal, f32 accel, f32 maxSpeed, Quat *orient, s32 cap3D);
@@ -583,20 +564,20 @@ static void velRemovePush(f32 *vel, f32 *push) {
 /* The velocity a platform imparts to something at point `at`: stored into
  * out (with store set) or added to it.  A platform with no pull just hands over its own
  * motion, turned by its orientation when it has a parent; one with a pull
- * (Plat.unk68) drags toward (positive) or away from its centre on the ground
+ * (Plat.pull) drags toward (positive) or away from its centre on the ground
  * plane, never faster than the pull and never past the centre. */
 void platVelocityAt(Vec3f *out, Plat *plat, Vec3f *at, s32 store) {
     Vec3f v;
     f32 len;
 
-    if (plat->unk68 == 0.0f) {
+    if (plat->pull == 0.0f) {
         if (plat->spin != 0) {
-            vec3RotateQuat(&v, &plat->unk5C, &plat->act.orient);
+            vec3RotateQuat(&v, &plat->carry, &plat->act.orient);
         } else {
-            v = plat->unk5C;
+            v = plat->carry;
         }
     } else {
-        vecXZAdd(&v, &plat->act.pos, &plat->unk5C);
+        vecXZAdd(&v, &plat->act.pos, &plat->carry);
         vecXZSub(&v, &v, at);
         len = sqrtf(v.x * v.x + v.z * v.z);
         if (len == 0.0f) {
@@ -604,10 +585,10 @@ void platVelocityAt(Vec3f *out, Plat *plat, Vec3f *at, s32 store) {
         }
         v.x *= 1.0f / len;
         v.z *= 1.0f / len;
-        if (0.0f < plat->unk68) {
-            len = (plat->unk68 < len) ? plat->unk68 : len;
+        if (0.0f < plat->pull) {
+            len = (plat->pull < len) ? plat->pull : len;
         } else {
-            len = (plat->unk68 < -len) ? -len : plat->unk68;
+            len = (plat->pull < -len) ? -len : plat->pull;
         }
         v.x *= len;
         v.z *= len;
@@ -645,17 +626,17 @@ void actorUpdate(Actor *actor) {
         actor->unk22 = 0;
         actorUnlink(actor);
         if (actor->stats != NULL && actor->stats->enemyIndex != -1 &&
-            gNmes[actor->stats->enemyIndex].ai.effectTime[2] != 0) {
+            gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_FROG] != 0) {
             nmeFreeModel((Nme *)actor, 0x3A);
             objFind(&actor->model, crcString(gNmeModelNames[gNmes[actor->stats->enemyIndex].actor.kind]),
                           gNmeModelNames[gNmes[actor->stats->enemyIndex].actor.kind], 1);
-            gNmes[actor->stats->enemyIndex].ai.flags &= ~0x10;
+            gNmes[actor->stats->enemyIndex].ai.flags &= ~NME_FLAG_FROG;
             nmeChangeType(&gNmes[actor->stats->enemyIndex], actor->kind);
             nmeSetStep(&gNmes[actor->stats->enemyIndex], 0, 1);
             actor->anim->frame = 1.0f;
             actor->unk22 = 0;
             actorUnlink(actor);
-            gNmes[actor->stats->enemyIndex].ai.effectTime[2] = 0;
+            gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_FROG] = 0;
         }
         return;
     }
@@ -722,7 +703,7 @@ void actorUpdate(Actor *actor) {
     if (actor->stats != NULL && actor->stats->warp != NULL && actor->kind != ACTOR_KIND_PROJECTILE && actorWarpUpdate(actor)) {
         return;
     }
-    if (actor == &gPlayerActor && gPlayer.catapult != NULL && gPlayer.catapult->cat->unk1A > 0) {
+    if (actor == &gPlayerActor && gPlayer.catapult != NULL && gPlayer.catapult->cat->launchTimer > 0) {
         if (gPlayerActor.stats->state == PLAYER_STATE_BALL) {
             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
         } else {
@@ -870,7 +851,7 @@ static s32 actorCollideAndFall(Actor *actor) {
         if (actor->flags & ACTOR_FLAG_ROLL) {
             if (actor->kind == ACTOR_KIND_BALL) {
                 if (gPlayer.catapult == NULL) {
-                    if ((gPlayerActor.stats->state != 0xB) & (gPlayerActor.stats->state != PLAYER_STATE_ON_BALL)) {
+                    if ((gPlayerActor.stats->state != PLAYER_STATE_AIM_HIGH) & (gPlayerActor.stats->state != PLAYER_STATE_ON_BALL)) {
                         if (actor->col->planes[0] != NULL) {
                             actorRoll(actor, 0.0f, 0.0f);
                         } else if (actor->col->unk18A != 0) {
@@ -883,7 +864,7 @@ static s32 actorCollideAndFall(Actor *actor) {
             }
         }
         if (actor == &gPlayerActor) {
-            if (gPlayer.catapult != NULL && gPlayer.catapult->cat->unk1A > 0) {
+            if (gPlayer.catapult != NULL && gPlayer.catapult->cat->launchTimer > 0) {
                 if (gPlayerActor.stats->state == PLAYER_STATE_BALL) {
                     gBall.col->plats[0] = gPlayerActor.col->plats[0] = gPlayer.catapult;
                 } else {
@@ -909,7 +890,7 @@ static s32 actorCollideAndFall(Actor *actor) {
         }
         if (actor->flags & ACTOR_FLAG_NO_SPEED_CAP) {
             minY = -100000.0f;
-        } else if (!(actor->flags & 0x200000) && actor->stats != NULL && actor->stats->unk09 != 0) {
+        } else if (!(actor->flags & 0x200000) && actor->stats != NULL && actor->stats->waterState != 0) {
             minY = -3.75f;
             grav /= 2.5;
         } else {
@@ -1094,7 +1075,7 @@ static void actorMove(Actor *actor) {
  * Spellings (the spark loop, the jitter variable): notes/matching/actor.md. */
 static s32 actorWarpUpdate(Actor *actor) {
     Vec3f pos;
-    Trig *trig;
+    Tele *trig;
     s32 i;
     s32 jitter;
 
@@ -1110,7 +1091,7 @@ static s32 actorWarpUpdate(Actor *actor) {
             pos.y += jitter;
             jitter = randInt(31) - 15;
             pos.z += jitter;
-            pclSpawn(5, &pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_BSTAR, &pos, &gVec3Zero, 0, 0);
         }
         if (actor->stats->warpTimer == 0) {
             trig = actor->stats->warp;
@@ -1580,7 +1561,7 @@ void physicsLateUpdate(void) {
     f32 len;
 
     gCamera.lookAt.prevPos = gCamera.lookAt.pos;
-    if (gGameState[0].level >= 0x2E) {
+    if (gGameState[0].level >= LEVEL_INTRO) {
         return;
     }
     v.x = v.y = 0.0f;
@@ -1686,7 +1667,7 @@ void physicsLateUpdate(void) {
     if (((gPlayerActor.stats->state == PLAYER_STATE_BALL) | (gPlayerActor.stats->state == 0xC)) || gPlayerActor.stats->state == 0xF) {
         playerEaseToPushSpot();
     }
-    if ((gPlayerActor.stats->state == 0xB) | (gPlayerActor.stats->state == 0x2B)) {
+    if ((gPlayerActor.stats->state == PLAYER_STATE_AIM_HIGH) | (gPlayerActor.stats->state == 0x2B)) {
         ballCarry();
         gBall.vel = gPlayerActor.vel;
     }
@@ -1704,7 +1685,7 @@ void physicsLateUpdate(void) {
             }
         }
     } else if (gCamera.unk1A4 != 0 &&
-               (gCamera.follow != &gPlayerActor.pos || gPlayerActor.stats->state != 0xB)) {
+               (gCamera.follow != &gPlayerActor.pos || gPlayerActor.stats->state != PLAYER_STATE_AIM_HIGH)) {
         vec3AccScaled(&gCamera.lookAt.pos, gCamera.lead, 0.4f);
     }
     if (gBall.speed != 0.0f && gBall.col->unk189 == 0 &&
@@ -1721,7 +1702,7 @@ void physicsLateUpdate(void) {
                 gCamera.follow = &gBall.pos;
                 gCamera.lead = &gBall.vel;
             } else if (gCamera.follow == &gBall.pos &&
-                       ((gPlayerActor.stats->state == 0xB) | (gPlayerActor.stats->state == 0x10))) {
+                       ((gPlayerActor.stats->state == PLAYER_STATE_AIM_HIGH) | (gPlayerActor.stats->state == 0x10))) {
                 gCamera.follow = &gPlayerActor.pos;
                 gCamera.lead = &gPlayerActor.vel;
             }
@@ -1804,18 +1785,18 @@ void physicsLateUpdate(void) {
  * in Glover's and the ball's when one stands in for the other) and play the
  * trigger sound. Returns whether it fired. playerHoldsBall is open-coded
  * here (notes/matching/actor.md). */
-s32 actorTouchWarp(Actor *actor, Surf *surf) {
-    Trig *trig;
+s32 actorTouchWarp(Actor *actor, Plat *plat) {
+    Tele *trig;
 
-    if (surf->unk4C != 0) {
-        if (surf->unk4C->live != 1) {
+    if (plat->tele != 0) {
+        if (plat->tele->live != 1) {
             return 0;
         }
-        trig = surf->unk4C;
+        trig = plat->tele;
         if ((actor->kind == ACTOR_KIND_GLOVER && (trig->flags & TRIG_GLOVER) && !playerHoldsBall() &&
-             gPlayerActor.stats->state != PLAYER_STATE_ON_BALL && gPlayerActor.stats->state != 6) ||
+             gPlayerActor.stats->state != PLAYER_STATE_ON_BALL && gPlayerActor.stats->state != PLAYER_STATE_THROW_LONG) ||
             (actor->kind == ACTOR_KIND_BALL &&
-             (((trig->flags & TRIG_BALL) && gPlayerActor.stats->state != 5 && gPlayerActor.stats->state != PLAYER_STATE_BALL) ||
+             (((trig->flags & TRIG_BALL) && gPlayerActor.stats->state != PLAYER_STATE_AIM_LONG && gPlayerActor.stats->state != PLAYER_STATE_BALL) ||
               (gPlayerActor.stats->state == PLAYER_STATE_BALL && (trig->flags & TRIG_BALL_IN_PLAY)))) ||
             ((trig->flags & TRIG_OTHERS) && actor->kind != 3 && actor->kind != ACTOR_KIND_PROJECTILE)) {
             if (actor == &gBall) {

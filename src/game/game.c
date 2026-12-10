@@ -1430,7 +1430,7 @@ void stNewLevel(s32 level) {
     gGameState[0].fade = 300;
     gGameState[0].exitFlags &= ~3;
     debrisInit();
-    gWeather.unk04 = 0;
+    gWeather.timer = 0;
     screenObjInit(&D_8028F5A0, "health01.bmp", 0x28, 0xD2, 1, 0);
     screenObjInit(&D_8028F618, "health02.bmp", 0x28, 0xD2, 1, 0);
     gSfxReverb = (gGameState[0].level == LEVEL_PIRATES_BONUS || gGameState[0].level == LEVEL_CAVE || gGameState[0].level == LEVEL_PREHIST_BONUS ||
@@ -1804,7 +1804,7 @@ void eolScn(void) {
             g = 0xFF;
             r = 0xFF;
         }
-        sprintf(D_802846F8, "%4d/%d", gPlayerStats[PSTAT_GARIBS], D_80299394[0]);
+        sprintf(D_802846F8, "%4d/%d", gPlayerStats[PSTAT_GARIBS], gLastGaribTotal[0]);
         textPrint((s16)gEolSlides[5].x, (s16)gEolSlides[5].y, r, g, b, 0xFF, 1.0f, 1.0f, 1, D_802846F8, 1);
         sprintf(D_802846F8, "%6d", gPlayerStats[PSTAT_SCORE]);
         textPrint((s16)gEolSlides[6].x, (s16)gEolSlides[6].y, 0xFF, 0xFF, 0xFF, D_801F9548.a, 1.0f,
@@ -2542,7 +2542,7 @@ void levelExitObjUpdate(Plat *o) {
         return;
     }
     if (gModeFrames & 1) {
-        if (o->unk18 == EXIT_LEVEL_DONE || o->unk18 == EXIT_WORLD_DONE || gGameState[0].level == LEVEL_ASSAULT_COURSE) {
+        if (o->exitKind == EXIT_LEVEL_DONE || o->exitKind == EXIT_WORLD_DONE || gGameState[0].level == LEVEL_ASSAULT_COURSE) {
             spark.x = 2.0f;
             spark.y = 12.0f;
             spark.z = 0.0f;
@@ -2558,19 +2558,19 @@ void levelExitObjUpdate(Plat *o) {
         }
     }
     if (D_801EFCFC == 0 && gGameState[0].world == WORLD_HUB && gGameState[0].level != LEVEL_CAVE && gGameState[0].level != LEVEL_ASSAULT_COURSE &&
-        gSaveSlots[gSaveSlotIndex].unk12 != gSaveSlots[gSaveSlotIndex].unk13 && o->unk18 != EXIT_TO_CAVE && o->unk18 != EXIT_TO_ASSAULT_COURSE &&
-        gGameState[0].worldDone[o->unk18 - 5] == 0) {
+        gSaveSlots[gSaveSlotIndex].unk12 != gSaveSlots[gSaveSlotIndex].unk13 && o->exitKind != EXIT_TO_CAVE && o->exitKind != EXIT_TO_ASSAULT_COURSE &&
+        gGameState[0].worldDone[o->exitKind - 5] == 0) {
         return;
     }
-    if (o->unk18 == EXIT_TO_CAVE || o->unk18 == EXIT_TO_ASSAULT_COURSE || o->unk18 == EXIT_PORTAL_ATLANTIS || o->unk18 == EXIT_PORTAL_PIRATES || o->unk18 == EXIT_PORTAL_CARNIVAL ||
-        o->unk18 == EXIT_PORTAL_PREHIST || o->unk18 == EXIT_PORTAL_FEAR || o->unk18 == EXIT_PORTAL_SPACE ||
-        (o->unk18 == EXIT_TO_HUB && gGameState[0].level != LEVEL_ASSAULT_COURSE) || gGameState[0].level == LEVEL_WAYROOM ||
+    if (o->exitKind == EXIT_TO_CAVE || o->exitKind == EXIT_TO_ASSAULT_COURSE || o->exitKind == EXIT_PORTAL_ATLANTIS || o->exitKind == EXIT_PORTAL_PIRATES || o->exitKind == EXIT_PORTAL_CARNIVAL ||
+        o->exitKind == EXIT_PORTAL_PREHIST || o->exitKind == EXIT_PORTAL_FEAR || o->exitKind == EXIT_PORTAL_SPACE ||
+        (o->exitKind == EXIT_TO_HUB && gGameState[0].level != LEVEL_ASSAULT_COURSE) || gGameState[0].level == LEVEL_WAYROOM ||
         gGameState[0].level == LEVEL_ATLANTIS_BONUS || gGameState[0].level == LEVEL_ATLANTIS_3 || gGameState[0].level == LEVEL_CARNIVAL_1) {
         pos = &gPlayerActor.pos;
     } else {
         pos = &gBall.pos;
     }
-    if (o->unk18 == EXIT_WORLD_DONE) {
+    if (o->exitKind == EXIT_WORLD_DONE) {
         if (gBall.col->plats[0] == o && playerHoldsBall() != 0) {
             playerLockInput(500);
             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
@@ -2588,26 +2588,26 @@ void levelExitObjUpdate(Plat *o) {
                 gGameState[0].exitObj = o;
             }
         }
-    } else if (gGameState[0].level == LEVEL_WAYROOM || gGameState[0].level == LEVEL_CAVE || o->unk18 == EXIT_TO_CAVE || o->unk18 == EXIT_PORTAL_ATLANTIS ||
-               o->unk18 == EXIT_PORTAL_CARNIVAL || o->unk18 == EXIT_PORTAL_PIRATES || o->unk18 == EXIT_PORTAL_PREHIST || o->unk18 == EXIT_PORTAL_FEAR || o->unk18 == EXIT_PORTAL_SPACE ||
+    } else if (gGameState[0].level == LEVEL_WAYROOM || gGameState[0].level == LEVEL_CAVE || o->exitKind == EXIT_TO_CAVE || o->exitKind == EXIT_PORTAL_ATLANTIS ||
+               o->exitKind == EXIT_PORTAL_CARNIVAL || o->exitKind == EXIT_PORTAL_PIRATES || o->exitKind == EXIT_PORTAL_PREHIST || o->exitKind == EXIT_PORTAL_FEAR || o->exitKind == EXIT_PORTAL_SPACE ||
                gGameState[0].level == LEVEL_ATLANTIS_3 || gGameState[0].level == LEVEL_CARNIVAL_1) {
         if ((gGameState[0].exitFlags & 1) == 0 && vec3Dist(pos, &o->act.pos) < o->act.radius) {
             if (gGameState[0].level == LEVEL_ATLANTIS_3 || gGameState[0].level == LEVEL_CARNIVAL_1) {
                 if (sExitDelay == 0) {
                     sExitDelay = 50;
                     musicPlay(gGameState[0].world * 4 + 0x20 + randInt(2));
-                    gGameState[0].exitReason = o->unk18;
+                    gGameState[0].exitReason = o->exitKind;
                 }
             } else {
-                levelExitRequest(o->unk18, 1, 1);
+                levelExitRequest(o->exitKind, 1, 1);
             }
         }
     } else if (gExitWalkTimer == 0 && (gGameState[0].exitFlags & 1) == 0 &&
                vec3Dist(pos, &o->act.pos) < o->act.radius) {
-        if (o->unk18 == EXIT_TO_ASSAULT_COURSE || gGameState[0].level == LEVEL_WAYROOM || gGameState[0].level == LEVEL_ATLANTIS_BONUS ||
-            (o->unk18 == EXIT_TO_HUB && (gSaveSlots[gSaveSlotIndex].unk13 == gSaveSlots[gSaveSlotIndex].unk12 || D_801EFCFC != 0)) ||
-            (o->unk18 != EXIT_TO_HUB && (playerHoldsBall() != 0 || gBall.owner == &gPlayerActor))) {
-            if ((o->unk18 == EXIT_LEVEL_DONE || gGameState[0].level == LEVEL_ASSAULT_COURSE) && gGameState[0].level != LEVEL_SPACE_BOSS_1 &&
+        if (o->exitKind == EXIT_TO_ASSAULT_COURSE || gGameState[0].level == LEVEL_WAYROOM || gGameState[0].level == LEVEL_ATLANTIS_BONUS ||
+            (o->exitKind == EXIT_TO_HUB && (gSaveSlots[gSaveSlotIndex].unk13 == gSaveSlots[gSaveSlotIndex].unk12 || D_801EFCFC != 0)) ||
+            (o->exitKind != EXIT_TO_HUB && (playerHoldsBall() != 0 || gBall.owner == &gPlayerActor))) {
+            if ((o->exitKind == EXIT_LEVEL_DONE || gGameState[0].level == LEVEL_ASSAULT_COURSE) && gGameState[0].level != LEVEL_SPACE_BOSS_1 &&
                 gGameState[0].level != LEVEL_ATLANTIS_3 && gGameState[0].level != LEVEL_CARNIVAL_1) {
                 if (gGameState[0].level != LEVEL_ASSAULT_COURSE || playerHoldsBall() != 0 || gBall.owner == &gPlayerActor) {
                     sfxPlayAt(randInt(4) + 0x10D, &gPlayerActor.pos, 100, 0x80);
@@ -2619,16 +2619,16 @@ void levelExitObjUpdate(Plat *o) {
                     playerSetState(0x2B);
                     gPlayerActor.targetRot.y = angleWrap(gCamEye.rot.y + 3.141592654);
                     gBall.flags &= ~0x18;
-                    gGameState[0].exitReason = o->unk18;
+                    gGameState[0].exitReason = o->exitKind;
                 }
             } else {
-                levelExitRequest(o->unk18, 1, 1);
+                levelExitRequest(o->exitKind, 1, 1);
             }
         }
     }
     if (gBall.owner != &gPlayerActor && playerHoldsBall() == 0) {
-        if ((o->unk18 == EXIT_TO_CAVE || o->unk18 == EXIT_PORTAL_ATLANTIS || o->unk18 == EXIT_PORTAL_CARNIVAL || o->unk18 == EXIT_PORTAL_PIRATES || o->unk18 == EXIT_PORTAL_PREHIST ||
-             o->unk18 == EXIT_PORTAL_FEAR || o->unk18 == EXIT_PORTAL_SPACE) &&
+        if ((o->exitKind == EXIT_TO_CAVE || o->exitKind == EXIT_PORTAL_ATLANTIS || o->exitKind == EXIT_PORTAL_CARNIVAL || o->exitKind == EXIT_PORTAL_PIRATES || o->exitKind == EXIT_PORTAL_PREHIST ||
+             o->exitKind == EXIT_PORTAL_FEAR || o->exitKind == EXIT_PORTAL_SPACE) &&
             (gGameState[0].exitFlags & 1) == 0 && D_801EFCFC != 2 &&
             vec3Dist(&gBall.pos, &o->act.pos) < o->act.radius) {
             pclSpawn(PCL_POPB, &gBall.pos, &gVec3Zero, 0, 0);
@@ -2637,10 +2637,10 @@ void levelExitObjUpdate(Plat *o) {
             gBall.pos.y = -5000.0f;
             gBall.pos.z = 0.0f;
             D_801EFCFC = 2;
-            if (o->unk18 == EXIT_TO_CAVE) {
+            if (o->exitKind == EXIT_TO_CAVE) {
                 gSavedBallLevel = LEVEL_CAVE;
             } else {
-                gSavedBallLevel = o->unk18 + 0x24;
+                gSavedBallLevel = o->exitKind + 0x24;
             }
         }
     }
@@ -3087,7 +3087,7 @@ void pauseMenuUpdate(void) {
              (gPlayerActor.col->unk188 != 0 || gBall.owner == &gPlayerActor) &&
              gPlayer.deathTimer == 0 && gBallState.lostTimer == 0 &&
              (D_801EFCFC != 0 || gBall.col->unk188 != 0 ||
-              ((gBall.flags & 0x200000) && gBall.stats->unk09 != 0)))) {
+              ((gBall.flags & 0x200000) && gBall.stats->waterState != 0)))) {
             sPauseLineOn[0] = 1;
             sPauseLines[sPauseLineCount++] = 1;
         } else {
@@ -3478,13 +3478,13 @@ static s32 levelEndSave(void) {
     }
     if (gGameState[0].exitFlags & 2) {
         gSaveSlots[gSaveSlotIndex].unk04 |= 1 << gLevels[gGameState[0].prevLevel].progressIndex;
-        if (gPlayerStats[PSTAT_GARIBS] >= D_80299394[1] && D_80299394[1] > 0) {
+        if (gPlayerStats[PSTAT_GARIBS] >= gLastGaribTotal[1] && gLastGaribTotal[1] > 0) {
             gSaveSlots[gSaveSlotIndex].unk08 |= 1 << gLevels[gGameState[0].prevLevel].progressIndex;
             ret = 1;
         }
     }
-    D_80299394[0] = D_80299394[1];
-    D_80299394[1] = 0;
+    gLastGaribTotal[0] = gLastGaribTotal[1];
+    gLastGaribTotal[1] = 0;
     gSaveSlots[gSaveSlotIndex].unk0C = gPlayerStats[PSTAT_SCORE] + gPlayerStats[PSTAT_GARIBS] * 10;
     saveRecordSlot(ret);
     saveStoreTimes();

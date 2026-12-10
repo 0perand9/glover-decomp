@@ -25,6 +25,7 @@
 #include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -100,11 +101,6 @@ typedef struct LaunchParams {
     /* 0x10 */ Vec3f vel;
 } LaunchParams;
 
-/* nme.c's type table. The scales this file reads are elements of it, not
- * floats of their own: nmeUpdateSpank's code shows it
- * (notes/matching/nmetype.md). */
-extern NmeType gNmeTypes[];
-
 /* arg1 is the object's own position, not a byte buffer: the ROM passes
  * &o->unk034, and vec3DistSq -- a Vec3f distance, per src/game/light.c --
  * is called on that same address here. */
@@ -159,18 +155,13 @@ static u8 sEvilRobotColours[5][3] = {
 static s32 D_801F021C = 360;
 static s32 D_801F0220 = 0;
 static f32 sEvilRobotExhaustAngle = 0.0f;
+/* The hub chickens' frame counts (sHubChickTimer is loaded from them): this
+ * object's last .data, ending off a word boundary. */
+s16 D_801F0228[3] = { 1, 5, 15 };
 
 /* Callees of the enemy routines further down, as the files that define them
  * have them. */
-void ballDestroy(void);
 extern f32 D_801F0DA0;
-
-/* nmeUpdateTracey's callees. */
-extern void pclRing5(Vec3f *p, f32 a);
-
-/* The camera object (include/player.h); unk100 and unk108 are the position
- * and the velocity it follows. */
-extern Camera gCamera;
 
 /* This object's .bss, in definition order (COMM_IN_ORDER; no header declares
  * it). All but gEvilRobotPartCooldown are static, and alignment requires
@@ -205,15 +196,10 @@ static s32 sEvilRobotLastShot;      /* the frame it last fired on */
 static s32 D_8029F158;
 static SpanList *sHubChickNode;
 static s32 sHubChickTimer;
-extern s16   D_801F0228[];
-/* The controller state, one record a port (defined in src/game/input.c;
- * the header leaves it to each file, see include/nmetype.h on the .bss rule). */
-extern Pad gPads[];
 /* The tunes the hub chickens play, 44 notes each (nmeUpdateHubChicken). */
 extern Row44 D_801F21DC[];
 
 extern s32  sprintf(void *buf, void *fmt, ...);
-extern s32  crcString(u8 *name);
 extern SpanList *mdlFindNode(void *arg0, s32 arg1);
 static void nmeStartHelperAttacks(void);
 
@@ -274,7 +260,7 @@ void nmeUpdateSwish(Nme *o) {
             dust.pos.z += randInt(5) - 2;
             dust.pos.y += 4.0f;
 
-            pclSpawn(0, &dust.pos, &o->actor.vel, 0, 0);
+            pclSpawn(PCL_SMOKE, &dust.pos, &o->actor.vel, 0, 0);
         }
 
         vec3Normalize(&o->actor.vel);
@@ -298,13 +284,13 @@ void nmeUpdateSwish(Nme *o) {
     if (gBallState.state != 2 && o->ai.attackTime == 0 && playerHoldsBall() == 0 &&
         actorFacesActor(&gPlayerActor, &o->actor, 1.2f) != 0 &&
         actorFacesActor(&o->actor, &gPlayerActor, 1.2f) == 0 &&
-        gPlayerActor.stats->state != 0x1C && gPlayerActor.stats->state != 9 &&
+        gPlayerActor.stats->state != PLAYER_STATE_HURT && gPlayerActor.stats->state != 9 &&
         gPlayer.ridden == NULL &&
         vec3Dist(&gPlayerActor.pos, &o->actor.pos) <=
             gPlayerActor.radius + o->actor.col->spheres[0].unk18 + 4.0f) {
         gPlayer.unk16 = 4;
         gPlayerActor.owner = &o->actor;
-        gPlayer.unk502 = 0;
+        gPlayer.releaseTimer = 0;
         gPlayer.unk23 = 0;
         gPlayer.ridden = &o->actor;
         gPlayer.rideSphere = 2;
@@ -505,10 +491,7 @@ void nmeUpdateSamtex(Nme *o) {
     }
 }
 
-void actorSquash(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3);
-/* A guess from the one call at 0x8019BBF8 (two integers); its body is still
- * assembly. */
-void powerUpStart(s32 arg0, s32 arg1);
+void powerUpStart(s32 kind, s32 time);
 
 /* The frame of an enemy that sucks the ball in and spits it out. It puffs
  * smoke from its third sphere every third frame. Holding the ball
@@ -534,7 +517,7 @@ void nmeUpdateSucker(Nme *o) {
         vel.x = vel.z = 0.0f;
         vel.y = 3.0f;
         vec3AccScaled(&vel, &o->actor.vel, 0.8f);
-        pclSpawn(1, &v, &vel, 0, 0);
+        pclSpawn(PCL_SMK, &v, &vel, 0, 0);
     }
 
     if (gBallState.holder == o && o->actor.anim->seg != 10 && o->actor.anim->seg != 3) {
@@ -677,7 +660,7 @@ void nmeUpdateOpec(Nme *o) {
         vel.x = o->actor.vel.x + vel.x;
         vel.y = o->actor.vel.y + vel.y;
         vel.z = o->actor.vel.z + vel.z;
-        pclSpawn(1, &pos, &vel, 0, 0);
+        pclSpawn(PCL_SMK, &pos, &vel, 0, 0);
     }
 
     if (o->actor.anim->seg == 4) {
@@ -735,10 +718,6 @@ void nmeUpdateOpec(Nme *o) {
     }
 }
 
-/* Both still assembly in src/game/ball.c (func_801AEB0C is C there with a
- * pointer parameter and is called here with 500); guesses from these calls. */
-void ballHit(void);
-
 /* The frame of an enemy that catches thrown things and throws them back, and
  * swallows the ball. It trails a particle every sRobesPclPeriod frames (the
  * four sRobesPclLife.. words are set per level on frame 0). For the first
@@ -762,7 +741,7 @@ void nmeUpdateRobes(Nme *o) {
     o->actor.alpha = sineWave(8.0f, 0.0f, gModeFrames) * 40.0f + 80.0f;
     found = 0;
     if (gModeFrames == 0) {
-        if (gGameState[0].level == 0x1E) {
+        if (gGameState[0].level == LEVEL_FEAR_1) {
             sRobesPclLife = 0x28;
             sRobesPclPeriod = 3;
             sRobesPclAlpha = 0x3C;
@@ -775,7 +754,7 @@ void nmeUpdateRobes(Nme *o) {
         }
     }
     if (gModeFrames % sRobesPclPeriod == 0) {
-        p = pclSpawn(0xC, &o->actor.pos, &gVec3Zero, 0, 0);
+        p = pclSpawn(PCL_SFAIR2, &o->actor.pos, &gVec3Zero, 0, 0);
         if (p != NULL) {
             p->spr.r = 0xB4;
             p->spr.g = 0xFF;
@@ -901,7 +880,7 @@ void nmeUpdateRobes(Nme *o) {
                         v.x += (randInt(11) - 5) * 3;
                         v.y += (randInt(11) - 5) * 3;
                         v.z += (randInt(11) - 5) * 3;
-                        p = pclSpawn(0xB, &v, &gVec3Zero, 0, 0);
+                        p = pclSpawn(PCL_FARDUS4, &v, &gVec3Zero, 0, 0);
                         if (p != NULL) {
                             s32 k = i % 3 + 3;
                             p->spr.scaleX *= k;
@@ -912,7 +891,7 @@ void nmeUpdateRobes(Nme *o) {
                     }
                     sfxPlayAt(0x39, &o->actor.pos, 0x64, 0x80);
                     sfxPlayAt(0x3B, &o->actor.pos, 0x64, 0x80);
-                    if (gGameState[0].level == 0x22) {
+                    if (gGameState[0].level == LEVEL_FEAR_BONUS) {
                         ballHit();
                     } else if (randInt(100) < 0x32) {
                         powerUpStart(0xC, -1);
@@ -998,7 +977,7 @@ void nmeUpdateRaptor(Nme *o) {
             pos.x = o->actor.pos.x + (f32)randInt(5) - 2.0f;
             pos.y = o->actor.pos.y - o->actor.radius + 3.0f;
             pos.z = o->actor.pos.z + (f32)randInt(5) - 2.0f;
-            pclSpawn(0, &pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_SMOKE, &pos, &gVec3Zero, 0, 0);
         }
         o->actor.damping = 0.96f;
     } else {
@@ -1251,7 +1230,7 @@ void nmeUpdateTracey(Nme *o) {
             vel.x = randInt(5) - 2;
             vel.z = randInt(5) - 2;
             vel.y = 4.0f;
-            pclSpawn(0x12, &pos, &vel, 0, 0);
+            pclSpawn(PCL_HEART, &pos, &vel, 0, 0);
         }
     }
     if (o->ai.instr.op == NME_OP_JUMP) {
@@ -1454,7 +1433,7 @@ void nmeUpdateJoff(Nme *o) {
         }
     }
 
-    if (o->actor.stats->unk09 != 0) {
+    if (o->actor.stats->waterState != 0) {
         pos.x = 0.0f;
         pos.z = -55.0f;
         vec3RotateY(&pos, &pos, o->actor.rot.y);
@@ -1466,7 +1445,7 @@ void nmeUpdateJoff(Nme *o) {
             vel.y = randInt(9) + 4;
             vel.z = randInt(5) - 2;
             pos.y = pos.y - 15.0f;
-            pcl = pclSpawn(3, &pos, &vel, 0, 0);
+            pcl = pclSpawn(PCL_AI_SPL, &pos, &vel, 0, 0);
             if (pcl != 0) {
                 if (randInt(0xA) < 5) {
                     pcl->spr.flags |= 2;
@@ -1524,7 +1503,7 @@ void nmeUpdateJoff(Nme *o) {
             pos.y = pos.y + o->actor.pos.y;
             pos.z = pos.z + o->actor.pos.z;
             angle = angle + step;
-            pcl = pclSpawn(0, &pos, &vel, 0, 0);
+            pcl = pclSpawn(PCL_SMOKE, &pos, &vel, 0, 0);
             if (pcl != 0) {
                 if (i & 1) {
                     pcl->spr.flags |= 2;
@@ -1590,8 +1569,6 @@ void nmeUpdateJoff(Nme *o) {
         }
     }
 }
-
-extern f32 D_8028FBCC;
 
 /* The frame of the second rider on enemy record 0 (nmeUpdateKirk is the
  * first): until it is let go it sits on that record's second sphere. It first
@@ -1680,10 +1657,10 @@ void nmeUpdateCancer(Nme *o) {
     if ((o->ai.flags & NME_FLAG_HIT) ||
         ((o->actor.flags & 0x04000000) && gBallState.kind == 1 && gBall.speed > 7.0f)) {
         if ((gPlayer.unk55C & 1) || o->actor.anim->seg != 15) {
-            playerSetState(0x13);
+            playerSetState(PLAYER_STATE_POUND_LAND);
         } else {
             o->ai.unk188 = 250;
-            playerSetState(0x13);
+            playerSetState(PLAYER_STATE_POUND_LAND);
             o->actor.targetRot.z = 3.141592654f;
             o->actor.targetRot.x = 0.4f;
             o->actor.vel.y = 10.0f;
@@ -1893,7 +1870,7 @@ void nmeRingPush(Footprint *p) {
     f32 d;
 
     if (p->alpha > 0x14) {
-        if (gPlayerActor.col->unk188 != 0 && !(gPlayer.unk55C & 1) && gPlayerStats[21] == 0 && gPlayer.deathTimer == 0) {
+        if (gPlayerActor.col->unk188 != 0 && !(gPlayer.unk55C & 1) && gPlayerStats[PSTAT_HURT_FRAMES] == 0 && gPlayer.deathTimer == 0) {
             vecXZSub(&dir, &gPlayerActor.pos, &p->pos);
             d = sqrtf(dir.x * dir.x + dir.z * dir.z);
             if (d < p->size * 10.0f && p->size * 7.5 < d) {
@@ -1914,8 +1891,6 @@ void nmeRingPush(Footprint *p) {
     }
 }
 
-extern Texture *gTexBlastRing;
-
 /* Leaves a footprint particle at `pos`: n frames long, raised by `a`, of size
  * `b`. On level 13 it is kept at least 0.5 up. (notes/matching/nmetype.md) */
 void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
@@ -1924,7 +1899,7 @@ void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
     p = jalloc(sizeof(Footprint), 1, "Footprnt");
     if (footprintInit(p, pos, NULL, n / 2 + 1, n, gTexBlastRing, 6, 0x800) != 0) {
         p->pos.y = p->pos.y + a;
-        if (gGameState[0].level == 0xD) {
+        if (gGameState[0].level == LEVEL_ATLANTIS_BOSS) {
             if (p->pos.y < 0.5) {
                 p->pos.y = 0.5f;
             }
@@ -1985,7 +1960,7 @@ void nmeUpdateRobot(Nme *o) {
                     gPlayer.stateLock = 10000;
                     playerSetState(0x2B);
                     gPlayerActor.targetRot.y = angleWrap(gCamEye.rot.y + 3.141592654);
-                    gGameState[0].exitReason = 2;
+                    gGameState[0].exitReason = EXIT_NEXT_LEVEL;
                     gBall.flags &= ~0x18;
                 }
             } else {
@@ -2585,12 +2560,6 @@ void nmeUpdateReggie(Nme *o) {
  * the list at 0x801F9628 (CameoList, include/cameo.h), halfwords at +2 and
  * +8. */
 
-/* The actor at 0x801FA840, as src/game/levelcode.c has it (its "spring.ndo";
- * here the bomb of level 0x12). */
-extern f32 gGravity;
-/* Assembly in src/game/collect.c; from the call at 0x801A2AE4, whose third
- * argument is the 0.2f also stored into the enemy (mfc1 $a2). */
-void powerUpLoadModel(Actor *a, s32 kind, f32 scale);
 /* Defined lower in this file; both take or return what default promotions
  * would change. */
 static void nmeTrailParticles(Nme *o, Vec3f *vel);
@@ -2621,14 +2590,14 @@ void nmeUpdateEvilGlove(Nme *o) {
         D_8029F118 = 1;
         sEvilGloveAnim2Count = 0;
         sEvilGloveAnim4Sfx = 0;
-        if (gGameState[0].level == 0x12) {
+        if (gGameState[0].level == LEVEL_CARNIVAL_BOSS) {
             for (sEvilGloveProp = gActors.sentinel.next; sEvilGloveProp != &gActors.sentinel; sEvilGloveProp = sEvilGloveProp->next) {
                 if (sEvilGloveProp->kind == 0x3F) {
                     break;
                 }
             }
         }
-        if (gGameState[0].level == 0x26) {
+        if (gGameState[0].level == LEVEL_SPACE_BOSS_1) {
             o->ai.bobPeriod = 5;
             o->ai.bobAmp = 0.2f;
             powerUpLoadModel(&gPlayer.unk3C0, 0, 0.2f);
@@ -2640,15 +2609,15 @@ void nmeUpdateEvilGlove(Nme *o) {
             gPlayer.unk3C0.scale.z = 0.15f;
             gPlayer.unk50C = gGravity;
         }
-        if (gGameState[0].level == 0x28) {
+        if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             sEvilGloveTimer = 0;
             o->actor.rot.x = o->actor.targetRot.x = 1.5707964f;
             sfxSlotStart(&o->sfx[0], 0x156, 0x28, &o->actor.pos, 0x50);
-        } else if (gGameState[0].level == 0x27) {
+        } else if (gGameState[0].level == LEVEL_SPBTWEEN) {
             sfxSlotStart(&o->sfx[1], 0x156, 0x28, &o->actor.pos, 0x50);
         }
     }
-    if (gGameState[0].level == 0x27) {
+    if (gGameState[0].level == LEVEL_SPBTWEEN) {
         v.x = 0.0f;
         v.y = -7.0f;
         v.z = 0.0f;
@@ -2658,7 +2627,7 @@ void nmeUpdateEvilGlove(Nme *o) {
             animPlay(&o->actor, 4, 0, 0, 1.5f);
         }
     }
-    if (gGameState[0].level == 0x28) {
+    if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
         sEvilGlovePos[sEvilGlovePosIdx] = o->actor.pos;
         gCamera.unk1B4 = 0;
         sEvilGlovePosIdx = 1 - sEvilGlovePosIdx;
@@ -2759,10 +2728,10 @@ void nmeUpdateEvilGlove(Nme *o) {
         if (o->actor.anim->ended == 7) {
             screenFadeSet(0xFF, 0, 0, 0x12C, 0);
             nmeKill(o);
-            if (gGameState[0].level == 0x12) {
+            if (gGameState[0].level == LEVEL_CARNIVAL_BOSS) {
                 actorLoadModel(&gBossWeapon, "bomb.ndo", 0.0f, 300.0f, 0.0f, 0);
                 pclBurst(&sEvilGloveProp->pos, 5, 0x13);
-                pclSpawn(0xF, &sEvilGloveProp->pos, &gVec3Zero, 0, 0);
+                pclSpawn(PCL_POPB, &sEvilGloveProp->pos, &gVec3Zero, 0, 0);
                 actorFree(sEvilGloveProp);
                 gBossWeapon.flags |= 4;
                 gBossWeapon.flags &= ~1;
@@ -2778,7 +2747,7 @@ void nmeUpdateEvilGlove(Nme *o) {
                 gBossWeapon.beh->bounce = 0.5f;
                 gBossWeapon.damping = 0.9f;
                 gBossWeapon.pos.y = -5000.0f;
-            } else if (gGameState[0].level == 0x26) {
+            } else if (gGameState[0].level == LEVEL_SPACE_BOSS_1) {
                 sfxSlotStop(&o->sfx[1]);
                 gPlayer.unk3C0.model = NULL;
                 actorUnlink(&gPlayer.unk3C0);
@@ -2789,12 +2758,12 @@ void nmeUpdateEvilGlove(Nme *o) {
         v.y = randInt(0x19) - 12;
         v.z = randInt(0x19) - 12;
         VADD(&v, &v, &o->actor.pos);
-        pclSpawn(6, &v, &gVec3Zero, 0, 0);
+        pclSpawn(PCL_GLOW, &v, &gVec3Zero, 0, 0);
     } else {
         sEvilGloveDyingSfx = 0;
     }
 
-    if (gGameState[0].level == 0x12) {
+    if (gGameState[0].level == LEVEL_CARNIVAL_BOSS) {
         sEvilGloveProp->anim->speed = 0.87f;
         gBossWeapon.pos.y = 39.0f;
         gBossWeapon.flags = 4;
@@ -2804,12 +2773,12 @@ void nmeUpdateEvilGlove(Nme *o) {
                 sfxPlayAt(0x1B, &gVec3Zero, 0x64, 0x78);
                 sfxPlayAt(0x68, &gVec3Zero, 0x64, 0x78);
                 pclBurst(&o->actor.pos, 5, 0x13);
-                pclSpawn(0xF, &o->actor.pos, &gVec3Zero, 0, 0);
+                pclSpawn(PCL_POPB, &o->actor.pos, &gVec3Zero, 0, 0);
                 for (i = 0; i < 10; i++) {
                     v.x = randInt(0xB) - 5;
                     v.z = randInt(0xB) - 5;
                     v.y = randInt(6) + 3;
-                    p = pclSpawn(0x10, &o->actor.pos, &v, 0, 0);
+                    p = pclSpawn(PCL_P, &o->actor.pos, &v, 0, 0);
                     if (p != NULL) {
                         p->act.timer = 5;
                         p->act.beh->damping = 0.6f;
@@ -2862,7 +2831,7 @@ void nmeUpdateEvilGlove(Nme *o) {
         if (sEvilGloveAnim2Count++ > 10) {
             platFind(1)->act.scale.y -= 11.0 / 70.0;
         }
-    } else if (gGameState[0].level == 0x1C) {
+    } else if (gGameState[0].level == LEVEL_PREHIST_BOSS) {
         if (o->sfx[1].handle != 0) {
             pl = platFind(1);
             if (pl != NULL) {
@@ -2915,7 +2884,7 @@ void nmeUpdateEvilGlove(Nme *o) {
                 if (o->sfx[0].handle == 0) {
                     sfxSlotStart(&o->sfx[0], 0x3E, 0x64, &o->actor.pos, 0x80);
                 }
-                if (gGameState[0].level == 0xD) {
+                if (gGameState[0].level == LEVEL_ATLANTIS_BOSS) {
                     v.x = v.z = 0.0f;
                     if (500.0f < gNmes[0].actor.pos.y) {
                         v.y = 36.0f;
@@ -2927,7 +2896,7 @@ void nmeUpdateEvilGlove(Nme *o) {
                     if (gModeFrames % 3 == 0) {
                         pclBurst(&v, 5, 0x13);
                     }
-                } else if (gGameState[0].level == 0x21) {
+                } else if (gGameState[0].level == LEVEL_FEAR_BOSS) {
                     v.x = v.z = 0.0f;
                     v.y = 400.0f;
                 }
@@ -3248,7 +3217,7 @@ void nmeUpdateEvilRobot(Nme *o) {
         VADD(&v, &v, &o->actor.pos);
         VADD(&w, &o->actor.vel, &w);
         sEvilRobotExhaustAngle += 0.4;
-        p = pclSpawn(0x15, &v, &w, 0, 0);
+        p = pclSpawn(PCL_PUFF, &v, &w, 0, 0);
         if (p != NULL) {
             c = randInt(5);
             p->spr.r = sEvilRobotColours[c][0];
@@ -3264,7 +3233,7 @@ void nmeUpdateEvilRobot(Nme *o) {
         v.z = 0.0f;
         vec3RotateY(&v, &v, sEvilRobotExhaustAngle);
         VADD(&v, &v, &o->actor.pos);
-        p = pclSpawn(0x15, &v, &w, 0, 0);
+        p = pclSpawn(PCL_PUFF, &v, &w, 0, 0);
         if (p != NULL) {
             c = randInt(5);
             p->spr.r = sEvilRobotColours[c][0];
@@ -3439,7 +3408,7 @@ static void nmeTrailParticles(Nme *o, Vec3f *vel) {
     pos.x += o->actor.pos.x;
     pos.y += o->actor.pos.y;
     pos.z += o->actor.pos.z;
-    p = pclSpawn(0xC, &pos, vel, 0, 0);
+    p = pclSpawn(PCL_SFAIR2, &pos, vel, 0, 0);
     if (p != NULL) {
         p->act.flags &= ~0x800000;
         r = randInt(0x6E) - 0x37;
@@ -3454,7 +3423,7 @@ static void nmeTrailParticles(Nme *o, Vec3f *vel) {
     pos.x += o->actor.pos.x;
     pos.y += o->actor.pos.y;
     pos.z += o->actor.pos.z;
-    p = pclSpawn(0xC, &pos, vel, 0, 0);
+    p = pclSpawn(PCL_SFAIR2, &pos, vel, 0, 0);
     if (p != NULL) {
         p->act.flags &= ~0x800000;
         r = randInt(0x6E) - 0x37;
@@ -3532,7 +3501,7 @@ void nmeUpdateHubChicken(Nme *o) {
                 gPads[gPadPort].down[1] = 0;
                 gPads[gPadPort].ignore[1] = 1;
                 gPads[gPadPort].sincePressed[1] = 0xF423F;
-                gPlayerStats[3] = 3;
+                gPlayerStats[PSTAT_HEALTH] = 3;
                 gHudMeters[2].value = 0x800;
             }
         }
@@ -3568,10 +3537,10 @@ void nmeUpdateHubChicken(Nme *o) {
 
 s32 nmeHubChickIndex(void) {
     if (gGameState[0].level >= 0) {
-        if (gGameState[0].level < 3) {
+        if (gGameState[0].level < LEVEL_HUB_4) {
             return 2;
         }
-        if (gGameState[0].level < 5) {
+        if (gGameState[0].level < LEVEL_HUB_6) {
             return 1;
         }
     }

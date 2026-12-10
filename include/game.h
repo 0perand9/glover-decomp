@@ -101,7 +101,7 @@ enum WorldId {
 
 /* gGameState[0].exitReason: levelExitRequest's first argument, what
  * levelTransition does next (notes/subsystems/flow.md has the table). An
- * exit object's kind (Plat.unk18) is the reason it requests. */
+ * exit object's kind (Plat.exitKind) is the reason it requests. */
 enum ExitReason {
     EXIT_LEVEL_DONE = 1,        /* the score screen, then the next level */
     EXIT_NEXT_LEVEL = 2,        /* the next level */

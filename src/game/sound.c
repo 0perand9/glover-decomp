@@ -591,7 +591,7 @@ s32 sfxPlayAt(s16 sound, Vec3f *pos, s16 vol, s16 pitch) {
     } else {
         handle = 0;
     }
-    if (gSfxReverb != 0 || gCamEye.stats->unk09 != 0) {
+    if (gSfxReverb != 0 || gCamEye.stats->waterState != 0) {
         sndSetFxMix(handle, SFX_REVERB_MIX);
     }
     return handle;
@@ -632,7 +632,7 @@ static s32 sfxPlayAtRadius(s16 sound, Vec3f *pos, s16 vol, s16 pitch, f32 radius
     } else {
         handle = 0;
     }
-    if (gSfxReverb != 0 || gCamEye.stats->unk09 != 0) {
+    if (gSfxReverb != 0 || gCamEye.stats->waterState != 0) {
         sndSetFxMix(handle, SFX_REVERB_MIX);
     }
     return handle;
@@ -728,7 +728,7 @@ void sfxSlotUpdate(SfxSlot *s) {
     f = angleDist(angleWrap(gCamEye.rot.y + HALF_PI), f) * PAN_PER_RADIAN;
     if (s->handle == 0) {
         s->handle = sndStartSound(s->sound, s->vol, f, 0, -1);
-        if (gSfxReverb != 0 || gCamEye.stats->unk09 != 0) {
+        if (gSfxReverb != 0 || gCamEye.stats->waterState != 0) {
             sndSetFxMix(s->handle, SFX_REVERB_MIX);
         }
         gSfxSlotsPlaying++;

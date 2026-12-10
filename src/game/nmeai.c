@@ -52,12 +52,9 @@
 static s32 sNmeChainedSteps;
 extern s32    sprintf(void *buf, void *fmt, ...);
 static s32 nmeConditionsMet(Nme *o, Instr *in);
-void pclRingScaled(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
-void actorSquash(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 f32 atan2Table(f32 y, f32 x);
 void quatTurnToward(Quat *a, Quat *b, f32 c, Quat *d);
 void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
-void actorRoll(Actor *a, f32 b, f32 c);
 f32 sqrtf(f32 x);
 
 /* The per-kind enemy routines nmeRunAi dispatches to: the ones below it
@@ -371,7 +368,7 @@ void nmeExecInstruction(Nme *o) {
             }
             if (in->flags & 0x40) {
                 if (gPlayerActor.owner == &o->actor) {
-                    func_80173F6C(5);
+                    playerRelease(5);
                 }
                 vec3RotateY(&d, &in->unk04.v, o->actor.rot.y);
                 gPlayerActor.vel = d;
@@ -396,7 +393,7 @@ void nmeExecInstruction(Nme *o) {
             if (o->actor.anim->seg == 8 && o->actor.anim->ended != 0) {
                 next = ai->step + 1;
                 done = 1;
-            } else if (o->actor.stats->unk09 != 0 || o->actor.col->unk188 != 0) {
+            } else if (o->actor.stats->waterState != 0 || o->actor.col->unk188 != 0) {
                 if (!(in->unk1C.i & 0x4000)) {
                     animPlay(&o->actor, 8, 0, 0, 0.0f);
                 } else {
@@ -976,12 +973,12 @@ static void nmeUpdateThrice(Nme *o) {
         vel.y = randInt(5) + 10;
         vel.z = 0.0f;
         vec3RotateY(&vel, &vel, randInt(6));
-        pclSpawn(2, &pos, &vel, 0, 0);
+        pclSpawn(PCL_PLAT, &pos, &vel, 0, 0);
         vel.x = 5.0f;
         vel.y = randInt(5) + 10;
         vel.z = 0.0f;
         vec3RotateY(&vel, &vel, randInt(6));
-        pclSpawn(2, &pos, &vel, 0, 0);
+        pclSpawn(PCL_PLAT, &pos, &vel, 0, 0);
         quakeStartAt(&o->actor.pos, 6, 800.0f, 600.0f, 1, 0xA);
         sfxPlayAt(0x32, &o->actor.pos, 0x64, 0x80);
         nmeSpawnRing(&pos, 0xA, 0.0f, 0.2f);
@@ -1175,12 +1172,12 @@ static void nmeUpdateGeneralw(Nme *o) {
             vel.y = randInt(5) + 10;
             vel.z = 0.0f;
             vec3RotateY(&vel, &vel, randInt(6));
-            pclSpawn(2, &pos, &vel, 0, 0);
+            pclSpawn(PCL_PLAT, &pos, &vel, 0, 0);
             vel.x = 5.0f;
             vel.y = randInt(5) + 10;
             vel.z = 0.0f;
             vec3RotateY(&vel, &vel, randInt(6));
-            pclSpawn(2, &pos, &vel, 0, 0);
+            pclSpawn(PCL_PLAT, &pos, &vel, 0, 0);
         }
     }
 }
@@ -1312,7 +1309,7 @@ static void nmeUpdateWilly(Nme *o) {
             pos.x = o->actor.pos.x + randInt(5) - 2.0f;
             pos.y = o->actor.pos.y - o->actor.radius + 3.0f;
             pos.z = o->actor.pos.z + randInt(5) - 2.0f;
-            pclSpawn(0, &pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_SMOKE, &pos, &gVec3Zero, 0, 0);
         }
         o->actor.damping = 0.96f;
     } else {
