@@ -73,20 +73,20 @@ static u8 D_801EC87C = 0;
  * fogged and the second for a plain shaded opaque surface, as words
  * (include/PR/gbi.h has no gs* macros). */
 static Gfx D_801EC880[6] = {
-    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
-    { 0xBA001402, 0x00100000 }, /* gsDPSetCycleType(G_CYC_2CYCLE) */
-    { 0xB7000000, 0x00012205 }, /* gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK | G_FOG) */
-    { 0xB900031D, 0xC8112078 }, /* gsDPSetRenderMode(G_RM_FOG_SHADE_A, G_RM_AA_ZB_OPA_SURF2) */
-    { 0xFCFFFE04, 0xFFFCF9FC }, /* G_SETCOMBINE */
-    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+    { G_RDPPIPESYNC << 24, 0x00000000 }, /* gsDPPipeSync() */
+    { (G_SETOTHERMODE_H << 24) | 0x001402, 0x00100000 }, /* gsDPSetCycleType(G_CYC_2CYCLE) */
+    { G_SETGEOMETRYMODE << 24, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK | G_FOG }, /* gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK | G_FOG) */
+    { (G_SETOTHERMODE_L << 24) | 0x00031D, 0xC8112078 }, /* gsDPSetRenderMode(G_RM_FOG_SHADE_A, G_RM_AA_ZB_OPA_SURF2) */
+    { (G_SETCOMBINE << 24) | 0xFFFE04, 0xFFFCF9FC }, /* G_SETCOMBINE */
+    { G_ENDDL << 24, 0x00000000 }, /* gsSPEndDisplayList() */
 };
 static Gfx D_801EC8B0[6] = {
-    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
-    { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
-    { 0xB7000000, 0x00002205 }, /* gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK) */
-    { 0xB900031D, 0x00552078 }, /* gsDPSetRenderMode(G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2) */
-    { 0xFC127E24, 0xFF33F9FF }, /* G_SETCOMBINE */
-    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+    { G_RDPPIPESYNC << 24, 0x00000000 }, /* gsDPPipeSync() */
+    { (G_SETOTHERMODE_H << 24) | 0x001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
+    { G_SETGEOMETRYMODE << 24, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK }, /* gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK) */
+    { (G_SETOTHERMODE_L << 24) | 0x00031D, 0x00552078 }, /* gsDPSetRenderMode(G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2) */
+    { (G_SETCOMBINE << 24) | 0x127E24, 0xFF33F9FF }, /* G_SETCOMBINE */
+    { G_ENDDL << 24, 0x00000000 }, /* gsSPEndDisplayList() */
 };
 /* UNKNOWN: a zero word. */
 static s32 D_801EC8E0 = 0;
@@ -539,10 +539,10 @@ void drawScene(void) {
     gfxLoadModelIdentity();
     if (gFog.enable != 0) {
         g = gDisplayListHead++;
-        g->w0 = 0xF8000000;
+        g->w0 = G_SETFOGCOLOR << 24;
         g->w1 = ((u32)gFog.r << 24) | ((u32)gFog.g << 16) | ((u32)gFog.b << 8) | 0xFF;
         g2 = gDisplayListHead++;
-        g2->w0 = 0xBC000008;
+        g2->w0 = (G_MOVEWORD << 24) | 0x000008;
         d = gFog.max - gFog.min;
         g2->w1 = ((128000 / d) << 16) | (((500 - gFog.min) * 256 / d) & 0xFFFF);
     }
@@ -572,7 +572,7 @@ void drawScene(void) {
         sp = sprDrawList();
         gMicrocode = gMicrocodeDefault;
         g3 = gDisplayListHead++;
-        g3->w0 = 0xE7000000;
+        g3->w0 = G_RDPPIPESYNC << 24;
         g3->w1 = 0;
         gfxInitState();
         gfxSetRenderMode();
@@ -632,10 +632,10 @@ void drawScene(void) {
     gfxCloseTask(0, 0);
     profStop(PROF_NEAR);
     g = gDisplayListHead++;
-    g->w0 = 0xE7000000;
+    g->w0 = G_RDPPIPESYNC << 24;
     g->w1 = 0;
     g = gDisplayListHead++;
-    g->w0 = 0xBA001402;
+    g->w0 = (G_SETOTHERMODE_H << 24) | 0x001402;
     g->w1 = 0;
 }
 
@@ -957,7 +957,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         }
     } else {
         Gfx *g = gDisplayListHead++;
-        g->w0 = 0xFA000000;
+        g->w0 = G_SETPRIMCOLOR << 24;
         g->w1 = m->alpha | 0xFFFFFF00;
     }
 
@@ -969,7 +969,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         }
         {
             Gfx *g = gDisplayListHead++;
-            g->w0 = 0x01040040;
+            g->w0 = (G_MTX << 24) | 0x040040;
             g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;
         }
         gMtxLoadDepth++;
@@ -977,7 +977,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         ((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;
         {
             Gfx *g = gDisplayListHead++;
-            g->w0 = 0x01040040;
+            g->w0 = (G_MTX << 24) | 0x040040;
             g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;
         }
         gMtxLoadDepth++;
@@ -985,29 +985,29 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
 
     if (m->dl != NULL) {
         Gfx *g = gDisplayListHead++;
-        g->w0 = 0x06000000;
+        g->w0 = G_DL << 24;
         g->w1 = (u32)m->dl;
     } else if (m->mesh->count != 0) {
         if (m->flags.h.h32 & MDL_FLAG_COLOUR2) {
             if ((m->flags.h.h32 & MDL_FLAG_UNLIT) == 0) {
                 Gfx *g = gDisplayListHead++;
-                g->w0 = 0xB7000000;
-                g->w1 = 0x00020000;
+                g->w0 = G_SETGEOMETRYMODE << 24;
+                g->w1 = G_LIGHTING;
             } else {
                 Gfx *g = gDisplayListHead++;
-                g->w0 = 0xB6000000;
-                g->w1 = 0x00020000;
+                g->w0 = G_CLEARGEOMETRYMODE << 24;
+                g->w1 = G_LIGHTING;
             }
             meshDrawColour2(m);
         } else {
             if ((m->flags.h.h32 & MDL_FLAG_UNLIT) == 0) {
                 Gfx *g = gDisplayListHead++;
-                g->w0 = 0xB7000000;
-                g->w1 = 0x00020000;
+                g->w0 = G_SETGEOMETRYMODE << 24;
+                g->w1 = G_LIGHTING;
             } else {
                 Gfx *g = gDisplayListHead++;
-                g->w0 = 0xB6000000;
-                g->w1 = 0x00020000;
+                g->w0 = G_CLEARGEOMETRYMODE << 24;
+                g->w1 = G_LIGHTING;
             }
             meshDraw(m);
         }
@@ -1045,7 +1045,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
 
     {
         Gfx *g = gDisplayListHead++;
-        g->w0 = 0xBD000000;
+        g->w0 = G_POPMTX << 24;
         g->w1 = 0;
     }
     gMtxLoadDepth--;
