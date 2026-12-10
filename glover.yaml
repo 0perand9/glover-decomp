@@ -3339,6 +3339,11 @@ segments:
       # state, up to the debris at 0x801ED3F8 (notes/code_80147000_DATA.md).
       - [0xEE3C0, .data, code_80147000]
       - [0xEE3F4, data, main_data_r20e]
+      # src/code_8014A5C0.c's .data, ROM 0xEE400..0xEE66C: the fog, a colour
+      # table, eight render-state display lists and the HUD's settings,
+      # between the debris "DD@Z..?do" and "@?$c" (notes/code_8014A5C0_DATA.md).
+      - [0xEE400, .data, code_8014A5C0]
+      - [0xEE66C, data, main_data_r20f]
       # src/code_80182090.c's power-up model-name table, ROM 0xF0D08..0xF0D44,
       # vram 0x801EFD08..0x801EFD44: fifteen `char *` into the fourteen
       # strings at the head of that object's rodata run (0x80108BC4..

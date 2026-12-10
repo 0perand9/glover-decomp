@@ -1799,3 +1799,10 @@ D_801EC878 = 0x801EC878; // size:0x2
 D_801ED391 = 0x801ED391; // defined:True
 D_801ED392 = 0x801ED392; // defined:True
 D_801ED393 = 0x801ED393; // defined:True
+// src/code_8014A5C0.c's .data: an s16 at 2 mod 4, and the Fog and the
+// colour table given their sizes so that the bytes inside them (D_801ED403,
+// which hardcoded_syms.txt names as an offset, and the members other objects
+// reach) are not written as numbers.
+D_801ED65A = 0x801ED65A; // defined:True
+D_801ED400 = 0x801ED400; // size:0x8
+D_801ED40C = 0x801ED40C; // size:0x20
