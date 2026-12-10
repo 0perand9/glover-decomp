@@ -8,10 +8,6 @@
  * "%lo(D_80106138 + 0x4)" assemble to identical bytes.
  */
 
-/* Two f64 constants in the main data blob, used by func_80146380. */
-D_8010613C = 0x8010613C;
-D_80106144 = 0x80106144;
-
 /* Interior float constants referenced by func_8013F358; splat names only
  * the base of each rodata run, so these addresses have no symbol. */
 D_80105D34 = 0x80105D34;
