@@ -1365,37 +1365,29 @@ static s32 landOpPlatMvSpn(s16 op, u8 **pp, Plat *plat) {
         if (plat->mvSpn == NULL) {
             plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&plat->mvSpn->turnVelId, *pp, 2);
-        *pp += 2;
-        memcpy(&plat->mvSpn->turnVelScale, *pp, 4);
-        *pp += 4;
+        landReadS16(&plat->mvSpn->turnVelId, pp);
+        landReadF32(&plat->mvSpn->turnVelScale, pp);
         return 1;
     }
     if (op == LAND_OP_MVSPN_MOVE_SPIN) {
         if (plat->mvSpn == NULL) {
             plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&plat->mvSpn->moveSpinId, *pp, 2);
-        *pp += 2;
-        memcpy(&plat->mvSpn->moveSpinScale, *pp, 4);
-        *pp += 4;
-        memcpy(&plat->mvSpn->moveAxis.x, *pp, 0xC);
-        *pp += 0xC;
+        landReadS16(&plat->mvSpn->moveSpinId, pp);
+        landReadF32(&plat->mvSpn->moveSpinScale, pp);
+        landReadVec3f(&plat->mvSpn->moveAxis, pp);
         return 1;
     }
     if (op == LAND_OP_MVSPN_TURN_SPIN) {
         if (plat->mvSpn == NULL) {
             plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&plat->mvSpn->turnSpinId, *pp, 2);
-        *pp += 2;
-        memcpy(&plat->mvSpn->turnSpinScale, *pp, 4);
-        *pp += 4;
+        landReadS16(&plat->mvSpn->turnSpinId, pp);
+        landReadF32(&plat->mvSpn->turnSpinScale, pp);
         return 1;
     }
     if (op == LAND_OP_PARENTTAG) {
-        memcpy(shorts, *pp, 2);
-        *pp += 2;
+        landReadS16(&shorts[0], pp);
         if (shorts[0] != 0) {
             if (plat->path == NULL || plat->path->numPoints == 0) {
                 plat->parent = platFind(shorts[0]);
@@ -1412,18 +1404,15 @@ static s32 landOpPlatMvSpn(s16 op, u8 **pp, Plat *plat) {
         if (plat->mvSpn == NULL) {
             plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&plat->mvSpn->standId, *pp, 2);
-        *pp += 2;
-        memcpy(&plat->mvSpn->vel.x, *pp, 0xC);
-        *pp += 0xC;
+        landReadS16(&plat->mvSpn->standId[0], pp);
+        landReadVec3f(&plat->mvSpn->vel, pp);
         return 1;
     }
     if (op == LAND_OP_MVSPN_VEL_BIAS) {
         if (plat->mvSpn == NULL) {
             plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&plat->mvSpn->velBias.x, *pp, 0xC);
-        *pp += 0xC;
+        landReadVec3f(&plat->mvSpn->velBias, pp);
         return 1;
     }
     if (op == LAND_OP_SPIN_WITH_PARENT) {
@@ -1506,28 +1495,18 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
     s32 j;
 
     if (op == LAND_OP_ROPE) {
-        memcpy(counts, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&axis, *pp, 2);
-        *pp = *pp + 2;
-        memcpy(&modelKey, *pp, 4);
-        *pp = *pp + 4;
+        landReadS16s(counts, pp, 2);
+        landReadS16(&axis, pp);
+        landReadS32(&modelKey, pp);
         memcpy(gLandModelName, *pp, 8);
         *pp = *pp + 8;
-        memcpy(params, *pp, 0x1C);
-        *pp = *pp + 0x1C;
-        memcpy(&x0, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&y0, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&z0, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&dx, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&dy, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&dz, *pp, 4);
-        *pp = *pp + 4;
+        landReadF32s(params, pp, 7);
+        landReadF32(&x0, pp);
+        landReadF32(&y0, pp);
+        landReadF32(&z0, pp);
+        landReadF32(&dx, pp);
+        landReadF32(&dy, pp);
+        landReadF32(&dz, pp);
 
         gPlatChains[gLandChainCount].first = gLandRowId;
         gPlatChains[gLandChainCount].stiffness = params[0];
@@ -1575,34 +1554,21 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
         return 1;
     }
     if (op == LAND_OP_SINE_ROW) {
-        memcpy(counts, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&modelKey, *pp, 4);
-        *pp = *pp + 4;
+        landReadS16s(counts, pp, 2);
+        landReadS32(&modelKey, pp);
         memcpy(gLandModelName, *pp, 8);
         *pp = *pp + 8;
-        memcpy(&x0, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&y0, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&z0, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&dx, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&dy, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&dz, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&ox, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&oy, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&oz, *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&params[0], *pp, 4);
-        *pp = *pp + 4;
-        memcpy(&params[1], *pp, 4);
-        *pp = *pp + 4;
+        landReadF32(&x0, pp);
+        landReadF32(&y0, pp);
+        landReadF32(&z0, pp);
+        landReadF32(&dx, pp);
+        landReadF32(&dy, pp);
+        landReadF32(&dz, pp);
+        landReadF32(&ox, pp);
+        landReadF32(&oy, pp);
+        landReadF32(&oz, pp);
+        landReadF32(&params[0], pp);
+        landReadF32(&params[1], pp);
 
         for (i = 0; i < counts[0]; i++) {
             plat = jalloc(0x180, 1, "Sine_Plat");
@@ -1627,34 +1593,21 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
         return 1;
     }
     if (op == LAND_OP_ORBIT_RING) {
-    memcpy(&axis, *pp, 2);
-    *pp = *pp + 2;
-    memcpy(counts, *pp, 6);
-    *pp = *pp + 6;
-    memcpy(&modelKey, *pp, 4);
-    *pp = *pp + 4;
+    landReadS16(&axis, pp);
+    landReadS16s(counts, pp, 3);
+    landReadS32(&modelKey, pp);
     memcpy(gLandModelName, *pp, 8);
     *pp = *pp + 8;
-    memcpy(&x0, *pp, 4);
-    *pp = *pp + 4;
-    memcpy(&y0, *pp, 4);
-    *pp = *pp + 4;
-    memcpy(&z0, *pp, 4);
-    *pp = *pp + 4;
-    memcpy(&dx, *pp, 4);
-    *pp = *pp + 4;
-    memcpy(&dy, *pp, 4);
-    *pp = *pp + 4;
-    memcpy(&dz, *pp, 4);
-    *pp = *pp + 4;
-    memcpy(&ox, *pp, 4);
-    *pp = *pp + 4;
-    memcpy(&oy, *pp, 4);
-    *pp = *pp + 4;
-    memcpy(&oz, *pp, 4);
-    *pp = *pp + 4;
-    memcpy(&params[0], *pp, 4);
-    *pp = *pp + 4;
+    landReadF32(&x0, pp);
+    landReadF32(&y0, pp);
+    landReadF32(&z0, pp);
+    landReadF32(&dx, pp);
+    landReadF32(&dy, pp);
+    landReadF32(&dz, pp);
+    landReadF32(&ox, pp);
+    landReadF32(&oy, pp);
+    landReadF32(&oz, pp);
+    landReadF32(&params[0], pp);
 
     for (i = 0; i < counts[0]; i++) {
         plat = jalloc(0x180, 1, "Orbit_Plat");
