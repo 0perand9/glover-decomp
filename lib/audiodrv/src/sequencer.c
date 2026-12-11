@@ -61,7 +61,7 @@
 typedef struct SeqTrack {
     /* 0x000 */ u32 flags;
     /* 0x004 */ u8 *pc;
-    /* 0x008 */ s32 pendingWave;
+    /* 0x008 */ ALWaveTable *pendingWave;
     /* 0x00C */ u32 time;
     /* 0x010 */ s32 fadeLeft;
     /* 0x014 */ u32 volTime;
@@ -1287,7 +1287,7 @@ void sndStepTrack(SeqTrack *t, s32 voice) {
             sound = t->instrument;
             if (!t->noVoiceRestart) {
                 wave = bank->waves[sound];
-                t->pendingWave = (s32)wave;
+                t->pendingWave = wave;
                 if (t->voiceOn && t->lastVol) {
                     t->lastVol = 0;
                     alSynSetVol(&gAudioGlobals.drvr, &gSndVoices[voice], 0, gSndFieldUs);
@@ -1324,7 +1324,7 @@ void sndStartVoice(SeqTrack *t, s32 voice) {
         alSynStopVoice(&gAudioGlobals.drvr, &gSndVoices[voice]);
     }
     t->voiceOn = 1;
-    alSynStartVoice(&gAudioGlobals.drvr, &gSndVoices[voice], (void *)t->pendingWave);
+    alSynStartVoice(&gAudioGlobals.drvr, &gSndVoices[voice], t->pendingWave);
     t->pendingWave = 0;
 }
 
