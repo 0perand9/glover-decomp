@@ -47,8 +47,8 @@ Per file: savegame 7, main 2
 
 | site | function | kind | slot | detail | source |
 |---|---|---|---|---|---|
-| src/game/main.c:990 | gameLoop | literal size == n * sizeof | `gHiScores` | memcpy(.., 0x30) = 6 * sizeof(HiScore) | `memcpy((u8 *)gHiScores, (u8 *)gHiScoresDefault, 0x30);` |
-| src/game/main.c:991 | gameLoop | literal size == n * sizeof | `gBestTimes` | memcpy(.., 0x1E) = 5 * sizeof(LevelBest) | `memcpy((u8 *)gBestTimes, (u8 *)gBestTimesDefault, 0x1E);` |
+| src/game/main.c:968 | gameLoop | literal size == n * sizeof | `gHiScores` | memcpy(.., 0x30) = 6 * sizeof(HiScore) | `memcpy((u8 *)gHiScores, (u8 *)gHiScoresDefault, 0x30);` |
+| src/game/main.c:969 | gameLoop | literal size == n * sizeof | `gBestTimes` | memcpy(.., 0x1E) = 5 * sizeof(LevelBest) | `memcpy((u8 *)gBestTimes, (u8 *)gBestTimesDefault, 0x1E);` |
 | src/game/savegame.c:356 | saveRepair | literal size == n * sizeof | `gHiScores` | memcpy(.., 0x30) = 6 * sizeof(HiScore) | `memcpy(gHiScores, gHiScoresDefault, SAVE_SCORES_SIZE);` |
 | src/game/savegame.c:360 | saveRepair | literal size == n * sizeof | `` | memcpy(.., 0x1E) = 5 * sizeof(LevelBest) | `memcpy(&gBestTimes[5 * 0], &gBestTimesDefault[5 * 0], 0x1E);` |
 | src/game/savegame.c:361 | saveRepair | literal size == n * sizeof | `` | memcpy(.., 0x1E) = 5 * sizeof(LevelBest) | `memcpy(&gBestTimes[5 * 1], &gBestTimesDefault[5 * 1], 0x1E);` |
@@ -67,11 +67,11 @@ Per file: landload 60, player 10, draw 5, game 5, menu 4, title 4, bullet 2, lev
 | src/game/bullet.c:806 | bulletNew | literal size == sizeof | `bulletNew:b` | jalloc(.., 0x184) = sizeof(Bullet) (holds pointers: size changes on LP64) | `b = jalloc(0x184, 1, "Bullet");` |
 | src/game/bullet.c:1742 | bulletHit | literal size == sizeof | `bulletHit:p` | jalloc(.., 0x90) = sizeof(Footprint) (holds pointers: size changes on LP64) | `p = jalloc(0x90, 1, "Footprint");` |
 | src/game/collect.c:908 | collectNew | literal size == sizeof | `collectNew:n` | jalloc(.., 0x100) = sizeof(Collect) (holds pointers: size changes on LP64) | `n = jalloc(0x100, 1, "Collect");` |
-| src/game/draw.c:250 | actorAllocParts | literal size == sizeof | `Actor.beh` | jalloc(.., 0x50) = sizeof(ActBeh) | `actor->beh = jalloc(0x50, 1, buf);` |
-| src/game/draw.c:255 | actorAllocParts | literal size == sizeof | `Actor.col` | jalloc(.., 0x18C) = sizeof(ActCol) (holds pointers: size changes on LP64) | `actor->col = jalloc(0x18C, 1, buf);` |
-| src/game/draw.c:265 | actorAllocParts | literal size == sizeof | `Actor.anim` | jalloc(.., 0x50) = sizeof(ActAnim) (holds pointers: size changes on LP64) | `actor->anim = jalloc(0x50, 1, "Act_Anim");` |
-| src/game/draw.c:270 | actorAllocParts | literal size == sizeof | `Actor.shadow` | jalloc(.., 0x58) = sizeof(ActShad) (holds pointers: size changes on LP64) | `actor->shadow = jalloc(0x58, 1, "Act_Shad");` |
-| src/game/draw.c:276 | actorAllocParts | literal size == sizeof | `Actor.stats` | jalloc(.., 0x34) = sizeof(ActStats) (holds pointers: size changes on LP64) | `actor->stats = jalloc(0x34, 1, "Act_Stats");` |
+| src/game/draw.c:249 | actorAllocParts | literal size == sizeof | `Actor.beh` | jalloc(.., 0x50) = sizeof(ActBeh) | `actor->beh = jalloc(0x50, 1, buf);` |
+| src/game/draw.c:254 | actorAllocParts | literal size == sizeof | `Actor.col` | jalloc(.., 0x18C) = sizeof(ActCol) (holds pointers: size changes on LP64) | `actor->col = jalloc(0x18C, 1, buf);` |
+| src/game/draw.c:264 | actorAllocParts | literal size == sizeof | `Actor.anim` | jalloc(.., 0x50) = sizeof(ActAnim) (holds pointers: size changes on LP64) | `actor->anim = jalloc(0x50, 1, "Act_Anim");` |
+| src/game/draw.c:269 | actorAllocParts | literal size == sizeof | `Actor.shadow` | jalloc(.., 0x58) = sizeof(ActShad) (holds pointers: size changes on LP64) | `actor->shadow = jalloc(0x58, 1, "Act_Shad");` |
+| src/game/draw.c:275 | actorAllocParts | literal size == sizeof | `Actor.stats` | jalloc(.., 0x34) = sizeof(ActStats) (holds pointers: size changes on LP64) | `actor->stats = jalloc(0x34, 1, "Act_Stats");` |
 | src/game/game.c:484 | freeLevel2 | literal size == sizeof | `Actor.col` | memZero(.., 0x18C) = sizeof(ActCol) (holds pointers: size changes on LP64) | `memZero(gCamEye.col, 0x18C);` |
 | src/game/game.c:1622 | eolScn | literal size == sizeof | `eolScn:bg` | jalloc(.., 0x70) = sizeof(Backdrop) (holds pointers: size changes on LP64) | `bg = jalloc(0x70, 1, "Backdrop");` |
 | src/game/game.c:1910 | eowScn | literal size == sizeof | `sEowBackdrop` | jalloc(.., 0x70) = sizeof(Backdrop) (holds pointers: size changes on LP64) | `sEowBackdrop = jalloc(0x70, 1, "Backdrop");` |
@@ -161,9 +161,9 @@ Per file: landload 60, player 10, draw 5, game 5, menu 4, title 4, bullet 2, lev
 | src/game/player.c:5328 | playerThoughtBubble | literal size == sizeof | `Player.thought[]` | jalloc(.., 0x38) = sizeof(Spr) (holds pointers: size changes on LP64) | `gPlayer.thought[i] = jalloc(0x38, 1, "Spr");` |
 | src/game/savegame.c:351 | saveRepair | literal size == sizeof | `` | memcpy(.., 0x1C) = sizeof(SaveSlot) | `memcpy(&gSaveSlots[i], &sSaveSlotDefault, 0x1C);` |
 | src/game/sched.c:248 | schedCreate | literal size == sizeof | `` | memcpy(.., 0x14) = sizeof(ModeInfo) | `memcpy(&fld, &D_801F47B8[viMode], 0x14);` |
-| src/game/shadow.c:456 | platShadowsCreate | literal size == sizeof | `platShadowsCreate:shadow` | jalloc(.., 0x90) = sizeof(Footprint) (holds pointers: size changes on LP64) | `shadow = jalloc(0x90, 1, "Footprint");` |
-| src/game/shadow.c:824 | footprintStep | literal size == sizeof | `footprintStep:fp` | jalloc(.., 0x90) = sizeof(Footprint) (holds pointers: size changes on LP64) | `fp = jalloc(0x90, 1, "Footprint");` |
-| src/game/text.c:709 | textPrint | literal size == sizeof | `gTextLastEntry` | jalloc(.., 0x64) = sizeof(TextEntry) (holds pointers: size changes on LP64) | `gTextLastEntry = jalloc(100, 0, "Text");` |
+| src/game/shadow.c:404 | platShadowsCreate | literal size == sizeof | `platShadowsCreate:shadow` | jalloc(.., 0x90) = sizeof(Footprint) (holds pointers: size changes on LP64) | `shadow = jalloc(0x90, 1, "Footprint");` |
+| src/game/shadow.c:719 | footprintStep | literal size == sizeof | `footprintStep:fp` | jalloc(.., 0x90) = sizeof(Footprint) (holds pointers: size changes on LP64) | `fp = jalloc(0x90, 1, "Footprint");` |
+| src/game/text.c:706 | textPrint | literal size == sizeof | `gTextLastEntry` | jalloc(.., 0x64) = sizeof(TextEntry) (holds pointers: size changes on LP64) | `gTextLastEntry = jalloc(100, 0, "Text");` |
 | src/game/title.c:104 | initTitleWait | literal size == sizeof | `gFgObjs[]` | jalloc(.., 0xE4) = sizeof(Actor) (holds pointers: size changes on LP64) | `gFgObjs[0] = jalloc(0xE4, 1, "TitA1");` |
 | src/game/title.c:113 | initTitleWait | literal size == sizeof | `gFgObjs[]` | jalloc(.., 0xE4) = sizeof(Actor) (holds pointers: size changes on LP64) | `gFgObjs[1] = jalloc(0xE4, 1, "TitA1");` |
 | src/game/title.c:123 | initTitleWait | literal size == sizeof | `gFgObjs[]` | jalloc(.., 0xE4) = sizeof(Actor) (holds pointers: size changes on LP64) | `gFgObjs[2] = jalloc(0xE4, 1, "TitA1");` |
@@ -193,12 +193,12 @@ Per file: objbank 8, namescr 7, main 6, menu 6, game 5, jalloc 4, title 4, cheat
 | src/game/landload.c:724 | landOpCameo | literal size, other | `landOpCameo:inst` | jalloc(.., 0x1C) into u8 | `inst = jalloc(0x1C, 1, "CameoInst");` |
 | src/game/levelcode.c:1549 | flythru2Update | literal size, other | `gCheatCode` | memFill(.., 0x8) into u8 | `memFill(gCheatCode, 0xFF, 8);` |
 | src/game/lzss.c:56 | lzssDecode | literal size, other | `sLzssWindow` | memFill(.., 0x1000) into u8 | `memFill(sLzssWindow, 0, LZSS_WINDOW_SIZE);` |
-| src/game/main.c:957 | gfxSendTasks | literal size, other | `gGfxFrame` | osWritebackDCache(.., 0x2B230) into u8 | `osWritebackDCache(gGfxFrame, 0x2B230);` |
-| src/game/main.c:992 | gameLoop | literal size, other | `` | memcpy(.., 0x1E) into u8 | `memcpy((u8 *)gBestTimes + 0x1E * 1, (u8 *)gBestTimesDefault + 0x1E * 1, 0x1E);` |
-| src/game/main.c:993 | gameLoop | literal size, other | `` | memcpy(.., 0x1E) into u8 | `memcpy((u8 *)gBestTimes + 0x1E * 2, (u8 *)gBestTimesDefault + 0x1E * 2, 0x1E);` |
-| src/game/main.c:994 | gameLoop | literal size, other | `` | memcpy(.., 0x1E) into u8 | `memcpy((u8 *)gBestTimes + 0x1E * 3, (u8 *)gBestTimesDefault + 0x1E * 3, 0x1E);` |
-| src/game/main.c:995 | gameLoop | literal size, other | `` | memcpy(.., 0x1E) into u8 | `memcpy((u8 *)gBestTimes + 0x1E * 4, (u8 *)gBestTimesDefault + 0x1E * 4, 0x1E);` |
-| src/game/main.c:996 | gameLoop | literal size, other | `` | memcpy(.., 0x1E) into u8 | `memcpy((u8 *)gBestTimes + 0x1E * 5, (u8 *)gBestTimesDefault + 0x1E * 5, 0x1E);` |
+| src/game/main.c:935 | gfxSendTasks | literal size, other | `gGfxFrame` | osWritebackDCache(.., 0x2B230) into u8 | `osWritebackDCache(gGfxFrame, 0x2B230);` |
+| src/game/main.c:970 | gameLoop | literal size, other | `` | memcpy(.., 0x1E) into u8 | `memcpy((u8 *)gBestTimes + 0x1E * 1, (u8 *)gBestTimesDefault + 0x1E * 1, 0x1E);` |
+| src/game/main.c:971 | gameLoop | literal size, other | `` | memcpy(.., 0x1E) into u8 | `memcpy((u8 *)gBestTimes + 0x1E * 2, (u8 *)gBestTimesDefault + 0x1E * 2, 0x1E);` |
+| src/game/main.c:972 | gameLoop | literal size, other | `` | memcpy(.., 0x1E) into u8 | `memcpy((u8 *)gBestTimes + 0x1E * 3, (u8 *)gBestTimesDefault + 0x1E * 3, 0x1E);` |
+| src/game/main.c:973 | gameLoop | literal size, other | `` | memcpy(.., 0x1E) into u8 | `memcpy((u8 *)gBestTimes + 0x1E * 4, (u8 *)gBestTimesDefault + 0x1E * 4, 0x1E);` |
+| src/game/main.c:974 | gameLoop | literal size, other | `` | memcpy(.., 0x1E) into u8 | `memcpy((u8 *)gBestTimes + 0x1E * 5, (u8 *)gBestTimesDefault + 0x1E * 5, 0x1E);` |
 | src/game/menu.c:149 | timeTrialStart | literal size, other | `gFramebuffer0` | memFill(.., 0x25800) into u8 | `memFill(gFramebuffer0, 0, 0x25800);` |
 | src/game/menu.c:150 | timeTrialStart | literal size, other | `gFramebuffer1` | memFill(.., 0x25800) into u8 | `memFill(gFramebuffer1, 0, 0x25800);` |
 | src/game/menu.c:168 | practiceStart | literal size, other | `gFramebuffer0` | memFill(.., 0x25800) into u8 | `memFill(gFramebuffer0, 0, 0x25800);` |
@@ -235,7 +235,7 @@ Per file: draw 1
 
 | site | function | kind | slot | detail | source |
 |---|---|---|---|---|---|
-| src/game/draw.c:475 | buildStatMtx | literal size, untyped destination | `Actor.statMtx` | jalloc(0x40) into s32 | `p->statMtx = (s32)jalloc(0x40, 1, "statMtx");` |
+| src/game/draw.c:474 | buildStatMtx | literal size, untyped destination | `Actor.statMtx` | jalloc(0x40) into s32 | `p->statMtx = (s32)jalloc(0x40, 1, "statMtx");` |
 
 ## raw-offset access (18)
 
@@ -249,18 +249,18 @@ Per file: collide 6, draw 4, shadow 4, objbank 3, main 1
 | src/game/collide.c:623 | polyDropSharedEdges | raw-offset access | `Poly.v` | (Vec3f *)(poly->v + 0x6) | `vec3Dist((Vec3f *)(poly->v + 0), (Vec3f *)(poly->v + 6)) < 0.001 \|\|` |
 | src/game/collide.c:624 | polyDropSharedEdges | raw-offset access | `Poly.v` | (Vec3f *)(poly->v + 0x6) | `vec3Dist((Vec3f *)(poly->v + 6), (Vec3f *)(poly->v + 3)) < 0.001) {` |
 | src/game/collide.c:624 | polyDropSharedEdges | raw-offset access | `Poly.v` | (Vec3f *)(poly->v + 0x3) | `vec3Dist((Vec3f *)(poly->v + 6), (Vec3f *)(poly->v + 3)) < 0.001) {` |
-| src/game/draw.c:965 | mdlDrawNode | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `guMtxF2L(D_80284D74.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
-| src/game/draw.c:972 | mdlDrawNode | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
-| src/game/draw.c:976 | mdlDrawNode | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;` |
-| src/game/draw.c:980 | mdlDrawNode | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
-| src/game/main.c:1210 | graphicsThread | raw-offset access | `gGfxFrame` | (Gfx *)(gGfxFrame + 0x4100) | `gDisplayListHead = (Gfx *)(gGfxFrame + 0x4100);` |
+| src/game/draw.c:947 | mdlDrawNode | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `guMtxF2L(D_80284D74.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
+| src/game/draw.c:951 | mdlDrawNode | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
+| src/game/draw.c:955 | mdlDrawNode | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;` |
+| src/game/draw.c:956 | mdlDrawNode | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
+| src/game/main.c:1188 | graphicsThread | raw-offset access | `gGfxFrame` | (Gfx *)(gGfxFrame + 0x4100) | `gDisplayListHead = (Gfx *)(gGfxFrame + 0x4100);` |
 | src/game/objbank.c:152 | dlRelocate | raw-offset access | `dlRelocate:p` | (s32 *)(p + 0x4) | `pp = (s32 *) (p + 4);` |
 | src/game/objbank.c:160 | dlRelocate | raw-offset access | `dlRelocate:p` | (s32 *)(p + 0x4) | `pp = (s32 *) (p + 4);` |
 | src/game/objbank.c:179 | dlRelocate | raw-offset access | `dlRelocate:p` | (s32 *)(p + 0x4) | `pp = (s32 *) (p + 4);` |
-| src/game/shadow.c:375 | footprintDraw | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
-| src/game/shadow.c:379 | footprintDraw | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `_g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
-| src/game/shadow.c:518 | shadowDraw | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
-| src/game/shadow.c:522 | shadowDraw | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `_g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
+| src/game/shadow.c:340 | footprintDraw | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
+| src/game/shadow.c:341 | footprintDraw | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
+| src/game/shadow.c:466 | shadowDraw | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
+| src/game/shadow.c:467 | shadowDraw | raw-offset access | `gGfxFrame` | (Mtx *)(gGfxFrame + 0x80) | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
 
 ## record view cast (130)
 
@@ -313,9 +313,9 @@ Per file: puzzle 26, particle 23, bullet 17, shadow 10, actor 7, nme 7, audiomgr
 | src/game/collide.c:1270 | actorCollidePoly | record view cast | `actorCollidePoly#poly` | Vec3f* from Poly* | `MIN(MAX(ABS(vn) / 4.0f, 1.0f), 5.0f), 1, (Vec3f *)poly, gTexBlastRing, 0x800);` |
 | src/game/collide.c:1518 | actorCollidePoly | record view cast | `ActCol.planes[]` | Vec3f* from Poly* | `if (VDOT(&dir, (Vec3f *)actor->col->planes[j]) < -0.5) {` |
 | src/game/debug.c:300 | debugControls | record view cast | `` | Plat* from Actor* | `if (gBall.owner != (Plat *)&gPlayerActor) {` |
-| src/game/draw.c:899 | mdlDrawNode | record view cast | `MdlNode.rot` | Quat* from MdlKey* | `quatToMtx((Quat *)m->rot, m0);` |
-| src/game/draw.c:901 | mdlDrawNode | record view cast | `MdlNode.rot` | Quat* from MdlKey* | `quatMul(&platFind(m->hit->unk21)->act.orient, &gDrawActor->orient, (Quat *)m->rot);` |
-| src/game/draw.c:1307 | func_80145298 | record view cast | `Anim.rot` | Quat* from MdlKey* | `quatToMtx((Quat *)o->rot, m0);` |
+| src/game/draw.c:883 | mdlDrawNode | record view cast | `MdlNode.rot` | Quat* from MdlKey* | `quatToMtx((Quat *)m->rot, m0);` |
+| src/game/draw.c:885 | mdlDrawNode | record view cast | `MdlNode.rot` | Quat* from MdlKey* | `quatMul(&platFind(m->hit->unk21)->act.orient, &gDrawActor->orient, (Quat *)m->rot);` |
+| src/game/draw.c:1269 | func_80145298 | record view cast | `Anim.rot` | Quat* from MdlKey* | `quatToMtx((Quat *)o->rot, m0);` |
 | src/game/game.c:538 | freeLevel2 | record view cast | `DLink.next` | Action* from DLink* | `action = (Action *)puzzle->actions.sentinel.next;` |
 | src/game/game.c:540 | freeLevel2 | record view cast | `` | Action* from DLink* | `for (; action != (Action *)&puzzle->actions.sentinel; action = actionNext) {` |
 | src/game/game.c:541 | freeLevel2 | record view cast | `DLink.next` | Action* from DLink* | `actionNext = (Action *)action->links.next;` |
@@ -384,19 +384,19 @@ Per file: puzzle 26, particle 23, bullet 17, shadow 10, actor 7, nme 7, audiomgr
 | src/game/puzzle.c:1044 | conditionTest | record view cast | `` | Vec3fA* from Vec3f* | `ABS(VEC_AT(p->act.carryPos, c->value - 3) - VEC_AT(p->parent->act.carryPos, c->value -` |
 | src/game/puzzle.c:1049 | conditionTest | record view cast | `` | Vec3fA* from Vec3f* | `if (ABS(VEC_AT(p->act.pos, c->value - 3) - p->conf->bounds[c->value - 3] -` |
 | src/game/puzzle.c:1051 | conditionTest | record view cast | `` | Vec3fA* from Vec3f* | `ABS(VEC_AT(p->act.prevPos, c->value - 3) - p->conf->bounds[c->value - 3] -` |
-| src/game/screen.c:1976 | debrisSpawn | record view cast | `debrisSpawn:p` | ScreenSpr* from ScreenDebris* | `screenSprBuild((ScreenSpr *)p);` |
-| src/game/screen.c:1985 | debrisSpawn | record view cast | `debrisSpawn:p` | ScreenSpr* from ScreenDebris* | `screenSprLink((ScreenSpr *)p);` |
-| src/game/screen.c:2083 | debrisUpdate | record view cast | `debrisUpdate#p` | ScreenSpr* from ScreenDebris* | `screenSprUnlink((ScreenSpr *)p);` |
-| src/game/shadow.c:506 | shadowDraw | record view cast | `` | Vtx* from ShadQuad* | `if (vtx != (Vtx *)&gShadQuad) {` |
-| src/game/shadow.c:643 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `b->act.shadow->alpha, (Vtx *)&b->act.shadow->quad, &gUpAxisAngle.xyz);` |
-| src/game/shadow.c:665 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `gPlayerActor.shadow->alpha, (Vtx *)&a->shadow->quad, &gPlayer.unk4E4->n);` |
-| src/game/shadow.c:668 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `(Vtx *)&a->shadow->quad, &gUpAxisAngle.xyz);` |
-| src/game/shadow.c:671 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `a->shadow->size, a->shadow->groundDist, a->shadow->alpha, (Vtx *)&a->shadow->quad,` |
-| src/game/shadow.c:681 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `(Vtx *)&gPlayerActor.shadow->quad, &gUpAxisAngle.xyz);` |
-| src/game/shadow.c:688 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `(Vtx *)&plat->act.shadow->quad, &gUpAxisAngle.xyz);` |
-| src/game/shadow.c:708 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `(Vtx *)&gShadQuad, &gUpAxisAngle.xyz);` |
-| src/game/shadow.c:716 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `gPlayer.unk518->act.shadow->groundDist, 0xFF, (Vtx *)&gShadQuad, &gUpAxisAngle.xyz);` |
-| src/game/shadow.c:720 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `shadowDraw(&tip->pos, &tip->plane->n, 10.0f, tip->height, tip->unk2C, (Vtx *)&gShadQuad, &gUpAxisAngle.xyz);` |
+| src/game/screen.c:1643 | debrisSpawn | record view cast | `debrisSpawn:p` | ScreenSpr* from ScreenDebris* | `screenSprBuild((ScreenSpr *)p);` |
+| src/game/screen.c:1652 | debrisSpawn | record view cast | `debrisSpawn:p` | ScreenSpr* from ScreenDebris* | `screenSprLink((ScreenSpr *)p);` |
+| src/game/screen.c:1750 | debrisUpdate | record view cast | `debrisUpdate#p` | ScreenSpr* from ScreenDebris* | `screenSprUnlink((ScreenSpr *)p);` |
+| src/game/shadow.c:454 | shadowDraw | record view cast | `` | Vtx* from ShadQuad* | `if (vtx != (Vtx *)&gShadQuad) {` |
+| src/game/shadow.c:538 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `b->act.shadow->alpha, (Vtx *)&b->act.shadow->quad, &gUpAxisAngle.xyz);` |
+| src/game/shadow.c:560 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `gPlayerActor.shadow->alpha, (Vtx *)&a->shadow->quad, &gPlayer.unk4E4->n);` |
+| src/game/shadow.c:563 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `(Vtx *)&a->shadow->quad, &gUpAxisAngle.xyz);` |
+| src/game/shadow.c:566 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `a->shadow->size, a->shadow->groundDist, a->shadow->alpha, (Vtx *)&a->shadow->quad,` |
+| src/game/shadow.c:576 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `(Vtx *)&gPlayerActor.shadow->quad, &gUpAxisAngle.xyz);` |
+| src/game/shadow.c:583 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `(Vtx *)&plat->act.shadow->quad, &gUpAxisAngle.xyz);` |
+| src/game/shadow.c:603 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `(Vtx *)&gShadQuad, &gUpAxisAngle.xyz);` |
+| src/game/shadow.c:611 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `gPlayer.unk518->act.shadow->groundDist, 0xFF, (Vtx *)&gShadQuad, &gUpAxisAngle.xyz);` |
+| src/game/shadow.c:615 | shadowsDraw | record view cast | `` | Vtx* from ShadQuad* | `shadowDraw(&tip->pos, &tip->plane->n, 10.0f, tip->height, tip->unk2C, (Vtx *)&gShadQuad, &gUpAxisAngle.xyz);` |
 | src/game/water.c:672 | waterWake | record view cast | `waterWake#q` | Vec3f* from Quat* | `dir = *(Vec3f *)q;` |
 
 ## record view of bytes (18)
@@ -405,22 +405,22 @@ Per file: draw 4, shadow 4, landload 3, main 3, light 2, texbank 2
 
 | site | function | kind | slot | detail | source |
 |---|---|---|---|---|---|
-| src/game/draw.c:965 | mdlDrawNode | record view of bytes | `` | Mtx* from u8* | `guMtxF2L(D_80284D74.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
-| src/game/draw.c:972 | mdlDrawNode | record view of bytes | `` | Mtx* from u8* | `g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
-| src/game/draw.c:976 | mdlDrawNode | record view of bytes | `` | Mtx* from u8* | `((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;` |
-| src/game/draw.c:980 | mdlDrawNode | record view of bytes | `` | Mtx* from u8* | `g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
+| src/game/draw.c:947 | mdlDrawNode | record view of bytes | `` | Mtx* from u8* | `guMtxF2L(D_80284D74.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
+| src/game/draw.c:951 | mdlDrawNode | record view of bytes | `` | Mtx* from u8* | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
+| src/game/draw.c:955 | mdlDrawNode | record view of bytes | `` | Mtx* from u8* | `((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;` |
+| src/game/draw.c:956 | mdlDrawNode | record view of bytes | `` | Mtx* from u8* | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
 | src/game/landload.c:398 | landLoad | record view of bytes | `landLoad:p` | PolyInfo* from u8* | `script = (PolyInfo *)p;` |
 | src/game/landload.c:782 | landOpCameo | record view of bytes | `landOpCameo:inst` | CameoInst* from u8* | `c->insts[c->count] = (CameoInst *)inst;` |
 | src/game/landload.c:2634 | landOpPlatProps | record view of bytes | `` | PolyInfo* from u8* | `((PolyInfo *)((u8 *)plat->act.planes + ((j << 7) - (j << 3))))->surf = surf;` |
 | src/game/light.c:215 | lightsEmit | record view of bytes | `` | Light* from u8* | `l = (Light *)((u8 *)gLightBuf + (idx * 32 + sub * 16));` |
 | src/game/light.c:248 | lightsEmit | record view of bytes | `` | Light* from u8* | `l = (Light *)((u8 *)gLightBuf + (idx * 32 + sub * 16));` |
-| src/game/main.c:944 | gfxCloseTask | record view of bytes | `gGfxFrame` | Gfx* from u8* | `unused = (gDisplayListHead - ((Gfx *)gGfxFrame + 0x820)) * sizeof(Gfx);` |
-| src/game/main.c:1210 | graphicsThread | record view of bytes | `` | Gfx* from u8* | `gDisplayListHead = (Gfx *)(gGfxFrame + 0x4100);` |
-| src/game/main.c:1251 | graphicsThread | record view of bytes | `gGfxFrame` | Gfx* from u8* | `dlLen = gDisplayListHead - ((Gfx *)gGfxFrame + 0x820);` |
-| src/game/shadow.c:375 | footprintDraw | record view of bytes | `` | Mtx* from u8* | `guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
-| src/game/shadow.c:379 | footprintDraw | record view of bytes | `` | Mtx* from u8* | `_g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
-| src/game/shadow.c:518 | shadowDraw | record view of bytes | `` | Mtx* from u8* | `guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
-| src/game/shadow.c:522 | shadowDraw | record view of bytes | `` | Mtx* from u8* | `_g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
+| src/game/main.c:922 | gfxCloseTask | record view of bytes | `gGfxFrame` | Gfx* from u8* | `unused = (gDisplayListHead - ((Gfx *)gGfxFrame + 0x820)) * sizeof(Gfx);` |
+| src/game/main.c:1188 | graphicsThread | record view of bytes | `` | Gfx* from u8* | `gDisplayListHead = (Gfx *)(gGfxFrame + 0x4100);` |
+| src/game/main.c:1229 | graphicsThread | record view of bytes | `gGfxFrame` | Gfx* from u8* | `dlLen = gDisplayListHead - ((Gfx *)gGfxFrame + 0x820);` |
+| src/game/shadow.c:340 | footprintDraw | record view of bytes | `` | Mtx* from u8* | `guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
+| src/game/shadow.c:341 | footprintDraw | record view of bytes | `` | Mtx* from u8* | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
+| src/game/shadow.c:466 | shadowDraw | record view of bytes | `` | Mtx* from u8* | `guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
+| src/game/shadow.c:467 | shadowDraw | record view of bytes | `` | Mtx* from u8* | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
 | src/game/texbank.c:242 | texBankLoad | record view of bytes | `texBankLoad:p` | TexRecord* from u8* | `tex = (TexRecord *)p;` |
 | src/game/texbank.c:267 | texFind | record view of bytes | `texFind:p` | Texture* from u8* | `tex = (Texture *)p;` |
 

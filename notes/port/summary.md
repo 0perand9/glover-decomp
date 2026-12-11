@@ -31,13 +31,13 @@ Per file: objbank 42, main 36, game 28, screen 26, sequencer 20, draw 13, landlo
 
 Per file: objbank 39, sequencer 9, draw 7, text 2, libsn 1, screen 1, texbank 1
 
-## 3. display lists: 852 hand-built word stores (98 w0 with a raw opcode, 44 w1 holding an address), 69 gbi macro uses, 28 distinct opcodes built by hand
+## 3. display lists: 370 hand-built word stores (4 w0 with a raw opcode, 9 w1 holding an address), 266 gbi macro uses, 11 distinct opcodes built by hand
 
-Per file: main 334, screen 196, objbank 146, shadow 70, prof 38, draw 28, light 28, worldobj 10, text 2
+Per file: main 222, objbank 146, screen 2
 
 Asset display lists: 2762 lists, opcodes G_VTX 7949, G_TRI2 23082, G_MODIFYVTX 39890, G_CLEARGEOMETRYMODE 2762, G_SETGEOMETRYMODE 926, G_ENDDL 2762, G_SETOTHERMODE_H 5354, G_CULLDL (F3DEX) / G_SPRITE2D_SCALEFLIP (Sprite2D) 1785, G_TRI1 25015, G_RDPLOADSYNC 15075, G_RDPPIPESYNC 11944, G_RDPTILESYNC 10644, G_LOADTLUT 4919, G_SETTILESIZE 5354, G_LOADBLOCK 5354, G_SETTILE 22150, G_SETTIMG 10273
 
-## 4. endianness: 380 sites, 10 unions, 0 bitfields
+## 4. endianness: 368 sites, 10 unions, 0 bitfields
 
 | kind | sites |
 |---|---|
@@ -47,7 +47,6 @@ Asset display lists: 2762 lists, opcodes G_VTX 7949, G_TRI2 23082, G_MODIFYVTX 3
 | scalar reinterpretation | 21 |
 | script read of 2 bytes into a byte offset | 18 |
 | script read of 6 bytes | 13 |
-| value packing into a display-list word (portable) | 12 |
 | script read of 8 bytes into a byte offset | 7 |
 | byte assembly | 5 |
 | script read of 8 bytes | 4 |
@@ -59,7 +58,7 @@ Asset display lists: 2762 lists, opcodes G_VTX 7949, G_TRI2 23082, G_MODIFYVTX 3
 | script read of 10 bytes | 1 |
 | script read of 28 bytes | 1 |
 
-Per file: landload 312, nmeai 33, screen 9, libsn 5, debug 4, draw 3, objbank 3, light 2, particle 2, savegame 2, audiomgr 1, sequencer 1, puzzle 1, sched 1, texbank 1
+Per file: landload 312, nmeai 33, libsn 5, debug 4, objbank 3, particle 2, savegame 2, audiomgr 1, sequencer 1, draw 1, puzzle 1, sched 1, screen 1, texbank 1
 
 ## 5. SDK/hardware: 1196 call sites in 18 subsystems, 4 literal hardware addresses
 

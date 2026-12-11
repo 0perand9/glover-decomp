@@ -90,8 +90,8 @@ Per file: jalloc 4, objbank 4, audiomgr 3, main 2, audioinit 1
 | src/game/jalloc.c:516 | DMAMemory | osPiStartDma | `osPiStartDma(gDmaIoMesg, 0, 0, (u32)start, hdr, 8, &gDmaMesgQ);` |
 | src/game/jalloc.c:529 | DMAMemory | osPiStartDma | `osPiStartDma(gDmaIoMesg, 0, 0, (u32)start, tmp, size, &gDmaMesgQ);` |
 | src/game/jalloc.c:539 | DMAMemory | osPiStartDma | `osPiStartDma(gDmaIoMesg, 0, 0, (u32)start, dst, size, &gDmaMesgQ);` |
-| src/game/main.c:289 | boot | osPiRawReadIo | `osPiRawReadIo((u32)p, (u32 *)&sp20[i]);` |
-| src/game/main.c:296 | idleproc | osCreatePiManager (as func_801D0480) | `func_801D0480(0x96, &gPiMgrMesgQ, &gPiMgrMesgBuf, 0xC);` |
+| src/game/main.c:285 | boot | osPiRawReadIo | `osPiRawReadIo((u32)p, (u32 *)&sp20[i]);` |
+| src/game/main.c:292 | idleproc | osCreatePiManager (as func_801D0480) | `func_801D0480(0x96, &gPiMgrMesgQ, &gPiMgrMesgBuf, 0xC);` |
 | src/game/objbank.c:745 | loadLandscape | osPiStartDma (as func_801D1C50) | `func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);` |
 | src/game/objbank.c:757 | loadLandscape | osPiStartDma (as func_801D1C50) | `func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);` |
 | src/game/objbank.c:774 | loadRecord | osPiStartDma (as func_801D1C50) | `func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);` |
@@ -137,8 +137,8 @@ Per file: main 2, input 1
 | site | function | call | source |
 |---|---|---|---|
 | src/game/input.c:155 | padInit | osContInit | `osContInit(&gContMesgQ, &pattern, gContStatus);` |
-| src/game/main.c:1101 | controllerThread | osContStartReadData (as func_801CF530) | `func_801CF530(&gSiMesgQ);` |
-| src/game/main.c:1103 | controllerThread | osContGetReadData (as func_801CF5B8) | `func_801CF5B8(&gContPads);` |
+| src/game/main.c:1079 | controllerThread | osContStartReadData (as func_801CF530) | `func_801CF530(&gSiMesgQ);` |
+| src/game/main.c:1081 | controllerThread | osContGetReadData (as func_801CF5B8) | `func_801CF5B8(&gContPads);` |
 
 ## VI/video (12)
 
@@ -146,7 +146,7 @@ Per file: sched 11, main 1
 
 | site | function | call | source |
 |---|---|---|---|
-| src/game/main.c:1326 | mainproc | osViSetSpecialFeatures | `osViSetSpecialFeatures(OS_VI_GAMMA_OFF \| OS_VI_GAMMA_DITHER_ON \| OS_VI_DIVOT_OFF \| OS_VI_DITHER_FILTER_ON);` |
+| src/game/main.c:1304 | mainproc | osViSetSpecialFeatures | `osViSetSpecialFeatures(OS_VI_GAMMA_OFF \| OS_VI_GAMMA_DITHER_ON \| OS_VI_DIVOT_OFF \| OS_VI_DITHER_FILTER_ON);` |
 | src/game/sched.c:215 | schedSetRetraceCount | osViSetEvent | `osViSetEvent(ctx->eventQ, VIDEO_MSG, retraceCount);` |
 | src/game/sched.c:243 | schedCreate | osCreateViManager | `osCreateViManager(0xFE);` |
 | src/game/sched.c:244 | schedCreate | osViSetMode | `osViSetMode(&D_801F4790[viMode]);` |
@@ -165,7 +165,7 @@ Per file: main 1
 
 | site | function | call | source |
 |---|---|---|---|
-| src/game/main.c:286 | boot | osInitialize | `osInitialize();` |
+| src/game/main.c:282 | boot | osInitialize | `osInitialize();` |
 
 ## cache/TLB/address (27)
 
@@ -190,7 +190,7 @@ Per file: jalloc 10, objbank 8, audiomgr 5, sequencer 1, audioinit 1, main 1, sc
 | src/game/jalloc.c:532 | DMAMemory | osWritebackDCache | `osWritebackDCache(dst, out);` |
 | src/game/jalloc.c:537 | DMAMemory | osInvalDCache | `osInvalDCache(dst, size);` |
 | src/game/jalloc.c:538 | DMAMemory | osWritebackDCache | `osWritebackDCache(dst, size);` |
-| src/game/main.c:957 | gfxSendTasks | osWritebackDCache | `osWritebackDCache(gGfxFrame, 0x2B230);` |
+| src/game/main.c:935 | gfxSendTasks | osWritebackDCache | `osWritebackDCache(gGfxFrame, 0x2B230);` |
 | src/game/objbank.c:743 | loadLandscape | osInvalDCache | `osInvalDCache(&size, 4);` |
 | src/game/objbank.c:744 | loadLandscape | osWritebackDCache | `osWritebackDCache(&size, 4);` |
 | src/game/objbank.c:755 | loadLandscape | osInvalDCache | `osInvalDCache(&size, 4);` |
@@ -207,47 +207,47 @@ Per file: draw 16, shadow 10, screen 8, main 6, maths 1
 
 | site | function | call | source |
 |---|---|---|---|
-| src/game/draw.c:480 | buildStatMtx | guTranslateF (as func_801C61A0) | `func_801C61A0(m2, p->pos.x, p->pos.y, p->pos.z);` |
-| src/game/draw.c:484 | buildStatMtx | guScaleF (as func_801C5F20) | `func_801C5F20(m1, p->scale.x, p->scale.y, p->scale.z);` |
-| src/game/draw.c:487 | buildStatMtx | guMtxF2L | `guMtxF2L(gMtxStack.cur.m, (void *)p->statMtx);` |
-| src/game/draw.c:677 | actorDraw | guTranslateF (as func_801C61A0) | `func_801C61A0(m2, a->pos.x, a->pos.y, a->pos.z);` |
-| src/game/draw.c:681 | actorDraw | guScaleF (as func_801C5F20) | `func_801C5F20(m1, p->stretchXZ, p->stretchY, p->stretchXZ);` |
-| src/game/draw.c:683 | actorDraw | guMtxCatF (as func_801C5580) | `func_801C5580(m1, m0, m1);` |
-| src/game/draw.c:905 | mdlDrawNode | guTranslateF (as func_801C61A0) | `func_801C61A0(m2, px * gDrawScale.unk00 * gMdlScale[gMdlDepth].unk00,` |
-| src/game/draw.c:913 | mdlDrawNode | guScaleF (as func_801C5F20) | `func_801C5F20(m1, sx * gDrawScale.unk00, sy * gDrawScale.unk04, sz * gDrawScale.unk08);` |
-| src/game/draw.c:965 | mdlDrawNode | guMtxF2L | `guMtxF2L(D_80284D74.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
-| src/game/draw.c:967 | mdlDrawNode | guMtxF2L | `guMtxF2L(D_80284D74.m, (Mtx *)gDrawStatMtx);` |
-| src/game/draw.c:1028 | mdlDrawNode | guMtxXFMF | `guMtxXFMF(D_80284D74.m, (f32)m->sub->unk08, (f32)m->sub->unk0A, (f32)m->sub->unk0C,` |
-| src/game/draw.c:1036 | mdlDrawNode | guMtxXFMF | `guMtxXFMF(D_80284D74.m, 0.0f, 0.0f, 0.0f, &pos.x, &pos.y, &pos.z);` |
-| src/game/draw.c:1310 | func_80145298 | guTranslateF (as func_801C61A0) | `func_801C61A0(m2, (f32)(px * 0.1), (f32)(py * 0.1), (f32)(pz * 0.1));` |
-| src/game/draw.c:1311 | func_80145298 | guRotateF (as func_801C5B90) | `func_801C5B90(m1, 180.0f, 0.0f, 1.0f, 0.0f);` |
-| src/game/draw.c:1312 | func_80145298 | guMtxCatF (as func_801C5580) | `func_801C5580(m0, m1, m0);` |
-| src/game/draw.c:1313 | func_80145298 | guMtxCatF (as func_801C5580) | `func_801C5580(m1, m0, m0);` |
-| src/game/main.c:332 | gfxLoadModelIdentity | guTranslate (as func_801C61F4) | `func_801C61F4(gGfxFrame + 0x40, 0, 0, 0);` |
-| src/game/main.c:341 | gfxSetupView | guPerspective (as func_801C59C0) | `func_801C59C0(gGfxFrame, &perspNorm, (f32)gViewFov, 1.3333334f,` |
-| src/game/main.c:345 | gfxSetupView | guLookAtHilite (as func_801C5224) | `func_801C5224(gGfxFrame + 0x4080, gGfxFrame + 0x2B200, gGfxFrame + 0x2B220,` |
-| src/game/main.c:355 | gfxSetupView | guLookAt (as func_801C4510) | `func_801C4510(gGfxFrame + 0x4080,` |
-| src/game/main.c:377 | gfxSetupViewOrigin | guPerspective (as func_801C59C0) | `func_801C59C0(gGfxFrame, &perspNorm, (f32)gViewFov, 1.3333334f, (f32)gViewNear, (f32)gViewFar, 1.0f);` |
-| src/game/main.c:378 | gfxSetupViewOrigin | guLookAt (as func_801C4510) | `func_801C4510((u8 *)gGfxFrame + 0x40C0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f);` |
+| src/game/draw.c:479 | buildStatMtx | guTranslateF (as func_801C61A0) | `func_801C61A0(m2, p->pos.x, p->pos.y, p->pos.z);` |
+| src/game/draw.c:483 | buildStatMtx | guScaleF (as func_801C5F20) | `func_801C5F20(m1, p->scale.x, p->scale.y, p->scale.z);` |
+| src/game/draw.c:486 | buildStatMtx | guMtxF2L | `guMtxF2L(gMtxStack.cur.m, (void *)p->statMtx);` |
+| src/game/draw.c:661 | actorDraw | guTranslateF (as func_801C61A0) | `func_801C61A0(m2, a->pos.x, a->pos.y, a->pos.z);` |
+| src/game/draw.c:665 | actorDraw | guScaleF (as func_801C5F20) | `func_801C5F20(m1, p->stretchXZ, p->stretchY, p->stretchXZ);` |
+| src/game/draw.c:667 | actorDraw | guMtxCatF (as func_801C5580) | `func_801C5580(m1, m0, m1);` |
+| src/game/draw.c:889 | mdlDrawNode | guTranslateF (as func_801C61A0) | `func_801C61A0(m2, px * gDrawScale.unk00 * gMdlScale[gMdlDepth].unk00,` |
+| src/game/draw.c:897 | mdlDrawNode | guScaleF (as func_801C5F20) | `func_801C5F20(m1, sx * gDrawScale.unk00, sy * gDrawScale.unk04, sz * gDrawScale.unk08);` |
+| src/game/draw.c:947 | mdlDrawNode | guMtxF2L | `guMtxF2L(D_80284D74.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
+| src/game/draw.c:949 | mdlDrawNode | guMtxF2L | `guMtxF2L(D_80284D74.m, (Mtx *)gDrawStatMtx);` |
+| src/game/draw.c:994 | mdlDrawNode | guMtxXFMF | `guMtxXFMF(D_80284D74.m, (f32)m->sub->unk08, (f32)m->sub->unk0A, (f32)m->sub->unk0C,` |
+| src/game/draw.c:1002 | mdlDrawNode | guMtxXFMF | `guMtxXFMF(D_80284D74.m, 0.0f, 0.0f, 0.0f, &pos.x, &pos.y, &pos.z);` |
+| src/game/draw.c:1272 | func_80145298 | guTranslateF (as func_801C61A0) | `func_801C61A0(m2, (f32)(px * 0.1), (f32)(py * 0.1), (f32)(pz * 0.1));` |
+| src/game/draw.c:1273 | func_80145298 | guRotateF (as func_801C5B90) | `func_801C5B90(m1, 180.0f, 0.0f, 1.0f, 0.0f);` |
+| src/game/draw.c:1274 | func_80145298 | guMtxCatF (as func_801C5580) | `func_801C5580(m0, m1, m0);` |
+| src/game/draw.c:1275 | func_80145298 | guMtxCatF (as func_801C5580) | `func_801C5580(m1, m0, m0);` |
+| src/game/main.c:328 | gfxLoadModelIdentity | guTranslate (as func_801C61F4) | `func_801C61F4(gGfxFrame + 0x40, 0, 0, 0);` |
+| src/game/main.c:337 | gfxSetupView | guPerspective (as func_801C59C0) | `func_801C59C0(gGfxFrame, &perspNorm, (f32)gViewFov, 1.3333334f,` |
+| src/game/main.c:341 | gfxSetupView | guLookAtHilite (as func_801C5224) | `func_801C5224(gGfxFrame + 0x4080, gGfxFrame + 0x2B200, gGfxFrame + 0x2B220,` |
+| src/game/main.c:351 | gfxSetupView | guLookAt (as func_801C4510) | `func_801C4510(gGfxFrame + 0x4080,` |
+| src/game/main.c:373 | gfxSetupViewOrigin | guPerspective (as func_801C59C0) | `func_801C59C0(gGfxFrame, &perspNorm, (f32)gViewFov, 1.3333334f, (f32)gViewNear, (f32)gViewFar, 1.0f);` |
+| src/game/main.c:374 | gfxSetupViewOrigin | guLookAt (as func_801C4510) | `func_801C4510((u8 *)gGfxFrame + 0x40C0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f);` |
 | src/game/maths.c:846 | mtxStackPush | guMtxCatF | `guMtxCatF(gMtxStack.stack[i].m, gMtxStack.stack[i - 1].m, gMtxStack.stack[i].m);` |
-| src/game/screen.c:675 | backdropDraw | guSprite2DInit (as func_801C6270) | `func_801C6270(&n->unk18, n->tex->pixels, n->tex->palette, n->tex->width,` |
-| src/game/screen.c:689 | backdropDraw | guSprite2DInit (as func_801C6270) | `func_801C6270(&n->unk30, n->tex->pixels, n->tex->palette, n->tex->width,` |
-| src/game/screen.c:827 | sprDrawList | guMtxCatL (as func_801C5710) | `func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);` |
-| src/game/screen.c:828 | sprDrawList | guMtxL2F (as func_801C5398) | `func_801C5398(D_8028DC88, mtxF);` |
-| src/game/screen.c:867 | sprDrawListFrom | guMtxCatL (as func_801C5710) | `func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);` |
-| src/game/screen.c:868 | sprDrawListFrom | guMtxL2F (as func_801C5398) | `func_801C5398(D_8028DC88, mtxF);` |
-| src/game/screen.c:1329 | backdropPlaceAll | guMtxCatL (as func_801C5710) | `func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);` |
-| src/game/screen.c:1330 | backdropPlaceAll | guMtxL2F (as func_801C5398) | `func_801C5398(mtx, mtxF);` |
-| src/game/shadow.c:371 | footprintDraw | guTranslateF | `guTranslateF(trans.m, pos.x, pos.y, pos.z);` |
-| src/game/shadow.c:372 | footprintDraw | guScaleF | `guScaleF(scale.m, fp->size, 1.0f, fp->size);` |
-| src/game/shadow.c:373 | footprintDraw | guMtxCatF | `guMtxCatF(rot.m, trans.m, mtx.m);` |
-| src/game/shadow.c:374 | footprintDraw | guMtxCatF | `guMtxCatF(scale.m, mtx.m, mtx.m);` |
-| src/game/shadow.c:375 | footprintDraw | guMtxF2L | `guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
-| src/game/shadow.c:514 | shadowDraw | guTranslateF | `guTranslateF(trans.m, at.x, at.y, at.z);` |
-| src/game/shadow.c:515 | shadowDraw | guScaleF | `guScaleF(scale.m, width, 1.0f, width);` |
-| src/game/shadow.c:516 | shadowDraw | guMtxCatF | `guMtxCatF(rot.m, trans.m, mtx.m);` |
-| src/game/shadow.c:517 | shadowDraw | guMtxCatF | `guMtxCatF(scale.m, mtx.m, mtx.m);` |
-| src/game/shadow.c:518 | shadowDraw | guMtxF2L | `guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
+| src/game/screen.c:639 | backdropDraw | guSprite2DInit (as func_801C6270) | `func_801C6270(&n->unk18, n->tex->pixels, n->tex->palette, n->tex->width,` |
+| src/game/screen.c:647 | backdropDraw | guSprite2DInit (as func_801C6270) | `func_801C6270(&n->unk30, n->tex->pixels, n->tex->palette, n->tex->width,` |
+| src/game/screen.c:777 | sprDrawList | guMtxCatL (as func_801C5710) | `func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);` |
+| src/game/screen.c:778 | sprDrawList | guMtxL2F (as func_801C5398) | `func_801C5398(D_8028DC88, mtxF);` |
+| src/game/screen.c:817 | sprDrawListFrom | guMtxCatL (as func_801C5710) | `func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);` |
+| src/game/screen.c:818 | sprDrawListFrom | guMtxL2F (as func_801C5398) | `func_801C5398(D_8028DC88, mtxF);` |
+| src/game/screen.c:1046 | backdropPlaceAll | guMtxCatL (as func_801C5710) | `func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);` |
+| src/game/screen.c:1047 | backdropPlaceAll | guMtxL2F (as func_801C5398) | `func_801C5398(mtx, mtxF);` |
+| src/game/shadow.c:336 | footprintDraw | guTranslateF | `guTranslateF(trans.m, pos.x, pos.y, pos.z);` |
+| src/game/shadow.c:337 | footprintDraw | guScaleF | `guScaleF(scale.m, fp->size, 1.0f, fp->size);` |
+| src/game/shadow.c:338 | footprintDraw | guMtxCatF | `guMtxCatF(rot.m, trans.m, mtx.m);` |
+| src/game/shadow.c:339 | footprintDraw | guMtxCatF | `guMtxCatF(scale.m, mtx.m, mtx.m);` |
+| src/game/shadow.c:340 | footprintDraw | guMtxF2L | `guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
+| src/game/shadow.c:462 | shadowDraw | guTranslateF | `guTranslateF(trans.m, at.x, at.y, at.z);` |
+| src/game/shadow.c:463 | shadowDraw | guScaleF | `guScaleF(scale.m, width, 1.0f, width);` |
+| src/game/shadow.c:464 | shadowDraw | guMtxCatF | `guMtxCatF(rot.m, trans.m, mtx.m);` |
+| src/game/shadow.c:465 | shadowDraw | guMtxCatF | `guMtxCatF(scale.m, mtx.m, mtx.m);` |
+| src/game/shadow.c:466 | shadowDraw | guMtxF2L | `guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);` |
 
 ## host I/O (SN) (46)
 
@@ -623,13 +623,13 @@ Per file: landload 228, namescr 27, jalloc 8, savegame 8, main 7, records 7, men
 | src/game/landload.c:2669 | landOpPlatProps | memcpy | `memcpy(&plat->str->hold, *pp, 2);` |
 | src/game/levelcode.c:1549 | flythru2Update | memFill | `memFill(gCheatCode, 0xFF, 8);` |
 | src/game/lzss.c:56 | lzssDecode | memFill | `memFill(sLzssWindow, 0, LZSS_WINDOW_SIZE);` |
-| src/game/main.c:990 | gameLoop | memcpy | `memcpy((u8 *)gHiScores, (u8 *)gHiScoresDefault, 0x30);` |
-| src/game/main.c:991 | gameLoop | memcpy | `memcpy((u8 *)gBestTimes, (u8 *)gBestTimesDefault, 0x1E);` |
-| src/game/main.c:992 | gameLoop | memcpy | `memcpy((u8 *)gBestTimes + 0x1E * 1, (u8 *)gBestTimesDefault + 0x1E * 1, 0x1E);` |
-| src/game/main.c:993 | gameLoop | memcpy | `memcpy((u8 *)gBestTimes + 0x1E * 2, (u8 *)gBestTimesDefault + 0x1E * 2, 0x1E);` |
-| src/game/main.c:994 | gameLoop | memcpy | `memcpy((u8 *)gBestTimes + 0x1E * 3, (u8 *)gBestTimesDefault + 0x1E * 3, 0x1E);` |
-| src/game/main.c:995 | gameLoop | memcpy | `memcpy((u8 *)gBestTimes + 0x1E * 4, (u8 *)gBestTimesDefault + 0x1E * 4, 0x1E);` |
-| src/game/main.c:996 | gameLoop | memcpy | `memcpy((u8 *)gBestTimes + 0x1E * 5, (u8 *)gBestTimesDefault + 0x1E * 5, 0x1E);` |
+| src/game/main.c:968 | gameLoop | memcpy | `memcpy((u8 *)gHiScores, (u8 *)gHiScoresDefault, 0x30);` |
+| src/game/main.c:969 | gameLoop | memcpy | `memcpy((u8 *)gBestTimes, (u8 *)gBestTimesDefault, 0x1E);` |
+| src/game/main.c:970 | gameLoop | memcpy | `memcpy((u8 *)gBestTimes + 0x1E * 1, (u8 *)gBestTimesDefault + 0x1E * 1, 0x1E);` |
+| src/game/main.c:971 | gameLoop | memcpy | `memcpy((u8 *)gBestTimes + 0x1E * 2, (u8 *)gBestTimesDefault + 0x1E * 2, 0x1E);` |
+| src/game/main.c:972 | gameLoop | memcpy | `memcpy((u8 *)gBestTimes + 0x1E * 3, (u8 *)gBestTimesDefault + 0x1E * 3, 0x1E);` |
+| src/game/main.c:973 | gameLoop | memcpy | `memcpy((u8 *)gBestTimes + 0x1E * 4, (u8 *)gBestTimesDefault + 0x1E * 4, 0x1E);` |
+| src/game/main.c:974 | gameLoop | memcpy | `memcpy((u8 *)gBestTimes + 0x1E * 5, (u8 *)gBestTimesDefault + 0x1E * 5, 0x1E);` |
 | src/game/menu.c:149 | timeTrialStart | memFill | `memFill(gFramebuffer0, 0, 0x25800);` |
 | src/game/menu.c:150 | timeTrialStart | memFill | `memFill(gFramebuffer1, 0, 0x25800);` |
 | src/game/menu.c:168 | practiceStart | memFill | `memFill(gFramebuffer0, 0, 0x25800);` |
@@ -683,14 +683,14 @@ Per file: landload 228, namescr 27, jalloc 8, savegame 8, main 7, records 7, men
 | src/game/sched.c:249 | schedCreate | memcpy | `memcpy(D_80292C18, &D_801F47B8[viMode], 0x14);` |
 | src/game/sched.c:251 | schedCreate | memcpy | `memcpy(&D_801F47B8[viMode], &fld, 0x14);` |
 | src/game/sched.c:311 | schedEventThread | memcpy | `memcpy(&D_801F47B8[D_80292C10], D_80292C18, 0x14);` |
-| src/game/screen.c:1682 | hudDrawStatus | strlen | `gHudMeters[3].text->text[strlen(gHudMeters[3].text->text)] = '*';` |
-| src/game/screen.c:1683 | hudDrawStatus | strlen | `gHudMeters[3].text->text[strlen(gHudMeters[3].text->text) + 1] = 0;` |
+| src/game/screen.c:1349 | hudDrawStatus | strlen | `gHudMeters[3].text->text[strlen(gHudMeters[3].text->text)] = '*';` |
+| src/game/screen.c:1350 | hudDrawStatus | strlen | `gHudMeters[3].text->text[strlen(gHudMeters[3].text->text) + 1] = 0;` |
 | src/game/text.c:334 | textLoadFonts | strlen | `n = strlen(sFontBigChars);` |
 | src/game/text.c:340 | textLoadFonts | strlen | `n = strlen(sFontHelpChars);` |
 | src/game/text.c:376 | textWidth | strlen | `len = strlen(str);` |
-| src/game/text.c:663 | textEmit | strlen | `sTextLen = strlen(text);` |
-| src/game/text.c:737 | textEncodeSmall | strlen | `len = strlen(str);` |
-| src/game/text.c:763 | textEncodeLarge | strlen | `len = strlen(str);` |
+| src/game/text.c:662 | textEmit | strlen | `sTextLen = strlen(text);` |
+| src/game/text.c:734 | textEncodeSmall | strlen | `len = strlen(str);` |
+| src/game/text.c:760 | textEncodeLarge | strlen | `len = strlen(str);` |
 | src/game/title.c:173 | titleExit | memFill | `memFill(gFramebuffer0, 0, 0x25800);` |
 | src/game/title.c:174 | titleExit | memFill | `memFill(gFramebuffer1, 0, 0x25800);` |
 | src/game/title.c:399 | titleDemoStart | memFill | `memFill(gFramebuffer0, 0, 0x25800);` |
@@ -718,15 +718,15 @@ Per file: objbank 70, landload 35, texbank 24, jalloc 23, records 16, game 15, d
 | src/game/debug.c:419 | takeScreenShot | sprintf | `debugPrint(sprintf(gDebugBuf, "Taking screen shot\n"));` |
 | src/game/debug.c:420 | takeScreenShot | sprintf | `sprintf(name, "c:\\n64%04d.bmp", sScreenShotCount++);` |
 | src/game/debug.c:424 | takeScreenShot | sprintf | `debugPrint(sprintf(gDebugBuf, "FILEERROR:could not open file:\n"));` |
-| src/game/draw.c:249 | actorAllocParts | sprintf | `sprintf(buf, "ActBeh%d", gActBehCount++);` |
-| src/game/draw.c:254 | actorAllocParts | sprintf | `sprintf(buf, "ActCol%d", gActColCount++);` |
-| src/game/draw.c:382 | loadCommonModels | sprintf | `sprintf(buf, "crystalball.ndo");` |
-| src/game/draw.c:385 | loadCommonModels | sprintf | `sprintf(buf, "ballbit.ndo");` |
-| src/game/draw.c:388 | loadCommonModels | sprintf | `sprintf(buf, "snowbit.ndo");` |
-| src/game/draw.c:391 | loadCommonModels | sprintf | `sprintf(buf, "boulderbit.ndo");` |
-| src/game/draw.c:394 | loadCommonModels | sprintf | `sprintf(buf, "frag.ndo");` |
-| src/game/draw.c:397 | loadCommonModels | sprintf | `sprintf(buf, "explosion.ndo");` |
-| src/game/draw.c:400 | loadCommonModels | sprintf | `sprintf(buf, "nmefrog.ndo");` |
+| src/game/draw.c:248 | actorAllocParts | sprintf | `sprintf(buf, "ActBeh%d", gActBehCount++);` |
+| src/game/draw.c:253 | actorAllocParts | sprintf | `sprintf(buf, "ActCol%d", gActColCount++);` |
+| src/game/draw.c:381 | loadCommonModels | sprintf | `sprintf(buf, "crystalball.ndo");` |
+| src/game/draw.c:384 | loadCommonModels | sprintf | `sprintf(buf, "ballbit.ndo");` |
+| src/game/draw.c:387 | loadCommonModels | sprintf | `sprintf(buf, "snowbit.ndo");` |
+| src/game/draw.c:390 | loadCommonModels | sprintf | `sprintf(buf, "boulderbit.ndo");` |
+| src/game/draw.c:393 | loadCommonModels | sprintf | `sprintf(buf, "frag.ndo");` |
+| src/game/draw.c:396 | loadCommonModels | sprintf | `sprintf(buf, "explosion.ndo");` |
+| src/game/draw.c:399 | loadCommonModels | sprintf | `sprintf(buf, "nmefrog.ndo");` |
 | src/game/game.c:285 | levelSetup | sprintf | `debugPrint(sprintf(gDebugBuf, "IMP:level:%d\n", level));` |
 | src/game/game.c:483 | freeLevel2 | sprintf | `debugPrint(sprintf(gDebugBuf, "\n\nLevel Cleared\n"));` |
 | src/game/game.c:699 | loadLevel | sprintf | `debugPrint(sprintf(gDebugBuf, "Loading Level: %s\n-----------------------------------------------\n", gLeve...` |
@@ -807,8 +807,8 @@ Per file: objbank 70, landload 35, texbank 24, jalloc 23, records 16, game 15, d
 | src/game/levelcode.c:312 | levelCodeUpdate | sprintf | `sprintf(buf, gMsgGo[gGameState[0].language]);` |
 | src/game/levelcode.c:314 | levelCodeUpdate | sprintf | `sprintf(buf, "%d", gClock - 1);` |
 | src/game/light.c:366 | lightSetDir | sprintf | `debugPrint(sprintf(gDebugBuf, "new light direction %f %f\n", u, v));` |
-| src/game/main.c:278 | debugCrash | sprintf | `debugPrint(sprintf(&gDebugBuf, "\n\nCRASHED %s!!!!!!!!!!!!!!!\n", arg0));` |
-| src/game/main.c:934 | gfxCloseTask | sprintf | `debugPrint(sprintf(gDebugBuf, "Overran the graphics list......."));` |
+| src/game/main.c:274 | debugCrash | sprintf | `debugPrint(sprintf(&gDebugBuf, "\n\nCRASHED %s!!!!!!!!!!!!!!!\n", arg0));` |
+| src/game/main.c:912 | gfxCloseTask | sprintf | `debugPrint(sprintf(gDebugBuf, "Overran the graphics list......."));` |
 | src/game/maths.c:130 | acosTable | sprintf | `debugPrint(sprintf(gDebugBuf, "\n%f\n", x));` |
 | src/game/maths.c:134 | acosTable | sprintf | `debugPrint(sprintf(gDebugBuf, "\n%f\n", x));` |
 | src/game/maths.c:855 | mtxStackPop | sprintf | `debugPrint(sprintf(gDebugBuf, "MatrixStack underflow\n"));` |
@@ -900,7 +900,7 @@ Per file: objbank 70, landload 35, texbank 24, jalloc 23, records 16, game 15, d
 | src/game/player.c:4240 | playerCatapultUpdate | sprintf | `debugPrint(sprintf(gDebugBuf, "catapult activated\n"));` |
 | src/game/player.c:4853 | playerInit | sprintf | `sprintf(name, "white.bmp");` |
 | src/game/player.c:4855 | playerInit | sprintf | `sprintf(name, "whitered.bmp");` |
-| src/game/prof.c:135 | profStart | sprintf | `sprintf(sProfCur[idx].name, name);` |
+| src/game/prof.c:98 | profStart | sprintf | `sprintf(sProfCur[idx].name, name);` |
 | src/game/records.c:269 | recordsDrawTimes | sprintf | `sprintf(buf, "%6s", gMsgLevelNames[MSG_STAGE_1][gGameState[0].language]);` |
 | src/game/records.c:271 | recordsDrawTimes | sprintf | `sprintf(buf, "%3s", gBestTimes[first].name);` |
 | src/game/records.c:273 | recordsDrawTimes | sprintf | `sprintf(buf, "%i:%02i", (s16)(gBestTimes[first].score / 60), (s16)(gBestTimes[first].score % 60));` |
@@ -918,11 +918,11 @@ Per file: objbank 70, landload 35, texbank 24, jalloc 23, records 16, game 15, d
 | src/game/records.c:297 | recordsDrawTimes | sprintf | `sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 4].score / 60), (s16)(gBestTimes[first + 4].score % 60));` |
 | src/game/records.c:461 | recordsUpdate | sprintf | `sprintf(buf, "%lu", gHiScores[j].score);` |
 | src/game/savegame.c:290 | eepWriteSignature | sprintf | `sprintf(buf, gSaveSignature);` |
-| src/game/screen.c:289 | screenSprBuild | sprintf | `sprintf(name, "bit-%d", sScreenSprBitCount++);` |
-| src/game/screen.c:437 | screenSprLink | sprintf | `debugPrint(sprintf(gDebugBuf, "oo la la\n"));` |
-| src/game/screen.c:1637 | hudDrawStatus | sprintf | `sprintf(gHudMeters[1].text->text, "%8d", gPlayerStats[PSTAT_SCORE]);` |
-| src/game/screen.c:1681 | hudDrawStatus | sprintf | `sprintf(gHudMeters[3].text->text, "%2d", gPlayerStats[PSTAT_LIVES] < 0 ? 0 : gPlayerStats[PSTAT_LIVES]);` |
-| src/game/screen.c:1741 | hudDrawStatus | sprintf | `sprintf(gHudMeters[0].text->text, "%d/%d", gPlayerStats[PSTAT_GARIBS], gGaribTotal);` |
+| src/game/screen.c:290 | screenSprBuild | sprintf | `sprintf(name, "bit-%d", sScreenSprBitCount++);` |
+| src/game/screen.c:438 | screenSprLink | sprintf | `debugPrint(sprintf(gDebugBuf, "oo la la\n"));` |
+| src/game/screen.c:1304 | hudDrawStatus | sprintf | `sprintf(gHudMeters[1].text->text, "%8d", gPlayerStats[PSTAT_SCORE]);` |
+| src/game/screen.c:1348 | hudDrawStatus | sprintf | `sprintf(gHudMeters[3].text->text, "%2d", gPlayerStats[PSTAT_LIVES] < 0 ? 0 : gPlayerStats[PSTAT_LIVES]);` |
+| src/game/screen.c:1408 | hudDrawStatus | sprintf | `sprintf(gHudMeters[0].text->text, "%d/%d", gPlayerStats[PSTAT_GARIBS], gGaribTotal);` |
 | src/game/slotsel.c:157 | slotSelUpdate | sprintf | `sprintf(buf, gMsgSlot[MSG_SLOT_SCORE][gGameState[0].language], gSaveSlots[gSaveSlotIndex].unk0C,` |
 | src/game/slotsel.c:160 | slotSelUpdate | sprintf | `sprintf(buf, gMsgSlot[MSG_SLOT_COMPLETE][gGameState[0].language], count);` |
 | src/game/sound.c:532 | musicPlay | sprintf | `debugPrint(sprintf(gDebugBuf, "Error, so song specified\n"));` |
@@ -1089,7 +1089,7 @@ Per file: actor 33, maths 33, player 21, collide 20, input 19, nmetype 19, ball 
 | src/game/levelcode.c:1244 | prehistBossUpdate | sqrtf | `if (o->actor.anim->seg != 12 && o->actor.anim->seg != 3 && VEC_LEN_XZ(&gBall.vel) > 3.0f && gBall.col->sphe...` |
 | src/game/light.c:290 | lightsUpdate | sqrtf | `if (sqrtf(n->cur.x * n->cur.x + n->cur.y * n->cur.y + n->cur.z * n->cur.z) < 1.0f) {` |
 | src/game/light.c:485 | ribbonDraw | sqrtf | `step = sqrtf(off.x * off.x + off.y * off.y + off.z * off.z) * 1.4 * scale;` |
-| src/game/main.c:1421 | levelUpdate | sqrtf (as func_801C4030) | `zoom = 301.87 / func_801C4030((f32)(gViewFov * gViewFov * gViewFov));` |
+| src/game/main.c:1399 | levelUpdate | sqrtf (as func_801C4030) | `zoom = 301.87 / func_801C4030((f32)(gViewFov * gViewFov * gViewFov));` |
 | src/game/maths.c:290 | quatSlerp | sinf | `sinom = sinf(omega);` |
 | src/game/maths.c:291 | quatSlerp | sinf | `sclp = sinf((1.0f - t) * omega) / sinom;` |
 | src/game/maths.c:292 | quatSlerp | sinf | `sclq = sinf(t * omega) / sinom;` |
@@ -1205,11 +1205,11 @@ Per file: actor 33, maths 33, player 21, collide 20, input 19, nmetype 19, ball 
 | src/game/puzzle.c:837 | conditionTest | sqrtf | `if (p->act.speed <= sqrtf(v.x * v.x + v.y * v.y + v.z * v.z)) {` |
 | src/game/records.c:354 | recordsUpdate | sinf | `gFgObjs[0]->rot.z = sinf(gMenuTimer / 7.0f) * 0.05 + 3.14;` |
 | src/game/records.c:355 | recordsUpdate | sinf | `gFgObjs[1]->rot.z = sinf(gMenuTimer / 7.0f) * 0.05 + 3.14;` |
-| src/game/screen.c:948 | sprDraw | sqrtf | `d = sqrtf(d);` |
-| src/game/screen.c:2101 | debrisUpdate | sinf (as func_801C6000) | `if (func_801C6000(ang) > 0.0f) {` |
-| src/game/screen.c:2102 | debrisUpdate | sinf (as func_801C6000) | `m = (s32)(base * func_801C6000(ang));` |
-| src/game/screen.c:2104 | debrisUpdate | sinf (as func_801C6000) | `m = (s32)(base * -func_801C6000(ang));` |
-| src/game/shadow.c:504 | shadowDraw | sqrtf | `width = (MIN(size * sqrtf(size / dist), size) * 7.0f + size) / 8.0f;` |
+| src/game/screen.c:898 | sprDraw | sqrtf | `d = sqrtf(d);` |
+| src/game/screen.c:1768 | debrisUpdate | sinf (as func_801C6000) | `if (func_801C6000(ang) > 0.0f) {` |
+| src/game/screen.c:1769 | debrisUpdate | sinf (as func_801C6000) | `m = (s32)(base * func_801C6000(ang));` |
+| src/game/screen.c:1771 | debrisUpdate | sinf (as func_801C6000) | `m = (s32)(base * -func_801C6000(ang));` |
+| src/game/shadow.c:452 | shadowDraw | sqrtf | `width = (MIN(size * sqrtf(size / dist), size) * 7.0f + size) / 8.0f;` |
 | src/game/slotsel.c:178 | slotSelUpdate | sinf | `sSlotSprites[i].a = (state->cur == SLOT_ROW_SLOTS) ? PULSE(0.65) : 0xFF;` |
 | src/game/slotsel.c:252 | slotSelUpdate | sinf | `pulse = PULSE(0.65);` |
 | src/game/slotsel.c:254 | slotSelUpdate | sinf | `gFgObjs[0]->rot.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;` |
@@ -1237,9 +1237,9 @@ Per file: actor 33, maths 33, player 21, collide 20, input 19, nmetype 19, ball 
 | src/game/water.c:637 | waterTestActor | sqrtf | `waterWake(&a->pos, &a->vel, a->col->plats[0], w->level, sqrtf(a->vel.x * a->vel.x + a->vel.z * a->vel.z), &...` |
 | src/game/wind.c:110 | platFanUpdate | sqrtf | `dist = sqrtf(distSq);` |
 | src/game/wind.c:220 | windUpdate | sqrtf | `f = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);` |
-| src/game/worldobj.c:444 | buzzerUpdate | sqrtf | `count = MIN(MAX(LEN(d) / 10.0, 5.0), 13.0);` |
-| src/game/worldobj.c:501 | actorTouchesSegment | sqrtf | `len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);` |
-| src/game/worldobj.c:807 | actorWithin | sqrtf | `*dist = sqrtf(d->x * d->x + d->y * d->y + d->z * d->z);` |
+| src/game/worldobj.c:442 | buzzerUpdate | sqrtf | `count = MIN(MAX(LEN(d) / 10.0, 5.0), 13.0);` |
+| src/game/worldobj.c:499 | actorTouchesSegment | sqrtf | `len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);` |
+| src/game/worldobj.c:805 | actorWithin | sqrtf | `*dist = sqrtf(d->x * d->x + d->y * d->y + d->z * d->z);` |
 
 ## messages/events (75)
 
@@ -1264,31 +1264,31 @@ Per file: sched 29, main 25, audiomgr 8, input 4, jalloc 4, objbank 4, audioinit
 | src/game/jalloc.c:517 | DMAMemory | osRecvMesg | `osRecvMesg(&gDmaMesgQ, NULL, OS_MESG_BLOCK);` |
 | src/game/jalloc.c:530 | DMAMemory | osRecvMesg | `osRecvMesg(&gDmaMesgQ, NULL, OS_MESG_BLOCK);` |
 | src/game/jalloc.c:540 | DMAMemory | osRecvMesg | `osRecvMesg(&gDmaMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:305 | createMesgQueues | osCreateMesgQueue | `osCreateMesgQueue(&gDmaMesgQ, &D_802586EC, 1);` |
-| src/game/main.c:306 | createMesgQueues | osCreateMesgQueue | `osCreateMesgQueue(&D_80201C40, &D_80258EF8, 1);` |
-| src/game/main.c:307 | createMesgQueues | osCreateMesgQueue | `osCreateMesgQueue(&D_80201C28, &D_802586F0, 1);` |
-| src/game/main.c:308 | createMesgQueues | osCreateMesgQueue | `osCreateMesgQueue(&D_801FFE48, &D_8020226C, 1);` |
-| src/game/main.c:960 | gfxSendTasks | osSendMesg | `osSendMesg(gGfxTaskQ, gGfxTasks[i], OS_MESG_BLOCK);` |
-| src/game/main.c:976 | gameLoop | osCreateMesgQueue | `osCreateMesgQueue(&gGameMesgQ, gGameMesgBuf, 8);` |
-| src/game/main.c:1010 | gameLoop | osRecvMesg | `osRecvMesg(&gGameMesgQ, &msg, OS_MESG_BLOCK);` |
-| src/game/main.c:1091 | controllerThread | osCreateMesgQueue | `osCreateMesgQueue(&mq, mesgBuf, 8);` |
-| src/game/main.c:1096 | controllerThread | osRecvMesg | `osRecvMesg(&mq, &msg, OS_MESG_BLOCK);` |
-| src/game/main.c:1102 | controllerThread | osRecvMesg | `osRecvMesg(&gSiMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:1160 | graphicsThread | osRecvMesg | `osRecvMesg(&gGfxMesgQ, &msg, OS_MESG_BLOCK);` |
-| src/game/main.c:1267 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:1268 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:1269 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:1270 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:1271 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:1272 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:1273 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:1274 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:1275 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:1276 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:1277 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:1278 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:1280 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
-| src/game/main.c:1322 | mainproc | osCreateMesgQueue | `osCreateMesgQueue(&gGfxMesgQ, gGfxMesgBuf, 8);` |
+| src/game/main.c:301 | createMesgQueues | osCreateMesgQueue | `osCreateMesgQueue(&gDmaMesgQ, &D_802586EC, 1);` |
+| src/game/main.c:302 | createMesgQueues | osCreateMesgQueue | `osCreateMesgQueue(&D_80201C40, &D_80258EF8, 1);` |
+| src/game/main.c:303 | createMesgQueues | osCreateMesgQueue | `osCreateMesgQueue(&D_80201C28, &D_802586F0, 1);` |
+| src/game/main.c:304 | createMesgQueues | osCreateMesgQueue | `osCreateMesgQueue(&D_801FFE48, &D_8020226C, 1);` |
+| src/game/main.c:938 | gfxSendTasks | osSendMesg | `osSendMesg(gGfxTaskQ, gGfxTasks[i], OS_MESG_BLOCK);` |
+| src/game/main.c:954 | gameLoop | osCreateMesgQueue | `osCreateMesgQueue(&gGameMesgQ, gGameMesgBuf, 8);` |
+| src/game/main.c:988 | gameLoop | osRecvMesg | `osRecvMesg(&gGameMesgQ, &msg, OS_MESG_BLOCK);` |
+| src/game/main.c:1069 | controllerThread | osCreateMesgQueue | `osCreateMesgQueue(&mq, mesgBuf, 8);` |
+| src/game/main.c:1074 | controllerThread | osRecvMesg | `osRecvMesg(&mq, &msg, OS_MESG_BLOCK);` |
+| src/game/main.c:1080 | controllerThread | osRecvMesg | `osRecvMesg(&gSiMesgQ, NULL, OS_MESG_BLOCK);` |
+| src/game/main.c:1138 | graphicsThread | osRecvMesg | `osRecvMesg(&gGfxMesgQ, &msg, OS_MESG_BLOCK);` |
+| src/game/main.c:1245 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
+| src/game/main.c:1246 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
+| src/game/main.c:1247 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
+| src/game/main.c:1248 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
+| src/game/main.c:1249 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
+| src/game/main.c:1250 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
+| src/game/main.c:1251 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
+| src/game/main.c:1252 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
+| src/game/main.c:1253 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
+| src/game/main.c:1254 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
+| src/game/main.c:1255 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
+| src/game/main.c:1256 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
+| src/game/main.c:1258 | measureRetrace | osRecvMesg | `osRecvMesg(&gGfxMesgQ, NULL, OS_MESG_BLOCK);` |
+| src/game/main.c:1300 | mainproc | osCreateMesgQueue | `osCreateMesgQueue(&gGfxMesgQ, gGfxMesgBuf, 8);` |
 | src/game/objbank.c:746 | loadLandscape | osRecvMesg | `osRecvMesg(&gDmaMesgQ, 0, OS_MESG_BLOCK);` |
 | src/game/objbank.c:758 | loadLandscape | osRecvMesg | `osRecvMesg(&gDmaMesgQ, 0, OS_MESG_BLOCK);` |
 | src/game/objbank.c:775 | loadRecord | osRecvMesg | `osRecvMesg(&gDmaMesgQ, 0, OS_MESG_BLOCK);` |
@@ -1329,20 +1329,20 @@ Per file: text 8, screen 6
 
 | site | function | call | source |
 |---|---|---|---|
-| src/game/screen.c:612 | screenSprDraw | spInit | `spInit(&gfx);` |
-| src/game/screen.c:621 | screenSprDraw | spMove | `spMove(sp, (s32)px, (s32)py);` |
-| src/game/screen.c:622 | screenSprDraw | spColor | `spColor(sp, obj->r, obj->g, obj->b, obj->a);` |
-| src/game/screen.c:623 | screenSprDraw | spScale | `spScale(sp, obj->scaleX / 1024.0f, obj->scaleY / 1024.0f);` |
-| src/game/screen.c:626 | screenSprDraw | spDraw | `g->w1 = (u32)spDraw(sp);` |
-| src/game/screen.c:628 | screenSprDraw | spFinish | `spFinish(&gfx);` |
+| src/game/screen.c:598 | screenSprDraw | spInit | `spInit(&gfx);` |
+| src/game/screen.c:607 | screenSprDraw | spMove | `spMove(sp, (s32)px, (s32)py);` |
+| src/game/screen.c:608 | screenSprDraw | spColor | `spColor(sp, obj->r, obj->g, obj->b, obj->a);` |
+| src/game/screen.c:609 | screenSprDraw | spScale | `spScale(sp, obj->scaleX / 1024.0f, obj->scaleY / 1024.0f);` |
+| src/game/screen.c:610 | screenSprDraw | spDraw | `gSPDisplayList(gfx++, spDraw(sp));` |
+| src/game/screen.c:612 | screenSprDraw | spFinish | `spFinish(&gfx);` |
 | src/game/text.c:590 | textReset | spInit | `spInit(&dl);` |
 | src/game/text.c:609 | textFinish | spFinish | `spFinish(&p);` |
 | src/game/text.c:645 | textSetTransparent | spSetAttribute | `spSetAttribute(&gTextSprite, 3);` |
 | src/game/text.c:647 | textSetTransparent | spClearAttribute | `spClearAttribute(&gTextSprite, 3);` |
-| src/game/text.c:678 | textEmit | spMove | `spMove(ctx, sTextX, sTextY);` |
-| src/game/text.c:679 | textEmit | spColor | `spColor(ctx, sTextR, sTextG, sTextB, sTextA);` |
-| src/game/text.c:680 | textEmit | spScale | `spScale(ctx, (f32)sTextScaleX, (f32)sTextScaleY);` |
-| src/game/text.c:683 | textEmit | spDraw | `tmp->w1 = (u32)spDraw(ctx);` |
+| src/game/text.c:677 | textEmit | spMove | `spMove(ctx, sTextX, sTextY);` |
+| src/game/text.c:678 | textEmit | spColor | `spColor(ctx, sTextR, sTextG, sTextB, sTextA);` |
+| src/game/text.c:679 | textEmit | spScale | `spScale(ctx, (f32)sTextScaleX, (f32)sTextScaleY);` |
+| src/game/text.c:680 | textEmit | spDraw | `gSPDisplayList(gfx++, spDraw(ctx));` |
 
 ## threads (21)
 
@@ -1352,15 +1352,15 @@ Per file: sched 10, main 9, audiomgr 2
 |---|---|---|---|
 | lib/audiodrv/src/audiomgr.c:234 | amCreateAudioMgr | osCreateThread | `osCreateThread((struct OSThread_s *)&gAudioMgr.thread, 3, amMain, NULL, gAudioMgrStack + 0x2000 / sizeof(u6...` |
 | lib/audiodrv/src/audiomgr.c:236 | amCreateAudioMgr | osStartThread | `osStartThread((struct OSThread_s *)&gAudioMgr.thread);` |
-| src/game/main.c:291 | boot | osCreateThread | `osCreateThread(&gIdleThread, 1, idleproc, 0, &gPiMgrMesgBuf, sIdleThreadPri);` |
-| src/game/main.c:292 | boot | osStartThread | `osStartThread(&gIdleThread);` |
-| src/game/main.c:297 | idleproc | osCreateThread | `osCreateThread(&gMainThread, 3, mainproc, (void *)arg0, &gMainThread, sMainThreadPri);` |
-| src/game/main.c:298 | idleproc | osStartThread | `osStartThread(&gMainThread);` |
-| src/game/main.c:299 | idleproc | osSetThreadPri | `osSetThreadPri(0, 0);` |
-| src/game/main.c:973 | gameLoop | osCreateThread | `osCreateThread(gControllerThread, 6, controllerThread, (void *)arg, gControllerThread, sControllerThreadPri);` |
-| src/game/main.c:974 | gameLoop | osStartThread | `osStartThread(gControllerThread);` |
-| src/game/main.c:978 | gameLoop | osCreateThread | `osCreateThread(gGraphicsThread, 4, graphicsThread, (void *)arg, gGraphicsThread, sGraphicsThreadPri);` |
-| src/game/main.c:979 | gameLoop | osStartThread | `osStartThread(gGraphicsThread);` |
+| src/game/main.c:287 | boot | osCreateThread | `osCreateThread(&gIdleThread, 1, idleproc, 0, &gPiMgrMesgBuf, sIdleThreadPri);` |
+| src/game/main.c:288 | boot | osStartThread | `osStartThread(&gIdleThread);` |
+| src/game/main.c:293 | idleproc | osCreateThread | `osCreateThread(&gMainThread, 3, mainproc, (void *)arg0, &gMainThread, sMainThreadPri);` |
+| src/game/main.c:294 | idleproc | osStartThread | `osStartThread(&gMainThread);` |
+| src/game/main.c:295 | idleproc | osSetThreadPri | `osSetThreadPri(0, 0);` |
+| src/game/main.c:951 | gameLoop | osCreateThread | `osCreateThread(gControllerThread, 6, controllerThread, (void *)arg, gControllerThread, sControllerThreadPri);` |
+| src/game/main.c:952 | gameLoop | osStartThread | `osStartThread(gControllerThread);` |
+| src/game/main.c:956 | gameLoop | osCreateThread | `osCreateThread(gGraphicsThread, 4, graphicsThread, (void *)arg, gGraphicsThread, sGraphicsThreadPri);` |
+| src/game/main.c:957 | gameLoop | osStartThread | `osStartThread(gGraphicsThread);` |
 | src/game/sched.c:261 | schedCreate | osCreateThread | `osCreateThread(ctx->eventThread, 0x13, schedEventThread, ctx, sSchedEventStack + SCHED_STACK_SIZE / sizeof(...` |
 | src/game/sched.c:262 | schedCreate | osStartThread | `osStartThread(ctx->eventThread);` |
 | src/game/sched.c:263 | schedCreate | osCreateThread | `osCreateThread(ctx->audioThread, 0x12, schedAudioThread, ctx, gSchedAudioStack + SCHED_STACK_SIZE / sizeof(...` |
@@ -1378,11 +1378,11 @@ Per file: main 3, prof 2, savegame 2, sched 1
 
 | site | function | call | source |
 |---|---|---|---|
-| src/game/main.c:1098 | controllerThread | osGetCount | `gFrameStartCount = osGetCount();` |
-| src/game/main.c:1279 | measureRetrace | osGetCount | `start = osGetCount();` |
-| src/game/main.c:1281 | measureRetrace | osGetCount | `end = osGetCount();` |
-| src/game/prof.c:133 | profStart | osGetCount | `sProfCur[idx].start[n] = osGetCount();` |
-| src/game/prof.c:148 | profStop | osGetCount | `sProfCur[idx].end[n] = osGetCount();` |
+| src/game/main.c:1076 | controllerThread | osGetCount | `gFrameStartCount = osGetCount();` |
+| src/game/main.c:1257 | measureRetrace | osGetCount | `start = osGetCount();` |
+| src/game/main.c:1259 | measureRetrace | osGetCount | `end = osGetCount();` |
+| src/game/prof.c:96 | profStart | osGetCount | `sProfCur[idx].start[n] = osGetCount();` |
+| src/game/prof.c:111 | profStop | osGetCount | `sProfCur[idx].end[n] = osGetCount();` |
 | src/game/savegame.c:205 | eepDelay | osGetTime | `start = now = (osGetTime() * 1000000) / D_801F43D0;` |
 | src/game/savegame.c:207 | eepDelay | osGetTime | `now = (osGetTime() * 1000000) / D_801F43D0;` |
 | src/game/sched.c:475 | schedTimerLoop | osSetTimer | `osSetTimer(&timer, 0, (D_801F43D0 * 19667) / 1000000, &mq, (OSMesg)SCHED_TIMER_MSG);` |

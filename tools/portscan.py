@@ -678,6 +678,10 @@ class PortTU(INV.TU):
         if not (isinstance(lv, c_ast.StructRef) and lv.field.name in ("w0", "w1")):
             return
         text = SRC.line(lv.coord.file, lv.coord.line) if lv.coord else ""
+        # A store a gbi macro expands to is not hand-built: the macro table
+        # counts it.
+        if re.search(r"\bgs?(SP|DP)\w*\s*\(", text):
+            return
         names = sorted(set(re.findall(r"\bG_[A-Z0-9_]+\b", text)))
         op = None
         if lv.field.name == "w0":

@@ -18,12 +18,12 @@ Per file: main 4, prof 3, savegame 2
 | site | source |
 |---|---|
 | src/game/main.c:175 | `extern s32  osGetCount(void);` |
-| src/game/main.c:1098 | `gFrameStartCount = osGetCount();` |
-| src/game/main.c:1279 | `start = osGetCount();` |
-| src/game/main.c:1281 | `end = osGetCount();` |
+| src/game/main.c:1076 | `gFrameStartCount = osGetCount();` |
+| src/game/main.c:1257 | `start = osGetCount();` |
+| src/game/main.c:1259 | `end = osGetCount();` |
 | src/game/prof.c:38 | `extern u32 osGetCount(void);` |
-| src/game/prof.c:133 | `sProfCur[idx].start[n] = osGetCount();` |
-| src/game/prof.c:148 | `sProfCur[idx].end[n] = osGetCount();` |
+| src/game/prof.c:96 | `sProfCur[idx].start[n] = osGetCount();` |
+| src/game/prof.c:111 | `sProfCur[idx].end[n] = osGetCount();` |
 | src/game/savegame.c:205 | `start = now = (osGetTime() * 1000000) / D_801F43D0;` |
 | src/game/savegame.c:207 | `now = (osGetTime() * 1000000) / D_801F43D0;` |
 
@@ -99,11 +99,11 @@ Per file: game 64, nmetype 53, levelcode 45, worldobj 16, nme 13, ball 11, playe
 | src/game/collect.c:479 | `vec3RotateY(&v, &v, (f32)gModeFrames / 3.0);` |
 | src/game/collide.c:765 | `if (plat->planesFrame < gModeFrames) {` |
 | src/game/collide.c:1602 | `if (plat->planesFrame < gModeFrames) {` |
-| src/game/draw.c:857 | `t = (f32)(gModeFrames % 40 + 1);` |
-| src/game/draw.c:1198 | `d = (s32)(sineWave(20.0f, (f32)(s16)(v->x + v->y + v->z), gModeFrames) * 8.0f);` |
-| src/game/draw.c:1200 | `d = (s32)(sineWave(20.0f, (f32)((s16)(v->x + v->y + v->z) / 2), gModeFrames) * 8.0f);` |
-| src/game/draw.c:1209 | `wave->u = (u32)((f32)base->u + sineWave(20.0f, (v->x + v->z) / D_801EC8E8, gModeFrames) * 300.0f);` |
-| src/game/draw.c:1210 | `wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, gModeFrames) * 300.0f);` |
+| src/game/draw.c:841 | `t = (f32)(gModeFrames % 40 + 1);` |
+| src/game/draw.c:1160 | `d = (s32)(sineWave(20.0f, (f32)(s16)(v->x + v->y + v->z), gModeFrames) * 8.0f);` |
+| src/game/draw.c:1162 | `d = (s32)(sineWave(20.0f, (f32)((s16)(v->x + v->y + v->z) / 2), gModeFrames) * 8.0f);` |
+| src/game/draw.c:1171 | `wave->u = (u32)((f32)base->u + sineWave(20.0f, (v->x + v->z) / D_801EC8E8, gModeFrames) * 300.0f);` |
+| src/game/draw.c:1172 | `wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, gModeFrames) * 300.0f);` |
 | src/game/game.c:482 | `gModeFrames = 0;` |
 | src/game/game.c:764 | `gGfxFrameCount = 0;` |
 | src/game/game.c:807 | `D_80201004 = 0;` |
@@ -235,14 +235,14 @@ Per file: game 64, nmetype 53, levelcode 45, worldobj 16, nme 13, ball 11, playe
 | src/game/levplat.c:574 | `if (gModeFrames < 0x82) {` |
 | src/game/levplat.c:578 | `if (gModeFrames == 1) {` |
 | src/game/main.c:97 | `s32 gGfxFrameCount = 0;` |
-| src/game/main.c:1031 | `gModeFrames++;` |
-| src/game/main.c:1032 | `D_80201004++;` |
-| src/game/main.c:1043 | `if (gModeFrames == 1) {` |
-| src/game/main.c:1051 | `gModeFrames++;` |
-| src/game/main.c:1053 | `D_80201004++;` |
-| src/game/main.c:1182 | `if (gGameState[0].mode != GAME_MODE_MENU && gGameState[0].mode != GAME_MODE_LEVEL_SELECT && gModeFrames >= 0xB && gGameState[0].level >= ...` |
-| src/game/main.c:1205 | `gGfxFrameCount++;` |
-| src/game/main.c:1237 | `if (gWorldFrozen == 0 && gModeFrames >= 3) {` |
+| src/game/main.c:1009 | `gModeFrames++;` |
+| src/game/main.c:1010 | `D_80201004++;` |
+| src/game/main.c:1021 | `if (gModeFrames == 1) {` |
+| src/game/main.c:1029 | `gModeFrames++;` |
+| src/game/main.c:1031 | `D_80201004++;` |
+| src/game/main.c:1160 | `if (gGameState[0].mode != GAME_MODE_MENU && gGameState[0].mode != GAME_MODE_LEVEL_SELECT && gModeFrames >= 0xB && gGameState[0].level >= ...` |
+| src/game/main.c:1183 | `gGfxFrameCount++;` |
+| src/game/main.c:1215 | `if (gWorldFrozen == 0 && gModeFrames >= 3) {` |
 | src/game/menu.c:404 | `gModeFrames = 0;` |
 | src/game/menu.c:691 | `if (gModeFrames >= 0xB) {` |
 | src/game/nme.c:375 | `if (gModeFrames != 0) {` |
@@ -335,13 +335,13 @@ Per file: game 64, nmetype 53, levelcode 45, worldobj 16, nme 13, ball 11, playe
 | src/game/player.c:4680 | `if (D_8028F1FC[gPlayer.unk2DC.kind] >= 0x10 && !(gModeFrames & 1)) {` |
 | src/game/puzzle.c:390 | `gPuzzleCamFrame = gModeFrames;` |
 | src/game/puzzle.c:396 | `if (gModeFrames == gPuzzleCamFrame) {` |
-| src/game/screen.c:530 | `D_801ED62C->a = (sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
-| src/game/screen.c:533 | `D_801ED630->a = (sineWave(2.0f, (gModeFrames + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
-| src/game/screen.c:536 | `D_801ED634->a = (sineWave(2.0f, (gModeFrames + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
-| src/game/screen.c:1546 | `if (gModeFrames <= 0) {` |
-| src/game/screen.c:1736 | `sineWave(3.0f, (f32)gModeFrames, 0) * 64.0f + 127.0f + 64.0f;` |
-| src/game/shadow.c:362 | `if (fp->plat->planesFrame < gModeFrames) {` |
-| src/game/shadow.c:682 | `if (gModeFrames > 0) {` |
+| src/game/screen.c:524 | `D_801ED62C->a = (sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
+| src/game/screen.c:527 | `D_801ED630->a = (sineWave(2.0f, (gModeFrames + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
+| src/game/screen.c:530 | `D_801ED634->a = (sineWave(2.0f, (gModeFrames + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
+| src/game/screen.c:1213 | `if (gModeFrames <= 0) {` |
+| src/game/screen.c:1403 | `sineWave(3.0f, (f32)gModeFrames, 0) * 64.0f + 127.0f + 64.0f;` |
+| src/game/shadow.c:327 | `if (fp->plat->planesFrame < gModeFrames) {` |
+| src/game/shadow.c:577 | `if (gModeFrames > 0) {` |
 | src/game/sound.c:846 | `f = sineWave(50.0f, gModeFrames, 0) * 30.0f + 128.0f;` |
 | src/game/sound.c:849 | `f = (sineWave(60.0f, gModeFrames, 0) + 1.0f) / 4.0f + 0.5;` |
 | src/game/sound.c:937 | `if (gModeFrames == pos + 4) {` |
@@ -357,22 +357,22 @@ Per file: game 64, nmetype 53, levelcode 45, worldobj 16, nme 13, ball 11, playe
 | src/game/water.c:571 | `vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(20.0f, gModeFrames, gUnderwaterPhase) / 10.0f, AXIS_Z);` |
 | src/game/water.c:659 | `if (gModeFrames % 3 != 0) {` |
 | src/game/wind.c:158 | `if (gModeFrames & 1) {` |
-| src/game/worldobj.c:179 | `bob = sineWave(5.0f, gModeFrames, 0) * 10.0f;` |
-| src/game/worldobj.c:186 | `vec3RotateY(&dir, &dir, gModeFrames);` |
-| src/game/worldobj.c:190 | `if (gModeFrames & 1) {` |
-| src/game/worldobj.c:204 | `bob = sineWave(10.0f, gModeFrames, 0) * 10.0f;` |
-| src/game/worldobj.c:213 | `\|\| (gGameState[0].level == LEVEL_HUB_1 && p->hint == 0 && gModeFrames == 0x14A && gGameState[0].cameoActive != 0)` |
-| src/game/worldobj.c:214 | `\|\| (gGameState[0].level == LEVEL_ASSAULT_COURSE && p->hint == 0 && gModeFrames == 0x43)) {` |
-| src/game/worldobj.c:304 | `if (gModeFrames & 4) {` |
-| src/game/worldobj.c:342 | `if (gModeFrames & 8) {` |
-| src/game/worldobj.c:424 | `if (n->lit != 0 && gModeFrames != 0) {` |
-| src/game/worldobj.c:462 | `if ((gModeFrames & 1) && (n->flags & 0x40)) {` |
-| src/game/worldobj.c:483 | `n->sfx.pitch = sineWave(30.0f, gModeFrames, gBuzzerPhase) * 10.0f + 128.0f;` |
-| src/game/worldobj.c:586 | `if (n->firing != 0 && gModeFrames != 0) {` |
-| src/game/worldobj.c:703 | `gQuake.phase = gQuake.rate * 9.424777962 / 2.0 - gModeFrames;` |
-| src/game/worldobj.c:759 | `t = (sineWave(gQuake.rate, gQuake.phase, gModeFrames) + 1.0) / 2.0;` |
-| src/game/worldobj.c:762 | `vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(D_801F2118, gModeFrames, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, AXIS_Z);` |
-| src/game/worldobj.c:1116 | `if ((gModeFrames & 1) && gWeather.flash != 0) {` |
+| src/game/worldobj.c:177 | `bob = sineWave(5.0f, gModeFrames, 0) * 10.0f;` |
+| src/game/worldobj.c:184 | `vec3RotateY(&dir, &dir, gModeFrames);` |
+| src/game/worldobj.c:188 | `if (gModeFrames & 1) {` |
+| src/game/worldobj.c:202 | `bob = sineWave(10.0f, gModeFrames, 0) * 10.0f;` |
+| src/game/worldobj.c:211 | `\|\| (gGameState[0].level == LEVEL_HUB_1 && p->hint == 0 && gModeFrames == 0x14A && gGameState[0].cameoActive != 0)` |
+| src/game/worldobj.c:212 | `\|\| (gGameState[0].level == LEVEL_ASSAULT_COURSE && p->hint == 0 && gModeFrames == 0x43)) {` |
+| src/game/worldobj.c:302 | `if (gModeFrames & 4) {` |
+| src/game/worldobj.c:340 | `if (gModeFrames & 8) {` |
+| src/game/worldobj.c:422 | `if (n->lit != 0 && gModeFrames != 0) {` |
+| src/game/worldobj.c:460 | `if ((gModeFrames & 1) && (n->flags & 0x40)) {` |
+| src/game/worldobj.c:481 | `n->sfx.pitch = sineWave(30.0f, gModeFrames, gBuzzerPhase) * 10.0f + 128.0f;` |
+| src/game/worldobj.c:584 | `if (n->firing != 0 && gModeFrames != 0) {` |
+| src/game/worldobj.c:701 | `gQuake.phase = gQuake.rate * 9.424777962 / 2.0 - gModeFrames;` |
+| src/game/worldobj.c:757 | `t = (sineWave(gQuake.rate, gQuake.phase, gModeFrames) + 1.0) / 2.0;` |
+| src/game/worldobj.c:760 | `vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(D_801F2118, gModeFrames, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, AXIS_Z);` |
+| src/game/worldobj.c:1089 | `if ((gModeFrames & 1) && gWeather.flash != 0) {` |
 
 ## frame interval (retraces per game frame) (12)
 
@@ -400,33 +400,33 @@ Per file: main 18, sched 6, prof 5, draw 4, debug 1
 | site | source |
 |---|---|
 | src/game/debug.c:236 | `gProfDisplay = (gProfDisplay + 1) % 3;` |
-| src/game/draw.c:516 | `profStart(PROF_NEAR, "NEAR");` |
-| src/game/draw.c:528 | `profStop(PROF_NEAR);` |
-| src/game/draw.c:533 | `profStart(PROF_NEAR, "NEAR");` |
-| src/game/draw.c:632 | `profStop(PROF_NEAR);` |
-| src/game/main.c:758 | `profStart(PROF_NEAR, "NEAR");` |
-| src/game/main.c:760 | `profStop(PROF_NEAR);` |
-| src/game/main.c:1100 | `profStart(PROF_CONTROL, "CONTROL");` |
-| src/game/main.c:1109 | `profStop(PROF_CONTROL);` |
-| src/game/main.c:1206 | `profStart(PROF_GRAPHICS, "GRAPHICS");` |
-| src/game/main.c:1220 | `profStop(PROF_GRAPHICS);` |
-| src/game/main.c:1225 | `profStart(PROF_GRAPHICS, "GRAPHICS");` |
-| src/game/main.c:1232 | `profStop(PROF_GRAPHICS);` |
-| src/game/main.c:1242 | `profStart(PROF_GRAPHICS, "GRAPHICS");` |
-| src/game/main.c:1253 | `profStop(PROF_GRAPHICS);` |
-| src/game/main.c:1406 | `profStart(PROF_MAIN, "Main");` |
-| src/game/main.c:1448 | `profStop(PROF_MAIN);` |
-| src/game/main.c:1451 | `profStart(PROF_MAIN, "Main");` |
-| src/game/main.c:1455 | `profStop(PROF_MAIN);` |
-| src/game/main.c:1459 | `profStart(PROF_MAIN, "Main");` |
-| src/game/main.c:1479 | `profStop(PROF_MAIN);` |
-| src/game/main.c:1480 | `profStart(PROF_MAIN, "Main");` |
-| src/game/main.c:1510 | `profStop(PROF_MAIN);` |
+| src/game/draw.c:511 | `profStart(PROF_NEAR, "NEAR");` |
+| src/game/draw.c:523 | `profStop(PROF_NEAR);` |
+| src/game/draw.c:528 | `profStart(PROF_NEAR, "NEAR");` |
+| src/game/draw.c:620 | `profStop(PROF_NEAR);` |
+| src/game/main.c:736 | `profStart(PROF_NEAR, "NEAR");` |
+| src/game/main.c:738 | `profStop(PROF_NEAR);` |
+| src/game/main.c:1078 | `profStart(PROF_CONTROL, "CONTROL");` |
+| src/game/main.c:1087 | `profStop(PROF_CONTROL);` |
+| src/game/main.c:1184 | `profStart(PROF_GRAPHICS, "GRAPHICS");` |
+| src/game/main.c:1198 | `profStop(PROF_GRAPHICS);` |
+| src/game/main.c:1203 | `profStart(PROF_GRAPHICS, "GRAPHICS");` |
+| src/game/main.c:1210 | `profStop(PROF_GRAPHICS);` |
+| src/game/main.c:1220 | `profStart(PROF_GRAPHICS, "GRAPHICS");` |
+| src/game/main.c:1231 | `profStop(PROF_GRAPHICS);` |
+| src/game/main.c:1384 | `profStart(PROF_MAIN, "Main");` |
+| src/game/main.c:1426 | `profStop(PROF_MAIN);` |
+| src/game/main.c:1429 | `profStart(PROF_MAIN, "Main");` |
+| src/game/main.c:1433 | `profStop(PROF_MAIN);` |
+| src/game/main.c:1437 | `profStart(PROF_MAIN, "Main");` |
+| src/game/main.c:1457 | `profStop(PROF_MAIN);` |
+| src/game/main.c:1458 | `profStart(PROF_MAIN, "Main");` |
+| src/game/main.c:1488 | `profStop(PROF_MAIN);` |
 | src/game/prof.c:30 | `u8 gProfDisplay = 0;` |
-| src/game/prof.c:128 | `void profStart(s32 idx, char *name) {` |
-| src/game/prof.c:142 | `void profStop(s32 idx) {` |
-| src/game/prof.c:178 | `if (gProfDisplay != 0) {` |
-| src/game/prof.c:214 | `if (gProfDisplay != 0) {` |
+| src/game/prof.c:91 | `void profStart(s32 idx, char *name) {` |
+| src/game/prof.c:105 | `void profStop(s32 idx) {` |
+| src/game/prof.c:141 | `if (gProfDisplay != 0) {` |
+| src/game/prof.c:177 | `if (gProfDisplay != 0) {` |
 | src/game/sched.c:393 | `profStart(PROF_MUSIC, "MUSIC");` |
 | src/game/sched.c:399 | `profStop(PROF_MUSIC);` |
 | src/game/sched.c:429 | `profStart(PROF_RSP, "RSP");` |
@@ -441,14 +441,14 @@ Per file: main 5, prof 4, sched 3
 | site | source |
 |---|---|
 | src/game/main.c:164 | `extern s32  gRetraceTicks;` |
-| src/game/main.c:268 | `static void measureRetrace(void);` |
-| src/game/main.c:1262 | `static void measureRetrace(void) {` |
-| src/game/main.c:1283 | `gRetraceTicks = end - start;` |
-| src/game/main.c:1376 | `measureRetrace();` |
+| src/game/main.c:264 | `static void measureRetrace(void);` |
+| src/game/main.c:1240 | `static void measureRetrace(void) {` |
+| src/game/main.c:1261 | `gRetraceTicks = end - start;` |
+| src/game/main.c:1354 | `measureRetrace();` |
 | src/game/prof.c:35 | `extern u32 gRetraceTicks;           /* ticks the last frame took */` |
-| src/game/prof.c:185 | `gDPFillRectangle(gDisplayListHead++, gRetraceTicks / 10000 + 100, 30, gRetraceTicks / 10000 + 101, 195);` |
-| src/game/prof.c:186 | `gDPFillRectangle(gDisplayListHead++, gRetraceTicks / 20000 + 100, 30, gRetraceTicks / 20000 + 101, 195);` |
-| src/game/prof.c:187 | `gDPFillRectangle(gDisplayListHead++, gRetraceTicks + 100, 30, gRetraceTicks + 101, 195);` |
+| src/game/prof.c:148 | `gDPFillRectangle(gDisplayListHead++, gRetraceTicks / 10000 + 100, 30, gRetraceTicks / 10000 + 101, 195);` |
+| src/game/prof.c:149 | `gDPFillRectangle(gDisplayListHead++, gRetraceTicks / 20000 + 100, 30, gRetraceTicks / 20000 + 101, 195);` |
+| src/game/prof.c:150 | `gDPFillRectangle(gDisplayListHead++, gRetraceTicks + 100, 30, gRetraceTicks + 101, 195);` |
 | src/game/sched.c:215 | `osViSetEvent(ctx->eventQ, VIDEO_MSG, retraceCount);` |
 | src/game/sched.c:256 | `osViSetEvent(ctx->eventQ, VIDEO_MSG, retraceCount);` |
 | src/game/sched.c:475 | `osSetTimer(&timer, 0, (D_801F43D0 * 19667) / 1000000, &mq, (OSMesg)SCHED_TIMER_MSG);` |
