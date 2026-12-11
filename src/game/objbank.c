@@ -604,7 +604,7 @@ void objBankLoad(s32 bank) {
 "));
         return;
     }
-    gObjBanks[i].data = sp10;
+    gObjBanks[i].data = (void *)sp10;
     gObjBanks[i].entries = (ObjBankEntry *) sp10;
     j = 0;
     for (;;) {

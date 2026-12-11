@@ -164,7 +164,7 @@ struct ObjBankEntry {
 
 struct ObjBank {
     /* 0x00 */ s32           unk00;
-    /* 0x04 */ s32           data; /* the allocation, 0 when the slot is free */
+    /* 0x04 */ void         *data; /* the allocation, NULL when the slot is free */
     /* 0x08 */ s32           count; /* the number of objects */
     /* 0x0C */ ObjBankEntry *entries; /* the table at the start of the allocation */
 };
