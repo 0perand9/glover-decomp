@@ -48,11 +48,11 @@ conclusions below rest on were checked by hand or measured.
 | 1 | pointers held as integers | 282 sites; 49 integer slots holding addresses; 12 KSEG sites | plain-pointer slots retyped (9 measured, all identical); 12 KSEG sites (measured, identical) | 6 slots doing arithmetic on an address; the relocation views | (a) S, (b) M |
 | 2 | in-place relocation | 60 sites in 10 functions; 5 loaders; 13 file-layout record types | none worth doing (the integer views are the relocation) | all: parse into native records | L |
 | 3 | display lists | 370 hand-built word stores left of 852 (4 with a raw opcode, 9 holding an address); 266 uses of the gbi.h macros; 2,762 asset display lists using 17 opcodes | **applied** (feat/port-gbi): the rest are -O0 functions where the macros change the frame |  `Gfx` is 16 bytes on LP64; asset lists rebuilt at load; Sprite2D | (a) M, (b) M |
-| 4 | endianness | 380 sites: 330 script reads of 2..28 bytes, 23 scalar/record reinterpretations, 5 byte assemblies; 10 unions; 0 bitfields | typed script readers (unmeasured) | every asset read swaps or parses | M |
-| 5 | SDK / hardware | 1,196 call sites in 18 subsystems; 4 literal hardware addresses (all libsn); 28 assembly files | 20 address-named SDK symbols -> real names (verify identical) | threads, scheduler, PI, VI, SI, AI, RSP tasks, libsn | L (audio), M (rest) |
+| 4 | endianness | 340 script reads of 2..28 bytes (289 now through typed readers, 55 raw), 23 scalar/record reinterpretations, 5 byte assemblies; 10 unions; 0 bitfields | typed script readers (**applied**, identical) | every asset read swaps or parses | M |
+| 5 | SDK / hardware | 1,002 call sites (1,196 before the script reads stopped calling memcpy directly) in 18 subsystems; 4 literal hardware addresses (all libsn); 28 assembly files | 20 address-named SDK symbols -> real names (verify identical) | threads, scheduler, PI, VI, SI, AI, RSP tasks, libsn | L (audio), M (rest) |
 | 6 | sizes and layout | 107 literal sizes equal to `sizeof` of a record (83 of them pointer-holding records); 51 other literal sizes; 130 record view casts; 18 raw-offset accesses | 107 `sizeof` spellings (measured identical) | layout-dependent views | S |
 | 7 | timing | 12 frame-interval sites, 9 clock reads, 12 retrace/timer sites, 30 audio-rate sites, 303 frame-counter lines | none | frame pacing, audio clock | M |
-| 8 | behaviour on a host compiler | 1,276 double literals, 94 float -> unsigned conversions, 60 inline functions, 21 documented oddities, 1 inline asm | none needed | compiler flags, a few defined values | S-M |
+| 8 | behaviour on a host compiler | 1,276 double literals, 94 float -> unsigned conversions, 75 inline functions (15 of them the typed script readers), 21 documented oddities, 1 inline asm | none needed | compiler flags, a few defined values | S-M |
 | 9 | microcode | 4 programs | n/a | replaced: F3DEX by the renderer, Sprite2D by 3 renderer commands, aspMain by a C mixer, rspboot dropped | M |
 
 Effort: **S** = a day or two, **M** = a week or two, **L** = more. Each
@@ -358,10 +358,12 @@ an existing F3DEX renderer, L without one.
 * **Script reads.** The landscape script is parsed by `landRead(dst, &p,
   n)` (an inline `memcpy`, landload.c:685) and by direct
   `memcpy(dst, *pp, n)` calls.
-  * 330 reads of 2..28 bytes: 157 of 4 bytes, 85 of 2, 46 of 12 (a
-    `Vec3f`), 13 of 6, and so on.
-  * 312 of them are in landload.c; the rest are in nmeai.c (enemy
-    programs), puzzle.c and screen.c.
+  * 340 reads of 2..28 bytes before the typed readers (the kinds in the
+    first inventory sum to 340; "330" was a slip): 157 of 4 bytes, 85 of
+    2, 46 of 12 (a `Vec3f`), 13 of 6, and so on, plus 4 single bytes.
+  * 307 of them are in landload.c, 33 in nmeai.c (enemy programs).
+  * Since 2026-12-11, 289 go through the typed readers (below); the table
+    lists them as "typed script read" and the 55 raw ones by width.
   * 30 copy into a byte offset of a jalloc'd record (`memcpy(inst + 0xA,
     *pp, 2)` in landOpCameo), so the field type is not visible at the site.
 
@@ -414,13 +416,46 @@ an existing F3DEX renderer, L without one.
   them natively, so nothing needs swapping once the RSP is gone.
 
 **Classification**:
-* (a) possible but unmeasured: **typed readers** (`landReadS16`,
-  `landReadF32`, `landReadVec3f`) as inline wrappers over `landRead`. They
-  would make the field width visible at each of the 330 sites, and give the
-  port a single place to swap. The risk: landRead is `inline`, and the ROM
-  shows it in line at every read. A wrapper adds an inline level, which cc1
-  at -O2 should flatten, but that has to be measured per handler before
-  anyone relies on it.
+* (a) **applied (2026-12-11): typed readers** over `landRead`:
+  `landReadU8/S16/U16/S32/U32/F32/Vec3f(dst, pp)` and
+  `landReadS16s/U16s/F32s(dst, pp, count)`, `static inline` directly after
+  landRead in landload.c (nmeai.c has its own copies over the extern
+  landRead). The extra inline level flattens: every handler respelled at
+  once gave a byte-identical object, the raw .o included, and landOpGarib's
+  `&pos` case still comes out as the ROM has it. The port swaps in eleven
+  small functions instead of at 289 sites.
+  * Applied: 259 reads in landload.c (landOpScenery 57, landOpPuzzle 29,
+    landOpGarib 8, landOpPlatMvSpn 11, landOpPlatRow 36, landOpPlatAttach
+    50, landOpPlatOrbit 9, landOpPlatSpin 35, landOpPlatPath 14,
+    landOpPlatProps 10) and 30 of 33 in nmeai.c's NMEInitInstruction. A
+    record-sized read names the member it fills (`&plat->cat->seat`,
+    `&tele->pos`, `&plat->orbit->speed`, `gLandAction->args.w` x5,
+    `&gLandAction->cam->unk00.x`, ...); an operand union, the member the
+    opcode arm uses.
+  * Where the readers cannot go (measured): in landload.h, because
+    landload.c includes it ahead of landRead's body, so each reader's saved
+    body holds a real call of landRead and nine functions change; in
+    landLoad, which is above landRead and calls it out of line.
+  * Left, 55 raw reads (`notes/port/endian.md`), each for a reason:
+    * landLoad, 16: above landRead (see above).
+    * landOpCameo, 20: `memcpy(inst + 0xA, *pp, 2)` into a jalloc'd
+      `u8 *`; typing them needs `inst` as a `CameoInst *` with members,
+      which is the raw-offset item (rank 9), not a reader change.
+    * the model name, 7 (6 outside landLoad): eight bytes of text, nothing
+      to swap.
+    * a width that differs from the field, 4: `bd->unk5C` and `bd->unk5E`
+      (two bytes into a u8 each), `plat->spin->snaps` (two bytes into a
+      u8), `plat->cat->launchDelay` (two bytes into an s32: on the N64 the
+      halfword lands in the high half). A typed reader would hide what the
+      ROM does; the port has to reproduce it by hand.
+    * raw-offset destinations, 4: the buzzer's two indexed halfwords and
+      spin's indexed float (rank 9).
+    * a key read into another type's slot, 2: ACTION_BACKDROP's texture key
+      (an s32 into the CamAction's Vec3f, read back as `*(s32 *)a->cam`)
+      and `plat->dest->model` (a model key into a pointer slot).
+    * nmeai.c, 3: the WANDER arm's second operand and the
+      FACE_PLAYER/CHARGE arm's two operands, whose type nothing in the ROM
+      shows.
 * (b) everything else.
 
 **Effort**: M. The script readers are mechanical; the asset parsers are
@@ -428,7 +463,9 @@ budgeted in category 2.
 
 ## 5. Hardware and OS dependencies
 
-**Findings** (`notes/port/sdk.md`): 1,196 call sites in 18 subsystems,
+**Findings** (`notes/port/sdk.md`): 1,002 call sites in 18 subsystems
+(1,196 before 194 hand-written `memcpy(dst, *pp, n)` reads became typed
+readers; the table below has the earlier memcpy count),
 counted in the source, with the address-named calls resolved through
 `linker_scripts/hardcoded_syms.txt`:
 
@@ -717,7 +754,7 @@ then reverted. A deliberate change (C0) fails the same check.
 | 5 | **Applied** (feat/port-gbi): the macros in `PR/gbi.h`; the hand-built words and the four file-local macro copies respelled | 852 stores, 69 uses | **482 stores respelled, every function identical (objcheck)** | 370 left: the -O0 functions in main.c and objbank.c that step one function-level `Gfx *` (a macro's block-local pointer gets its own stack slot), and hudDrawStatus's bar |
 | 6 | The remaining plain pointer candidates (`TexBank.data`, `ObjBank.data`, `meshDraw:sp48`, the `pclSpawn` parameters, `gameLoop#arg`, two locals) | 8 | not measured | same pattern as rank 2 |
 | 7 | **Applied** (feat/port-gbi): raw opcodes -> macros or `G_` constants | 98 | 94 gone (macros, and `G_FILLRECT` in hudDrawStatus) | the 4 left are objbank.c's `GVTXW0` uses, whose local macro already spells `G_VTX` |
-| 8 | Typed script readers over `landRead` | 330 | **not measured** | the ROM inlines landRead at every read; an extra inline level must be shown to flatten, per handler |
+| 8 | Typed script readers over `landRead` | 340 | **applied 2026-12-11 (feat/port-script): 289 reads, identical (objcheck, verify, raw .o)** | 55 left, each with its reason in section 4: landLoad (above landRead), landOpCameo (raw offsets, rank 9), model names (bytes), 4 width mismatches, 4 raw offsets, 2 keys in other slots, 3 untyped union operands |
 | 9 | Raw-offset accesses -> member accesses, where the member exists | 18 + 6 | not measured | each is a codegen question (cc1 sometimes keeps the add) |
 
 Deliberately not (a):
@@ -731,7 +768,7 @@ Deliberately not (a):
 
 | subsystem | what | effort |
 |---|---|---|
-| asset loaders | object banks (nodes, meshes, display lists rebuilt as native `Gfx`, vertices swapped, texture binding), texture banks, the landscape script readers (330 reads), songs, sound banks, demo records, the FLA2 header | L |
+| asset loaders | object banks (nodes, meshes, display lists rebuilt as native `Gfx`, vertices swapped, texture binding), texture banks, the landscape script readers (340 reads, 289 of them through the typed readers), songs, sound banks, demo records, the FLA2 header | L |
 | renderer | the F3DEX command set above + 3 Sprite2D commands; `Gfx` with native pointers; the KSEG macro as the identity; the frame-buffer clear (G_SETCIMG/G_FILLRECT) as a clear | M with libultraship, L with our own |
 | OS / scheduler | replace the five threads with one host loop: VI tick, a frame message every `gFrameInterval`, game update, graphics build, an audio frame every third VI, the controller read, one EEPROM command | M |
 | audio | libaudio and the IDO driver built for the host, a C aspMain mixer, wave data from the ROM image, output at 22,050 Hz through the platform's audio | L |

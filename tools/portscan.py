@@ -125,6 +125,10 @@ SIZE_FUNCS = {"memcpy": (2, 0), "bcopy": (2, 1), "bzero": (1, 0), "memZero": (1,
               "memFill": (2, 0), "osInvalDCache": (1, 0), "osWritebackDCache": (1, 0),
               "landRead": (2, 0), "jalloc": (0, None), "romRead": (2, 1)}
 
+# The typed script readers over landRead (landload.c, nmeai.c): the field type
+# is in the name, so the port swaps there; listed, not counted as raw reads.
+TYPED_READER = re.compile(r"^landRead(U8|S16|U16|S32|U32|F32|Vec3f)(s?)$")
+
 # Relocation helpers (cat 2): the callee and the argument that is the slot.
 RELOC_FUNCS = {"objReloc": 0, "sndRelocate": 0}
 
@@ -531,6 +535,11 @@ class PortTU(INV.TU):
                         self.note_slot(self.slot(a, scopes), "int->ptr", at)
             if name in RELOC_FUNCS:
                 self.add(2, "relocation helper", n, self.slot(args[RELOC_FUNCS[name]], scopes) if args else None, name)
+            m = TYPED_READER.match(name)
+            if m and args:
+                count = self.lit(args[2]) if m.group(2) and len(args) > 2 else 1
+                self.add(4, "typed script read (%s)" % name, n, self.slot(args[0], scopes),
+                         "%s x%s" % (m.group(1), count if count is not None else "?"))
             if name in SIZE_FUNCS and args:
                 si, di = SIZE_FUNCS[name]
                 if name == "memcpy" and len(args) > 1 and re.match(r"\*\s*\(?\s*pp", self.gen(args[1])):

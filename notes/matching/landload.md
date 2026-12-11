@@ -181,6 +181,23 @@ the destination as an EXPAND_SUM sum straight into $a0 instead of through a
 cse-shareable pseudo (see the comment at landOpGarib).  landOpScenery
 below is the same: sixty-one reads, every one a call of this.
 
+## The typed readers (landReadS16, landReadF32, landReadVec3f, ...)
+
+Respellings for the PC port (notes/PORT.md section 4, (a) item 8), not
+recovered facts: the ROM cannot tell `landReadF32(&x, pp)` from
+`landRead(&x, pp, 4)` or from `memcpy(&x, *pp, 4); *pp += 4;`. Measured
+(2026-12-11): every handler below respelled at once, the object came out
+byte-identical, the raw .o too, landOpGarib's case LAND_OP_PICKUP included
+(the extra inline level still hands `&pos` to memcpy as the substituted
+sum). Constraints, each measured:
+ - They are `static inline` and stand AFTER landRead. Defined in
+   landload.h instead (ahead of landRead's body), each one's saved body
+   holds a real call of landRead, and nine functions change.
+ - landLoad is above landRead and calls it out of line, so its reads stay
+   landRead: a reader there would have to be defined above landRead, which
+   breaks every handler as above.
+ - nmeai.c has its own copies over the extern landRead, for the same reason.
+
 ## landActorSetup
 
 `inline` for the same reason as landRead above, and the ROM shows it

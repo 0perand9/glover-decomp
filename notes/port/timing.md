@@ -258,12 +258,12 @@ Per file: game 64, nmetype 53, levelcode 45, worldobj 16, nme 13, ball 11, playe
 | src/game/nme.c:2119 | `vec3RotateY(&v, &v, (f32)gModeFrames / 3.0);` |
 | src/game/nme.c:2126 | `v.y = -sineWave(sNmeSpinPeriod, gModeFrames, 0) * 5.0f;` |
 | src/game/nme.c:2127 | `vec3RotateY(&v, &v, (f32)gModeFrames / 3.0);` |
-| src/game/nmeai.c:214 | `o->actor.vel.y += sineWave(o->ai.bobPeriod, 0.0f, gModeFrames) * o->ai.bobAmp;` |
-| src/game/nmeai.c:603 | `t = gModeFrames % (s32)in->condMin;` |
-| src/game/nmeai.c:610 | `if (gModeFrames % in->unk04.i == 0) {` |
-| src/game/nmeai.c:860 | `if (o->actor.anim->seg == 0 && o->ai.stepTime >= 0x1A && gModeFrames % 10 == 0) {` |
-| src/game/nmeai.c:1057 | `if ((gModeFrames & 0x3F) == 0x3F && randInt(0x14) < 5) {` |
-| src/game/nmeai.c:1154 | `if (o->actor.anim->seg == 0xF && gModeFrames % 3 == 0) {` |
+| src/game/nmeai.c:236 | `o->actor.vel.y += sineWave(o->ai.bobPeriod, 0.0f, gModeFrames) * o->ai.bobAmp;` |
+| src/game/nmeai.c:625 | `t = gModeFrames % (s32)in->condMin;` |
+| src/game/nmeai.c:632 | `if (gModeFrames % in->unk04.i == 0) {` |
+| src/game/nmeai.c:882 | `if (o->actor.anim->seg == 0 && o->ai.stepTime >= 0x1A && gModeFrames % 10 == 0) {` |
+| src/game/nmeai.c:1079 | `if ((gModeFrames & 0x3F) == 0x3F && randInt(0x14) < 5) {` |
+| src/game/nmeai.c:1176 | `if (o->actor.anim->seg == 0xF && gModeFrames % 3 == 0) {` |
 | src/game/nmetype.c:309 | `if (gModeFrames & 1) {` |
 | src/game/nmetype.c:506 | `if (gModeFrames % 3 == 0) {` |
 | src/game/nmetype.c:643 | `if ((gModeFrames & 3) == 0) {` |

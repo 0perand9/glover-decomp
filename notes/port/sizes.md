@@ -26,10 +26,10 @@ Per file: landload 4, sequencer 2
 |---|---|---|---|---|---|
 | lib/audiodrv/src/sequencer.c:1612 | sndBankInit | address arithmetic in bytes | `` | (ALADPCMloop *)(((u32) bank->waves[i]->waveInfo.adpcmWave.loop) + ((u32) bank)) | `bank->waves[i]->waveInfo.adpcmWave.loop = (ALADPCMloop *)((u32)bank->waves[i]->waveInfo.adpcmWave.loop + (u...` |
 | lib/audiodrv/src/sequencer.c:1615 | sndBankInit | address arithmetic in bytes | `` | (ALADPCMBook *)(((u32) bank->waves[i]->waveInfo.adpcmWave.book) + ((u32) bank)) | `bank->waves[i]->waveInfo.adpcmWave.book = (ALADPCMBook *)((u32)bank->waves[i]->waveInfo.adpcmWave.book + (u...` |
-| src/game/landload.c:1777 | landOpPlatAttach | address arithmetic in bytes | `` | (s16 *)(((gLandBuzzer->unk32 * 2) + ((s32) gLandBuzzer)) + 0x34) | `memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x34), *pp, 2);` |
-| src/game/landload.c:1779 | landOpPlatAttach | address arithmetic in bytes | `` | (s16 *)(((gLandBuzzer->unk32 * 2) + ((s32) gLandBuzzer)) + 0x40) | `memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x40), *pp, 2);` |
+| src/game/landload.c:1735 | landOpPlatAttach | address arithmetic in bytes | `` | (s16 *)(((gLandBuzzer->unk32 * 2) + ((s32) gLandBuzzer)) + 0x34) | `memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x34), *pp, 2);` |
+| src/game/landload.c:1737 | landOpPlatAttach | address arithmetic in bytes | `` | (s16 *)(((gLandBuzzer->unk32 * 2) + ((s32) gLandBuzzer)) + 0x40) | `memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x40), *pp, 2);` |
+| src/game/landload.c:2138 | landOpPlatSpin | address arithmetic in bytes | `` | (f32 *)(((((s16) shorts[0]) * 4) + ((s32) plat->spin)) + 0x38) | `memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);` |
 | src/game/landload.c:2241 | landOpPlatSpin | address arithmetic in bytes | `` | (f32 *)(((((s16) shorts[0]) * 4) + ((s32) plat->spin)) + 0x38) | `memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);` |
-| src/game/landload.c:2365 | landOpPlatSpin | address arithmetic in bytes | `` | (f32 *)(((((s16) shorts[0]) * 4) + ((s32) plat->spin)) + 0x38) | `memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);` |
 
 ## list-head view (layout: link member first) (3)
 
@@ -83,60 +83,60 @@ Per file: landload 60, player 10, draw 5, game 5, menu 4, title 4, bullet 2, lev
 | src/game/landload.c:504 | landLoad | literal size == sizeof | `landLoad:plat` | jalloc(.., 0x180) = sizeof(Plat) (holds pointers: size changes on LP64) | `plat = jalloc(0x180, 1, "Platform");` |
 | src/game/landload.c:641 | platAddPathPoint | literal size == sizeof | `Plat.path` | jalloc(.., 0x5C) = sizeof(PlatPath) (holds pointers: size changes on LP64) | `plat->path = jalloc(0x5C, 1, "Plat_Path");` |
 | src/game/landload.c:646 | platAddPathPoint | literal size == sizeof | `PlatPath.stops[]` | jalloc(.., 0x18) = sizeof(Stop) | `plat->path->stops[plat->path->numPoints] = jalloc(0x18, 1, "Path_Point");` |
-| src/game/landload.c:1134 | landOpPuzzle | literal size == sizeof | `gLandCondition` | jalloc(.., 0x10) = sizeof(Condition) (holds pointers: size changes on LP64) | `gLandCondition = jalloc(0x10, 1, "Condition");` |
-| src/game/landload.c:1139 | landOpPuzzle | literal size == sizeof | `Condition.volume` | jalloc(.., 0x24) = sizeof(CamCond) | `gLandCondition->volume = jalloc(0x24, 1, "CamCond");` |
-| src/game/landload.c:1186 | landOpPuzzle | literal size == sizeof | `gLandAction` | jalloc(.., 0x28) = sizeof(Action) (holds pointers: size changes on LP64) | `gLandAction = jalloc(0x28, 1, "Action");` |
-| src/game/landload.c:1195 | landOpPuzzle | literal size == sizeof | `Action.cam` | jalloc(.., 0x18) = sizeof(CamAction) | `gLandAction->cam = jalloc(0x18, 1, "CamAction");` |
-| src/game/landload.c:1283 | landOpGarib | literal size == sizeof | `gLandGaribGp` | jalloc(.., 0xD8) = sizeof(GaribGp) (holds pointers: size changes on LP64) | `gLandGaribGp = jalloc(0xD8, 1, name);` |
-| src/game/landload.c:1295 | landOpGarib | literal size == sizeof | `landOpGarib:g` | jalloc(.., 0xB0) = sizeof(Garib) (holds pointers: size changes on LP64) | `g = jalloc(0xB0, 1, "Garib");` |
-| src/game/landload.c:1352 | landOpPlatMvSpn | literal size == sizeof | `Plat.mvSpn` | jalloc(.., 0x40) = sizeof(PlatMvSpn) | `plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");` |
-| src/game/landload.c:1362 | landOpPlatMvSpn | literal size == sizeof | `Plat.mvSpn` | jalloc(.., 0x40) = sizeof(PlatMvSpn) | `plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");` |
+| src/game/landload.c:1174 | landOpPuzzle | literal size == sizeof | `gLandCondition` | jalloc(.., 0x10) = sizeof(Condition) (holds pointers: size changes on LP64) | `gLandCondition = jalloc(0x10, 1, "Condition");` |
+| src/game/landload.c:1179 | landOpPuzzle | literal size == sizeof | `Condition.volume` | jalloc(.., 0x24) = sizeof(CamCond) | `gLandCondition->volume = jalloc(0x24, 1, "CamCond");` |
+| src/game/landload.c:1215 | landOpPuzzle | literal size == sizeof | `gLandAction` | jalloc(.., 0x28) = sizeof(Action) (holds pointers: size changes on LP64) | `gLandAction = jalloc(0x28, 1, "Action");` |
+| src/game/landload.c:1223 | landOpPuzzle | literal size == sizeof | `Action.cam` | jalloc(.., 0x18) = sizeof(CamAction) | `gLandAction->cam = jalloc(0x18, 1, "CamAction");` |
+| src/game/landload.c:1297 | landOpGarib | literal size == sizeof | `gLandGaribGp` | jalloc(.., 0xD8) = sizeof(GaribGp) (holds pointers: size changes on LP64) | `gLandGaribGp = jalloc(0xD8, 1, name);` |
+| src/game/landload.c:1309 | landOpGarib | literal size == sizeof | `landOpGarib:g` | jalloc(.., 0xB0) = sizeof(Garib) (holds pointers: size changes on LP64) | `g = jalloc(0xB0, 1, "Garib");` |
+| src/game/landload.c:1366 | landOpPlatMvSpn | literal size == sizeof | `Plat.mvSpn` | jalloc(.., 0x40) = sizeof(PlatMvSpn) | `plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");` |
 | src/game/landload.c:1374 | landOpPlatMvSpn | literal size == sizeof | `Plat.mvSpn` | jalloc(.., 0x40) = sizeof(PlatMvSpn) | `plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");` |
-| src/game/landload.c:1399 | landOpPlatMvSpn | literal size == sizeof | `Plat.mvSpn` | jalloc(.., 0x40) = sizeof(PlatMvSpn) | `plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");` |
-| src/game/landload.c:1409 | landOpPlatMvSpn | literal size == sizeof | `Plat.mvSpn` | jalloc(.., 0x40) = sizeof(PlatMvSpn) | `plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");` |
-| src/game/landload.c:1418 | landOpPlatMvSpn | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
-| src/game/landload.c:1522 | landOpPlatRow | literal size == sizeof | `landOpPlatRow:plat` | jalloc(.., 0x180) = sizeof(Plat) (holds pointers: size changes on LP64) | `plat = jalloc(0x180, 1, "Rope_Plat");` |
-| src/game/landload.c:1534 | landOpPlatRow | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
-| src/game/landload.c:1537 | landOpPlatRow | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
-| src/game/landload.c:1594 | landOpPlatRow | literal size == sizeof | `landOpPlatRow:plat` | jalloc(.., 0x180) = sizeof(Plat) (holds pointers: size changes on LP64) | `plat = jalloc(0x180, 1, "Sine_Plat");` |
-| src/game/landload.c:1646 | landOpPlatRow | literal size == sizeof | `landOpPlatRow:plat` | jalloc(.., 0x180) = sizeof(Plat) (holds pointers: size changes on LP64) | `plat = jalloc(0x180, 1, "Orbit_Plat");` |
-| src/game/landload.c:1656 | landOpPlatRow | literal size == sizeof | `Plat.orbit` | jalloc(.., 0x4C) = sizeof(PlatOrbit) (holds pointers: size changes on LP64) | `plat->orbit = jalloc(0x4C, 1, "Plat_Orbit");` |
-| src/game/landload.c:1722 | landOpPlatAttach | literal size == sizeof | `gLandBuzzer` | jalloc(.., 0x80) = sizeof(Buzzer) (holds pointers: size changes on LP64) | `gLandBuzzer = jalloc(0x80, 1, "Buzzer");` |
-| src/game/landload.c:1825 | landOpPlatAttach | literal size == sizeof | `Plat.cat` | jalloc(.., 0x24) = sizeof(PlatCat) | `plat->cat = jalloc(0x24, 1, "Plat_Cat");` |
-| src/game/landload.c:1827 | landOpPlatAttach | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
-| src/game/landload.c:1831 | landOpPlatAttach | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
-| src/game/landload.c:1866 | landOpPlatAttach | literal size == sizeof | `landOpPlatAttach:tele` | jalloc(.., 0x18) = sizeof(Tele) (holds pointers: size changes on LP64) | `tele = jalloc(0x18, 1, "Plat_Tele");` |
-| src/game/landload.c:1887 | landOpPlatAttach | literal size == sizeof | `Plat.fan` | jalloc(.., 0x20) = sizeof(PlatFan) | `plat->fan = jalloc(0x20, 1, "Plat_Fan");` |
-| src/game/landload.c:1903 | landOpPlatAttach | literal size == sizeof | `Plat.fan` | jalloc(.., 0x20) = sizeof(PlatFan) | `plat->fan = jalloc(0x20, 1, "Plat_Magnet");` |
-| src/game/landload.c:1922 | landOpPlatAttach | literal size == sizeof | `Plat.rest` | jalloc(.., 0x20) = sizeof(ObjRest) | `plat->rest = jalloc(0x20, 1, "Plat_Rest");` |
-| src/game/landload.c:1998 | landOpPlatAttach | literal size == sizeof | `Plat.crumb` | jalloc(.., 0x34) = sizeof(PlatCrumb) (holds pointers: size changes on LP64) | `plat->crumb = jalloc(0x34, 1, "Plat_Crumb");` |
-| src/game/landload.c:2043 | landOpPlatAttach | literal size == sizeof | `Plat.push` | jalloc(.., 0x8) = sizeof(PlatPush) | `plat->push = jalloc(8, 1, "Plat_Push");` |
-| src/game/landload.c:2064 | landOpPlatAttach | literal size == sizeof | `Plat.conf` | jalloc(.., 0x18) = sizeof(PlatConf) | `plat->conf = jalloc(0x18, 1, "Plat_Conf");` |
-| src/game/landload.c:2100 | landOpPlatOrbit | literal size == sizeof | `Plat.orbit` | jalloc(.., 0x4C) = sizeof(PlatOrbit) (holds pointers: size changes on LP64) | `plat->orbit = jalloc(0x4C, 1, "Plat_Orbit");` |
-| src/game/landload.c:2185 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
-| src/game/landload.c:2188 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
-| src/game/landload.c:2233 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
-| src/game/landload.c:2236 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
-| src/game/landload.c:2251 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
-| src/game/landload.c:2254 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
-| src/game/landload.c:2286 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
-| src/game/landload.c:2289 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
-| src/game/landload.c:2318 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
-| src/game/landload.c:2321 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
-| src/game/landload.c:2338 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
-| src/game/landload.c:2341 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
-| src/game/landload.c:2357 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
-| src/game/landload.c:2360 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
-| src/game/landload.c:2405 | landOpPlatSpin | literal size == sizeof | `Plat.blur` | jalloc(.., 0x580) = sizeof(Blur) | `plat->blur = jalloc(0x580, 1, "Blur");` |
-| src/game/landload.c:2447 | landOpPlatPath | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
-| src/game/landload.c:2450 | landOpPlatPath | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
-| src/game/landload.c:2470 | landOpPlatPath | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
-| src/game/landload.c:2473 | landOpPlatPath | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
-| src/game/landload.c:2538 | landOpPlatPath | literal size == sizeof | `Plat.path` | jalloc(.., 0x5C) = sizeof(PlatPath) (holds pointers: size changes on LP64) | `plat->path = jalloc(0x5C, 1, "Plat_Path");` |
-| src/game/landload.c:2557 | landOpPlatProps | literal size == sizeof | `Actor.anim` | jalloc(.., 0x50) = sizeof(ActAnim) (holds pointers: size changes on LP64) | `plat->act.anim = jalloc(0x50, 1, "PlatAnim");` |
-| src/game/landload.c:2587 | landOpPlatProps | literal size == sizeof | `Plat.dest` | jalloc(.., 0x10) = sizeof(PlatDest) (holds pointers: size changes on LP64) | `plat->dest = jalloc(0x10, 1, "Plat_Dest");` |
-| src/game/landload.c:2647 | landOpPlatProps | literal size == sizeof | `landOpPlatProps:spike` | jalloc(.., 0xC) = sizeof(Spike) (holds pointers: size changes on LP64) | `spike = jalloc(0xC, 1, "spike");` |
-| src/game/landload.c:2664 | landOpPlatProps | literal size == sizeof | `Plat.str` | jalloc(.., 0x28) = sizeof(PlatStr) | `plat->str = jalloc(0x28, 1, "Plat_Str");` |
+| src/game/landload.c:1383 | landOpPlatMvSpn | literal size == sizeof | `Plat.mvSpn` | jalloc(.., 0x40) = sizeof(PlatMvSpn) | `plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");` |
+| src/game/landload.c:1405 | landOpPlatMvSpn | literal size == sizeof | `Plat.mvSpn` | jalloc(.., 0x40) = sizeof(PlatMvSpn) | `plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");` |
+| src/game/landload.c:1413 | landOpPlatMvSpn | literal size == sizeof | `Plat.mvSpn` | jalloc(.., 0x40) = sizeof(PlatMvSpn) | `plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");` |
+| src/game/landload.c:1421 | landOpPlatMvSpn | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
+| src/game/landload.c:1515 | landOpPlatRow | literal size == sizeof | `landOpPlatRow:plat` | jalloc(.., 0x180) = sizeof(Plat) (holds pointers: size changes on LP64) | `plat = jalloc(0x180, 1, "Rope_Plat");` |
+| src/game/landload.c:1527 | landOpPlatRow | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
+| src/game/landload.c:1530 | landOpPlatRow | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
+| src/game/landload.c:1574 | landOpPlatRow | literal size == sizeof | `landOpPlatRow:plat` | jalloc(.., 0x180) = sizeof(Plat) (holds pointers: size changes on LP64) | `plat = jalloc(0x180, 1, "Sine_Plat");` |
+| src/game/landload.c:1613 | landOpPlatRow | literal size == sizeof | `landOpPlatRow:plat` | jalloc(.., 0x180) = sizeof(Plat) (holds pointers: size changes on LP64) | `plat = jalloc(0x180, 1, "Orbit_Plat");` |
+| src/game/landload.c:1623 | landOpPlatRow | literal size == sizeof | `Plat.orbit` | jalloc(.., 0x4C) = sizeof(PlatOrbit) (holds pointers: size changes on LP64) | `plat->orbit = jalloc(0x4C, 1, "Plat_Orbit");` |
+| src/game/landload.c:1688 | landOpPlatAttach | literal size == sizeof | `gLandBuzzer` | jalloc(.., 0x80) = sizeof(Buzzer) (holds pointers: size changes on LP64) | `gLandBuzzer = jalloc(0x80, 1, "Buzzer");` |
+| src/game/landload.c:1780 | landOpPlatAttach | literal size == sizeof | `Plat.cat` | jalloc(.., 0x24) = sizeof(PlatCat) | `plat->cat = jalloc(0x24, 1, "Plat_Cat");` |
+| src/game/landload.c:1782 | landOpPlatAttach | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
+| src/game/landload.c:1786 | landOpPlatAttach | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
+| src/game/landload.c:1813 | landOpPlatAttach | literal size == sizeof | `landOpPlatAttach:tele` | jalloc(.., 0x18) = sizeof(Tele) (holds pointers: size changes on LP64) | `tele = jalloc(0x18, 1, "Plat_Tele");` |
+| src/game/landload.c:1831 | landOpPlatAttach | literal size == sizeof | `Plat.fan` | jalloc(.., 0x20) = sizeof(PlatFan) | `plat->fan = jalloc(0x20, 1, "Plat_Fan");` |
+| src/game/landload.c:1841 | landOpPlatAttach | literal size == sizeof | `Plat.fan` | jalloc(.., 0x20) = sizeof(PlatFan) | `plat->fan = jalloc(0x20, 1, "Plat_Magnet");` |
+| src/game/landload.c:1854 | landOpPlatAttach | literal size == sizeof | `Plat.rest` | jalloc(.., 0x20) = sizeof(ObjRest) | `plat->rest = jalloc(0x20, 1, "Plat_Rest");` |
+| src/game/landload.c:1928 | landOpPlatAttach | literal size == sizeof | `Plat.crumb` | jalloc(.., 0x34) = sizeof(PlatCrumb) (holds pointers: size changes on LP64) | `plat->crumb = jalloc(0x34, 1, "Plat_Crumb");` |
+| src/game/landload.c:1966 | landOpPlatAttach | literal size == sizeof | `Plat.push` | jalloc(.., 0x8) = sizeof(PlatPush) | `plat->push = jalloc(8, 1, "Plat_Push");` |
+| src/game/landload.c:1983 | landOpPlatAttach | literal size == sizeof | `Plat.conf` | jalloc(.., 0x18) = sizeof(PlatConf) | `plat->conf = jalloc(0x18, 1, "Plat_Conf");` |
+| src/game/landload.c:2015 | landOpPlatOrbit | literal size == sizeof | `Plat.orbit` | jalloc(.., 0x4C) = sizeof(PlatOrbit) (holds pointers: size changes on LP64) | `plat->orbit = jalloc(0x4C, 1, "Plat_Orbit");` |
+| src/game/landload.c:2091 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
+| src/game/landload.c:2094 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
+| src/game/landload.c:2131 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
+| src/game/landload.c:2134 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
+| src/game/landload.c:2147 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
+| src/game/landload.c:2150 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
+| src/game/landload.c:2175 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
+| src/game/landload.c:2178 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
+| src/game/landload.c:2199 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
+| src/game/landload.c:2202 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
+| src/game/landload.c:2217 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
+| src/game/landload.c:2220 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
+| src/game/landload.c:2234 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
+| src/game/landload.c:2237 | landOpPlatSpin | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
+| src/game/landload.c:2278 | landOpPlatSpin | literal size == sizeof | `Plat.blur` | jalloc(.., 0x580) = sizeof(Blur) | `plat->blur = jalloc(0x580, 1, "Blur");` |
+| src/game/landload.c:2318 | landOpPlatPath | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
+| src/game/landload.c:2321 | landOpPlatPath | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
+| src/game/landload.c:2339 | landOpPlatPath | literal size == sizeof | `Plat.spin` | jalloc(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `plat->spin = jalloc(0x98, 1, "Plat_Spin");` |
+| src/game/landload.c:2342 | landOpPlatPath | literal size == sizeof | `Plat.spin` | memZero(.., 0x98) = sizeof(PlatSpin) (holds pointers: size changes on LP64) | `memZero(plat->spin, 0x98);` |
+| src/game/landload.c:2398 | landOpPlatPath | literal size == sizeof | `Plat.path` | jalloc(.., 0x5C) = sizeof(PlatPath) (holds pointers: size changes on LP64) | `plat->path = jalloc(0x5C, 1, "Plat_Path");` |
+| src/game/landload.c:2416 | landOpPlatProps | literal size == sizeof | `Actor.anim` | jalloc(.., 0x50) = sizeof(ActAnim) (holds pointers: size changes on LP64) | `plat->act.anim = jalloc(0x50, 1, "PlatAnim");` |
+| src/game/landload.c:2445 | landOpPlatProps | literal size == sizeof | `Plat.dest` | jalloc(.., 0x10) = sizeof(PlatDest) (holds pointers: size changes on LP64) | `plat->dest = jalloc(0x10, 1, "Plat_Dest");` |
+| src/game/landload.c:2500 | landOpPlatProps | literal size == sizeof | `landOpPlatProps:spike` | jalloc(.., 0xC) = sizeof(Spike) (holds pointers: size changes on LP64) | `spike = jalloc(0xC, 1, "spike");` |
+| src/game/landload.c:2516 | landOpPlatProps | literal size == sizeof | `Plat.str` | jalloc(.., 0x28) = sizeof(PlatStr) | `plat->str = jalloc(0x28, 1, "Plat_Str");` |
 | src/game/levelcode.c:1385 | spaceBoss2Update | literal size == sizeof | `` | memZero(.., 0x38) = sizeof(Spr) (holds pointers: size changes on LP64) | `memZero((u8 *)&sSpaceSight, 0x38);` |
 | src/game/levplat.c:500 | atBonus | literal size == sizeof | `Plat.push` | jalloc(.., 0x8) = sizeof(PlatPush) | `n->push = jalloc(8, 1, "Plat_Push");` |
 | src/game/levplat.c:505 | atBonus | literal size == sizeof | `atBonus:p` | jalloc(.., 0x180) = sizeof(Plat) (holds pointers: size changes on LP64) | `p = jalloc(0x180, 1, "Plat");` |
@@ -147,7 +147,7 @@ Per file: landload 60, player 10, draw 5, game 5, menu 4, title 4, bullet 2, lev
 | src/game/namescr.c:223 | difficultyUpdate | literal size == sizeof | `` | memZero(.., 0x1C) = sizeof(SaveSlot) | `memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);` |
 | src/game/namescr.c:229 | difficultyUpdate | literal size == sizeof | `` | memZero(.., 0x1C) = sizeof(SaveSlot) | `memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);` |
 | src/game/nme.c:317 | nmeCreate | literal size == sizeof | `nmeCreate:o` | memZero(.., 0x300) = sizeof(Nme) (holds pointers: size changes on LP64) | `memZero(o, 0x300);` |
-| src/game/nmeai.c:92 | NMEInitInstruction | literal size == sizeof | `NMEInitInstruction#dest*` | jalloc(.., 0x48) = sizeof(Instr) | `*dest = jalloc(0x48, 1, "Instruct");` |
+| src/game/nmeai.c:114 | NMEInitInstruction | literal size == sizeof | `NMEInitInstruction#dest*` | jalloc(.., 0x48) = sizeof(Instr) | `*dest = jalloc(0x48, 1, "Instruct");` |
 | src/game/particle.c:225 | pclInit | literal size == sizeof | `` | memZero(.., 0xE4) = sizeof(Actor) (holds pointers: size changes on LP64) | `memZero((u8 *)&gPcls[n].act, 0xE4);` |
 | src/game/player.c:1534 | playerSetState | literal size == sizeof | `playerSetState:l` | jalloc(.., 0x58) = sizeof(LightNode) (holds pointers: size changes on LP64) | `l = jalloc(0x58, 1, "Light");` |
 | src/game/player.c:1540 | playerSetState | literal size == sizeof | `playerSetState:l` | jalloc(.., 0x58) = sizeof(LightNode) (holds pointers: size changes on LP64) | `l = jalloc(0x58, 1, "Light");` |
@@ -189,8 +189,8 @@ Per file: objbank 8, namescr 7, main 6, menu 6, game 5, jalloc 4, title 4, cheat
 | src/game/jalloc.c:485 | DMAGetSize | literal size, other | `DMAGetSize:hdr` | osWritebackDCache(.., 0x8) into u32 | `osWritebackDCache(hdr, 8);` |
 | src/game/jalloc.c:514 | DMAMemory | literal size, other | `DMAMemory:hdr` | osInvalDCache(.., 0x8) into u32 | `osInvalDCache(hdr, 8);` |
 | src/game/jalloc.c:515 | DMAMemory | literal size, other | `DMAMemory:hdr` | osWritebackDCache(.., 0x8) into u32 | `osWritebackDCache(hdr, 8);` |
-| src/game/landload.c:717 | landOpCameo | literal size, other | `gLandCameo` | jalloc(.., 0x60) into Seq (holds pointers: size changes on LP64) | `gLandCameo = jalloc(0x60, 1, "Cameo");` |
-| src/game/landload.c:724 | landOpCameo | literal size, other | `landOpCameo:inst` | jalloc(.., 0x1C) into u8 | `inst = jalloc(0x1C, 1, "CameoInst");` |
+| src/game/landload.c:760 | landOpCameo | literal size, other | `gLandCameo` | jalloc(.., 0x60) into Seq (holds pointers: size changes on LP64) | `gLandCameo = jalloc(0x60, 1, "Cameo");` |
+| src/game/landload.c:767 | landOpCameo | literal size, other | `landOpCameo:inst` | jalloc(.., 0x1C) into u8 | `inst = jalloc(0x1C, 1, "CameoInst");` |
 | src/game/levelcode.c:1549 | flythru2Update | literal size, other | `gCheatCode` | memFill(.., 0x8) into u8 | `memFill(gCheatCode, 0xFF, 8);` |
 | src/game/lzss.c:56 | lzssDecode | literal size, other | `sLzssWindow` | memFill(.., 0x1000) into u8 | `memFill(sLzssWindow, 0, LZSS_WINDOW_SIZE);` |
 | src/game/main.c:935 | gfxSendTasks | literal size, other | `gGfxFrame` | osWritebackDCache(.., 0x2B230) into u8 | `osWritebackDCache(gGfxFrame, 0x2B230);` |
@@ -322,7 +322,7 @@ Per file: puzzle 26, particle 23, bullet 17, shadow 10, actor 7, nme 7, audiomgr
 | src/game/game.c:545 | freeLevel2 | record view cast | `DLink.next` | Condition* from DLink* | `for (cond = (Condition *)puzzle->conds.sentinel.next; cond != (Condition *)&puzzle->conds.sentinel; cond = ...` |
 | src/game/game.c:545 | freeLevel2 | record view cast | `` | Condition* from DLink* | `for (cond = (Condition *)puzzle->conds.sentinel.next; cond != (Condition *)&puzzle->conds.sentinel; cond = ...` |
 | src/game/game.c:546 | freeLevel2 | record view cast | `DLink.next` | Condition* from DLink* | `condNext = (Condition *)cond->links.next;` |
-| src/game/landload.c:2526 | landOpPlatPath | record view cast | `PlatPath.stops[]` | Vec3f* from Stop* | `plat->act.pos = *(Vec3f *)plat->path->stops[(s16)shorts[0]];` |
+| src/game/landload.c:2387 | landOpPlatPath | record view cast | `PlatPath.stops[]` | Vec3f* from Stop* | `plat->act.pos = *(Vec3f *)plat->path->stops[(s16)shorts[0]];` |
 | src/game/levelcode.c:356 | piratesBossUpdate | record view cast | `` | Vec3f* from Quat* | `vec3Normalize((Vec3f *)&sPiratesSpinAxis);` |
 | src/game/nme.c:1532 | nmeGrab | record view cast | `nmeGrab#o` | Actor* from Nme* | `gBall.owner = (Actor *)o;` |
 | src/game/nme.c:1550 | nmeGrab | record view cast | `nmeGrab#o` | Actor* from Nme* | `gPlayerActor.owner = (Actor *)o;` |
@@ -331,9 +331,9 @@ Per file: puzzle 26, particle 23, bullet 17, shadow 10, actor 7, nme 7, audiomgr
 | src/game/nme.c:1743 | nmeUpdateFrogged | record view cast | `nmeUpdateFrogged#o` | Actor* from Nme* | `if (gPlayer.ridden == (Actor *)o) {` |
 | src/game/nme.c:1822 | nmeKill | record view cast | `nmeKill#o` | Actor* from Nme* | `if (gBall.owner == (Actor *)o) {` |
 | src/game/nme.c:1977 | nmeHit | record view cast | `nmeHit#o` | Actor* from Nme* | `if (gBall.owner == (Actor *)o) {` |
-| src/game/nmeai.c:914 | nmeUpdateChester | record view cast | `nmeUpdateChester#a` | Nme* from Actor* | `Nme *o = (Nme *)a;` |
-| src/game/nmeai.c:1189 | nmeUpdateLionfish | record view cast | `nmeUpdateLionfish#a` | Nme* from Actor* | `NmeAi *ai = &((Nme *)a)->ai;` |
-| src/game/nmeai.c:1190 | nmeUpdateLionfish | record view cast | `nmeUpdateLionfish#a` | Nme* from Actor* | `Nme *o = (Nme *)a;` |
+| src/game/nmeai.c:936 | nmeUpdateChester | record view cast | `nmeUpdateChester#a` | Nme* from Actor* | `Nme *o = (Nme *)a;` |
+| src/game/nmeai.c:1211 | nmeUpdateLionfish | record view cast | `nmeUpdateLionfish#a` | Nme* from Actor* | `NmeAi *ai = &((Nme *)a)->ai;` |
+| src/game/nmeai.c:1212 | nmeUpdateLionfish | record view cast | `nmeUpdateLionfish#a` | Nme* from Actor* | `Nme *o = (Nme *)a;` |
 | src/game/objbank.c:616 | objBankLoad | record view cast | `ObjBankEntry.obj` | Unk80150EA4Obj* from ActSkel* | `sp28 = (Unk80150EA4Obj *) gObjBanks[i].entries[j].obj;` |
 | src/game/particle.c:118 |  | record view cast | `` | WidgetSub* from PclTex* | `{ (WidgetSub *)&gPclTex[0], 0, 5, 160, 16, 32, 64, 1, 0 },` |
 | src/game/particle.c:119 |  | record view cast | `` | WidgetSub* from PclTex* | `{ (WidgetSub *)&gPclTex[1], 32, 2, 160, 32, 96, 96, 1, 0 },` |
@@ -410,8 +410,8 @@ Per file: draw 4, shadow 4, landload 3, main 3, light 2, texbank 2
 | src/game/draw.c:955 | mdlDrawNode | record view of bytes | `` | Mtx* from u8* | `((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;` |
 | src/game/draw.c:956 | mdlDrawNode | record view of bytes | `` | Mtx* from u8* | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
 | src/game/landload.c:398 | landLoad | record view of bytes | `landLoad:p` | PolyInfo* from u8* | `script = (PolyInfo *)p;` |
-| src/game/landload.c:782 | landOpCameo | record view of bytes | `landOpCameo:inst` | CameoInst* from u8* | `c->insts[c->count] = (CameoInst *)inst;` |
-| src/game/landload.c:2634 | landOpPlatProps | record view of bytes | `` | PolyInfo* from u8* | `((PolyInfo *)((u8 *)plat->act.planes + ((j << 7) - (j << 3))))->surf = surf;` |
+| src/game/landload.c:825 | landOpCameo | record view of bytes | `landOpCameo:inst` | CameoInst* from u8* | `c->insts[c->count] = (CameoInst *)inst;` |
+| src/game/landload.c:2488 | landOpPlatProps | record view of bytes | `` | PolyInfo* from u8* | `((PolyInfo *)((u8 *)plat->act.planes + ((j << 7) - (j << 3))))->surf = surf;` |
 | src/game/light.c:215 | lightsEmit | record view of bytes | `` | Light* from u8* | `l = (Light *)((u8 *)gLightBuf + (idx * 32 + sub * 16));` |
 | src/game/light.c:248 | lightsEmit | record view of bytes | `` | Light* from u8* | `l = (Light *)((u8 *)gLightBuf + (idx * 32 + sub * 16));` |
 | src/game/main.c:922 | gfxCloseTask | record view of bytes | `gGfxFrame` | Gfx* from u8* | `unused = (gDisplayListHead - ((Gfx *)gGfxFrame + 0x820)) * sizeof(Gfx);` |
@@ -443,7 +443,7 @@ Per file: collide 13, maths 6, landload 1, player 1, water 1
 | src/game/collide.c:1009 | polyEdgeDist | same-element view (portable) | `` | Vec3f* from f32* | `vec3AddScaled(hit, (Vec3f *)&poly->v[i * 3], (Vec3f *)&poly->v[i * 3 + 9], along);` |
 | src/game/collide.c:1583 | findFloor | same-element view (portable) | `` | f32* from Vec3f* | `dist = polyFloorDist(pos, &other->planes[i], (f32 *)&hit, best);` |
 | src/game/collide.c:1606 | findFloor | same-element view (portable) | `` | f32* from Vec3f* | `dist = polyFloorDist(pos, &plat->act.planes[i], (f32 *)&hit, best);` |
-| src/game/landload.c:2005 | landOpPlatAttach | same-element view (portable) | `` | Vec3f* from f32* | `plat->crumb->home = *(Vec3f *)&plat->act.pos.x;` |
+| src/game/landload.c:1932 | landOpPlatAttach | same-element view (portable) | `` | Vec3f* from f32* | `plat->crumb->home = *(Vec3f *)&plat->act.pos.x;` |
 | src/game/maths.c:671 | vec3RotateAxis | same-element view (portable) | `` | f32* from Vec3f* | `((f32 *)&t)[axis] = ((f32 *)src)[axis];` |
 | src/game/maths.c:671 | vec3RotateAxis | same-element view (portable) | `vec3RotateAxis#src` | f32* from Vec3f* | `((f32 *)&t)[axis] = ((f32 *)src)[axis];` |
 | src/game/maths.c:672 | vec3RotateAxis | same-element view (portable) | `` | f32* from Vec3f* | `((f32 *)&t)[u] = cosf(angle) * ((f32 *)src)[u] + -sinf(angle) * ((f32 *)src)[v];` |
@@ -463,14 +463,14 @@ Per file: landload 8, nme 5, camera 2, game 2, sound 2, nmetype 1
 | src/game/camera.c:111 | camInit | sizeof already | `` | memZero | `memZero((u8 *)&gCamera.lookAt, sizeof(Actor));` |
 | src/game/game.c:927 | levelSelect | sizeof already | `` | memZero | `memZero(&gSaveSlots[6], sizeof(SaveSlot));` |
 | src/game/game.c:1036 | timeTrial | sizeof already | `` | memZero | `memZero(&gSaveSlots[6], sizeof(SaveSlot));` |
-| src/game/landload.c:839 | landOpScenery | sizeof already | `` | jalloc | `tip = jalloc(sizeof(Tip), 1, "tip");` |
-| src/game/landload.c:867 | landOpScenery | sizeof already | `` | jalloc | `light = jalloc(sizeof(LightNode), 1, "Light");` |
-| src/game/landload.c:956 | landOpScenery | sizeof already | `` | jalloc | `act = jalloc(sizeof(Actor), 1, "Bkg_Actor");` |
-| src/game/landload.c:961 | landOpScenery | sizeof already | `` | jalloc | `act = jalloc(sizeof(Actor), 1, "Land_Actor");` |
-| src/game/landload.c:996 | landOpScenery | sizeof already | `` | jalloc | `wind = jalloc(sizeof(Wind), 1, "Wind");` |
-| src/game/landload.c:1008 | landOpScenery | sizeof already | `` | jalloc | `water = jalloc(sizeof(Water), 1, "Water");` |
-| src/game/landload.c:1023 | landOpScenery | sizeof already | `` | jalloc | `act = jalloc(sizeof(Actor), 1, "Wtr_Actor");` |
-| src/game/landload.c:1038 | landOpScenery | sizeof already | `` | jalloc | `bd = jalloc(sizeof(Backdrop), 1, "Backdrop");` |
+| src/game/landload.c:882 | landOpScenery | sizeof already | `` | jalloc | `tip = jalloc(sizeof(Tip), 1, "tip");` |
+| src/game/landload.c:910 | landOpScenery | sizeof already | `` | jalloc | `light = jalloc(sizeof(LightNode), 1, "Light");` |
+| src/game/landload.c:999 | landOpScenery | sizeof already | `` | jalloc | `act = jalloc(sizeof(Actor), 1, "Bkg_Actor");` |
+| src/game/landload.c:1004 | landOpScenery | sizeof already | `` | jalloc | `act = jalloc(sizeof(Actor), 1, "Land_Actor");` |
+| src/game/landload.c:1039 | landOpScenery | sizeof already | `` | jalloc | `wind = jalloc(sizeof(Wind), 1, "Wind");` |
+| src/game/landload.c:1051 | landOpScenery | sizeof already | `` | jalloc | `water = jalloc(sizeof(Water), 1, "Water");` |
+| src/game/landload.c:1066 | landOpScenery | sizeof already | `` | jalloc | `act = jalloc(sizeof(Actor), 1, "Wtr_Actor");` |
+| src/game/landload.c:1081 | landOpScenery | sizeof already | `` | jalloc | `bd = jalloc(sizeof(Backdrop), 1, "Backdrop");` |
 | src/game/nme.c:220 | nmeCopyMdlNode | sizeof already | `` | jalloc | `node = jalloc(sizeof(MdlNode), 1, "UniqAct");` |
 | src/game/nme.c:226 | nmeCopyMdlNode | sizeof already | `` | jalloc | `q = jalloc(sizeof(MdlSpr), 1, "UniqSpr");` |
 | src/game/nme.c:259 | nmeUniqueModel | sizeof already | `` | jalloc | `actor->model = jalloc(sizeof(ActSkel), 1, "UniqObjC");` |
