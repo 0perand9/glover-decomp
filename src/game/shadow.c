@@ -68,37 +68,6 @@ extern Gfx *gDisplayListHead;
 
 f32 findFloor(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col);
 
-/* Display-list macros with a block-local Gfx pointer each, as screen.c's
- * (notes/matching/shadow.md). */
-#define gDPPipeSync(pkt)                                                    \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = G_RDPPIPESYNC << 24;                                           \
-    _g->w1 = 0;                                                             \
-}
-
-#define gDPSetRenderMode(pkt, mode)                                         \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = (G_SETOTHERMODE_L << 24) | 0x00031D;                           \
-    _g->w1 = (u32)(mode);                                                   \
-}
-
-#define gDPSetCombine(pkt, muxs0, muxs1)                                    \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = (G_SETCOMBINE << 24) | ((muxs0) & 0xFFFFFF);                   \
-    _g->w1 = (u32)(muxs1);                                                  \
-}
-
-#define gDPSetPrimColor(pkt, m, l, r, g, b, a)                              \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = (G_SETPRIMCOLOR << 24) | (((m) & 0xFF) << 8) | ((l) & 0xFF);   \
-    _g->w1 = (((r) & 0xFF) << 24) | (((g) & 0xFF) << 16) |                  \
-             (((b) & 0xFF) << 8) | ((a) & 0xFF);                            \
-}
-
 /* This object's .data, in the ROM's order. Two bytes nothing references. */
 static u8 D_801F0230[2] = { 0, 0 };
 /* footprintDraw stores the picture's format here. */
@@ -274,18 +243,14 @@ void footprintsDraw(void) {
     Footprint *next;
     void *last = NULL;
 
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = G_CLEARGEOMETRYMODE << 24;
-        _g->w1 = G_LIGHTING;
-    }
+    gSPClearGeometryMode(gDisplayListHead++, G_LIGHTING);
     gDPPipeSync(gDisplayListHead++);
     if (gFog.enable) {
-        gDPSetRenderMode(gDisplayListHead++, 0xC8104B50);
-        gDPSetCombine(gDisplayListHead++, 0x1197FF, 0xFFFFFE38);
+        gDPSetRenderMode(gDisplayListHead++, G_RM_FOG_SHADE_A, G_RM_ZB_CLD_SURF2);
+        gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGBA_PRIM, G_CC_PASS2);
     } else {
-        gDPSetRenderMode(gDisplayListHead++, 0x00504B50);
-        gDPSetCombine(gDisplayListHead++, 0x119623, 0xFF2FFFFF);
+        gDPSetRenderMode(gDisplayListHead++, G_RM_ZB_CLD_SURF, G_RM_ZB_CLD_SURF2);
+        gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGBA_PRIM, G_CC_MODULATERGBA_PRIM);
     }
     for (fp = gFootprints.sentinel.prev; fp != &gFootprints.sentinel; fp = fp->prev) {
         if (fp->tex != NULL && fp->freeDelay == 0 && fp->alpha != 0) {
@@ -373,11 +338,8 @@ static void footprintDraw(Footprint *fp) {
     guMtxCatF(rot.m, trans.m, mtx.m);
     guMtxCatF(scale.m, mtx.m, mtx.m);
     guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = (G_MTX << 24) | 0x040040;
-        _g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;
-    }
+    gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,
+              G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
     fp->vtx[0].ob[0] = 10;
     fp->vtx[0].ob[1] = 0;
     fp->vtx[0].ob[2] = 10;
@@ -418,26 +380,12 @@ static void footprintDraw(Footprint *fp) {
     fp->vtx[3].cn[1] = 0xFF;
     fp->vtx[3].cn[2] = 0xFF;
     fp->vtx[3].cn[3] = fp->alpha;
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = (G_VTX << 24) | 0x00103F;
-        _g->w1 = (u32)fp->vtx;
-    }
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = (G_TRI2 << 24) | 0x040002;
-        _g->w1 = 0x00060004;
-    }
+    gSPVertex(gDisplayListHead++, fp->vtx, 4, 0);
+    gSP2Triangles(gDisplayListHead++, 2, 0, 1, 0, 3, 0, 2, 0);
     if (fp->flags & FOOTPRINT_QUAD) {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = (G_TRI2 << 24) | 0x000402;
-        _g->w1 = 0x00040006;
+        gSP2Triangles(gDisplayListHead++, 0, 2, 1, 0, 2, 0, 3, 0);
     }
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = G_POPMTX << 24;
-        _g->w1 = 0;
-    }
+    gSPPopMatrix(gDisplayListHead++, G_MTX_MODELVIEW);
 }
 
 /* Gives every platform that has a rest block a shadow: a black footprint on
@@ -516,26 +464,11 @@ static void shadowDraw(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vt
     guMtxCatF(rot.m, trans.m, mtx.m);
     guMtxCatF(scale.m, mtx.m, mtx.m);
     guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = (G_MTX << 24) | 0x040040;
-        _g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;
-    }
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = (G_VTX << 24) | 0x00103F;
-        _g->w1 = (u32)vtx;
-    }
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = (G_TRI2 << 24) | 0x040002;
-        _g->w1 = 0x00060004;
-    }
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = G_POPMTX << 24;
-        _g->w1 = 0;
-    }
+    gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,
+              G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
+    gSPVertex(gDisplayListHead++, vtx, 4, 0);
+    gSP2Triangles(gDisplayListHead++, 2, 0, 1, 0, 3, 0, 2, 0);
+    gSPPopMatrix(gDisplayListHead++, G_MTX_MODELVIEW);
 }
 
 /* The render state for a translucent textured surface, the texture times
@@ -543,11 +476,12 @@ static void shadowDraw(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vt
 void drawSetTranslucent(u8 alpha) {
     gDPPipeSync(gDisplayListHead++);
     if (gFog.enable) {
-        gDPSetRenderMode(gDisplayListHead++, 0xC8104B50);
-        gDPSetCombine(gDisplayListHead++, 0x1317FF, 0xFFFE7E38);
+        gDPSetRenderMode(gDisplayListHead++, G_RM_FOG_SHADE_A, G_RM_ZB_CLD_SURF2);
+        gDPSetCombineLERP(gDisplayListHead++, TEXEL0, 0, 1, SHADE, TEXEL0, 0, PRIMITIVE, 0,
+                          0, 0, 0, COMBINED, 0, 0, 0, COMBINED);
     } else {
-        gDPSetRenderMode(gDisplayListHead++, 0x00504B50);
-        gDPSetCombine(gDisplayListHead++, 0x119623, 0xFF2FFFFF);
+        gDPSetRenderMode(gDisplayListHead++, G_RM_ZB_CLD_SURF, G_RM_ZB_CLD_SURF2);
+        gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGBA_PRIM, G_CC_MODULATERGBA_PRIM);
     }
     gDPSetPrimColor(gDisplayListHead++, 0, 0, 0xFF, 0xFF, 0xFF, alpha);
 }
@@ -581,55 +515,16 @@ void shadowsDraw(void) {
     Actor *pl;
 
     if (gFog.enable) {
-        gDPSetRenderMode(gDisplayListHead++, 0xC8104B50);
-        gDPSetCombine(gDisplayListHead++, 0x1197FF, 0xFFFFFE38);
+        gDPSetRenderMode(gDisplayListHead++, G_RM_FOG_SHADE_A, G_RM_ZB_CLD_SURF2);
+        gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGBA_PRIM, G_CC_PASS2);
     } else {
-        gDPSetRenderMode(gDisplayListHead++, 0x00504B50);
-        gDPSetCombine(gDisplayListHead++, 0x119623, 0xFF2FFFFF);
+        gDPSetRenderMode(gDisplayListHead++, G_RM_ZB_CLD_SURF, G_RM_ZB_CLD_SURF2);
+        gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGBA_PRIM, G_CC_MODULATERGBA_PRIM);
     }
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = (G_SETOTHERMODE_H << 24) | 0x000E02;
-        _g->w1 = 0;
-    }
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = (G_SETTIMG << 24) | 0x700000;
-        _g->w1 = gTexShadow->pixels;
-    }
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = (G_SETTILE << 24) | 0x700000;
-        _g->w1 = 0x07000000 | 0 | (2 << 18) | ((gTexShadow->maskt & 0xF) << 14) | 0 | (2 << 8) |
-                 ((gTexShadow->masks & 0xF) << 4) | 0;
-    }
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = G_RDPLOADSYNC << 24;
-        _g->w1 = 0;
-    }
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = G_LOADBLOCK << 24;
-        _g->w1 = 0x07000000 | ((MIN(gTexShadow->width * gTexShadow->height - 1, 0x7FF)) & 0xFFF) << 12 |
-                 (((0x800 + MAX(1, gTexShadow->width * 2 / 8) - 1) / MAX(1, gTexShadow->width * 2 / 8)) & 0xFFF);
-    }
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = G_RDPPIPESYNC << 24;
-        _g->w1 = 0;
-    }
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = (G_SETTILE << 24) | 0x700000 | (((gTexShadow->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-        _g->w1 = 0 | 0 | (2 << 18) | ((gTexShadow->maskt & 0xF) << 14) | 0 | (2 << 8) |
-                 ((gTexShadow->masks & 0xF) << 4) | 0;
-    }
-    {
-        Gfx *_g = gDisplayListHead++;
-        _g->w0 = G_SETTILESIZE << 24;
-        _g->w1 = 0 | (((gTexShadow->width - 1) << 2) & 0xFFF) << 12 | (((gTexShadow->height - 1) << 2) & 0xFFF);
-    }
+    gDPSetTextureLUT(gDisplayListHead++, G_TT_NONE);
+    gDPLoadTextureBlock(gDisplayListHead++, gTexShadow->pixels, G_IM_FMT_IA, G_IM_SIZ_16b,
+                        gTexShadow->width, gTexShadow->height, 0, G_TX_CLAMP, G_TX_CLAMP,
+                        gTexShadow->masks, gTexShadow->maskt, G_TX_NOLOD, G_TX_NOLOD);
     for (b = gBullets.sentinel.prev; b != &gBullets.sentinel; b = b->prev) {
         pl = &gPlayerActor;
         if ((b->act.flags & 0x100) && b->act.eyeDistSq < 360000.0f) {
