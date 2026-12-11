@@ -77,6 +77,28 @@ static void nmeUpdateWilly(Nme *o);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
+/* landload.c's typed readers, over the extern landRead: they cannot come
+ * from landload.h, which landload.c includes ahead of landRead's body. */
+static inline void landReadS16(s16 *dst, u8 **pp) {
+    landRead(dst, pp, sizeof(s16));
+}
+
+static inline void landReadS32(s32 *dst, u8 **pp) {
+    landRead(dst, pp, sizeof(s32));
+}
+
+static inline void landReadU32(u32 *dst, u8 **pp) {
+    landRead(dst, pp, sizeof(u32));
+}
+
+static inline void landReadF32(f32 *dst, u8 **pp) {
+    landRead(dst, pp, sizeof(f32));
+}
+
+static inline void landReadVec3f(Vec3f *dst, u8 **pp) {
+    landRead(dst, pp, sizeof(Vec3f));
+}
+
 /* Reads one instruction from the level stream into a new "Instruct" record at
  * *dest: the opcode and duration, then the operands the opcode takes, then
  * the five common fields (written in every arm: the ROM's merged tails).
@@ -87,51 +109,51 @@ static void NMEInitInstruction(void *stream, Instr **dest) {
     s16 op;
     s16 duration;
 
-    landRead(&op, stream, 2);
-    landRead(&duration, stream, 2);
+    landReadS16(&op, stream);
+    landReadS16(&duration, stream);
     *dest = jalloc(0x48, 1, "Instruct");
     (*dest)->duration = duration;
     (*dest)->op = op;
     if (op == NME_OP_MOVE_TO || op == NME_OP_MOVE_DIR || op == NME_OP_MOVE_TO_XZ || op == NME_OP_TURN_TOWARD ||
         op == NME_OP_FOLLOW_PLAYER || op == NME_OP_ORBIT) {
-        landRead(&(*dest)->unk04, stream, 0xC);
-        landRead(&(*dest)->unk1C, stream, 4);
-        landRead(&(*dest)->condMin, stream, 4);
-        landRead(&(*dest)->condMax, stream, 4);
-        landRead(&(*dest)->flags, stream, 4);
-        landRead(&(*dest)->cond, stream, 2);
+        landReadVec3f(&(*dest)->unk04.v, stream);
+        landReadF32(&(*dest)->unk1C.f, stream);
+        landReadF32(&(*dest)->condMin, stream);
+        landReadF32(&(*dest)->condMax, stream);
+        landReadU32(&(*dest)->flags, stream);
+        landReadS16(&(*dest)->cond, stream);
     } else if (op == NME_OP_WANDER) {
-        landRead(&(*dest)->unk04, stream, 0xC);
-        landRead(&(*dest)->unk04.box.size, stream, 0xC);
+        landReadVec3f(&(*dest)->unk04.box.pos, stream);
+        landReadVec3f(&(*dest)->unk04.box.size, stream);
         landRead(&(*dest)->unk1C, stream, 4);
-        landRead(&(*dest)->condMin, stream, 4);
-        landRead(&(*dest)->condMax, stream, 4);
-        landRead(&(*dest)->flags, stream, 4);
-        landRead(&(*dest)->cond, stream, 2);
+        landReadF32(&(*dest)->condMin, stream);
+        landReadF32(&(*dest)->condMax, stream);
+        landReadU32(&(*dest)->flags, stream);
+        landReadS16(&(*dest)->cond, stream);
     } else if (op == NME_OP_ANIM_DUST || op == NME_OP_ACTION || op == NME_OP_ACTION_NOWAIT || op == NME_OP_PLAY_ANIM ||
                op == NME_OP_FLEE_PLAYER || op == NME_OP_START_ATTACK || op == NME_OP_SET_COOLDOWN ||
                op == NME_OP_END_ATTACK || op == NME_OP_GOTO || op == NME_OP_NOP || op == NME_OP_LOOP ||
                op == NME_OP_SET_LOOP || op == NME_OP_KILL) {
-        landRead(&(*dest)->unk04, stream, 4);
-        landRead(&(*dest)->unk1C, stream, 4);
-        landRead(&(*dest)->condMin, stream, 4);
-        landRead(&(*dest)->condMax, stream, 4);
-        landRead(&(*dest)->flags, stream, 4);
-        landRead(&(*dest)->cond, stream, 2);
+        landReadS32(&(*dest)->unk04.i, stream);
+        landReadS32(&(*dest)->unk1C.i, stream);
+        landReadF32(&(*dest)->condMin, stream);
+        landReadF32(&(*dest)->condMax, stream);
+        landReadU32(&(*dest)->flags, stream);
+        landReadS16(&(*dest)->cond, stream);
     } else if (op == NME_OP_FACE_PLAYER || op == NME_OP_CHARGE) {
         landRead(&(*dest)->unk04, stream, 4);
         landRead(&(*dest)->unk1C, stream, 4);
-        landRead(&(*dest)->condMin, stream, 4);
-        landRead(&(*dest)->condMax, stream, 4);
-        landRead(&(*dest)->flags, stream, 4);
-        landRead(&(*dest)->cond, stream, 2);
+        landReadF32(&(*dest)->condMin, stream);
+        landReadF32(&(*dest)->condMax, stream);
+        landReadU32(&(*dest)->flags, stream);
+        landReadS16(&(*dest)->cond, stream);
     } else if (op == NME_OP_GRAB || op == NME_OP_THROW || op == NME_OP_JUMP) {
-        landRead(&(*dest)->unk04, stream, 0xC);
-        landRead(&(*dest)->unk1C, stream, 4);
-        landRead(&(*dest)->condMin, stream, 4);
-        landRead(&(*dest)->condMax, stream, 4);
-        landRead(&(*dest)->flags, stream, 4);
-        landRead(&(*dest)->cond, stream, 2);
+        landReadVec3f(&(*dest)->unk04.v, stream);
+        landReadS32(&(*dest)->unk1C.i, stream);
+        landReadF32(&(*dest)->condMin, stream);
+        landReadF32(&(*dest)->condMax, stream);
+        landReadU32(&(*dest)->flags, stream);
+        landReadS16(&(*dest)->cond, stream);
     } else {
         debugPrint(sprintf(gDebugBuf, "NMEInitInstruction:error, unrecognised instruction %s\n", name));
     }
