@@ -1152,8 +1152,7 @@ static s32 landOpPuzzle(s16 op, u8 **pp) {
     }
     if (op == LAND_OP_NUMTIMES) {
         if (gLandPuzzle != NULL) {
-            memcpy(&gLandPuzzle->conds.repeats, *pp, 2);
-            *pp += 2;
+            landReadS16(&gLandPuzzle->conds.repeats, pp);
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have a NUMTIMES without a PUZZLE\n"));
         }
@@ -1161,8 +1160,7 @@ static s32 landOpPuzzle(s16 op, u8 **pp) {
     }
     if (op == LAND_OP_ANY) {
         if (gLandPuzzle != NULL) {
-            memcpy(&gLandPuzzle->conds.needed, *pp, 2);
-            *pp += 2;
+            landReadS16(&gLandPuzzle->conds.needed, pp);
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have an ANY without a PUZZLE\n"));
         }
@@ -1171,8 +1169,7 @@ static s32 landOpPuzzle(s16 op, u8 **pp) {
     if (op == LAND_OP_CONDITION) {
         if (gLandPuzzle != NULL) {
             hdr = shorts;
-            memcpy(hdr, *pp, 2);
-            *pp += 2;
+            landReadS16(hdr, pp);
             type = shorts[0];
             gLandCondition = jalloc(0x10, 1, "Condition");
             sub = type - LAND_COND_BASE;
@@ -1182,42 +1179,31 @@ static s32 landOpPuzzle(s16 op, u8 **pp) {
                 gLandCondition->volume = jalloc(0x24, 1, "CamCond");
                 switch (type) {
                 case LAND_COND_BASE + COND_ALWAYS:
-                    memcpy(gLandCondition->volume->unk00, *pp, 0xC);
-                    *pp += 0xC;
-                    memcpy(gLandCondition->volume->unk0C, *pp, 0xC);
-                    *pp += 0xC;
-                    memcpy(&gLandCondition->volume->unk18, *pp, 4);
-                    *pp += 4;
+                    landReadF32s(gLandCondition->volume->unk00, pp, 3);
+                    landReadF32s(gLandCondition->volume->unk0C, pp, 3);
+                    landReadS32(&gLandCondition->volume->unk18, pp);
                     break;
                 case LAND_COND_BASE + COND_PLAYER_IN_BOX:
                 case LAND_COND_BASE + COND_BALL_IN_BOX:
                 case LAND_COND_BASE + COND_CAMERA_IN_BOX:
-                    memcpy(gLandCondition->volume->unk00, *pp, 0xC);
-                    *pp += 0xC;
-                    memcpy(gLandCondition->volume->unk0C, *pp, 0xC);
-                    *pp += 0xC;
+                    landReadF32s(gLandCondition->volume->unk00, pp, 3);
+                    landReadF32s(gLandCondition->volume->unk0C, pp, 3);
                     break;
                 case LAND_COND_BASE + COND_PLAYER_IN_SPHERE:
                 case LAND_COND_BASE + COND_BALL_IN_SPHERE:
                 case LAND_COND_BASE + COND_CAMERA_IN_SPHERE:
-                    memcpy(gLandCondition->volume->unk00, *pp, 0xC);
-                    *pp += 0xC;
-                    memcpy(&gLandCondition->volume->unk18, *pp, 4);
-                    *pp += 4;
+                    landReadF32s(gLandCondition->volume->unk00, pp, 3);
+                    landReadS32(&gLandCondition->volume->unk18, pp);
                     break;
                 case LAND_COND_BASE + COND_PLAYER_IN_CYLINDER:
-                    memcpy(gLandCondition->volume->unk00, *pp, 0xC);
-                    *pp += 0xC;
-                    memcpy(gLandCondition->volume->unk0C, *pp, 8);
-                    *pp += 8;
+                    landReadF32s(gLandCondition->volume->unk00, pp, 3);
+                    landReadF32s(gLandCondition->volume->unk0C, pp, 2);
                     break;
                 }
             } else {
-                memcpy(hdr, *pp, 2);
-                *pp += 2;
+                landReadS16(hdr, pp);
                 gLandCondition->subject = shorts[0];
-                memcpy(&gLandCondition->value, *pp, 2);
-                *pp += 2;
+                landReadS16(&gLandCondition->value, pp);
             }
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have a CONDITION without a PUZZLE\n"));
@@ -1227,8 +1213,7 @@ static s32 landOpPuzzle(s16 op, u8 **pp) {
     if (op == LAND_OP_ACTION) {
         if (gLandPuzzle != NULL) {
             gLandAction = jalloc(0x28, 1, "Action");
-            memcpy(shorts, *pp, 2);
-            *pp += 2;
+            landReadS16(&shorts[0], pp);
             type = shorts[0];
             sub = type - LAND_ACTION_BASE;
             gLandAction->kind = sub;
@@ -1238,18 +1223,15 @@ static s32 landOpPuzzle(s16 op, u8 **pp) {
                 gLandAction->cam = jalloc(0x18, 1, "CamAction");
                 switch (type) {
                 case LAND_ACTION_BASE + ACTION_FOG:
-                    memcpy(&gLandAction->args, *pp, 0xA);
-                    *pp += 0xA;
+                    landReadS16s(gLandAction->args.w, pp, 5);
                     break;
                 case LAND_ACTION_BASE + ACTION_BACKDROP:
                     memcpy(&gLandAction->cam->unk00, *pp, 4);
                     *pp += 4;
                     break;
                 case LAND_ACTION_BASE + ACTION_SOUND:
-                    memcpy(shorts, *pp, 0x10);
-                    *pp += 0x10;
-                    memcpy(&gLandAction->cam->unk00, *pp, 0xC);
-                    *pp += 0xC;
+                    landReadS16s(shorts, pp, 8);
+                    landReadVec3f(&gLandAction->cam->unk00, pp);
                     gLandAction->args.w[0] = shorts[0];
                     gLandAction->args.w[1] = shorts[1];
                     gLandAction->args.w[2] = shorts[2];
@@ -1262,40 +1244,29 @@ static s32 landOpPuzzle(s16 op, u8 **pp) {
                 case LAND_ACTION_BASE + ACTION_CAM_BASE_HEIGHT:
                 case LAND_ACTION_BASE + ACTION_CAM_WANT_DIST:
                 case LAND_ACTION_BASE + 27:
-                    memcpy(&gLandAction->cam->unk00, *pp, 4);
-                    *pp += 4;
+                    landReadF32(&gLandAction->cam->unk00.x, pp);
                     break;
                 case LAND_ACTION_BASE + 29:
-                    memcpy(&gLandAction->cam->unk00, *pp, 4);
-                    *pp += 4;
-                    memcpy(&gLandAction->cam->unk0C, *pp, 4);
-                    *pp += 4;
+                    landReadF32(&gLandAction->cam->unk00.x, pp);
+                    landReadF32(&gLandAction->cam->unk0C, pp);
                     break;
                 case LAND_ACTION_BASE + ACTION_CAM_GLIDE:
                 case LAND_ACTION_BASE + 32:
-                    memcpy(&gLandAction->cam->unk00, *pp, 0xC);
-                    *pp += 0xC;
+                    landReadVec3f(&gLandAction->cam->unk00, pp);
                     break;
                 }
-                memcpy(&gLandAction->delay, *pp, 2);
-                *pp += 2;
+                landReadS16(&gLandAction->delay, pp);
             } else {
                 if (sub == ACTION_CAM_SHOT_PLAT || sub == ACTION_CAM_SHOT || sub == ACTION_CAM_MARK || sub == ACTION_PICKUP ||
                     sub == ACTION_NME_APPEAR || sub == ACTION_VELOCITY || sub == ACTION_CARRY) {
-                    memcpy(&gLandAction->args, *pp, 0xC);
-                    *pp += 0xC;
+                    landReadVec3f(&gLandAction->args.vec, pp);
                 } else if (sub == ACTION_QUAKE) {
-                    memcpy(&gLandAction->args, *pp, 8);
-                    *pp += 8;
+                    landReadS16s(gLandAction->args.w, pp, 4);
                 }
-                memcpy(&gLandAction->value, *pp, 4);
-                *pp += 4;
-                memcpy(&gLandAction->target, *pp, 2);
-                *pp += 2;
-                memcpy(&gLandAction->delay, *pp, 2);
-                *pp += 2;
-                memcpy(&gLandAction->flags, *pp, 4);
-                *pp += 4;
+                landReadF32(&gLandAction->value, pp);
+                landReadS16(&gLandAction->target, pp);
+                landReadS16(&gLandAction->delay, pp);
+                landReadS32(&gLandAction->flags, pp);
             }
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have an ACTION without a PUZZLE\n"));
@@ -1327,14 +1298,14 @@ static s32 landOpGarib(s16 op, u8 **pp) {
         garibGpAdd(gLandGaribGp);
         garibRingInit(&gLandGaribGp->list);
         gLandGaribGp->held = 1;
-        landRead(&gLandGaribGp->id, pp, 2);
-        landRead(&shorts[0], pp, 2);
+        landReadS16(&gLandGaribGp->id, pp);
+        landReadS16(&shorts[0], pp);
         gLandGaribGp->unkD1 = shorts[0];
         return 1;
     }
     if (op == LAND_OP_GARIB) {
-        landRead(&pos, pp, 0xC);
-        landRead(&kindFlags[0], pp, 4);
+        landReadVec3f(&pos, pp);
+        landReadU16s(kindFlags, pp, 2);
         g = jalloc(0xB0, 1, "Garib");
         garibGpAddGarib(gLandGaribGp, g);
         g->spr.pos = pos;
@@ -1366,12 +1337,12 @@ static s32 landOpGarib(s16 op, u8 **pp) {
         return 1;
     }
     if (op == LAND_OP_PICKUP) {
-        landRead(&shorts[0], pp, 2);
-        landRead(&shorts[1], pp, 2);
-        landRead(&shorts[2], pp, 2);
+        landReadS16(&shorts[0], pp);
+        landReadS16(&shorts[1], pp);
+        landReadS16(&shorts[2], pp);
         /* &pos here reaches $a0 as the helper's substituted EXPAND_SUM
          * argument, so the &pos below is re-materialized, not shared. */
-        landRead(&pos, pp, 0xC);
+        landReadVec3f(&pos, pp);
         if (shorts[0] != 7 && shorts[0] != 9) {
             collectNew(shorts[0], &pos, shorts[1], shorts[2]);
         }
