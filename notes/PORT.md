@@ -851,6 +851,11 @@ address, at fixed VIs, at "settled" points. For a PC build it needs:
 
 ## For the owner's decision
 
+**Decided 2026-12-11** (recorded in `HANDOFF.md`): 1 yes; 2 the SDK's
+macros go in `PR/gbi.h` itself, not a project header; 3 stands; 4
+libultraship plus our own layer; 5 read the user's ROM; 6 always keep the
+ROM's behaviour, with no fix option; 7 still open.
+
 1. **Apply the measured (a) items to the matching tree?** Ranks 1-4: 107
    `sizeof` spellings; nine retypes; the KSEG macro, which adds the SDK's
    public `OS_K0_TO_PHYSICAL` to `PR/os.h`; SDK names for 20 address-named

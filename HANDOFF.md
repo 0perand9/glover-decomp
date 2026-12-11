@@ -237,6 +237,24 @@ authority. Two rules govern what may land:
      `.rodata` begins at its pair; the debris sits in the gap in front and
      comes from `src/sn/linker_debris.s`. Where this file or
      `notes/TU_MAP.md` says "build stamp", read "linker debris in the gap".
+   - **Owner rulings of 2026-12-11** (on `notes/PORT.md`'s inventory).
+     - *Apply PORT.md's measured (a) items 1-4 to the matching tree*: literal
+       record sizes as `sizeof`, the nine pointer retypes, the SDK's public
+       `OS_K0_TO_PHYSICAL` (subtraction form) added to `PR/os.h` for the KSEG0
+       sites, and the SDK's names for the address-named SDK symbols.
+     - *`gSP*`/`gDP*` macros go in `PR/gbi.h`, in the SDK's names and
+       shapes*, and the hand-built command words are respelled with them
+       where the bytes stay identical. The original was written against the
+       SDK's gbi.h, so this is the plausible spelling, not a project header.
+       It supersedes "gbi.h is minimal on purpose". Raw opcodes become `G_`
+       constants where no macro fits.
+     - *The PC port*: libultraship (MIT) for the renderer, window, input and
+       audio output, plus our own layer for the scheduler, loaders and audio
+       pipeline; no recompiled ROM. Assets are read from the user's ROM at
+       startup and parsed into native records. The port always reproduces
+       the ROM's behaviour, including the unassigned reads and the
+       `gMsgTimeUp` read (values measured by the harness); there is no fix
+       option.
    - **`func_8014D3AC` is the vindication case.** Its 73/73 was rejected for
      the scalar-as-array trick; it was later matched 73/73 with the plain
      scalar. Holding the line cost one function's delay and bought a correct
