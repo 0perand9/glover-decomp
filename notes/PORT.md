@@ -698,15 +698,22 @@ then reverted. A deliberate change (C0) fails the same check.
 
 | rank | item | sites | measurement | risk / note |
 |---|---|---|---|---|
-| 1 | Spell literal record sizes as `sizeof(T)` (jalloc, memZero, memcpy between records) | 107 | **all 107 at once: identical** | none seen. Not the script reads: those are file widths |
-| 2 | Retype the plain pointers held as integers: R1-R9 above (`gPalAnimTex`, `Actor.statMtx`, `TextEntry.font`, `SeqTrack.bank`, `SeqTrack.pendingWave`, `gDrawStatMtx`, `D_8028DA38` in three files, `loadLandscape`/`loadRecord`, `func_801AEB0C`'s frame count) | 9 slots, ~30 lines | **each: identical** | each changes a header, so run objcheck per slot. R7 also removes a three-way declaration conflict |
-| 3 | KSEG0 arithmetic through `OS_K0_TO_PHYSICAL` (subtraction form) | 12 | **all 12: identical (objcheck and verify)** | the public SDK macro has to be added to `lib/libultra/include/PR/os.h`. Our `os_internal.h` `K0_TO_PHYS` (a mask) compiles differently and must not be used |
-| 4 | Call the SDK by its names, not `func_801C*`/`func_801D*`/`D_801F43D0`/`D_801F4790` | 20 names, 64 occurrences | **verify: identical** | objcheck's baseline keys relocations by name: refresh it in the same commit (2 objects) |
+| 1 | Spell literal record sizes as `sizeof(T)` (jalloc, memZero, memcpy between records) | 107 | **all 107 at once: identical** | none seen. Not the script reads: those are file widths. **Applied 2026-12-11** (feat/port-fixes): all 107 |
+| 2 | Retype the plain pointers held as integers: R1-R9 above (`gPalAnimTex`, `Actor.statMtx`, `TextEntry.font`, `SeqTrack.bank`, `SeqTrack.pendingWave`, `gDrawStatMtx`, `D_8028DA38` in three files, `loadLandscape`/`loadRecord`, `func_801AEB0C`'s frame count) | 9 slots, ~30 lines | **each: identical** | each changes a header, so run objcheck per slot. R7 also removes a three-way declaration conflict. **Applied 2026-12-11**: all nine, one commit each. R7 became `gScreenSprs.unk78` (the member at 0x8028DA38, as screen.c spells it), identical in all three files; `buildStatMtx` allocates `sizeof(Mtx)` |
+| 3 | KSEG0 arithmetic through `OS_K0_TO_PHYSICAL` (subtraction form) | 12 | **all 12: identical (objcheck and verify)** | the public SDK macro has to be added to `lib/libultra/include/PR/os.h`. Our `os_internal.h` `K0_TO_PHYS` (a mask) compiles differently and must not be used. **Applied 2026-12-11**: `PR/os.h` (new) has it; all 12 sites |
+| 4 | Call the SDK by its names, not `func_801C*`/`func_801D*`/`D_801F43D0`/`D_801F4790` | 20 names, 64 occurrences | **verify: identical** | objcheck's baseline keys relocations by name: refresh it in the same commit (2 objects). **Applied 2026-12-11**: all 20 (66 uses) through `notes/names/sdk.tsv`; rename.py collapses a hardcoded_syms.txt alias. The baseline refresh was the 17 SDK objects defining those addresses (symbol digests), not 2. `func_801C4030` -> `sqrtf` stays a jal with the files' declarations |
 | 5 | A project gbi macro header; the hand-built words and the four file-local macro copies respelled as macros | 852 stores, 69 uses | **screen.c's two backdrop functions: identical** | owner decision (gbi.h is minimal on purpose). Do it per function with objcheck: the masking `_SHIFTL` forms matched; unmasked specialisations may not |
-| 6 | The remaining plain pointer candidates (`TexBank.data`, `ObjBank.data`, `meshDraw:sp48`, the `pclSpawn` parameters, `gameLoop#arg`, two locals) | 8 | not measured | same pattern as rank 2 |
+| 6 | The remaining plain pointer candidates (`TexBank.data`, `ObjBank.data`, `meshDraw:sp48`, the `pclSpawn` parameters, `gameLoop#arg`, two locals) | 8 | **measured: 6 identical** | **Applied 2026-12-11**: TexBank.data, ObjBank.data (`void *`), both sp48 (`Texture *`), pclSpawn (`Spr *`, `Pcl *`), gameLoop (`void *`). Not applied: `nmeCopyMdlNode:i`, `releaseMeshNode:i` are loop indices (the scanner read `pp += i` as a conversion) |
 | 7 | Raw opcodes -> `G_` constants, where no macro is wanted | 98 | identical by construction (constant expressions) | none |
 | 8 | Typed script readers over `landRead` | 330 | **not measured** | the ROM inlines landRead at every read; an extra inline level must be shown to flatten, per handler |
-| 9 | Raw-offset accesses -> member accesses, where the member exists | 18 + 6 | not measured | each is a codegen question (cc1 sometimes keeps the add) |
+| 9 | Raw-offset accesses -> member accesses, where the member exists | 18 + 6 | **measured: none identical** | **Nothing applied 2026-12-11.** A member exists at 4 of the 24: landload.c's Buzzer `unk34[]`/`unk40[]` (landOpPlatAttach) and PlatSpin `angle` (landOpPlatSpin, twice); both index and pointer-plus spellings change func_80186420 / func_801877C0. No member exists at the rest: `gGfxFrame` is a `u8 *` into a padding-only GfxFrame (10), `Poly.v` is a flat `f32[21]` by ruling (6), dlRelocate walks bytes (3, a relocation view), sndBankInit's 2 are relocation adds |
+
+Ranks 1-4, 6 and 9 were applied (or measured and left) on 2026-12-11 in
+feat/port-fixes, each byte-identical, and notes/port/ was regenerated
+after them; the counts in the sections above are the inventory's, from
+before. One new candidate came out of rank 3: with the framebuffer K0
+conversion spelled through the macro, `gFramebuffers[]` has no integer
+arithmetic left and portscan lists it as a pointer candidate. Not measured.
 
 Deliberately not (a):
 * the relocation views (`Obj`, `S1`);
