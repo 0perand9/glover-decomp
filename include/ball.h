@@ -80,7 +80,7 @@ enum BallMaterial {
 };
 
 void ballInit(void);
-void func_801AEB0C(void *frames);
+void func_801AEB0C(s32 frames);
 void ballHit(void);
 void ballUpdate(void);
 void ballDestroy(void);
