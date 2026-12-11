@@ -220,13 +220,13 @@ s32 difficultyUpdate(MenuInput *input, State *state) {
         }
         switch (state->cur) {
         case DIFFICULTY_EASY:
-            memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
+            memZero(&gSaveSlots[gSaveSlotIndex], sizeof(SaveSlot));
             gSaveSlots[gSaveSlotIndex].unk11 = DIFFICULTY_EASY;
             sDifficultyChosen = 1;
             gMenuExitFade = 1;
             break;
         case DIFFICULTY_NORMAL:
-            memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
+            memZero(&gSaveSlots[gSaveSlotIndex], sizeof(SaveSlot));
             gSaveSlots[gSaveSlotIndex].unk11 = DIFFICULTY_NORMAL;
             sDifficultyChosen = 1;
             gMenuExitFade = 1;

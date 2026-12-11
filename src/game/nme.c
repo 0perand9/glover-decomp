@@ -314,7 +314,7 @@ void nmeCreate(s32 type, f32 x, f32 y, f32 z, s32 arg4, f32 heading) {
     Nme *o = &gNmes[gNmeCount];
 
     memZero(o, 0xE4);
-    memZero(o, 0x300);
+    memZero(o, sizeof(Nme));
     actorLoadModel(&o->actor, gNmeModelNames[type], x, y, z, 0x1E);
     o->actor.unk22 = 0;
     eulerToQuat(&o->actor.orient, &o->actor.rot.x);

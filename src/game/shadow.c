@@ -19,6 +19,7 @@
 #include "common.h"
 #include "types.h"
 #include "PR/gbi.h"
+#include "PR/os.h"
 #include "actor.h"
 #include "anim.h"
 #include "ball.h"
@@ -338,7 +339,7 @@ static void footprintDraw(Footprint *fp) {
     guMtxCatF(rot.m, trans.m, mtx.m);
     guMtxCatF(scale.m, mtx.m, mtx.m);
     guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);
-    gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,
+    gSPMatrix(gDisplayListHead++, OS_K0_TO_PHYSICAL((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++),
               G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
     fp->vtx[0].ob[0] = 10;
     fp->vtx[0].ob[1] = 0;
@@ -401,7 +402,7 @@ void platShadowsCreate(void) {
         if (platform->rest != NULL) {
             pos = platform->act.pos;
             pos.y -= findFloor(&pos, &poly, &floorPlat, NULL) - 1.5;
-            shadow = jalloc(0x90, 1, "Footprint");
+            shadow = jalloc(sizeof(Footprint), 1, "Footprint");
             footprintInit(shadow, &pos, &poly->n, 20.0f, -1.0f, gTexShadow, 5, 0x400);
             shadow->plat = platform;
             shadow->alpha = shadow->alphaTo = 200;
@@ -464,7 +465,7 @@ static void shadowDraw(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vt
     guMtxCatF(rot.m, trans.m, mtx.m);
     guMtxCatF(scale.m, mtx.m, mtx.m);
     guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);
-    gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,
+    gSPMatrix(gDisplayListHead++, OS_K0_TO_PHYSICAL((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++),
               G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
     gSPVertex(gDisplayListHead++, vtx, 4, 0);
     gSP2Triangles(gDisplayListHead++, 2, 0, 1, 0, 3, 0, 2, 0);
@@ -716,7 +717,7 @@ void footprintStep(s16 side) {
         if (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->surf == SURF_WATER) {
             return;
         }
-        fp = jalloc(0x90, 1, "Footprint");
+        fp = jalloc(sizeof(Footprint), 1, "Footprint");
         fp->plat = gPlayerActor.col->plats[0];
         at.x = side;
         at.y = -(gPlayerActor.radius - 2.0f);

@@ -350,7 +350,7 @@ void modelAllocSprites(MdlNode *node) {
 
     if (node->nSub > 0) {
         for (i = 0; i < node->nSub; i++) {
-            spr = (Spr *)jalloc(0x38, 1, "Obj_Sprite");
+            spr = (Spr *)jalloc(sizeof(Spr), 1, "Obj_Sprite");
             spr->pic = node->sub[i].unk00;
             spr->pos = gVec3Zero;
             if ((node->sub[i].unk16 & 8) == 0) {

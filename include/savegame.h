@@ -99,7 +99,7 @@ extern s16 gSaveSlotIndex;
 extern u8 gSaveSigned;
 
 /* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. (savegame.c) */
-extern u64 D_801F43D0;
+extern u64 osClockRate;
 
 /* THE .bss OF src/game/savegame.c, ITS GLOBALS WHOLE AND IN ORDER
  * (include/README.md): gInitials, gSaveQueue. sSaveChecksums is static. */

@@ -171,7 +171,7 @@ static u8 D_80292C10;
 u8  D_80292C18[0x14];
 u64 gSchedAudioStack[SCHED_STACK_SIZE / sizeof(u64)];
 static u64 sSchedEventStack[SCHED_STACK_SIZE / sizeof(u64)];
-extern ModeEntry D_801F4790[];
+extern ModeEntry osViModeTable[];
 extern ModeEntry D_801F47B8[];
 extern void osViSetMode(void *arg0);
 /* Not <string.h>'s: a conflicting prototype keeps the call out of line
@@ -241,11 +241,11 @@ void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount) {
     osCreateMesgQueue(ctx->waitQ, ctx->waitBuf, 8);
 
     osCreateViManager(0xFE);
-    osViSetMode(&D_801F4790[viMode]);
+    osViSetMode(&osViModeTable[viMode]);
     osViBlack(1);
 
     if (D_80000300 == OS_TV_PAL) {
-        memcpy(&fld, &D_801F47B8[viMode], 0x14);
+        memcpy(&fld, &D_801F47B8[viMode], sizeof(ModeInfo));
         memcpy(D_80292C18, &D_801F47B8[viMode], 0x14);
         fld.vStart = (firstLine << 16) + lastLine;
         memcpy(&D_801F47B8[viMode], &fld, 0x14);
@@ -472,7 +472,7 @@ static void schedTimerLoop(Obj_80180024 *sc) {
     self = sc;
     osCreateMesgQueue(&mq, msgbuf, 8);
     schedAddClient(&gSched, &node, &mq);
-    osSetTimer(&timer, 0, (D_801F43D0 * 19667) / 1000000, &mq, (OSMesg)SCHED_TIMER_MSG);
+    osSetTimer(&timer, 0, (osClockRate * 19667) / 1000000, &mq, (OSMesg)SCHED_TIMER_MSG);
     while (1) {
         osRecvMesg(&mq, (OSMesg *)&msg, OS_MESG_BLOCK);
         if (msg == SCHED_TIMER_MSG) {

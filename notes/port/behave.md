@@ -34,11 +34,11 @@ not. Port: `static inline`, or compile with -fgnu89-inline.
 | src/game/collect.c:937 | gainLife | extern (gnu89) |
 | src/game/collide.c:984 | vec3Reflect | extern (gnu89) |
 | src/game/debug.c:507 | func_80181FC4 | static |
-| src/game/draw.c:305 | loadModel | static |
+| src/game/draw.c:306 | loadModel | static |
 | src/game/game.c:251 | drainSceneList | static |
 | src/game/game.c:264 | func_8011C870 | extern (gnu89) |
-| src/game/game.c:1290 | func_8011FD64 | extern (gnu89) |
-| src/game/game.c:1300 | initLevelSystems | extern (gnu89) |
+| src/game/game.c:1289 | func_8011FD64 | extern (gnu89) |
+| src/game/game.c:1299 | initLevelSystems | extern (gnu89) |
 | src/game/landload.c:685 | landRead | extern (gnu89) |
 | src/game/landload.c:693 | landReadU8 | static |
 | src/game/landload.c:697 | landReadS16 | static |
@@ -73,14 +73,14 @@ not. Port: `static inline`, or compile with -fgnu89-inline.
 | src/game/platform.c:217 | platUnlink | extern (gnu89) |
 | src/game/platform.c:1433 | platFind | extern (gnu89) |
 | src/game/player.c:4255 | playerLockInput | extern (gnu89) |
-| src/game/screen.c:265 | ceildiv | static |
-| src/game/screen.c:418 | screenSprUnlink | extern (gnu89) |
-| src/game/screen.c:429 | screenSprLink | extern (gnu89) |
-| src/game/screen.c:688 | step8 | static |
-| src/game/screen.c:698 | step16 | static |
-| src/game/shadow.c:115 | footprintInit | extern (gnu89) |
-| src/game/shadow.c:170 | footprintLink | extern (gnu89) |
-| src/game/shadow.c:202 | footprintFree | extern (gnu89) |
+| src/game/screen.c:266 | ceildiv | static |
+| src/game/screen.c:419 | screenSprUnlink | extern (gnu89) |
+| src/game/screen.c:430 | screenSprLink | extern (gnu89) |
+| src/game/screen.c:689 | step8 | static |
+| src/game/screen.c:699 | step16 | static |
+| src/game/shadow.c:116 | footprintInit | extern (gnu89) |
+| src/game/shadow.c:171 | footprintLink | extern (gnu89) |
+| src/game/shadow.c:203 | footprintFree | extern (gnu89) |
 | src/game/slotsel.c:79 | slotSelCopyToggle | extern (gnu89) |
 | src/game/sound.c:235 | ambSndUnlink | extern (gnu89) |
 | src/game/sound.c:637 | sfxSlotStart | extern (gnu89) |
@@ -192,8 +192,8 @@ Per file: light 9, ball 3, nmetype 3, platform 3, draw 2, screen 1, sound 1
 | src/game/ball.c:633 | ballUpdate | float->unsigned cast | `ballUpdate:spread` | (u32) of f32 | `v.x = (randInt((u32)spread) - spread / 2.0f) / 15.0f;` |
 | src/game/ball.c:634 | ballUpdate | float->unsigned cast | `ballUpdate:spread` | (u32) of f32 | `v.z = (randInt((u32)spread) - spread / 2.0f) / 15.0f;` |
 | src/game/ball.c:635 | ballUpdate | float->unsigned cast | `ballUpdate:spread` | (u32) of f32 | `v.y = randInt((u32)spread) / 50.0f;` |
-| src/game/draw.c:1171 | meshWaveUv | float->unsigned cast | `` | (u32) of f32 | `wave->u = (u32)((f32)base->u + sineWave(20.0f, (v->x + v->z) / D_801EC8E8, gModeFrames) * 300.0f);` |
-| src/game/draw.c:1172 | meshWaveUv | float->unsigned cast | `` | (u32) of f32 | `wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, gModeFrames) * 30...` |
+| src/game/draw.c:1172 | meshWaveUv | float->unsigned cast | `` | (u32) of f32 | `wave->u = (u32)((f32)base->u + sineWave(20.0f, (v->x + v->z) / D_801EC8E8, gModeFrames) * 300.0f);` |
+| src/game/draw.c:1173 | meshWaveUv | float->unsigned cast | `` | (u32) of f32 | `wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, gModeFrames) * 30...` |
 | src/game/light.c:488 | ribbonDraw | float->unsigned cast | `ribbonDraw:step` | (u32) of f32 | `off.x = randInt((u32)step) - step / 2.0f;` |
 | src/game/light.c:489 | ribbonDraw | float->unsigned cast | `ribbonDraw:step` | (u32) of f32 | `off.y = randInt((u32)step) - step / 2.0f;` |
 | src/game/light.c:490 | ribbonDraw | float->unsigned cast | `ribbonDraw:step` | (u32) of f32 | `off.z = randInt((u32)step) - step / 2.0f;` |
@@ -203,13 +203,13 @@ Per file: light 9, ball 3, nmetype 3, platform 3, draw 2, screen 1, sound 1
 | src/game/light.c:496 | ribbonDraw | float->unsigned cast | `ribbonDraw:step` | (u32) of f32 | `off.x = randInt((u32)step);` |
 | src/game/light.c:497 | ribbonDraw | float->unsigned cast | `ribbonDraw:step` | (u32) of f32 | `off.y = randInt((u32)step);` |
 | src/game/light.c:498 | ribbonDraw | float->unsigned cast | `ribbonDraw:step` | (u32) of f32 | `off.z = randInt((u32)step);` |
-| src/game/nmetype.c:3063 | nmeUpdateEvilRobot | float->unsigned cast | `` | (u32) of f32 | `v.x = o->actor.radius / 3.0f + randInt((u32)(o->actor.radius / 2.0f));` |
-| src/game/nmetype.c:3067 | nmeUpdateEvilRobot | float->unsigned cast | `` | (u32) of f32 | `v.y = o->actor.radius / 3.0f + randInt((u32)(o->actor.radius / 2.0f));` |
-| src/game/nmetype.c:3071 | nmeUpdateEvilRobot | float->unsigned cast | `` | (u32) of f32 | `v.z = o->actor.radius / 3.0f + randInt((u32)(o->actor.radius / 2.0f));` |
+| src/game/nmetype.c:3055 | nmeUpdateEvilRobot | float->unsigned cast | `` | (u32) of f32 | `v.x = o->actor.radius / 3.0f + randInt((u32)(o->actor.radius / 2.0f));` |
+| src/game/nmetype.c:3059 | nmeUpdateEvilRobot | float->unsigned cast | `` | (u32) of f32 | `v.y = o->actor.radius / 3.0f + randInt((u32)(o->actor.radius / 2.0f));` |
+| src/game/nmetype.c:3063 | nmeUpdateEvilRobot | float->unsigned cast | `` | (u32) of f32 | `v.z = o->actor.radius / 3.0f + randInt((u32)(o->actor.radius / 2.0f));` |
 | src/game/platform.c:148 | platsUpdate | float->unsigned cast | `` | (u32) of f32 | `pos.x += randInt((u32)(o->halfExt.x * 2)) - o->halfExt.x;` |
 | src/game/platform.c:149 | platsUpdate | float->unsigned cast | `` | (u32) of f32 | `pos.y += randInt((u32)(o->halfExt.y * 2)) - o->halfExt.y;` |
 | src/game/platform.c:150 | platsUpdate | float->unsigned cast | `` | (u32) of f32 | `pos.z += randInt((u32)(o->halfExt.z * 2)) - o->halfExt.z;` |
-| src/game/screen.c:926 | sprDraw | float->unsigned cast | `sprDraw:a` | (u32) of f32 | `gDPSetFogColor(gDisplayListHead++, gFog.r, gFog.g, gFog.b, (u32)a);` |
+| src/game/screen.c:927 | sprDraw | float->unsigned cast | `sprDraw:a` | (u32) of f32 | `gDPSetFogColor(gDisplayListHead++, gFog.r, gFog.g, gFog.b, (u32)a);` |
 | src/game/sound.c:578 | sfxPlayAt | float->unsigned cast | `sfxPlayAt:level` | (u8) of f32 | `handle = sndStartSound(sound, (u8)level, t, 0, SND_PRIO_DEFAULT);` |
 
 ## float->unsigned store (72)
@@ -229,16 +229,16 @@ Per file: light 12, game 10, water 10, nmetype 8, options 8, ball 4, screen 4, b
 | src/game/debug.c:477 | func_80181DC8 | float->unsigned store | `func_80181DC8:r` | u8 = f32 | `r = t;` |
 | src/game/debug.c:488 | func_80181DC8 | float->unsigned store | `func_80181DC8:g` | u8 = f32 | `g = t;` |
 | src/game/debug.c:499 | func_80181DC8 | float->unsigned store | `func_80181DC8:b` | u8 = f32 | `b = t;` |
-| src/game/game.c:1125 | timeTrial | float->unsigned store | `timeTrial:fade` | u8 = f32 | `fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;` |
-| src/game/game.c:1129 | timeTrial | float->unsigned store | `timeTrial:fade` | u8 = f32 | `fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;` |
-| src/game/game.c:1133 | timeTrial | float->unsigned store | `timeTrial:fade` | u8 = f32 | `fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;` |
-| src/game/game.c:1797 | eolScn | float->unsigned store | `eolScn:g` | u8 = f32 | `r = g = sineWave(4.0f, sEolTick, 0) * 64.0f + 127.0f + 64.0f;` |
-| src/game/game.c:1952 | eowScn | float->unsigned store | `eowScn:x` | u32 = f64 | `x = 160.0 - (f32)k / 2.0;` |
-| src/game/game.c:3909 | outroUpdate | float->unsigned store | `WidgetDesc.scaleStart` | u16 = f64 | `pcl->spr.anim.desc.scaleStart = (f32)pcl->spr.anim.desc.scaleStart * 0.6;` |
-| src/game/game.c:3910 | outroUpdate | float->unsigned store | `WidgetDesc.scaleEnd` | u16 = f64 | `pcl->spr.anim.desc.scaleEnd = (f32)pcl->spr.anim.desc.scaleEnd * 0.6;` |
-| src/game/game.c:4342 | introUpdate | float->unsigned store | `gAmbientR` | u8 = f32 | `gLights.a.l.col[0] = gLights.a.l.colc[0] = gAmbientR = gLights.a.l.col[0] * sIntroDimFactor;` |
-| src/game/game.c:4343 | introUpdate | float->unsigned store | `gAmbientG` | u8 = f32 | `gLights.a.l.col[1] = gLights.a.l.colc[1] = gAmbientG = gLights.a.l.col[1] * sIntroDimFactor;` |
-| src/game/game.c:4344 | introUpdate | float->unsigned store | `gAmbientB` | u8 = f32 | `gLights.a.l.col[2] = gLights.a.l.colc[2] = gAmbientB = gLights.a.l.col[2] * sIntroDimFactor;` |
+| src/game/game.c:1124 | timeTrial | float->unsigned store | `timeTrial:fade` | u8 = f32 | `fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;` |
+| src/game/game.c:1128 | timeTrial | float->unsigned store | `timeTrial:fade` | u8 = f32 | `fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;` |
+| src/game/game.c:1132 | timeTrial | float->unsigned store | `timeTrial:fade` | u8 = f32 | `fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;` |
+| src/game/game.c:1796 | eolScn | float->unsigned store | `eolScn:g` | u8 = f32 | `r = g = sineWave(4.0f, sEolTick, 0) * 64.0f + 127.0f + 64.0f;` |
+| src/game/game.c:1951 | eowScn | float->unsigned store | `eowScn:x` | u32 = f64 | `x = 160.0 - (f32)k / 2.0;` |
+| src/game/game.c:3908 | outroUpdate | float->unsigned store | `WidgetDesc.scaleStart` | u16 = f64 | `pcl->spr.anim.desc.scaleStart = (f32)pcl->spr.anim.desc.scaleStart * 0.6;` |
+| src/game/game.c:3909 | outroUpdate | float->unsigned store | `WidgetDesc.scaleEnd` | u16 = f64 | `pcl->spr.anim.desc.scaleEnd = (f32)pcl->spr.anim.desc.scaleEnd * 0.6;` |
+| src/game/game.c:4341 | introUpdate | float->unsigned store | `gAmbientR` | u8 = f32 | `gLights.a.l.col[0] = gLights.a.l.colc[0] = gAmbientR = gLights.a.l.col[0] * sIntroDimFactor;` |
+| src/game/game.c:4342 | introUpdate | float->unsigned store | `gAmbientG` | u8 = f32 | `gLights.a.l.col[1] = gLights.a.l.colc[1] = gAmbientG = gLights.a.l.col[1] * sIntroDimFactor;` |
+| src/game/game.c:4343 | introUpdate | float->unsigned store | `gAmbientB` | u8 = f32 | `gLights.a.l.col[2] = gLights.a.l.colc[2] = gAmbientB = gLights.a.l.col[2] * sIntroDimFactor;` |
 | src/game/levelcode.c:1424 | spaceBoss2Update | float->unsigned store | `Spr.a` | u8 = f64 | `sSpaceSight.a = sSpaceSight.a + MIN(MAX(-20.0, ((f32)sSpaceSightTarget - (f32)sSpaceSight.a) / 4.0), 20.0);` |
 | src/game/light.c:209 | lightsEmit | float->unsigned store | `lightsEmit:r` | u8 = f32 | `r = n->cur.x;` |
 | src/game/light.c:210 | lightsEmit | float->unsigned store | `lightsEmit:g` | u8 = f32 | `g = n->cur.y;` |
@@ -258,8 +258,8 @@ Per file: light 12, game 10, water 10, nmetype 8, options 8, ball 4, screen 4, b
 | src/game/nmetype.c:2961 | bulletSpawnScaled | float->unsigned store | `WidgetDesc.scaleStart` | u16 = f32 | `e->sub[1].anim.desc.scaleStart = e->sub[1].anim.desc.scaleStart * startScale;` |
 | src/game/nmetype.c:2962 | bulletSpawnScaled | float->unsigned store | `WidgetDesc.scaleEnd` | u16 = f32 | `e->sub[0].anim.desc.scaleEnd = e->sub[0].anim.desc.scaleEnd * endScale;` |
 | src/game/nmetype.c:2963 | bulletSpawnScaled | float->unsigned store | `WidgetDesc.scaleEnd` | u16 = f32 | `e->sub[1].anim.desc.scaleEnd = e->sub[1].anim.desc.scaleEnd * endScale;` |
-| src/game/nmetype.c:3410 | nmeTrailParticles | float->unsigned store | `WidgetDesc.scaleStart` | u16 = f32 | `p->spr.anim.desc.scaleStart = p->spr.anim.desc.scaleStart + r;` |
-| src/game/nmetype.c:3425 | nmeTrailParticles | float->unsigned store | `WidgetDesc.scaleStart` | u16 = f32 | `p->spr.anim.desc.scaleStart = p->spr.anim.desc.scaleStart + r;` |
+| src/game/nmetype.c:3402 | nmeTrailParticles | float->unsigned store | `WidgetDesc.scaleStart` | u16 = f32 | `p->spr.anim.desc.scaleStart = p->spr.anim.desc.scaleStart + r;` |
+| src/game/nmetype.c:3417 | nmeTrailParticles | float->unsigned store | `WidgetDesc.scaleStart` | u16 = f32 | `p->spr.anim.desc.scaleStart = p->spr.anim.desc.scaleStart + r;` |
 | src/game/options.c:163 | optionsUpdate | float->unsigned store | `ScreenSpr.a` | u8 = f32 | `gMusicSlider[j].a = FADE(gFgSwingAmp[0], 0xFF);` |
 | src/game/options.c:165 | optionsUpdate | float->unsigned store | `ScreenSpr.a` | u8 = f32 | `sSfxSlider[j].a = FADE(gFgSwingAmp[0], 0xFF);` |
 | src/game/options.c:167 | optionsUpdate | float->unsigned store | `ScreenSpr.a` | u8 = f32 | `gMusicSlider[j].a = FADE_HALF(gFgSwingAmp[0]);` |
@@ -272,10 +272,10 @@ Per file: light 12, game 10, water 10, nmetype 8, options 8, ball 4, screen 4, b
 | src/game/puzzle.c:263 | actionDo | float->unsigned store | `VentNode.on` | u8 = f32 | `n->on = a->value;` |
 | src/game/puzzle.c:275 | actionDo | float->unsigned store | `BuzzerNode.on` | u8 = f32 | `o->on = a->value;` |
 | src/game/puzzle.c:603 | actionDo | float->unsigned store | `PlatSpin.nextStop` | u8 = f32 | `p->spin->nextStop = a->value;` |
-| src/game/screen.c:524 | hudDraw | float->unsigned store | `TextEntry.a` | u8 = f32 | `D_801ED62C->a = (sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
-| src/game/screen.c:527 | hudDraw | float->unsigned store | `TextEntry.a` | u8 = f32 | `D_801ED630->a = (sineWave(2.0f, (gModeFrames + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
-| src/game/screen.c:530 | hudDraw | float->unsigned store | `TextEntry.a` | u8 = f32 | `D_801ED634->a = (sineWave(2.0f, (gModeFrames + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
-| src/game/screen.c:1402 | hudDrawStatus | float->unsigned store | `TextEntry.g` | u8 = f32 | `gHudMeters[0].text->r = gHudMeters[0].text->g =` |
+| src/game/screen.c:525 | hudDraw | float->unsigned store | `TextEntry.a` | u8 = f32 | `D_801ED62C->a = (sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
+| src/game/screen.c:528 | hudDraw | float->unsigned store | `TextEntry.a` | u8 = f32 | `D_801ED630->a = (sineWave(2.0f, (gModeFrames + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
+| src/game/screen.c:531 | hudDraw | float->unsigned store | `TextEntry.a` | u8 = f32 | `D_801ED634->a = (sineWave(2.0f, (gModeFrames + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
+| src/game/screen.c:1403 | hudDrawStatus | float->unsigned store | `TextEntry.g` | u8 = f32 | `gHudMeters[0].text->r = gHudMeters[0].text->g =` |
 | src/game/slotsel.c:178 | slotSelUpdate | float->unsigned store | `ScreenSpr.a` | u8 = f32 | `sSlotSprites[i].a = (state->cur == SLOT_ROW_SLOTS) ? PULSE(0.65) : 0xFF;` |
 | src/game/water.c:516 | underwaterUpdate | float->unsigned store | `Fog.r` | u8 = f32 | `gFog.r = gFog.r - d;` |
 | src/game/water.c:521 | underwaterUpdate | float->unsigned store | `Fog.g` | u8 = f32 | `gFog.g = gFog.g - d;` |
@@ -672,59 +672,59 @@ Per file: libsn 1
 | src/game/debug.c:484 | func_80181DC8 | double literal | 0.04 | `t = x * 0.04 * f1 + f1;` |
 | src/game/debug.c:495 | func_80181DC8 | double literal | 0.06 | `t = f2 / (x * 0.06 + 1.0);` |
 | src/game/debug.c:495 | func_80181DC8 | double literal | 1.0 | `t = f2 / (x * 0.06 + 1.0);` |
-| src/game/draw.c:1172 | meshWaveUv | double literal | 37.699111848 | `wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, gModeFrames) * 30...` |
-| src/game/draw.c:1272 | func_80145298 | double literal | 0.1 | `func_801C61A0(m2, (f32)(px * 0.1), (f32)(py * 0.1), (f32)(pz * 0.1));` |
-| src/game/game.c:1708 | eolScn | double literal | 0.6 | `slide->speed += 0.6;` |
-| src/game/game.c:1717 | eolScn | double literal | 0.3 | `slide->speed = -slide->speed * 0.3;` |
-| src/game/game.c:1721 | eolScn | double literal | 0.6 | `slide->speed -= 0.6;` |
-| src/game/game.c:1730 | eolScn | double literal | 0.3 | `slide->speed = -slide->speed * 0.3;` |
-| src/game/game.c:1738 | eolScn | double literal | 1.64 | `gFgObjs[i]->rot.y = gFgObjs[i - 1]->rot.y = angle = MIN(MAX(-1.64, angle), 1.5);` |
-| src/game/game.c:1738 | eolScn | double literal | 1.5 | `gFgObjs[i]->rot.y = gFgObjs[i - 1]->rot.y = angle = MIN(MAX(-1.64, angle), 1.5);` |
-| src/game/game.c:1744 | eolScn | double literal | 1.63 | `if (gFgObjs[i]->rot.y <= -1.63 \|\| gFgObjs[i]->rot.y >= 1.49) {` |
-| src/game/game.c:1744 | eolScn | double literal | 1.49 | `if (gFgObjs[i]->rot.y <= -1.63 \|\| gFgObjs[i]->rot.y >= 1.49) {` |
-| src/game/game.c:1755 | eolScn | double literal | 255.0 | `gFgObjs[6]->scale.x = gFgObjs[7]->scale.x = (f32)(MIN(slide->spr->a * 2, 0xFF) * 2) / 255.0;` |
-| src/game/game.c:1756 | eolScn | double literal | 1.4 | `gFgObjs[6]->scale.y = gFgObjs[7]->scale.y = (f32)(MIN(slide->spr->a * 2, 0xFF) * 1.4) / 255.0;` |
-| src/game/game.c:1756 | eolScn | double literal | 255.0 | `gFgObjs[6]->scale.y = gFgObjs[7]->scale.y = (f32)(MIN(slide->spr->a * 2, 0xFF) * 1.4) / 255.0;` |
-| src/game/game.c:1757 | eolScn | double literal | 1.4 | `gFgObjs[6]->scale.z = gFgObjs[7]->scale.z = (f32)(MIN(slide->spr->a * 2, 0xFF) * 1.4) / 255.0;` |
-| src/game/game.c:1757 | eolScn | double literal | 255.0 | `gFgObjs[6]->scale.z = gFgObjs[7]->scale.z = (f32)(MIN(slide->spr->a * 2, 0xFF) * 1.4) / 255.0;` |
-| src/game/game.c:1952 | eowScn | double literal | 160.0 | `x = 160.0 - (f32)k / 2.0;` |
-| src/game/game.c:1952 | eowScn | double literal | 2.0 | `x = 160.0 - (f32)k / 2.0;` |
-| src/game/game.c:1969 | eowScn | double literal | 1.7 | `gFgObjs[2]->pos.y = sEowWaveY * 1.7 + 87.0;` |
-| src/game/game.c:1969 | eowScn | double literal | 87.0 | `gFgObjs[2]->pos.y = sEowWaveY * 1.7 + 87.0;` |
-| src/game/game.c:1970 | eowScn | double literal | 6.28 | `gFgObjs[2]->rot.x = sEowWaveY * 6.28 / 200.0;` |
-| src/game/game.c:1970 | eowScn | double literal | 200.0 | `gFgObjs[2]->rot.x = sEowWaveY * 6.28 / 200.0;` |
-| src/game/game.c:1973 | eowScn | double literal | 1.3 | `sEowLetterSpeed[i] -= 1.3;` |
-| src/game/game.c:1978 | eowScn | double literal | 0.5 | `sEowLetterSpeed[i] *= -0.5;` |
-| src/game/game.c:1985 | eowScn | double literal | 1.3 | `sEowHeadingSpeed -= 1.3;` |
-| src/game/game.c:1987 | eowScn | double literal | 1.1 | `sEowWaveSpeed -= 1.1;` |
-| src/game/game.c:1992 | eowScn | double literal | 0.5 | `sEowHeadingSpeed *= -0.5;` |
-| src/game/game.c:2001 | eowScn | double literal | 0.5 | `sEowWaveSpeed *= -0.5;` |
-| src/game/game.c:2229 | levelTransition | double literal | 0.8 | `VSCALE(&gPlayerActor.scale, 0.8);` |
-| src/game/game.c:2269 | levelTransition | double literal | 16.666666666666668 | `sLevelTime = (f32)gPlayerStats[PSTAT_LEVEL_TIME] / 16.666666666666668;` |
-| src/game/game.c:2614 | levelExitObjUpdate | double literal | 3.141592654 | `gPlayerActor.targetRot.y = angleWrap(gCamEye.rot.y + 3.141592654);` |
-| src/game/game.c:2699 | menuCameraUpdate | double literal | 2.4 | `sMenuCamEye.z = sinf(sMenuCamAngle * 2.4) * 400.0f + 1000.0f;` |
-| src/game/game.c:2703 | menuCameraUpdate | double literal | 0.005 | `sMenuCamAngle += 0.005;` |
-| src/game/game.c:2711 | menuCameraOrbitUpdate | double literal | 2.4 | `sMenuOrbitEyeBase.y = sMenuOrbitEyeBase.y + sinf(sMenuOrbitAngle * 2.4);` |
-| src/game/game.c:2714 | menuCameraOrbitUpdate | double literal | 0.005 | `sMenuOrbitAngle = sMenuOrbitAngle + 0.005;` |
-| src/game/game.c:2763 | gameOverUpdate | double literal | 1.5 | `speed = sGameOverSpeed + 1.5;` |
-| src/game/game.c:2779 | gameOverUpdate | double literal | 0.7 | `sGameOverSpeed = -speed * 0.7;` |
-| src/game/game.c:2966 | caveUpdate | double literal | 1.570796327 | `gPlayerActor.targetRot.y = angleWrap(gCamEye.rot.y - 1.570796327);` |
-| src/game/game.c:3063 | pauseMenuUpdate | double literal | 0.9 | `gMusicVolumeNow *= 0.9;` |
-| src/game/game.c:3065 | pauseMenuUpdate | double literal | 0.9 | `gSfxVolumeNow *= 0.9;` |
-| src/game/game.c:3071 | pauseMenuUpdate | double literal | 0.1 | `gSfxVolumeNow += (sfxTarget - gSfxVolumeNow) * 0.1;` |
-| src/game/game.c:3072 | pauseMenuUpdate | double literal | 0.1 | `gMusicVolumeNow += (musicTarget - gMusicVolumeNow) * 0.1;` |
-| src/game/game.c:3661 | selLang | double literal | 0.01 | `if (angleDist(a->rot.z, 0.0f) <= 0.01) {` |
-| src/game/game.c:3664 | selLang | double literal | 3.141592654 | `if (-a->rot.z > 3.141592654) {` |
-| src/game/game.c:3665 | selLang | double literal | 0.1 | `a->rot.z = a->rot.z - MIN(angleDist(a->rot.z, 0.0f) / 2.0f, 0.1);` |
-| src/game/game.c:3667 | selLang | double literal | 0.1 | `a->rot.z = a->rot.z + MIN(angleDist(a->rot.z, 0.0f) / 2.0f, 0.1);` |
-| src/game/game.c:3670 | selLang | double literal | 3.141592654 | `if (a->rot.z > 3.141592654) {` |
-| src/game/game.c:3671 | selLang | double literal | 0.1 | `a->rot.z = a->rot.z + MIN(angleDist(a->rot.z, 0.0f) / 2.0f, 0.1);` |
-| src/game/game.c:3673 | selLang | double literal | 0.1 | `a->rot.z = a->rot.z - MIN(angleDist(a->rot.z, 0.0f) / 2.0f, 0.1);` |
-| src/game/game.c:3743 | levelExitRequest | double literal | 16.666666666666668 | `sLevelTime = (f32)gPlayerStats[PSTAT_LEVEL_TIME] / 16.666666666666668;` |
-| src/game/game.c:3909 | outroUpdate | double literal | 0.6 | `pcl->spr.anim.desc.scaleStart = (f32)pcl->spr.anim.desc.scaleStart * 0.6;` |
-| src/game/game.c:3910 | outroUpdate | double literal | 0.6 | `pcl->spr.anim.desc.scaleEnd = (f32)pcl->spr.anim.desc.scaleEnd * 0.6;` |
-| src/game/game.c:3911 | outroUpdate | double literal | 0.6 | `pcl->spr.scaleX = (f32)pcl->spr.scaleX * 0.6;` |
-| src/game/game.c:3912 | outroUpdate | double literal | 0.6 | `pcl->spr.scaleY = (f32)pcl->spr.scaleY * 0.6;` |
+| src/game/draw.c:1173 | meshWaveUv | double literal | 37.699111848 | `wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, gModeFrames) * 30...` |
+| src/game/draw.c:1273 | func_80145298 | double literal | 0.1 | `guTranslateF(m2, (f32)(px * 0.1), (f32)(py * 0.1), (f32)(pz * 0.1));` |
+| src/game/game.c:1707 | eolScn | double literal | 0.6 | `slide->speed += 0.6;` |
+| src/game/game.c:1716 | eolScn | double literal | 0.3 | `slide->speed = -slide->speed * 0.3;` |
+| src/game/game.c:1720 | eolScn | double literal | 0.6 | `slide->speed -= 0.6;` |
+| src/game/game.c:1729 | eolScn | double literal | 0.3 | `slide->speed = -slide->speed * 0.3;` |
+| src/game/game.c:1737 | eolScn | double literal | 1.64 | `gFgObjs[i]->rot.y = gFgObjs[i - 1]->rot.y = angle = MIN(MAX(-1.64, angle), 1.5);` |
+| src/game/game.c:1737 | eolScn | double literal | 1.5 | `gFgObjs[i]->rot.y = gFgObjs[i - 1]->rot.y = angle = MIN(MAX(-1.64, angle), 1.5);` |
+| src/game/game.c:1743 | eolScn | double literal | 1.63 | `if (gFgObjs[i]->rot.y <= -1.63 \|\| gFgObjs[i]->rot.y >= 1.49) {` |
+| src/game/game.c:1743 | eolScn | double literal | 1.49 | `if (gFgObjs[i]->rot.y <= -1.63 \|\| gFgObjs[i]->rot.y >= 1.49) {` |
+| src/game/game.c:1754 | eolScn | double literal | 255.0 | `gFgObjs[6]->scale.x = gFgObjs[7]->scale.x = (f32)(MIN(slide->spr->a * 2, 0xFF) * 2) / 255.0;` |
+| src/game/game.c:1755 | eolScn | double literal | 1.4 | `gFgObjs[6]->scale.y = gFgObjs[7]->scale.y = (f32)(MIN(slide->spr->a * 2, 0xFF) * 1.4) / 255.0;` |
+| src/game/game.c:1755 | eolScn | double literal | 255.0 | `gFgObjs[6]->scale.y = gFgObjs[7]->scale.y = (f32)(MIN(slide->spr->a * 2, 0xFF) * 1.4) / 255.0;` |
+| src/game/game.c:1756 | eolScn | double literal | 1.4 | `gFgObjs[6]->scale.z = gFgObjs[7]->scale.z = (f32)(MIN(slide->spr->a * 2, 0xFF) * 1.4) / 255.0;` |
+| src/game/game.c:1756 | eolScn | double literal | 255.0 | `gFgObjs[6]->scale.z = gFgObjs[7]->scale.z = (f32)(MIN(slide->spr->a * 2, 0xFF) * 1.4) / 255.0;` |
+| src/game/game.c:1951 | eowScn | double literal | 160.0 | `x = 160.0 - (f32)k / 2.0;` |
+| src/game/game.c:1951 | eowScn | double literal | 2.0 | `x = 160.0 - (f32)k / 2.0;` |
+| src/game/game.c:1968 | eowScn | double literal | 1.7 | `gFgObjs[2]->pos.y = sEowWaveY * 1.7 + 87.0;` |
+| src/game/game.c:1968 | eowScn | double literal | 87.0 | `gFgObjs[2]->pos.y = sEowWaveY * 1.7 + 87.0;` |
+| src/game/game.c:1969 | eowScn | double literal | 6.28 | `gFgObjs[2]->rot.x = sEowWaveY * 6.28 / 200.0;` |
+| src/game/game.c:1969 | eowScn | double literal | 200.0 | `gFgObjs[2]->rot.x = sEowWaveY * 6.28 / 200.0;` |
+| src/game/game.c:1972 | eowScn | double literal | 1.3 | `sEowLetterSpeed[i] -= 1.3;` |
+| src/game/game.c:1977 | eowScn | double literal | 0.5 | `sEowLetterSpeed[i] *= -0.5;` |
+| src/game/game.c:1984 | eowScn | double literal | 1.3 | `sEowHeadingSpeed -= 1.3;` |
+| src/game/game.c:1986 | eowScn | double literal | 1.1 | `sEowWaveSpeed -= 1.1;` |
+| src/game/game.c:1991 | eowScn | double literal | 0.5 | `sEowHeadingSpeed *= -0.5;` |
+| src/game/game.c:2000 | eowScn | double literal | 0.5 | `sEowWaveSpeed *= -0.5;` |
+| src/game/game.c:2228 | levelTransition | double literal | 0.8 | `VSCALE(&gPlayerActor.scale, 0.8);` |
+| src/game/game.c:2268 | levelTransition | double literal | 16.666666666666668 | `sLevelTime = (f32)gPlayerStats[PSTAT_LEVEL_TIME] / 16.666666666666668;` |
+| src/game/game.c:2613 | levelExitObjUpdate | double literal | 3.141592654 | `gPlayerActor.targetRot.y = angleWrap(gCamEye.rot.y + 3.141592654);` |
+| src/game/game.c:2698 | menuCameraUpdate | double literal | 2.4 | `sMenuCamEye.z = sinf(sMenuCamAngle * 2.4) * 400.0f + 1000.0f;` |
+| src/game/game.c:2702 | menuCameraUpdate | double literal | 0.005 | `sMenuCamAngle += 0.005;` |
+| src/game/game.c:2710 | menuCameraOrbitUpdate | double literal | 2.4 | `sMenuOrbitEyeBase.y = sMenuOrbitEyeBase.y + sinf(sMenuOrbitAngle * 2.4);` |
+| src/game/game.c:2713 | menuCameraOrbitUpdate | double literal | 0.005 | `sMenuOrbitAngle = sMenuOrbitAngle + 0.005;` |
+| src/game/game.c:2762 | gameOverUpdate | double literal | 1.5 | `speed = sGameOverSpeed + 1.5;` |
+| src/game/game.c:2778 | gameOverUpdate | double literal | 0.7 | `sGameOverSpeed = -speed * 0.7;` |
+| src/game/game.c:2965 | caveUpdate | double literal | 1.570796327 | `gPlayerActor.targetRot.y = angleWrap(gCamEye.rot.y - 1.570796327);` |
+| src/game/game.c:3062 | pauseMenuUpdate | double literal | 0.9 | `gMusicVolumeNow *= 0.9;` |
+| src/game/game.c:3064 | pauseMenuUpdate | double literal | 0.9 | `gSfxVolumeNow *= 0.9;` |
+| src/game/game.c:3070 | pauseMenuUpdate | double literal | 0.1 | `gSfxVolumeNow += (sfxTarget - gSfxVolumeNow) * 0.1;` |
+| src/game/game.c:3071 | pauseMenuUpdate | double literal | 0.1 | `gMusicVolumeNow += (musicTarget - gMusicVolumeNow) * 0.1;` |
+| src/game/game.c:3660 | selLang | double literal | 0.01 | `if (angleDist(a->rot.z, 0.0f) <= 0.01) {` |
+| src/game/game.c:3663 | selLang | double literal | 3.141592654 | `if (-a->rot.z > 3.141592654) {` |
+| src/game/game.c:3664 | selLang | double literal | 0.1 | `a->rot.z = a->rot.z - MIN(angleDist(a->rot.z, 0.0f) / 2.0f, 0.1);` |
+| src/game/game.c:3666 | selLang | double literal | 0.1 | `a->rot.z = a->rot.z + MIN(angleDist(a->rot.z, 0.0f) / 2.0f, 0.1);` |
+| src/game/game.c:3669 | selLang | double literal | 3.141592654 | `if (a->rot.z > 3.141592654) {` |
+| src/game/game.c:3670 | selLang | double literal | 0.1 | `a->rot.z = a->rot.z + MIN(angleDist(a->rot.z, 0.0f) / 2.0f, 0.1);` |
+| src/game/game.c:3672 | selLang | double literal | 0.1 | `a->rot.z = a->rot.z - MIN(angleDist(a->rot.z, 0.0f) / 2.0f, 0.1);` |
+| src/game/game.c:3742 | levelExitRequest | double literal | 16.666666666666668 | `sLevelTime = (f32)gPlayerStats[PSTAT_LEVEL_TIME] / 16.666666666666668;` |
+| src/game/game.c:3908 | outroUpdate | double literal | 0.6 | `pcl->spr.anim.desc.scaleStart = (f32)pcl->spr.anim.desc.scaleStart * 0.6;` |
+| src/game/game.c:3909 | outroUpdate | double literal | 0.6 | `pcl->spr.anim.desc.scaleEnd = (f32)pcl->spr.anim.desc.scaleEnd * 0.6;` |
+| src/game/game.c:3910 | outroUpdate | double literal | 0.6 | `pcl->spr.scaleX = (f32)pcl->spr.scaleX * 0.6;` |
+| src/game/game.c:3911 | outroUpdate | double literal | 0.6 | `pcl->spr.scaleY = (f32)pcl->spr.scaleY * 0.6;` |
 | src/game/input.c:445 | lookViewExit | double literal | 0.5 | `dir.z = sLookAtDistance * MIN(MAX(0.5, D_801EEB84), 1.0);` |
 | src/game/input.c:445 | lookViewExit | double literal | 1.0 | `dir.z = sLookAtDistance * MIN(MAX(0.5, D_801EEB84), 1.0);` |
 | src/game/input.c:552 | playerControls | double literal | 0.1 | `if (ABS(gCamEye.rot.x - gCamEye.targetRot.x) < 0.1 && ABS(gCamEye.rot.y - gCamEye.targetRot.y) < 0.1) {` |
@@ -831,7 +831,7 @@ Per file: libsn 1
 | src/game/main.c:1272 | measureRetrace | double literal | 4294967296.0 | `delta = delta + 4294967296.0;` |
 | src/game/main.c:1276 | measureRetrace | double literal | 50.0 | `D_80201000 = (D_80000300 == OS_TV_PAL) ? (delta * 50.0) : (delta * 60.0);` |
 | src/game/main.c:1276 | measureRetrace | double literal | 60.0 | `D_80201000 = (D_80000300 == OS_TV_PAL) ? (delta * 50.0) : (delta * 60.0);` |
-| src/game/main.c:1399 | levelUpdate | double literal | 301.87 | `zoom = 301.87 / func_801C4030((f32)(gViewFov * gViewFov * gViewFov));` |
+| src/game/main.c:1399 | levelUpdate | double literal | 301.87 | `zoom = 301.87 / sqrtf((f32)(gViewFov * gViewFov * gViewFov));` |
 | src/game/main.c:1401 | levelUpdate | double literal | 0.3 | `D_801EEB80 = (D_801EEB98 * zoom < 0.3) ? 0.3f : D_801EEB98 * zoom;` |
 | src/game/main.c:1402 | levelUpdate | double literal | 0.5 | `D_801EEB84 = (D_801EEB9C * zoom < 0.5) ? 0.5f : D_801EEB9C * zoom;` |
 | src/game/maths.c:129 | acosTable | double literal | 1.000001 | `if (x > 1.000001) {` |
@@ -1050,17 +1050,17 @@ Per file: libsn 1
 | src/game/nmetype.c:2825 | nmeUpdateEvilGlove | double literal | 11.0 | `platFind(1)->act.scale.y -= 11.0 / 70.0;` |
 | src/game/nmetype.c:2825 | nmeUpdateEvilGlove | double literal | 70.0 | `platFind(1)->act.scale.y -= 11.0 / 70.0;` |
 | src/game/nmetype.c:2944 | nmeUpdateKloset | double literal | 0.8 | `o->actor.shadow->size = o->actor.col->spheres[0].unk18 * 0.8;` |
-| src/game/nmetype.c:3042 | nmeUpdateEvilRobot | double literal | 0.6 | `o->actor.vel.x *= 0.6;` |
-| src/game/nmetype.c:3043 | nmeUpdateEvilRobot | double literal | 0.6 | `o->actor.vel.z *= 0.6;` |
-| src/game/nmetype.c:3093 | nmeUpdateEvilRobot | double literal | 0.6 | `o->actor.vel.x *= 0.6;` |
-| src/game/nmetype.c:3094 | nmeUpdateEvilRobot | double literal | 0.01 | `o->actor.rot.z += 0.01;` |
-| src/game/nmetype.c:3095 | nmeUpdateEvilRobot | double literal | 0.6 | `o->actor.vel.z *= 0.6;` |
-| src/game/nmetype.c:3155 | nmeUpdateEvilRobot | double literal | 0.35 | `o->actor.rot.y = angleWrap(o->actor.rot.y + 0.35);` |
-| src/game/nmetype.c:3158 | nmeUpdateEvilRobot | double literal | 0.35 | `o->actor.rot.y = angleWrap(o->actor.rot.y - 0.35);` |
-| src/game/nmetype.c:3182 | nmeUpdateEvilRobot | double literal | 0.2 | `VSCALE(&pl1->act.vel, 0.2);` |
-| src/game/nmetype.c:3188 | nmeUpdateEvilRobot | double literal | 0.18 | `VSCALE(&pl2->act.vel, 0.18);` |
-| src/game/nmetype.c:3212 | nmeUpdateEvilRobot | double literal | 0.4 | `sEvilRobotExhaustAngle += 0.4;` |
-| src/game/nmetype.c:3338 | nmeUpdateEvilRobot | double literal | 175.5 | `if (o->actor.anim->ended == 0xD \|\| 175.5 <= o->actor.anim->frame) {` |
+| src/game/nmetype.c:3034 | nmeUpdateEvilRobot | double literal | 0.6 | `o->actor.vel.x *= 0.6;` |
+| src/game/nmetype.c:3035 | nmeUpdateEvilRobot | double literal | 0.6 | `o->actor.vel.z *= 0.6;` |
+| src/game/nmetype.c:3085 | nmeUpdateEvilRobot | double literal | 0.6 | `o->actor.vel.x *= 0.6;` |
+| src/game/nmetype.c:3086 | nmeUpdateEvilRobot | double literal | 0.01 | `o->actor.rot.z += 0.01;` |
+| src/game/nmetype.c:3087 | nmeUpdateEvilRobot | double literal | 0.6 | `o->actor.vel.z *= 0.6;` |
+| src/game/nmetype.c:3147 | nmeUpdateEvilRobot | double literal | 0.35 | `o->actor.rot.y = angleWrap(o->actor.rot.y + 0.35);` |
+| src/game/nmetype.c:3150 | nmeUpdateEvilRobot | double literal | 0.35 | `o->actor.rot.y = angleWrap(o->actor.rot.y - 0.35);` |
+| src/game/nmetype.c:3174 | nmeUpdateEvilRobot | double literal | 0.2 | `VSCALE(&pl1->act.vel, 0.2);` |
+| src/game/nmetype.c:3180 | nmeUpdateEvilRobot | double literal | 0.18 | `VSCALE(&pl2->act.vel, 0.18);` |
+| src/game/nmetype.c:3204 | nmeUpdateEvilRobot | double literal | 0.4 | `sEvilRobotExhaustAngle += 0.4;` |
+| src/game/nmetype.c:3330 | nmeUpdateEvilRobot | double literal | 175.5 | `if (o->actor.anim->ended == 0xD \|\| 175.5 <= o->actor.anim->frame) {` |
 | src/game/options.c:119 | optionsUpdate | double literal | 0.2 | `gFgObjs[0]->rot.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;` |
 | src/game/options.c:119 | optionsUpdate | double literal | 0.1 | `gFgObjs[0]->rot.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;` |
 | src/game/options.c:119 | optionsUpdate | double literal | 3.14 | `gFgObjs[0]->rot.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;` |
@@ -1430,27 +1430,27 @@ Per file: libsn 1
 | src/game/records.c:405 | recordsUpdate | double literal | 1.14 | `if (sRecordsBoxScale > 1.14) {` |
 | src/game/records.c:410 | recordsUpdate | double literal | 0.2 | `sRecordsSlideSpeed = -(sRecordsSlideSpeed * 0.2);` |
 | src/game/records.c:419 | recordsUpdate | double literal | 0.4 | `sRecordsSlideSpeed = -(sRecordsSlideSpeed * 0.4);` |
-| src/game/screen.c:1060 | backdropPlaceAll | double literal | 3.141592654 | `x = -(atan2Table(look.z, look.x) * n->unk62 * hw) / 3.141592654;` |
-| src/game/screen.c:1140 | screenFadeDraw | double literal | 0.12 | `gFadeStar.rot.z = gFadeStar.rot.z + 0.12;` |
-| src/game/screen.c:1229 | hudDrawStatus | double literal | 2.0 | `(f32)gPads[gPadPort].stickX / D_801ED654 - gPadSprites[9].x) / 2.0;` |
-| src/game/screen.c:1237 | hudDrawStatus | double literal | 2.0 | `(f32)gPads[gPadPort].stickY / D_801ED654 - gPadSprites[9].y) / 2.0;` |
-| src/game/screen.c:1556 | debrisBurst | double literal | 6.28 | `step = 6.28 / count;` |
-| src/game/screen.c:1564 | debrisBurst | double literal | 1.2 | `v.z = v.z + 1.2;` |
-| src/game/screen.c:1689 | debrisUpdate | double literal | 256.0 | `p->velX = sineWave(10.0f, (f32)p->life, 0) * (f32)p->scale / 256.0;` |
-| src/game/screen.c:1698 | debrisUpdate | double literal | 0.25 | `p->velY = gWeather.velY * 0.25 + (f32)(gWeather.velY * p->scale) / D_801ED668;` |
-| src/game/screen.c:1756 | debrisUpdate | double literal | 0.9 | `p->velX = p->velX * 0.9;` |
-| src/game/screen.c:1758 | debrisUpdate | double literal | 0.9 | `p->velY = p->velY * 0.9;` |
-| src/game/screen.c:1762 | debrisUpdate | double literal | 0.5 | `p->velY = p->velY - 0.5;` |
-| src/game/shadow.c:403 | platShadowsCreate | double literal | 1.5 | `pos.y -= findFloor(&pos, &poly, &floorPlat, NULL) - 1.5;` |
-| src/game/shadow.c:428 | platShadowSize | double literal | 1.5 | `fp->pos.y -= height - 1.5;` |
-| src/game/shadow.c:433 | platShadowSize | double literal | 0.5 | `scale = MAX(0.5, (150.0f - height) * 3.0f / 150.0f);` |
-| src/game/shadow.c:461 | shadowDraw | double literal | 1.5 | `vec3AddScaled(&at, pos, off, 1.5 - dist);` |
-| src/game/shadow.c:602 | shadowsDraw | double literal | 0.25 | `shadowDraw(&garib->spr.pos, &garib->plane->n, garib->size * garib->spr.pic->width * 0.25, garib->height, ga...` |
-| src/game/shadow.c:610 | shadowsDraw | double literal | 0.85 | `shadowDraw(&gPlayer.unk518->act.pos, &gPlayer.unk518->act.shadow->ground->n, gBall.radius * 0.85,` |
-| src/game/shadow.c:693 | footprintStep | double literal | 1.5 | `vel.x = gPlayerActor.vel.x / 1.5;` |
-| src/game/shadow.c:695 | footprintStep | double literal | 1.5 | `vel.z = gPlayerActor.vel.z / 1.5;` |
-| src/game/shadow.c:698 | footprintStep | double literal | 0.5 | `pcl->spr.anim.desc.scaleStart *= 0.5;` |
-| src/game/shadow.c:699 | footprintStep | double literal | 0.5 | `pcl->spr.anim.desc.scaleEnd *= 0.5;` |
+| src/game/screen.c:1061 | backdropPlaceAll | double literal | 3.141592654 | `x = -(atan2Table(look.z, look.x) * n->unk62 * hw) / 3.141592654;` |
+| src/game/screen.c:1141 | screenFadeDraw | double literal | 0.12 | `gFadeStar.rot.z = gFadeStar.rot.z + 0.12;` |
+| src/game/screen.c:1230 | hudDrawStatus | double literal | 2.0 | `(f32)gPads[gPadPort].stickX / D_801ED654 - gPadSprites[9].x) / 2.0;` |
+| src/game/screen.c:1238 | hudDrawStatus | double literal | 2.0 | `(f32)gPads[gPadPort].stickY / D_801ED654 - gPadSprites[9].y) / 2.0;` |
+| src/game/screen.c:1557 | debrisBurst | double literal | 6.28 | `step = 6.28 / count;` |
+| src/game/screen.c:1565 | debrisBurst | double literal | 1.2 | `v.z = v.z + 1.2;` |
+| src/game/screen.c:1690 | debrisUpdate | double literal | 256.0 | `p->velX = sineWave(10.0f, (f32)p->life, 0) * (f32)p->scale / 256.0;` |
+| src/game/screen.c:1699 | debrisUpdate | double literal | 0.25 | `p->velY = gWeather.velY * 0.25 + (f32)(gWeather.velY * p->scale) / D_801ED668;` |
+| src/game/screen.c:1757 | debrisUpdate | double literal | 0.9 | `p->velX = p->velX * 0.9;` |
+| src/game/screen.c:1759 | debrisUpdate | double literal | 0.9 | `p->velY = p->velY * 0.9;` |
+| src/game/screen.c:1763 | debrisUpdate | double literal | 0.5 | `p->velY = p->velY - 0.5;` |
+| src/game/shadow.c:404 | platShadowsCreate | double literal | 1.5 | `pos.y -= findFloor(&pos, &poly, &floorPlat, NULL) - 1.5;` |
+| src/game/shadow.c:429 | platShadowSize | double literal | 1.5 | `fp->pos.y -= height - 1.5;` |
+| src/game/shadow.c:434 | platShadowSize | double literal | 0.5 | `scale = MAX(0.5, (150.0f - height) * 3.0f / 150.0f);` |
+| src/game/shadow.c:462 | shadowDraw | double literal | 1.5 | `vec3AddScaled(&at, pos, off, 1.5 - dist);` |
+| src/game/shadow.c:603 | shadowsDraw | double literal | 0.25 | `shadowDraw(&garib->spr.pos, &garib->plane->n, garib->size * garib->spr.pic->width * 0.25, garib->height, ga...` |
+| src/game/shadow.c:611 | shadowsDraw | double literal | 0.85 | `shadowDraw(&gPlayer.unk518->act.pos, &gPlayer.unk518->act.shadow->ground->n, gBall.radius * 0.85,` |
+| src/game/shadow.c:694 | footprintStep | double literal | 1.5 | `vel.x = gPlayerActor.vel.x / 1.5;` |
+| src/game/shadow.c:696 | footprintStep | double literal | 1.5 | `vel.z = gPlayerActor.vel.z / 1.5;` |
+| src/game/shadow.c:699 | footprintStep | double literal | 0.5 | `pcl->spr.anim.desc.scaleStart *= 0.5;` |
+| src/game/shadow.c:700 | footprintStep | double literal | 0.5 | `pcl->spr.anim.desc.scaleEnd *= 0.5;` |
 | src/game/slotsel.c:178 | slotSelUpdate | double literal | 0.65 | `sSlotSprites[i].a = (state->cur == SLOT_ROW_SLOTS) ? PULSE(0.65) : 0xFF;` |
 | src/game/slotsel.c:252 | slotSelUpdate | double literal | 0.65 | `pulse = PULSE(0.65);` |
 | src/game/slotsel.c:254 | slotSelUpdate | double literal | 0.2 | `gFgObjs[0]->rot.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;` |
@@ -1494,10 +1494,10 @@ Per file: libsn 1
 | src/game/spike.c:62 | spikesUpdate | double literal | 1.0 | `if (vec3Dist(&a->pos, &pos) < gPlayerActor.col->spheres[0].unk18 + 1.0 + gSpikeReach) {` |
 | src/game/spike.c:68 | spikesUpdate | double literal | 1.0 | `if (vec3Dist(&a->pos, &pos) < gBall.radius + 1.0 + gSpikeReach) {` |
 | src/game/spike.c:73 | spikesUpdate | double literal | 4.0 | `if (vec3Dist(&a->pos, &pos) < a->col->spheres[0].unk18 + 4.0 + gSpikeReach) {` |
-| src/game/text.c:304 |  | double literal | 1.0 | `static f64 sTextScaleX = 1.0;` |
-| src/game/text.c:305 |  | double literal | 1.0 | `static f64 sTextScaleY = 1.0;` |
-| src/game/text.c:601 | textReset | double literal | 1.0 | `sTextScaleX = 1.0;` |
-| src/game/text.c:602 | textReset | double literal | 1.0 | `sTextScaleY = 1.0;` |
+| src/game/text.c:303 |  | double literal | 1.0 | `static f64 sTextScaleX = 1.0;` |
+| src/game/text.c:304 |  | double literal | 1.0 | `static f64 sTextScaleY = 1.0;` |
+| src/game/text.c:600 | textReset | double literal | 1.0 | `sTextScaleX = 1.0;` |
+| src/game/text.c:601 | textReset | double literal | 1.0 | `sTextScaleY = 1.0;` |
 | src/game/title.c:256 | titleUpdate | double literal | 0.04 | `if (ABS(D_801E65E8[i] - D_801E65F8[i]) > 0.04) {` |
 | src/game/title.c:257 | titleUpdate | double literal | 0.01 | `D_801E65F8[i] -= 0.01;` |
 | src/game/title.c:263 | titleUpdate | double literal | 0.04 | `if (ABS(D_801E65E8[i] - D_801E65F8[i]) > 0.04) {` |

@@ -16,6 +16,7 @@
 #include "common.h"
 #include "types.h"
 #include "PR/gbi.h"
+#include "PR/os.h"
 #include "actor.h"
 #include "anim.h"
 #include "ball.h"
@@ -171,22 +172,22 @@ extern Gfx    *gDisplayListHead;
 extern s32     D_80289310;
 extern Elem    D_8029999C[];
 extern Vec3fG  gDrawScale;
-extern s32     gDrawStatMtx;
+extern Mtx    *gDrawStatMtx;
 extern u8      gDrawUseStatMtx;
 extern u8      D_80290374[];
 extern Vec3fG  gMdlScale[];
 extern Actor  *gDrawActor;
 
-extern void func_801C61A0(f32 *m, f32 x, f32 y, f32 z);
-extern void func_801C5F20(f32 *m, f32 x, f32 y, f32 z);
+extern void guTranslateF(f32 *m, f32 x, f32 y, f32 z);
+extern void guScaleF(f32 *m, f32 x, f32 y, f32 z);
 extern void quatToMtx(Quat *q, f32 *m);
-extern void func_801C5580(f32 *d, f32 *a, f32 *b);
+extern void guMtxCatF(f32 *d, f32 *a, f32 *b);
 /* Variadic, as every other TU declares it: loadCommonModels calls it with two
  * arguments. Checked: the cc1 -O2 -G0 output for the rest of this file is
  * byte-identical under this prototype, so actorAllocParts is unaffected. */
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void quatSlerp(MdlKey *a, MdlKey *b, f32 t, Quat *out);
-extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z);
+extern void guRotateF(f32 *m, f32 a, f32 x, f32 y, f32 z);
 extern void mtxToQuat(f32 *m, u8 *name);
 extern int  abs(int x);
 
@@ -246,12 +247,12 @@ void actorAllocParts(Actor *actor, s32 flags) {
     actor->scale.x = actor->scale.y = actor->scale.z = 1.0f;
     if (flags & ACTOR_PART_BEH) {
         sprintf(buf, "ActBeh%d", gActBehCount++);
-        actor->beh = jalloc(0x50, 1, buf);
+        actor->beh = jalloc(sizeof(ActBeh), 1, buf);
         actor->beh->unk2C = 2.5f;
     }
     if (flags & ACTOR_PART_COL) {
         sprintf(buf, "ActCol%d", gActColCount++);
-        actor->col = jalloc(0x18C, 1, buf);
+        actor->col = jalloc(sizeof(ActCol), 1, buf);
         actor->col->sphereCount = 1;
         actor->col->spheres[0].flags = HIT_CENTRED;
         for (i = 0; i < 4; i++) {
@@ -261,18 +262,18 @@ void actorAllocParts(Actor *actor, s32 flags) {
     }
     if (flags & ACTOR_PART_ANIM) {
         if (actor->model != 0 && actor->model->anim != 0) {
-            actor->anim = jalloc(0x50, 1, "Act_Anim");
+            actor->anim = jalloc(sizeof(ActAnim), 1, "Act_Anim");
             animReset(actor);
         }
     }
     if (flags & ACTOR_PART_SHADOW) {
-        actor->shadow = jalloc(0x58, 1, "Act_Shad");
+        actor->shadow = jalloc(sizeof(ActShad), 1, "Act_Shad");
         actor->shadow->quad = gShadQuad;
         actor->shadow->alpha = actor->shadow->alphaTo = 0xFF;
         actor->shadow->alphaStep = 0xA;
     }
     if (flags & ACTOR_PART_STATS) {
-        actor->stats = jalloc(0x34, 1, "Act_Stats");
+        actor->stats = jalloc(sizeof(ActStats), 1, "Act_Stats");
         actor->stats->enemyIndex = -1;
         actor->stats->squash.i = 0;
         actor->stats->stretchXZ = 1.0f;
@@ -452,9 +453,9 @@ extern void mtxStackCopyTop(void);
 extern void guMtxF2L(f32 mf[4][4], void *m);
 
 /* Gives every actor of kind 0x3C in the gActors list a baked matrix:
- * unk1C is (re)allocated as a 0x40-byte "statMtx" and filled with
+ * statMtx is (re)allocated as a "statMtx" Mtx and filled with
  * translate * rotate * scale, built on the matrix stack and converted to
- * fixed point. Every other actor's unk1C is cleared. actorDraw builds
+ * fixed point. Every other actor's statMtx is cleared. actorDraw builds
  * no transform for an actor that has one (while D_801EC87C is 0).
  *
  * (The `continue` in the else arm is the ROM's: notes/matching/draw.md.) */
@@ -471,19 +472,19 @@ void buildStatMtx(void) {
             if (p->model != NULL) {
                 jfree((void **)&p->statMtx);
             }
-            p->statMtx = (s32)jalloc(0x40, 1, "statMtx");
+            p->statMtx = jalloc(sizeof(Mtx), 1, "statMtx");
         } else {
-            p->statMtx = 0;
+            p->statMtx = NULL;
             continue;
         }
-        func_801C61A0(m2, p->pos.x, p->pos.y, p->pos.z);
+        guTranslateF(m2, p->pos.x, p->pos.y, p->pos.z);
         mtxStackPush(m2);
         quatToMtx(&p->orient, m0);
         mtxStackPush(m0);
-        func_801C5F20(m1, p->scale.x, p->scale.y, p->scale.z);
+        guScaleF(m1, p->scale.x, p->scale.y, p->scale.z);
         mtxStackPush(m1);
         mtxStackCopyTop();
-        guMtxF2L(gMtxStack.cur.m, (void *)p->statMtx);
+        guMtxF2L(gMtxStack.cur.m, p->statMtx);
         mtxStackPop();
         mtxStackPop();
         mtxStackPop();
@@ -633,12 +634,12 @@ void actorDraw(Actor *a) {
     Quat q;
     f32 val;
     ActStats *p;
-    s32 t;
+    Mtx *t;
 
     val = 0.0f;
     t = a->statMtx;
     gDrawStatMtx = t;
-    if (t != 0 && D_801EC87C == 0) {
+    if (t != NULL && D_801EC87C == 0) {
         gDrawUseStatMtx = 1;
     } else {
         gDrawUseStatMtx = 0;
@@ -658,13 +659,13 @@ void actorDraw(Actor *a) {
     }
     gMtxLoadDepth = 0;
     if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
-        func_801C61A0(m2, a->pos.x, a->pos.y, a->pos.z);
+        guTranslateF(m2, a->pos.x, a->pos.y, a->pos.z);
         mtxStackPush(m2);
         p = a->stats;
         if (p != NULL && p->squash.f != 0.0f) {
-            func_801C5F20(m1, p->stretchXZ, p->stretchY, p->stretchXZ);
+            guScaleF(m1, p->stretchXZ, p->stretchY, p->stretchXZ);
             quatToMtx(&a->stats->squashRot, m0);
-            func_801C5580(m1, m0, m1);
+            guMtxCatF(m1, m0, m1);
             mtxStackPush(m1);
             q = a->stats->squashRot;
             q.w = -q.w;
@@ -886,7 +887,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
             }
         }
 
-        func_801C61A0(m2, px * gDrawScale.unk00 * gMdlScale[gMdlDepth].unk00,
+        guTranslateF(m2, px * gDrawScale.unk00 * gMdlScale[gMdlDepth].unk00,
                           py * gDrawScale.unk04 * gMdlScale[gMdlDepth].unk04,
                           pz * gDrawScale.unk08 * gMdlScale[gMdlDepth].unk08);
         m0[12] = m2[12];
@@ -894,7 +895,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         m0[14] = m2[14];
         m0[15] = m2[15];
         mtxStackPush(m0);
-        func_801C5F20(m1, sx * gDrawScale.unk00, sy * gDrawScale.unk04, sz * gDrawScale.unk08);
+        guScaleF(m1, sx * gDrawScale.unk00, sy * gDrawScale.unk04, sz * gDrawScale.unk08);
         mtxStackPush(m1);
     }
 
@@ -945,15 +946,15 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
     if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
         mtxStackCopyTop();
         guMtxF2L(D_80284D74.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);
-        if (D_801EC87C == 1 && gDrawStatMtx != 0) {
-            guMtxF2L(D_80284D74.m, (Mtx *)gDrawStatMtx);
+        if (D_801EC87C == 1 && gDrawStatMtx != NULL) {
+            guMtxF2L(D_80284D74.m, gDrawStatMtx);
         }
-        gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,
+        gSPMatrix(gDisplayListHead++, OS_K0_TO_PHYSICAL((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++),
                   G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
         gMtxLoadDepth++;
     } else {
-        ((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;
-        gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,
+        ((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *gDrawStatMtx;
+        gSPMatrix(gDisplayListHead++, OS_K0_TO_PHYSICAL((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++),
                   G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
         gMtxLoadDepth++;
     }
@@ -1269,9 +1270,9 @@ void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt) {
         quatToMtx((Quat *)o->rot, m0);
     }
 
-    func_801C61A0(m2, (f32)(px * 0.1), (f32)(py * 0.1), (f32)(pz * 0.1));
-    func_801C5B90(m1, 180.0f, 0.0f, 1.0f, 0.0f);
-    func_801C5580(m0, m1, m0);
-    func_801C5580(m1, m0, m0);
+    guTranslateF(m2, (f32)(px * 0.1), (f32)(py * 0.1), (f32)(pz * 0.1));
+    guRotateF(m1, 180.0f, 0.0f, 1.0f, 0.0f);
+    guMtxCatF(m0, m1, m0);
+    guMtxCatF(m1, m0, m0);
     mtxToQuat(m0, D_80290374);
 }

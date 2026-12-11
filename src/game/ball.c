@@ -253,7 +253,7 @@ void ballInit(void) {
     gBall.owner = NULL;
 }
 
-void func_801AEB0C(void *frames) {
+void func_801AEB0C(s32 frames) {
     s32 i;
 
     for (i = 0; i < 3; i++) {

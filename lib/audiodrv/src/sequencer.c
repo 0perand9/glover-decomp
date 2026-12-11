@@ -61,7 +61,7 @@
 typedef struct SeqTrack {
     /* 0x000 */ u32 flags;
     /* 0x004 */ u8 *pc;
-    /* 0x008 */ s32 pendingWave;
+    /* 0x008 */ ALWaveTable *pendingWave;
     /* 0x00C */ u32 time;
     /* 0x010 */ s32 fadeLeft;
     /* 0x014 */ u32 volTime;
@@ -89,7 +89,7 @@ typedef struct SeqTrack {
     /* 0x06C */ f32 bendScale;
     /* 0x070 */ f32 bend;
     /* 0x074 */ struct SeqSong *song;
-    /* 0x078 */ s32 bank;
+    /* 0x078 */ struct SeqBank *bank;
     /* 0x07C */ u8 *streamStart;
     /* 0x080 */ u8 *drumMap;
     /* 0x084 */ u8 *bendStreamStart;
@@ -1053,7 +1053,7 @@ s32 sndStartSoundBank(SeqBank *bank, s32 sound, s32 vol, s32 pan, s32 any, s32 p
     return id;
 }
 
-s32 sndGetBank(s32 id) {
+struct SeqBank *sndGetBank(s32 id) {
     SeqTrack *tr;
     s32 i;
 
@@ -1271,7 +1271,7 @@ void sndStepTrack(SeqTrack *t, s32 voice) {
         t->noteStart = start;
         t->trillCounter = t->trillOffTime;
         if (note != NOTE_REST) {
-            bank = (SeqBank *)t->bank;
+            bank = t->bank;
             if (t->drumMap != NULL) {
                 t->instrument = t->drumMap[note * 4];
                 t->pan = t->drumMap[note * 4 + 2] / 2;
@@ -1287,7 +1287,7 @@ void sndStepTrack(SeqTrack *t, s32 voice) {
             sound = t->instrument;
             if (!t->noVoiceRestart) {
                 wave = bank->waves[sound];
-                t->pendingWave = (s32)wave;
+                t->pendingWave = wave;
                 if (t->voiceOn && t->lastVol) {
                     t->lastVol = 0;
                     alSynSetVol(&gAudioGlobals.drvr, &gSndVoices[voice], 0, gSndFieldUs);
@@ -1324,7 +1324,7 @@ void sndStartVoice(SeqTrack *t, s32 voice) {
         alSynStopVoice(&gAudioGlobals.drvr, &gSndVoices[voice]);
     }
     t->voiceOn = 1;
-    alSynStartVoice(&gAudioGlobals.drvr, &gSndVoices[voice], (void *)t->pendingWave);
+    alSynStartVoice(&gAudioGlobals.drvr, &gSndVoices[voice], t->pendingWave);
     t->pendingWave = 0;
 }
 
@@ -1676,7 +1676,7 @@ void sndTrackReset(SeqTrack *t) {
     t->envSustainLevel = 0x7F;
     t->envReleaseTime = 15;
     t->envReleaseSlope = 1.0f / 15;
-    t->bank = (s32)gSndBank;
+    t->bank = gSndBank;
     t->voiceOn = voiceOn;
     t->vibPeriod = 0;
 }

@@ -1944,7 +1944,7 @@
 },
 "build/lib/libultra/src/gu/cosf.c.o": {
 "functions": {
-"cosf": "f0f158b1a528b243"
+"func_801C4040": "f0f158b1a528b243"
 },
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
@@ -1952,11 +1952,11 @@
 ".rodata": "1 2 60 16 1ed65c7c0381dbd8",
 ".text": "1 6 150 16 f0f158b1a528b243"
 },
-"symbols": "1 e657925e51a5cc53"
+"symbols": "1 253d78faba8187e6"
 },
 "build/lib/libultra/src/gu/lookat.c.o": {
 "functions": {
-"guLookAt": "111f35476d0d0673",
+"func_801C4510": "111f35476d0d0673",
 "guLookAtF": "193c7ded5021ef4a"
 },
 "sections": {
@@ -1965,11 +1965,11 @@
 ".rodata": "1 2 20 16 602255b9780049fa",
 ".text": "1 6 704 16 a64256f999b25bad"
 },
-"symbols": "2 9751d65a783bc483"
+"symbols": "2 ff7156a15fdec75c"
 },
 "build/lib/libultra/src/gu/lookathil.c.o": {
 "functions": {
-"guLookAtHilite": "99544efa53a3de05",
+"func_801C5224": "99544efa53a3de05",
 "guLookAtHiliteF": "73f0d7872c2e7d2c"
 },
 "sections": {
@@ -1978,11 +1978,11 @@
 ".rodata": "1 2 30 16 0c29d1aaa2cb1885",
 ".text": "1 6 a58 16 f37be8c9f249106e"
 },
-"symbols": "2 950be1861577cc7d"
+"symbols": "2 70d4f619b09a6d56"
 },
 "build/lib/libultra/src/gu/mtxcatf.c.o": {
 "functions": {
-"guMtxCatF": "48338abe8de69fe5",
+"func_801C5580": "48338abe8de69fe5",
 "guMtxXFMF": "6c25a53a8f0562f3"
 },
 "sections": {
@@ -1990,11 +1990,11 @@
 ".data": "1 3 0 16 da39a3ee5e6b4b0d",
 ".text": "1 6 188 16 afa189c7aff51ee1"
 },
-"symbols": "2 2780d929c6ecb544"
+"symbols": "2 0123ae891de4d5f2"
 },
 "build/lib/libultra/src/gu/mtxcatl.c.o": {
 "functions": {
-"guMtxCatL": "38c8df7f1e721f51",
+"func_801C5710": "38c8df7f1e721f51",
 "guMtxXFML": "614b87e5d35f6b5b"
 },
 "sections": {
@@ -2002,21 +2002,21 @@
 ".data": "1 3 0 16 da39a3ee5e6b4b0d",
 ".text": "1 6 100 16 3dbf77a8d8e1470b"
 },
-"symbols": "2 1e59b3d54f749169"
+"symbols": "2 b9269b62b2ba23f0"
 },
 "build/lib/libultra/src/gu/mtxutil.c.o": {
 "functions": {
+"func_801C5398": "60fb84ff4c23d30e",
 "guMtxF2L": "e913ddaaabe5ddfe",
 "guMtxIdent": "d56e7988be98dfee",
-"guMtxIdentF": "ab2574f2687c7dcd",
-"guMtxL2F": "60fb84ff4c23d30e"
+"guMtxIdentF": "ab2574f2687c7dcd"
 },
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
 ".data": "1 3 0 16 da39a3ee5e6b4b0d",
 ".text": "1 6 280 16 8df1a7cfae2d9832"
 },
-"symbols": "4 03d0ff84a9bd5d37"
+"symbols": "4 b64922b715707001"
 },
 "build/lib/libultra/src/gu/normalize.c.o": {
 "functions": {
@@ -2031,7 +2031,7 @@
 },
 "build/lib/libultra/src/gu/perspective.c.o": {
 "functions": {
-"guPerspective": "ffb9460844ade2b2",
+"func_801C59C0": "ffb9460844ade2b2",
 "guPerspectiveF": "2bc8ab1f519ceba5"
 },
 "sections": {
@@ -2040,35 +2040,35 @@
 ".rodata": "1 2 40 16 7b6e759e1e4f7ec1",
 ".text": "1 6 378 16 4aea21e541158905"
 },
-"symbols": "2 f47afab21c2f0828"
+"symbols": "2 52b1ce91e6223f42"
 },
 "build/lib/libultra/src/gu/rotate.c.o": {
 "functions": {
-"guRotate": "2730c8fdd5d20195",
-"guRotateF": "75f9f4faec83422e"
+"func_801C5B90": "75f9f4faec83422e",
+"guRotate": "2730c8fdd5d20195"
 },
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
 ".data": "1 3 10 16 7f7747b4796406f7",
 ".text": "1 6 2d4 16 55f6161f0413c44a"
 },
-"symbols": "2 ac7690ec2499af96"
+"symbols": "2 082104a83fae01f3"
 },
 "build/lib/libultra/src/gu/scale.c.o": {
 "functions": {
-"guScale": "6a9d73b611650513",
-"guScaleF": "4ab5fdfdbc208891"
+"func_801C5F20": "4ab5fdfdbc208891",
+"guScale": "6a9d73b611650513"
 },
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
 ".data": "1 3 0 16 da39a3ee5e6b4b0d",
 ".text": "1 6 dc 16 bbafb55b5674cf2f"
 },
-"symbols": "2 ec6f477e688c4679"
+"symbols": "2 fba05fc477111193"
 },
 "build/lib/libultra/src/gu/sinf.c.o": {
 "functions": {
-"sinf": "9c15ff94d0f9f713"
+"func_801C6000": "9c15ff94d0f9f713"
 },
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
@@ -2076,30 +2076,30 @@
 ".rodata": "1 2 60 16 1ed65c7c0381dbd8",
 ".text": "1 6 1a0 16 9c15ff94d0f9f713"
 },
-"symbols": "1 4b0d664b92003e15"
+"symbols": "1 641e4e406472bf9b"
 },
 "build/lib/libultra/src/gu/translate.c.o": {
 "functions": {
-"guTranslate": "b4a10d8d50524428",
-"guTranslateF": "f5d855ff5d49d28a"
+"func_801C61A0": "f5d855ff5d49d28a",
+"func_801C61F4": "b4a10d8d50524428"
 },
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
 ".data": "1 3 0 16 da39a3ee5e6b4b0d",
 ".text": "1 6 c4 16 a9dcb97b5f9bc05c"
 },
-"symbols": "2 5d6465e1cad809ef"
+"symbols": "2 97a975f336e25a80"
 },
 "build/lib/libultra/src/gu/usprite.c.o": {
 "functions": {
-"guSprite2DInit": "4be092cc8ea58901"
+"func_801C6270": "4be092cc8ea58901"
 },
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
 ".data": "1 3 0 16 da39a3ee5e6b4b0d",
 ".text": "1 6 40 16 4be092cc8ea58901"
 },
-"symbols": "1 2d9c73b92cb56c0c"
+"symbols": "1 a5e180c90baf892b"
 },
 "build/lib/libultra/src/io/ai.c.o": {
 "functions": {
@@ -2218,15 +2218,15 @@
 "build/lib/libultra/src/io/contreaddata.c.o": {
 "functions": {
 "__osPackReadData": "847773a767039ed6",
-"osContGetReadData": "bf5cb7b9a8ac4f63",
-"osContStartReadData": "9cb468fc3d823baa"
+"func_801CF530": "9cb468fc3d823baa",
+"func_801CF5B8": "bf5cb7b9a8ac4f63"
 },
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
 ".data": "1 3 0 16 da39a3ee5e6b4b0d",
 ".text": "1 6 1dc 16 8f4f4a67deb4314b"
 },
-"symbols": "2 9f0ae1d0d570be2a"
+"symbols": "2 249d571bb89fb3e0"
 },
 "build/lib/libultra/src/io/controller.c.o": {
 "functions": {
@@ -2348,14 +2348,14 @@
 },
 "build/lib/libultra/src/io/pidma.c.o": {
 "functions": {
-"osPiStartDma": "4b73fd8204db52db"
+"func_801D1C50": "4b73fd8204db52db"
 },
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
 ".data": "1 3 0 16 da39a3ee5e6b4b0d",
 ".text": "1 6 a8 16 4b73fd8204db52db"
 },
-"symbols": "1 0444e4dd58fc91f6"
+"symbols": "1 abaf0382ce30d07f"
 },
 "build/lib/libultra/src/io/pigetcmdq.c.o": {
 "functions": {
@@ -2370,14 +2370,14 @@
 },
 "build/lib/libultra/src/io/pimgr.c.o": {
 "functions": {
-"osCreatePiManager": "cc0dacd2bbbcd8ce"
+"func_801D0480": "cc0dacd2bbbcd8ce"
 },
 "sections": {
 ".bss": "8 3 11d0 16 da39a3ee5e6b4b0d",
 ".data": "1 3 30 16 dec46d80493690b7",
 ".text": "1 6 190 16 cc0dacd2bbbcd8ce"
 },
-"symbols": "4 120579ad129afbf3"
+"symbols": "4 25537a2a7df6fd19"
 },
 "build/lib/libultra/src/io/pirawdma.c.o": {
 "functions": {
@@ -2720,7 +2720,7 @@
 ".data": "1 3 d20 16 b28c236832cc05b1",
 ".text": "1 6 0 16 da39a3ee5e6b4b0d"
 },
-"symbols": "1 e9af7b8a8cd040e4"
+"symbols": "1 a73b220593a2a4ef"
 },
 "build/lib/libultra/src/libc/ldiv.c.o": {
 "functions": {
@@ -2861,7 +2861,7 @@
 ".data": "1 3 20 16 13c9f96d0337b4e8",
 ".text": "1 6 210 16 002b983cc79e76e0"
 },
-"symbols": "6 d1de0a8f6aba351a"
+"symbols": "6 e093544c59214320"
 },
 "build/lib/libultra/src/os/jammesg.c.o": {
 "functions": {

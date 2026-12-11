@@ -111,7 +111,7 @@ static void NMEInitInstruction(void *stream, Instr **dest) {
 
     landReadS16(&op, stream);
     landReadS16(&duration, stream);
-    *dest = jalloc(0x48, 1, "Instruct");
+    *dest = jalloc(sizeof(Instr), 1, "Instruct");
     (*dest)->duration = duration;
     (*dest)->op = op;
     if (op == NME_OP_MOVE_TO || op == NME_OP_MOVE_DIR || op == NME_OP_MOVE_TO_XZ || op == NME_OP_TURN_TOWARD ||

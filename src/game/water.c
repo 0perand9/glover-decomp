@@ -438,7 +438,7 @@ void waterRipples(f32 x, f32 y, f32 z, f32 size, s32 count, Vec3f *dir, Texture 
     pos.y = y;
     pos.z = z;
     for (i = 1; i <= count; i++) {
-        fp = jalloc(0x90, 1, "Footprint");
+        fp = jalloc(sizeof(Footprint), 1, "Footprint");
         fp->plat = 0;
         if (dir == NULL) {
             vel.x = vel.z = 0.0f;
@@ -665,7 +665,7 @@ void waterWake(Vec3f *pos, Vec3f *vel, void *plat, f32 y, f32 speed, Quat *q) {
     if (speed < 0.5) {
         slow = 1;
     }
-    fp = jalloc(0x90, 1, "Footprint");
+    fp = jalloc(sizeof(Footprint), 1, "Footprint");
     fp->plat = 0;
     vecXZAdd(&pt, pos, vel);
     pt.y = y;

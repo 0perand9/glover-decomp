@@ -1531,13 +1531,13 @@ void playerSetState(s32 state) {
             break;
         }
         gPlayer.stateLock = gPlayerActor.anim->seg + 1000;
-        l = jalloc(0x58, 1, "Light");
+        l = jalloc(sizeof(LightNode), 1, "Light");
         lightSet(l, 0xFF, 0x32, 0x32, 0xFF, 0x50, 0x50, 0.0f, 0.0f, rate);
         l->life = count;
         l->unk09 = 2;
         l->spinX = 0.7f;
         lightAdd(l);
-        l = jalloc(0x58, 1, "Light");
+        l = jalloc(sizeof(LightNode), 1, "Light");
         lightSet(l, 0x32, 0xFF, 0x32, 0x50, 0xFF, 0x50, 0.0f, 0.0f, rate);
         l->life = count;
         l->unk09 = 2;
@@ -1807,7 +1807,7 @@ static void playerStateUpdate(void) {
             /* "Blur" is a string literal: cc1 emits it into .rodata ahead of
              * this function's float pool, which is the ROM's 0x80107B90
              * "Blur\0" + pad with the first pooled float at 0x80107B98. */
-            sPlayerBlur = jalloc(0x578, 1, "Blur");
+            sPlayerBlur = jalloc(sizeof(BlurTrail), 1, "Blur");
             blurAdd(sPlayerBlur);
             blurStart(sPlayerBlur, &vec, &vec2, 0xFF, 0xFF, 0x1E, 0x1E);
         } else {
@@ -3243,7 +3243,7 @@ static void playerStateUpdate(void) {
                             blurRemove(sRideBlur);
                         }
                     } else {
-                        sRideBlur = jalloc(0x578, 1, "Blur");
+                        sRideBlur = jalloc(sizeof(BlurTrail), 1, "Blur");
                     }
                     blurAdd(sRideBlur);
                     blurStart(sRideBlur, &vec, &vec2, 0xFF, 0, 0x1E, 0x1E);
@@ -4854,7 +4854,7 @@ void playerInit(s32 reset) {
     texFind((void **)&gGloveTex[0], crcString(name), 1);
     sprintf(name, "whitered.bmp");
     texFind((void **)&gGloveTex[1], crcString(name), 1);
-    memZero((u8 *)gPlayerActor.beh, 0x50);
+    memZero((u8 *)gPlayerActor.beh, sizeof(ActBeh));
     gPlayerActor.damping = 0.6f;
     gPlayerActor.beh->unk2C = 1.0f;
     gPlayerActor.beh->spinDamping = 0.8f;
@@ -4886,11 +4886,11 @@ void playerInit(s32 reset) {
         gPlayer.thought[1] = NULL;
         gPlayerActor.stats->state = PLAYER_STATE_IDLE;
         gPlayerActor.stats->prevState = PLAYER_STATE_IDLE;
-        memZero((u8 *)&gPlayer, 0x5AC);
+        memZero((u8 *)&gPlayer, sizeof(Player));
         gPlayer.unk16 = 0;
-        memZero((u8 *)&gPlayer.unk030, 0xE4);
+        memZero((u8 *)&gPlayer.unk030, sizeof(Actor));
         actorAllocParts(&gPlayer.unk030, ACTOR_PART_BEH);
-        memZero((u8 *)&gPlayer.probe, 0xE4);
+        memZero((u8 *)&gPlayer.probe, sizeof(Actor));
         actorAllocParts(&gPlayer.probe, ACTOR_PART_BEH | ACTOR_PART_COL);
         gPlayer.probe.col->spheres[0].unk1C = gPlayer.probe.col->spheres[0].unk18 = 10.0f;
         gPlayer.probe.radius = 10.0f;
@@ -5212,7 +5212,7 @@ static void playerMakeFootprint(void) {
     s32 n;
 
     actorTopPlane(&gPlayerActor, &plane, &planeIdx);
-    p = jalloc(0x90, 1, "Footprnt");
+    p = jalloc(sizeof(Footprint), 1, "Footprnt");
     p->plat = gPlayerActor.col->plats[0];
     n = gPlayerStats[PSTAT_POWERUP(POWERUP_HERCULES)] != 0 ? 15 : 10;
     if (footprintInit(p, &gPlayerActor.pos, &plane->n, n / 2 + 1, n, gTexBlastRing, 6, 0x800) != 0) {
@@ -5325,7 +5325,7 @@ static void playerThoughtBubble(void *widget) {
             sprUnlink(gPlayer.thought[i]);
             jfree((void **)&gPlayer.thought[i]);
         }
-        gPlayer.thought[i] = jalloc(0x38, 1, "Spr");
+        gPlayer.thought[i] = jalloc(sizeof(Spr), 1, "Spr");
         if (i == 1) {
             sprAnimStart(gPlayer.thought[i], widget, 0);
             gPlayer.thought[i]->offsetX = -0xE;

@@ -42,7 +42,7 @@ s32 sndPlaySongBank(struct SeqBank *bank, struct SeqSong *song);
  * library header declares its API: driver's ruling, 2026-12-10). */
 s32 sndPlaySoundBank(struct SeqBank *bank, s32 sound);
 s32 sndStartSoundBank(struct SeqBank *bank, s32 sound, s32 vol, s32 pan, s32 any, s32 prio);
-s32 sndGetBank(s32 id);
+struct SeqBank *sndGetBank(s32 id);
 s32 sndPause(s32 id);
 s32 sndSetSongFx(s32 on);
 

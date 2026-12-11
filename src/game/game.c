@@ -371,7 +371,6 @@ static s32  levelGetWorld(s8 level);
 void cueTableSet(void *table);
 static void levelSetup(s32 level);
 
-extern s32    *D_8028DA38;
 extern ScreenSpr    D_80289320;
 extern ScreenSpr    D_8028F5A0;
 extern ScreenSpr    D_8028F618;
@@ -470,9 +469,9 @@ static void freeLevel2(s32 all) {
         playerRestoreGlove();
     }
     if (gFrameIndex != 0) {
-        D_8028DA38 = &D_80284E98;
+        gScreenSprs.unk78 = D_80284E98;
     } else {
-        D_8028DA38 = &D_80289398;
+        gScreenSprs.unk78 = D_80289398;
     }
     powerUpEndAll();
     ambSndStopAll();
@@ -481,7 +480,7 @@ static void freeLevel2(s32 all) {
     gScreenTick = 0;
     gModeFrames = 0;
     debugPrint(sprintf(gDebugBuf, "\n\nLevel Cleared\n"));
-    memZero(gCamEye.col, 0x18C);
+    memZero(gCamEye.col, sizeof(ActCol));
     textQueueClear();
     screenSprFree(&D_80289320);
     screenSprFree(&D_8028F5A0);
@@ -1619,7 +1618,7 @@ void eolScn(void) {
         }
         objBankLoad(OBJ_BANK_TITLE);
         screenFadeIn();
-        bg = jalloc(0x70, 1, "Backdrop");
+        bg = jalloc(sizeof(Backdrop), 1, "Backdrop");
         backdropLink(bg);
         texFind(&bg->tex, crcString(sWorlds[gGameState[0].world].backdrop), 1);
         bg->unk6C = bg->unk6D = bg->unk6E = bg->alpha = 0xFF;
@@ -1907,7 +1906,7 @@ void eowScn(void) {
             texBankLoad(TEX_BANK_LEVELEND2);
         }
         objBankLoad(OBJ_BANK_TITLE);
-        sEowBackdrop = jalloc(0x70, 1, "Backdrop");
+        sEowBackdrop = jalloc(sizeof(Backdrop), 1, "Backdrop");
         backdropLink(sEowBackdrop);
         texFind(&sEowBackdrop->tex, crcString(sWorlds[gGameState[0].prevWorld].backdrop), 1);
         sEowBackdrop->unk6C = sEowBackdrop->unk6D = sEowBackdrop->unk6E = sEowBackdrop->alpha = 0xFF;
@@ -3609,7 +3608,7 @@ void selLang(void) {
             animPlay(gFgObjs[i], 0, 1, 0, 0);
             gFgObjs[i]->anim->frame = i * 10;
         }
-        gMenuBackdrop = jalloc(0x70, 1, "Backdrop");
+        gMenuBackdrop = jalloc(sizeof(Backdrop), 1, "Backdrop");
         gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = gMenuBackdrop->alpha = 0xFF;
         backdropLink(gMenuBackdrop);
         texFind(&gMenuBackdrop->tex, crcString("backgr.bmp"), 1);
@@ -3813,7 +3812,7 @@ static void outroUpdate(void) {
                 }
             }
             gSprs.sentinel.next->pos.y = -8000.0f;
-            sOutroBackdrop = jalloc(0x70, 1, "Backdrop");
+            sOutroBackdrop = jalloc(sizeof(Backdrop), 1, "Backdrop");
             texFind(&sOutroBackdrop->tex, crcString("wizend2.bmp"), 1);
             sOutroBackdrop->unk6C = sOutroBackdrop->unk6D = sOutroBackdrop->unk6E = 0xFF;
             sOutroBackdrop->unk58 = 0x400;

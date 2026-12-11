@@ -164,15 +164,15 @@ struct ObjBankEntry {
 
 struct ObjBank {
     /* 0x00 */ s32           unk00;
-    /* 0x04 */ s32           data; /* the allocation, 0 when the slot is free */
+    /* 0x04 */ void         *data; /* the allocation, NULL when the slot is free */
     /* 0x08 */ s32           count; /* the number of objects */
     /* 0x0C */ ObjBankEntry *entries; /* the table at the start of the allocation */
 };
 
 void objBankLoad(s32 bank);
 void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose);
-s32 loadLandscape(s32 count);
-s32 loadRecord(s32 count);
+u8 *loadLandscape(s32 count);
+u8 *loadRecord(s32 count);
 void stopDrawing(s32 requester);
 void startDrawing(s32 requester);
 

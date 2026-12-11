@@ -905,7 +905,7 @@ Collect *collectNew(s16 kind, Vec3f *pos, s16 respawn, s16 time) {
     Collect *n;
     void *plat;
 
-    n = jalloc(0x100, 1, "Collect");
+    n = jalloc(sizeof(Collect), 1, "Collect");
     n->kind = kind;
     n->act.pos = *pos;
     n->respawn = respawn;

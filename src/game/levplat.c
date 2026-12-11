@@ -497,12 +497,12 @@ void atBonus(void) {
                     pushKind = 1;
                     kind = n->id;
                     if (kind == pushKind) {
-                        n->push = jalloc(8, 1, "Plat_Push");
+                        n->push = jalloc(sizeof(PlatPush), 1, "Plat_Push");
                         ((u8 *)n->push)[1] = kind;
                         platPlace(n, &pos, 0.0f);
                         n->maxSpeed = 1000.0f;
                     } else if (kind == 2) {
-                        p = jalloc(0x180, 1, "Plat");
+                        p = jalloc(sizeof(Plat), 1, "Plat");
                         p->act.kind = ACTOR_KIND_PLAT;
                         p->flags = p->flags | PLAT_FLAG_NO_MODEL;
                         actorAllocParts(&p->act, 0);

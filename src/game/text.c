@@ -69,7 +69,6 @@ extern Texture *gFontHelpPic;
 
 extern u8  D_80284F58[];
 extern u8  D_80289458[];
-extern u32 D_8028DA38;
 static void textLayout(Sprite *ctx, u8 *text, FontInfo *info, s32 a, s32 b);
 extern TextEntry *gTextLastEntry;
 static void textEmit(Gfx **gfxp, u8 *text, FontInfo *info);
@@ -418,7 +417,7 @@ static void textQueueAdd(TextEntry *entry, s32 centered) {
     f32 w;
 
     w = 0.0f;
-    entry->font = (s32)gTextFont;
+    entry->font = gTextFont;
     if (centered != 0) {
         w = (f32)textWidth(entry->text, entry->scaleX, entry->scaleY);
         entry->x = (s32)((f32)entry->x - w / 2.0f);
@@ -501,7 +500,7 @@ void textQueueDraw(void) {
             textSetPos(p->x - 1, p->y - 1);
             textSetColor(p->r, p->g, p->b, p->a);
             textSetScale(p->scaleX, p->scaleY);
-            textEmit(&gDisplayListHead, p->text, (FontInfo *)p->font);
+            textEmit(&gDisplayListHead, p->text, p->font);
             if (p->state == TEXT_STATE_NEW) {
                 p->state = TEXT_STATE_DRAWN;
             }
@@ -661,9 +660,9 @@ static void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
 
     sTextLen = strlen(text);
     if (gFrameIndex != 0) {
-        if ((u32)D_80284F58 + (0xB4 - sTextLen) * 0x60 < D_8028DA38) return;
+        if (D_80284F58 + (0xB4 - sTextLen) * 0x60 < (u8 *)gScreenSprs.unk78) return;
     } else {
-        if ((u32)D_80289458 + (0xB4 - sTextLen) * 0x60 < D_8028DA38) return;
+        if (D_80289458 + (0xB4 - sTextLen) * 0x60 < (u8 *)gScreenSprs.unk78) return;
     }
 
     gfx = *gfxp;
@@ -673,12 +672,12 @@ static void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
     ctx->height = sTextRows * 16 + 8;
     textLayout(ctx, text, info, sTextCols, sTextRows);
     ctx->expx = info->u10.h.unk12;
-    ctx->rsp_dl_next = (Gfx *)D_8028DA38;
+    ctx->rsp_dl_next = gScreenSprs.unk78;
     spMove(ctx, sTextX, sTextY);
     spColor(ctx, sTextR, sTextG, sTextB, sTextA);
     spScale(ctx, (f32)sTextScaleX, (f32)sTextScaleY);
     gSPDisplayList(gfx++, spDraw(ctx));
-    D_8028DA38 = (u32)ctx->rsp_dl_next;
+    gScreenSprs.unk78 = ctx->rsp_dl_next;
     *gfxp = gfx;
     ctx->expx = 0;
 }
@@ -703,7 +702,7 @@ static void textCopyUpper(u8 *dst, u8 *src) {
  */
 TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy,
                      u8 state, u8 *text, u8 centered) {
-    gTextLastEntry = jalloc(100, 0, "Text");
+    gTextLastEntry = jalloc(sizeof(TextEntry), 0, "Text");
     gTextLastEntry->x = x;
     gTextLastEntry->y = y;
     gTextLastEntry->r = r;

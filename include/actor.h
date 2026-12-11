@@ -8,6 +8,7 @@
  */
 
 #include "types.h"
+#include "PR/gbi.h"
 #include "maths.h"
 
 /* ---- the actor record ---------------------------------------------------- */
@@ -107,7 +108,7 @@ struct Actor {
     /* 0x14 */ struct Actor *sortPrev;  /* (actorSortInsert) */
     /* 0x18 */ f32   eyeDistSq;         /* squared distance to the eye, set by the render pass.
                                          * 801425D0, 8015C350, 801A6820 */
-    /* 0x1C */ s32   statMtx;           /* 801425D0: jalloc(0x40, 1, "statMtx"); a pointer in 8015C350 */
+    /* 0x1C */ Mtx  *statMtx;           /* buildStatMtx: jalloc(0x40, 1, "statMtx"), guMtxF2L's output */
     /* 0x20 */ s16   kind;              /* 1 Glover, 2 the ball, 4 carried; an enemy's ActBeh index.
                                          * 8015C350, 80165340, 80182090, 80191120 */
     /* 0x22 */ s8    unk22;             /* 2: actorUpdate unlinks it. 801425D0, 80165340, 80191120,

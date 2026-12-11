@@ -2976,14 +2976,6 @@ void nmeUpdateBat(Nme *o) {
     }
 }
 
-/* One of the colour-cycling records gPalAnimTex[] lists (src/game/texbank.c's
- * TexPalAnim, which steps them); unk08 is its speed.  The shared array is
- * s32[20], hence the cast in nmeUpdateEvilRobot. */
-typedef struct CycleNode {
-    /* 0x00 */ u8  pad00[0x8];
-    /* 0x08 */ s16 unk08;
-} CycleNode;
-
 /* Copies a vector through two addresses, as the header's vector macros take
  * theirs; this one is this file's.  Required at 0x801A4C7C: see
  * nmeUpdateEvilRobot. */
@@ -3023,12 +3015,12 @@ void nmeUpdateEvilRobot(Nme *o) {
     if (gModeFrames == 1) {
         sEvilRobotPartHealth[0] = sEvilRobotPartHealth[1] = sEvilRobotPartHealth[2] = 3;
         if (gPalAnimTex[D_801F0220] != 0) {
-            ((CycleNode *)gPalAnimTex[D_801F0220])->unk08 = 8;
+            gPalAnimTex[D_801F0220]->palSpeed = 8;
         }
     }
     if (o->actor.stats->health == 1) {
         if (gPalAnimTex[D_801F0220] != 0) {
-            ((CycleNode *)gPalAnimTex[D_801F0220])->unk08 = 8;
+            gPalAnimTex[D_801F0220]->palSpeed = 8;
         }
         if ((o->actor.flags & ACTOR_FLAG_TOUCHED_BALL) && gEvilRobotPartCooldown[2] == 0) {
             sfxPlayAt(0x79, &o->actor.pos, 0xDC, 0x3C);

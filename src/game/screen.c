@@ -18,6 +18,7 @@
 #include "common.h"
 #include "types.h"
 #include "PR/gbi.h"
+#include "PR/os.h"
 #include "PR/sp.h"
 #include "actor.h"
 #include "anim.h"
@@ -94,11 +95,11 @@ extern Texture *gDebrisNoPic;
 extern u8 D_8028DCF8[];
 
 extern s32  sprintf(void *buf, void *fmt, ...);
-extern void func_801C6270(Prim *dst, s32 arg1, s32 arg2, u16 arg3, u16 arg4, u16 arg5, s16 arg6, s16 arg7, s32 arg8, s32 arg9);
-extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
+extern void guSprite2DInit(Prim *dst, s32 arg1, s32 arg2, u16 arg3, u16 arg4, u16 arg5, s16 arg6, s16 arg7, s32 arg8, s32 arg9);
+extern void guMtxCatL(u8 *arg0, u8 *arg1, f32 *arg2);
 /* Rotates src about Y by -angle into dst; the two may be the same vector. The
  * angle is the third argument, so o32 hands it over in $a2 as a GPR. */
-extern void func_801C5398(Mtx4 arg0, f32 *arg1);
+extern void guMtxL2F(Mtx4 arg0, f32 *arg1);
 extern f32  sqrtf(f32 arg0);
 
 /* The object's .data, 0x801ED400..0x801ED66C (notes/code_8014A5C0_DATA.md),
@@ -636,18 +637,18 @@ void backdropDrawAll(void) {
  * then a second copy at +0x30 when unk62 is set -- the wrapped-around half of
  * a scrolling element, kept on screen by the unk4C sign test. */
 static void backdropDraw(Backdrop *n) {
-    func_801C6270(&n->unk18, n->tex->pixels, n->tex->palette, n->tex->width,
+    guSprite2DInit(&n->unk18, n->tex->pixels, n->tex->palette, n->tex->width,
                   n->tex->width, n->tex->height, n->tex->fmt,
                   n->tex->siz, 0, 0);
-    gSPSprite2DBase(gDisplayListHead++, (u32)&n->unk18 - 0x80000000);
+    gSPSprite2DBase(gDisplayListHead++, OS_K0_TO_PHYSICAL(&n->unk18));
     gSPSprite2DScaleFlip(gDisplayListHead++, 0x100000 / n->unk58, 0x100000 / n->unk5A, n->unk5D, n->unk5F);
     gSPSprite2DDraw(gDisplayListHead++, n->unk4C, n->unk50);
 
     if (n->unk62 != 0) {
-        func_801C6270(&n->unk30, n->tex->pixels, n->tex->palette, n->tex->width,
+        guSprite2DInit(&n->unk30, n->tex->pixels, n->tex->palette, n->tex->width,
                       n->tex->width, n->tex->height, n->tex->fmt,
                       n->tex->siz, 0, 0);
-        gSPSprite2DBase(gDisplayListHead++, (u32)&n->unk30 - 0x80000000);
+        gSPSprite2DBase(gDisplayListHead++, OS_K0_TO_PHYSICAL(&n->unk30));
         gSPSprite2DScaleFlip(gDisplayListHead++, 0x100000 / n->unk58, 0x100000 / n->unk5A, n->unk5D, n->unk5F);
         if (n->unk4C < 0) {
             if (n->unk4C + (n->tex->width * n->unk58 >> 8) < 0x500) {
@@ -774,8 +775,8 @@ Spr *sprDrawList(void) {
     if (D_801ED403 != 0) {
         gSPDisplayList(gDisplayListHead++, sDlSpr2Cycle);
     }
-    func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);
-    func_801C5398(D_8028DC88, mtxF);
+    guMtxCatL(gGfxFrame + 0x4080, gGfxFrame, mtxF);
+    guMtxL2F(D_8028DC88, mtxF);
     gSprs.lateModeSet = 0;
     if (D_801ED403 != 0) {
         gDPSetRenderMode(gDisplayListHead++, G_RM_FOG_PRIM_A, G_RM_AA_ZB_TEX_EDGE2);
@@ -814,8 +815,8 @@ void sprDrawListFrom(Spr *first) {
     if (D_801ED403 != 0) {
         gSPDisplayList(gDisplayListHead++, sDlSpr2Cycle);
     }
-    func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);
-    func_801C5398(D_8028DC88, mtxF);
+    guMtxCatL(gGfxFrame + 0x4080, gGfxFrame, mtxF);
+    guMtxL2F(D_8028DC88, mtxF);
     if (D_801ED403 != 0) {
         gDPSetRenderMode(gDisplayListHead++, G_RM_FOG_PRIM_A, G_RM_AA_ZB_TEX_EDGE2);
         gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGBA_PRIM, G_CC_PASS2);
@@ -1043,8 +1044,8 @@ void backdropPlaceAll(void) {
     f32 y;
     f32 t;
 
-    func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);
-    func_801C5398(mtx, mtxF);
+    guMtxCatL(gGfxFrame + 0x4080, gGfxFrame, mtxF);
+    guMtxL2F(mtx, mtxF);
 
     for (n = gBackdrops.sentinel.next; n != &gBackdrops.sentinel; n = n->next) {
         if (n->unk62 != 0) {
@@ -1664,7 +1665,7 @@ void debrisUpdateAll(void) {
     }
 }
 
-extern f32  func_801C6000(f32 a);
+extern f32  sinf(f32 a);
 
 void debrisUpdate(ScreenDebris *p) {
     Vec3f v;
@@ -1765,10 +1766,10 @@ void debrisUpdate(ScreenDebris *p) {
         t = (f32)p->phase;
         ang = t / 2.0f;
         base = (f32)p->scaleX;
-        if (func_801C6000(ang) > 0.0f) {
-            m = (s32)(base * func_801C6000(ang));
+        if (sinf(ang) > 0.0f) {
+            m = (s32)(base * sinf(ang));
         } else {
-            m = (s32)(base * -func_801C6000(ang));
+            m = (s32)(base * -sinf(ang));
         }
         p->scaleX = m + 1;
     }

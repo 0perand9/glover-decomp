@@ -70,7 +70,7 @@ typedef struct {
 /* A bank slot: the allocation (0 = free), the record count, the first record. */
 typedef struct {
     /* 0x0 */ u8 *first;
-    /* 0x4 */ s32 data;
+    /* 0x4 */ void *data;
     /* 0x8 */ s32 count;
 } TexBank;
 
@@ -85,7 +85,7 @@ void texFind(void **out, s32 key, s32 verbose);
 void texAnimatePalettes(void);
 
 /* texbank.c's .bss, with an unreferenced word between the two tables. */
-extern s32 gPalAnimTex[PAL_ANIM_MAX];
+extern TexPalAnim *gPalAnimTex[PAL_ANIM_MAX];
 extern u8 D_8028F7D0[4];
 extern TexBank gTexBanks[TEX_BANK_SLOTS];
 extern Unk8028F7DC D_8028F7DC[];
