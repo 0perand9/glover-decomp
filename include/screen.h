@@ -188,7 +188,9 @@ struct ScreenSpr {
  * use per block) and as an `la` held in $s1 across three calls (two uses in
  * one block), which is exactly what one member reference compiles to; the
  * object also provably extends past it (D_8028DA40 = head + 0x80 is
- * referenced). See notes/nearmiss/README_func_8014B110.md.
+ * referenced). See notes/nearmiss/README_func_8014B110.md. game.c, main.c
+ * and text.c, which each declared the cursor as a scalar of its own (s32 *,
+ * s32 *, u32), reach it as this member too, byte-identically.
  * Four files had a ListB; collect.c's was another list (CollectList).
  * CHOICE: `sentinel`, as the other lists here (three files said `head`). */
 struct ListB {

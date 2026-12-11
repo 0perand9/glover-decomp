@@ -176,7 +176,6 @@ extern s32  osGetCount(void);
 extern void func_801CF530(s32 *arg0);
 extern void func_801CF5B8(s32 *arg0);
 
-extern s32  *D_8028DA38;
 extern f32  func_801C4030(f32);
 extern TextEntry *gCheatText;
 extern f32 D_8028D8A4;
@@ -1198,9 +1197,9 @@ static void graphicsThread(s32 arg0) {
                 break;
             }
             if (gFrameIndex != 0) {
-                D_8028DA38 = &D_80284E98;
+                gScreenSprs.unk78 = D_80284E98;
             } else {
-                D_8028DA38 = &D_80289398;
+                gScreenSprs.unk78 = D_80289398;
             }
             gGfxFrameCount++;
             profStart(PROF_GRAPHICS, "GRAPHICS");

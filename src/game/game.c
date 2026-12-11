@@ -371,7 +371,6 @@ static s32  levelGetWorld(s8 level);
 void cueTableSet(void *table);
 static void levelSetup(s32 level);
 
-extern s32    *D_8028DA38;
 extern ScreenSpr    D_80289320;
 extern ScreenSpr    D_8028F5A0;
 extern ScreenSpr    D_8028F618;
@@ -470,9 +469,9 @@ static void freeLevel2(s32 all) {
         playerRestoreGlove();
     }
     if (gFrameIndex != 0) {
-        D_8028DA38 = &D_80284E98;
+        gScreenSprs.unk78 = D_80284E98;
     } else {
-        D_8028DA38 = &D_80289398;
+        gScreenSprs.unk78 = D_80289398;
     }
     powerUpEndAll();
     ambSndStopAll();

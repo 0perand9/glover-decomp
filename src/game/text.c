@@ -69,7 +69,6 @@ extern Texture *gFontHelpPic;
 
 extern u8  D_80284F58[];
 extern u8  D_80289458[];
-extern u32 D_8028DA38;
 static void textLayout(Sprite *ctx, u8 *text, FontInfo *info, s32 a, s32 b);
 extern TextEntry *gTextLastEntry;
 static void textEmit(Gfx **gfxp, u8 *text, FontInfo *info);
@@ -662,9 +661,9 @@ static void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
 
     sTextLen = strlen(text);
     if (gFrameIndex != 0) {
-        if ((u32)D_80284F58 + (0xB4 - sTextLen) * 0x60 < D_8028DA38) return;
+        if (D_80284F58 + (0xB4 - sTextLen) * 0x60 < (u8 *)gScreenSprs.unk78) return;
     } else {
-        if ((u32)D_80289458 + (0xB4 - sTextLen) * 0x60 < D_8028DA38) return;
+        if (D_80289458 + (0xB4 - sTextLen) * 0x60 < (u8 *)gScreenSprs.unk78) return;
     }
 
     gfx = *gfxp;
@@ -674,14 +673,14 @@ static void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
     ctx->height = sTextRows * 16 + 8;
     textLayout(ctx, text, info, sTextCols, sTextRows);
     ctx->expx = info->u10.h.unk12;
-    ctx->rsp_dl_next = (Gfx *)D_8028DA38;
+    ctx->rsp_dl_next = gScreenSprs.unk78;
     spMove(ctx, sTextX, sTextY);
     spColor(ctx, sTextR, sTextG, sTextB, sTextA);
     spScale(ctx, (f32)sTextScaleX, (f32)sTextScaleY);
     tmp = gfx++;
     tmp->w0 = 0x06000000;
     tmp->w1 = (u32)spDraw(ctx);
-    D_8028DA38 = (u32)ctx->rsp_dl_next;
+    gScreenSprs.unk78 = ctx->rsp_dl_next;
     *gfxp = gfx;
     ctx->expx = 0;
 }
