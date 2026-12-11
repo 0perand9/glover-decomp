@@ -34,7 +34,7 @@
 
 /* This object's .bss, in definition order. D_8028F7D0 is four bytes nothing
  * references (notes/matching/texbank.md). */
-s32 gPalAnimTex[PAL_ANIM_MAX];
+TexPalAnim *gPalAnimTex[PAL_ANIM_MAX];
 u8 D_8028F7D0[4];
 TexBank gTexBanks[TEX_BANK_SLOTS];
 s32 gPalAnimTexCount;
@@ -246,7 +246,7 @@ void texBankLoad(s32 bank) {
         }
         p = p + tex->size;
         if (tex->flags & TEX_FLAG_PAL_ANIM) {
-            gPalAnimTex[gPalAnimTexCount++] = (s32)tex;
+            gPalAnimTex[gPalAnimTexCount++] = (TexPalAnim *)tex;
         }
         i++;
     }
