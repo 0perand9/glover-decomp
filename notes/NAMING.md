@@ -106,12 +106,13 @@ calls, its functions share a prefix so that a call site reads its subsystem:
   linker_scripts/symbol_addrs.txt. Their names are the SDK's.
 - **SN's symbols** (`sn_*`, src/sn/), named by the owner's ruling.
 - **The game's address-named aliases of SDK routines** in
-  linker_scripts/hardcoded_syms.txt (`func_801D0480` = osCreatePiManager,
-  `func_801C59C0` = guPerspective, ...) are NOT renamed to new game names.
-  The right change is to spell the SDK name at the call site, which is a
-  prototype change (the callers declare them with their own argument types)
-  and so a reconciliation step with objcheck, not a rename; when a file
-  adopts the SDK name its alias line goes (see the comments there).
+  linker_scripts/hardcoded_syms.txt (`func_801D0480 = osCreatePiManager;`)
+  are NOT given new game names: they take the SDK's. A row whose old name has
+  such a line collapses the alias (rename.py deletes the line); the game's
+  callers keep their own declarations under the SDK name. The 20 the game
+  used are done (notes/names/sdk.tsv, owner ruling 2026-12-11); the SDK
+  objects that define those addresses lose the second name from their
+  symbol digests, so their objcheck baseline entries are re-saved.
 - **Section and segment symbols** splat and the linker scripts generate
   (`*_TEXT_START`, `main_BSS_START`, ...), and `jtbl_*`.
 - **A function with a `#pragma GLOBAL_ASM`** (its .s file is named after it;

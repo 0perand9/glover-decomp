@@ -13,11 +13,6 @@
  * splat never saw a reference to its base address, only to interior fields. */
 D_80269F70 = 0x80269F70;
 
-/* src/libultra/gu/sqrtf.s defines sqrtf; the game's files call it under its
- * address-derived name, because a call spelled sqrtf() is expanded inline by
- * cc1 (sqrt.s plus a NaN-path "jal sqrtf"). Same routine, second name. */
-func_801C4030 = sqrtf;
-
 /* 0x801060D8 is float 1.0 and 0x801060DC is a double 0.1 -- 4-byte aligned,
  * so it is an assembler pool entry, not a cc1 constant (cc1 always 8-aligns a
  * double). spimdisasm sees eight bytes at an 8-aligned address and emits one
@@ -39,66 +34,22 @@ D_80108CAC = 0x80108CAC;
 func_801C62C0 = osInvalDCache;
 func_801C6470 = osWritebackDCache;
 
-/* Three functions in the io carve that src/ still reaches by their splat
- * placeholders. Only the resolved address matters for matching, so both
- * spellings are kept until those call sites are renamed. */
-func_801CF530 = osContStartReadData;
-func_801CF5B8 = osContGetReadData;
-func_801D0480 = osCreatePiManager;
-/* osPiStartDma, now src/libultra/io/pidma.c. Three of the game's own files
- * (audioinit.c, texbank.c, objbank.c) call it under its
- * address-derived name with their own looser prototypes. Same routine, second
- * name -- not a second definition. */
-func_801D1C50 = osPiStartDma;
-/* The gu library's objects are now built from C under their real names (see
- * linker_scripts/symbol_addrs.txt), but several of the game's own source files
- * still call them through the address-derived names splat used to emit. Same
- * routines, second names -- not second definitions, exactly as the sqrtf alias
- * above. These lines can be dropped as each caller adopts the real name; the
- * rename is not done here because these callers declare these with argument
- * types that do not match the recovered prototypes, and correcting that is a
- * change to those files' semantics rather than to this carve. */
-func_801C4040 = cosf;
-func_801C4510 = guLookAt;
-func_801C5224 = guLookAtHilite;
+/* Three gu routines under the address-derived names splat used to emit.
+ * Nothing in the tree spells these any more; same routines, second names --
+ * not second definitions. The game's own callers of the SDK (notes/names/
+ * sdk.tsv) call it by its names since 2026-12-11. */
 func_801C5300 = guMtxF2L;
-func_801C5398 = guMtxL2F;
 func_801C5440 = guMtxIdentF;
-func_801C5580 = guMtxCatF;
-func_801C5710 = guMtxCatL;
-func_801C59C0 = guPerspective;
-/* func_801C5B90 = guRotateF, now src/libultra/gu/rotate.c. The one game
- * caller keeps splat's old spelling: src/game/draw.c:373 declares
- * "extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z)" -- an Mtx*
- * where the landed prototype is f32[4][4], so the rename is that file's
- * business, not this carve's (see the block comment above). */
-func_801C5B90 = guRotateF;
 func_801C5E70 = guNormalize;
-func_801C5F20 = guScaleF;
-func_801C6000 = sinf;
-func_801C61A0 = guTranslateF;
-func_801C61F4 = guTranslate;
-/* func_801C6270 = guSprite2DInit, now src/libultra/gu/usprite.c. Its one game
- * caller, backdropDraw in src/game/screen.c, keeps splat's old spelling and
- * its own Prim view of the uSprite, for the reason in the block comment
- * above. */
-func_801C6270 = guSprite2DInit;
 
-/* The os/initialize.c globals keep their splat placeholder spellings for the
- * game's own callers, exactly as the func_ aliases below: D_801F43D0 is
- * osClockRate (savegame.c and sched.c reach it by the D_ name),
- * D_801F43DC is __osShutdown. Written as the names, not as numbers, so they
- * follow the definitions if the data moves; each line goes when the game
- * file spells the name. */
-D_801F43D0 = osClockRate;
+/* os/initialize.c's __osShutdown, as libultra's exceptasm.s spells it.
+ * Written as the name, not as a number, so it follows the definition if the
+ * data moves. */
 D_801F43DC = __osShutdown;
 
-/* io/vitbl.c's osViModeTable, as sched.c spells it: D_801F4790 is the
- * table and D_801F47B8 is its first record's field array (+0x28), which that
- * file indexes by record with a 0x50-byte stride of its own. Offsets from the
- * definition, not numbers; each line goes when the game file spells the
- * table. */
-D_801F4790 = osViModeTable;
+/* io/vitbl.c's osViModeTable: D_801F47B8 is its first record's field array
+ * (+0x28), which sched.c indexes by record with a 0x50-byte stride of its
+ * own. An offset from the definition, not a number. */
 D_801F47B8 = osViModeTable + 0x28;
 
 /* The f64 0.7 in rcsid run 46 (ball.c's pool), at 0x8010BAAC, 4 mod 8.

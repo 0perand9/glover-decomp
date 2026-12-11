@@ -124,7 +124,7 @@ static s16 sControllerBusy = 0;
 static float sViewFovStep = 1.0f;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern void func_801C61F4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+extern void guTranslate(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u8 D_802B0D40[];
 extern s32 gIdleThread;
 extern s32 osPiRawReadIo(u32 devAddr, u32 *data);
@@ -174,10 +174,10 @@ extern LevelBest gBestTimes[];
 extern void memcpy(u8 *dst, u8 *src, s32 len);
 extern s32 gFrameStartCount;
 extern s32  osGetCount(void);
-extern void func_801CF530(s32 *arg0);
-extern void func_801CF5B8(s32 *arg0);
+extern void osContStartReadData(s32 *arg0);
+extern void osContGetReadData(s32 *arg0);
 
-extern f32  func_801C4030(f32);
+extern f32  sqrtf(f32);
 extern TextEntry *gCheatText;
 extern f32 D_8028D8A4;
 extern f32 D_8028D8A8;
@@ -193,7 +193,7 @@ extern f32 D_80202260;
 extern f32 D_80202264;
 extern f32 D_80202268;
 extern Vec3f  gViewAt[];
-extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h, f32 i, f32 j, f32 k, f32 l, s32 m, s32 n, f32 o, s32 p, s32 q, f32 r, s32 s, s32 t);
+extern void guLookAtHilite(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h, f32 i, f32 j, f32 k, f32 l, s32 m, s32 n, f32 o, s32 p, s32 q, f32 r, s32 s, s32 t);
 
 #define GPACK_RGBA5551(r, g, b, a) ((((r) << 8) & 0xF800) | \
                                     (((g) << 3) & 0x7C0) | \
@@ -201,8 +201,8 @@ extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h
 
 extern Gfx *gDisplayListHead;
 extern s16 gViewport[8];
-extern void func_801C59C0(void *m, u16 *perspNorm, f32 fovy, f32 aspect, f32 near, f32 far, f32 scale);
-extern void func_801C4510(void *m, f32 xEye, f32 yEye, f32 zEye, f32 xAt, f32 yAt, f32 zAt, f32 xUp, f32 yUp, f32 zUp);
+extern void guPerspective(void *m, u16 *perspNorm, f32 fovy, f32 aspect, f32 near, f32 far, f32 scale);
+extern void guLookAt(void *m, f32 xEye, f32 yEye, f32 zEye, f32 xAt, f32 yAt, f32 zAt, f32 xUp, f32 yUp, f32 zUp);
 extern u32 gGfxTaskDlSize[];
 
 typedef struct { u8 pad[0x2B230]; } GfxFrame;
@@ -211,7 +211,7 @@ extern GfxTask **gGfxTasks;
 extern Gfx  *gDisplayListHead;
 extern Gfx   gGfxFifo[];
 
-extern void func_801D0480(s32 arg0, void *arg1, void *arg2, s32 arg3);
+extern void osCreatePiManager(s32 arg0, void *arg1, void *arg2, s32 arg3);
 extern u8 gPiMgrMesgQ;
 extern u8 gPiMgrMesgBuf;
 extern u8 gMainThread;
@@ -293,7 +293,7 @@ void boot(void) {
 }
 
 static void idleproc(void *arg0) {
-    func_801D0480(0x96, &gPiMgrMesgQ, &gPiMgrMesgBuf, 0xC);
+    osCreatePiManager(0x96, &gPiMgrMesgQ, &gPiMgrMesgBuf, 0xC);
     osCreateThread(&gMainThread, 3, mainproc, (void *)arg0, &gMainThread, sMainThreadPri);
     osStartThread(&gMainThread);
     osSetThreadPri(0, 0);
@@ -329,7 +329,7 @@ static void gfxTaskSetMicrocode(s32 task, s32 sprite) {
 void gfxLoadModelIdentity(void) {
     Gfx *gfx;
 
-    func_801C61F4(gGfxFrame + 0x40, 0, 0, 0);
+    guTranslate(gGfxFrame + 0x40, 0, 0, 0);
     gfx = gDisplayListHead++;
     gfx->w0 = (G_MTX << 24) | 0x020040;
     gfx->w1 = OS_K0_TO_PHYSICAL(gGfxFrame + 0x40);
@@ -338,11 +338,11 @@ void gfxLoadModelIdentity(void) {
 void gfxSetupView(void) {
     u16 perspNorm;
 
-    func_801C59C0(gGfxFrame, &perspNorm, (f32)gViewFov, 1.3333334f,
+    guPerspective(gGfxFrame, &perspNorm, (f32)gViewFov, 1.3333334f,
                   (f32)gViewNear, (f32)gViewFar, 1.0f);
     vec3RotateY(&D_80202260, &gViewUp, gCamEye.rot.y);
     if (sShadingMode == 2) {
-        func_801C5224(gGfxFrame + 0x4080, gGfxFrame + 0x2B200, gGfxFrame + 0x2B220,
+        guLookAtHilite(gGfxFrame + 0x4080, gGfxFrame + 0x2B200, gGfxFrame + 0x2B220,
                       gViewEye[gFrameIndex].x,
                       gViewEye[gFrameIndex].y,
                       gViewEye[gFrameIndex].z,
@@ -352,7 +352,7 @@ void gfxSetupView(void) {
                       D_80202260, D_80202264, D_80202268,
                       0, 0, 127.0f, 0, 0, 127.0f, 0x20, 0x20);
     } else {
-        func_801C4510(gGfxFrame + 0x4080,
+        guLookAt(gGfxFrame + 0x4080,
                       gViewEye[gFrameIndex].x,
                       gViewEye[gFrameIndex].y,
                       gViewEye[gFrameIndex].z,
@@ -374,8 +374,8 @@ void gfxSetupViewOrigin(void) {
     g->w0 = G_RDPPIPESYNC << 24;
     g->w1 = 0;
 
-    func_801C59C0(gGfxFrame, &perspNorm, (f32)gViewFov, 1.3333334f, (f32)gViewNear, (f32)gViewFar, 1.0f);
-    func_801C4510((u8 *)gGfxFrame + 0x40C0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f);
+    guPerspective(gGfxFrame, &perspNorm, (f32)gViewFov, 1.3333334f, (f32)gViewNear, (f32)gViewFar, 1.0f);
+    guLookAt((u8 *)gGfxFrame + 0x40C0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f);
 
     g = gDisplayListHead++;
     g->w0 = (G_MTX << 24) | 0x030040;
@@ -1098,9 +1098,9 @@ static void controllerThread(s32 arg0) {
                 gFrameStartCount = osGetCount();
                 profNewFrame();
                 profStart(PROF_CONTROL, "CONTROL");
-                func_801CF530(&gSiMesgQ);
+                osContStartReadData(&gSiMesgQ);
                 osRecvMesg(&gSiMesgQ, NULL, OS_MESG_BLOCK);
-                func_801CF5B8(&gContPads);
+                osContGetReadData(&gContPads);
                 if (gDemoMode == 2) {
                     padReadDemo(gPadPort);
                 } else {
@@ -1418,7 +1418,7 @@ static void levelUpdate(void) {
         } else {
             D_8028D8A4 = D_8028D8A8 = D_8028D8AC = 1.0f;
         }
-        zoom = 301.87 / func_801C4030((f32)(gViewFov * gViewFov * gViewFov));
+        zoom = 301.87 / sqrtf((f32)(gViewFov * gViewFov * gViewFov));
         gCamZoomScale = gCamZoomScaleBase * zoom;
         D_801EEB80 = (D_801EEB98 * zoom < 0.3) ? 0.3f : D_801EEB98 * zoom;
         D_801EEB84 = (D_801EEB9C * zoom < 0.5) ? 0.5f : D_801EEB9C * zoom;

@@ -44,6 +44,10 @@ What each kind touches:
   nowhere), so that the next split writes the new name
   into the assembly and the link still resolves. A change to symbol_addrs.txt
   means the batch must be verified from a clean split.
+  An alias row: where hardcoded_syms.txt has the line `old = new;` (the
+  game's address-named second names of SDK symbols, `func_801D1C50 =
+  osPiStartDma;`), the new name is expected to be in use already; the row
+  spells the SDK's name at the game's sites and deletes that line.
 - static: the same, inside the one file named as the scope.
 - type: whole-word occurrences in src/, lib/ and include/ (typedef names and tags).
 - member: type-aware, through notes/reconcile/retype.py: only `.old` / `->old`
@@ -453,6 +457,8 @@ def validate(rows, texts, state, merge=False):
             problems.append("%s: %s is found nowhere%s" % (r.where(), r.old, "" if r.kind != "static" else " in " + r.scope))
         if state[r] == "pending":
             r = effective(r)
+            if alias_line(r, texts[HARD]):
+                continue        # an alias collapsed onto the name it already resolves to
             # the new name must be free: in the sources, the linker scripts, the ELF.
             # With --merge a row half applied (a merged file still spells the
             # old name) may meet its own new name; nothing else may.
@@ -484,13 +490,18 @@ def apply_words(rows, texts):
             if p == SYMS or p == HARD:
                 if not any(r.kind in ("func", "var") for r in glob_rows):
                     continue
+                if p == HARD:
+                    for r in glob_rows:
+                        a = alias_line(r, t)
+                        if a:
+                            t = t[:a.start()] + t[a.end():]
                 mm = {r.old: r.new for r in glob_rows if r.kind in ("func", "var")}
                 pp = re.compile(r"(?<![A-Za-z0-9_])(%s)(?![A-Za-z0-9_])" % "|".join(
                     re.escape(o) for o in sorted(mm, key=len, reverse=True)))
                 u = pp.sub(lambda mo: mm[mo.group(1)], t)
             else:
                 u = sub_words(pat, lambda mo: m[mo.group(1)], p, t)
-            if u != t:
+            if u != texts[p]:
                 changed[p] = u
     for r in rows:
         if r.kind != "static":
@@ -505,6 +516,15 @@ def apply_words(rows, texts):
 
 def sym_line(name, text):
     return re.search(r"^\s*%s\s*=" % re.escape(name), text, re.M)
+
+
+def alias_line(r, text):
+    """hardcoded_syms.txt's `old = new;` line: the old name is a second name of
+    the symbol the new one already defines (the game's address-named aliases
+    of SDK routines), so the rename collapses the alias onto it."""
+    if r.kind not in ("func", "var"):
+        return None
+    return re.search(r"^[ \t]*%s[ \t]*=[ \t]*%s[ \t]*;[^\n]*\n" % (re.escape(r.old), re.escape(r.new)), text, re.M)
 
 
 def duplicate_syms(text):
@@ -558,6 +578,8 @@ def linker_additions(rows, texts, need_asm=True):
 
     cand = [r for r in rows if r.kind in ("func", "var", "static") and ADDR.match(r.old)
             and not any(sym_line(n, texts[SYMS]) for n in names(r))
+            # an alias collapsed onto its target: the target has its own line
+            and not alias_line(r, texts[HARD])
             # hardcoded_syms.txt defines it (an alias such as gGaribGpCount =
             # gGaribGpList + 0xD8): a second line would be a duplicate
             and not sym_line(r.new, texts[HARD])]

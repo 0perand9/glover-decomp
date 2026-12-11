@@ -107,7 +107,7 @@ extern Gfx *gDisplayListHead;
 
 extern void osInvalDCache(void *addr, s32 len);
 extern void osWritebackDCache(void *addr, s32 len);
-extern void func_801D1C50(void *mb, s32 pri, s32 dir, void *devAddr, void *dramAddr, u32 size, void *mq);
+extern void osPiStartDma(void *mb, s32 pri, s32 dir, void *devAddr, void *dramAddr, u32 size, void *mq);
 
 
 /* Not <string.h>'s prototype, which this cc1 would expand inline
@@ -115,7 +115,7 @@ extern void func_801D1C50(void *mb, s32 pri, s32 dir, void *devAddr, void *dramA
 extern void memcpy(void *dst, void *src, s32 len);
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern f32 func_801C4030(f32 arg0);
+extern f32 sqrtf(f32 arg0);
 
 static void dlRelocate(u8 *dl, s32 base, Obj *node);
 static void mdlRelocate(Obj *node, s32 base);
@@ -640,7 +640,7 @@ static f32 meshRadius(Unk80151EC0 *mesh) {
     max = 0.0f;
     for (i = 0; i < mesh->nVerts; i++) {
         v = mesh->verts + i;
-        len = func_801C4030((v->x * v->x) + (v->y * v->y) + (v->z * v->z));
+        len = sqrtf((v->x * v->x) + (v->y * v->y) + (v->z * v->z));
         if (len > max) {
             max = len;
         }
@@ -742,7 +742,7 @@ u8 *loadLandscape(s32 count) {
     for (i = 0; i < count; i++) {
         osInvalDCache(&size, 4);
         osWritebackDCache(&size, 4);
-        func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
+        osPiStartDma(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
         osRecvMesg(&gDmaMesgQ, 0, OS_MESG_BLOCK);
         p = p + size.v;
         if (p >= D_B04D5890) {
@@ -754,7 +754,7 @@ u8 *loadLandscape(s32 count) {
     }
     osInvalDCache(&size, 4);
     osWritebackDCache(&size, 4);
-    func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
+    osPiStartDma(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
     osRecvMesg(&gDmaMesgQ, 0, OS_MESG_BLOCK);
     ret = jalloc(DMAGetSize(p, p + size.v), 1, "LandData");
     DMAMemory(ret, p, p + size.v);
@@ -771,7 +771,7 @@ u8 *loadRecord(s32 count) {
     for (i = 0; i < count; i++) {
         osInvalDCache(&size, 4);
         osWritebackDCache(&size, 4);
-        func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
+        osPiStartDma(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
         osRecvMesg(&gDmaMesgQ, 0, OS_MESG_BLOCK);
         p = p + size.v;
         if (p >= D_B077DE20) {
@@ -783,7 +783,7 @@ u8 *loadRecord(s32 count) {
     }
     osInvalDCache(&size, 4);
     osWritebackDCache(&size, 4);
-    func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
+    osPiStartDma(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
     osRecvMesg(&gDmaMesgQ, 0, OS_MESG_BLOCK);
     p = p + 4;
     ret = jalloc(size.v, 1, "RecKey");

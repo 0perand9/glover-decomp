@@ -272,7 +272,7 @@ struct Slide {
     /* 0x1C */ s32   fromRight;
 }; /* 0x20 */
 
-/* The 0x18-byte record func_801C6270 (still assembly) fills in, two of
+/* The 0x18-byte record guSprite2DInit (gu/usprite.c) fills in, two of
  * which an Backdrop holds at +0x18 and +0x30. Its 0x14-byte payload is written
  * by that callee (sw 0x0, sw 0x4, sh 0x8/0xA/0xC, sb 0xE/0xF, sh
  * 0x10/0x12); screen.c only passes its address. Not a model node's

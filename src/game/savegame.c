@@ -202,9 +202,9 @@ void eepDelay(s16 arg0) {
     u64 now;
     u64 start;
 
-    start = now = (osGetTime() * 1000000) / D_801F43D0;
+    start = now = (osGetTime() * 1000000) / osClockRate;
     while (now - start < 20000) {
-        now = (osGetTime() * 1000000) / D_801F43D0;
+        now = (osGetTime() * 1000000) / osClockRate;
     }
 }
 

@@ -179,16 +179,16 @@ extern u8      D_80290374[];
 extern Vec3fG  gMdlScale[];
 extern Actor  *gDrawActor;
 
-extern void func_801C61A0(f32 *m, f32 x, f32 y, f32 z);
-extern void func_801C5F20(f32 *m, f32 x, f32 y, f32 z);
+extern void guTranslateF(f32 *m, f32 x, f32 y, f32 z);
+extern void guScaleF(f32 *m, f32 x, f32 y, f32 z);
 extern void quatToMtx(Quat *q, f32 *m);
-extern void func_801C5580(f32 *d, f32 *a, f32 *b);
+extern void guMtxCatF(f32 *d, f32 *a, f32 *b);
 /* Variadic, as every other TU declares it: loadCommonModels calls it with two
  * arguments. Checked: the cc1 -O2 -G0 output for the rest of this file is
  * byte-identical under this prototype, so actorAllocParts is unaffected. */
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void quatSlerp(MdlKey *a, MdlKey *b, f32 t, Quat *out);
-extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z);
+extern void guRotateF(f32 *m, f32 a, f32 x, f32 y, f32 z);
 extern void mtxToQuat(f32 *m, u8 *name);
 extern int  abs(int x);
 
@@ -478,11 +478,11 @@ void buildStatMtx(void) {
             p->statMtx = NULL;
             continue;
         }
-        func_801C61A0(m2, p->pos.x, p->pos.y, p->pos.z);
+        guTranslateF(m2, p->pos.x, p->pos.y, p->pos.z);
         mtxStackPush(m2);
         quatToMtx(&p->orient, m0);
         mtxStackPush(m0);
-        func_801C5F20(m1, p->scale.x, p->scale.y, p->scale.z);
+        guScaleF(m1, p->scale.x, p->scale.y, p->scale.z);
         mtxStackPush(m1);
         mtxStackCopyTop();
         guMtxF2L(gMtxStack.cur.m, p->statMtx);
@@ -675,13 +675,13 @@ void actorDraw(Actor *a) {
     }
     gMtxLoadDepth = 0;
     if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
-        func_801C61A0(m2, a->pos.x, a->pos.y, a->pos.z);
+        guTranslateF(m2, a->pos.x, a->pos.y, a->pos.z);
         mtxStackPush(m2);
         p = a->stats;
         if (p != NULL && p->squash.f != 0.0f) {
-            func_801C5F20(m1, p->stretchXZ, p->stretchY, p->stretchXZ);
+            guScaleF(m1, p->stretchXZ, p->stretchY, p->stretchXZ);
             quatToMtx(&a->stats->squashRot, m0);
-            func_801C5580(m1, m0, m1);
+            guMtxCatF(m1, m0, m1);
             mtxStackPush(m1);
             q = a->stats->squashRot;
             q.w = -q.w;
@@ -903,7 +903,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
             }
         }
 
-        func_801C61A0(m2, px * gDrawScale.unk00 * gMdlScale[gMdlDepth].unk00,
+        guTranslateF(m2, px * gDrawScale.unk00 * gMdlScale[gMdlDepth].unk00,
                           py * gDrawScale.unk04 * gMdlScale[gMdlDepth].unk04,
                           pz * gDrawScale.unk08 * gMdlScale[gMdlDepth].unk08);
         m0[12] = m2[12];
@@ -911,7 +911,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         m0[14] = m2[14];
         m0[15] = m2[15];
         mtxStackPush(m0);
-        func_801C5F20(m1, sx * gDrawScale.unk00, sy * gDrawScale.unk04, sz * gDrawScale.unk08);
+        guScaleF(m1, sx * gDrawScale.unk00, sy * gDrawScale.unk04, sz * gDrawScale.unk08);
         mtxStackPush(m1);
     }
 
@@ -1308,9 +1308,9 @@ void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt) {
         quatToMtx((Quat *)o->rot, m0);
     }
 
-    func_801C61A0(m2, (f32)(px * 0.1), (f32)(py * 0.1), (f32)(pz * 0.1));
-    func_801C5B90(m1, 180.0f, 0.0f, 1.0f, 0.0f);
-    func_801C5580(m0, m1, m0);
-    func_801C5580(m1, m0, m0);
+    guTranslateF(m2, (f32)(px * 0.1), (f32)(py * 0.1), (f32)(pz * 0.1));
+    guRotateF(m1, 180.0f, 0.0f, 1.0f, 0.0f);
+    guMtxCatF(m0, m1, m0);
+    guMtxCatF(m1, m0, m0);
     mtxToQuat(m0, D_80290374);
 }

@@ -1,0 +1,26 @@
+# The game's address-named second names of SDK symbols, collapsed onto the
+# SDK's names (owner ruling 2026-12-11, notes/PORT.md (a) item 4). Each old
+# name was a line `old = new;` in linker_scripts/hardcoded_syms.txt: the SDK
+# object (lib/libultra/src/<scope>) defines the routine at that address, and
+# the call shows the same routine. rename.py deletes the alias line.
+# kind	old	new	scope	evidence
+func	func_801C4040	cosf	-	alias in hardcoded_syms.txt: lib/libultra/src/gu/cosf.c defines it at this address; landload.c: offset = dist * (cos(ang), sin(ang)), paired with sinf
+func	func_801C6000	sinf	-	alias in hardcoded_syms.txt: lib/libultra/src/gu/sinf.c defines it at this address; landload.c (with cosf, above) and screen.c
+func	func_801C4510	guLookAt	-	alias in hardcoded_syms.txt: lib/libultra/src/gu/lookat.c defines it at this address; main.c's view: (m, eye xyz, at xyz, up xyz) into the frame area
+func	func_801C5224	guLookAtHilite	-	alias in hardcoded_syms.txt: lib/libultra/src/gu/lookathil.c defines it at this address; main.c: (m, LookAt, Hilite, eye, at, up, light 1 and 2 directions and colours, texture size)
+func	func_801C5398	guMtxL2F	-	alias in hardcoded_syms.txt: lib/libultra/src/gu/mtxutil.c defines it at this address; screen.c's sprDrawList: the fixed-point view * projection product back to floats in D_8028DC88
+func	func_801C5580	guMtxCatF	-	alias in hardcoded_syms.txt: lib/libultra/src/gu/mtxcatf.c defines it at this address; draw.c: (a, b, product) of two f32[4][4] matrices
+func	func_801C5710	guMtxCatL	-	alias in hardcoded_syms.txt: lib/libultra/src/gu/mtxcatl.c defines it at this address; screen.c's sprDrawList: (view, projection, product) of the frame area's two fixed-point matrices
+func	func_801C59C0	guPerspective	-	alias in hardcoded_syms.txt: lib/libultra/src/gu/perspective.c defines it at this address; main.c: (m, &perspNorm, fovy, aspect 4/3, near, far, scale 1.0), perspNorm then sent by G_MOVEWORD
+func	func_801C5B90	guRotateF	-	alias in hardcoded_syms.txt: lib/libultra/src/gu/rotate.c defines it at this address; draw.c: (m, 180.0f, 0, 1, 0): a float rotation about an axis
+func	func_801C5F20	guScaleF	-	alias in hardcoded_syms.txt: lib/libultra/src/gu/scale.c defines it at this address; draw.c: (m, sx, sy, sz) from the actor's scale
+func	func_801C61A0	guTranslateF	-	alias in hardcoded_syms.txt: lib/libultra/src/gu/translate.c defines it at this address; draw.c: (m, x, y, z) from the actor's position
+func	func_801C61F4	guTranslate	-	alias in hardcoded_syms.txt: lib/libultra/src/gu/translate.c defines it at this address; main.c: (gGfxFrame + 0x40, 0, 0, 0): the identity model matrix in fixed point
+func	func_801C6270	guSprite2DInit	-	alias in hardcoded_syms.txt: lib/libultra/src/gu/usprite.c defines it at this address; screen.c's backdropDraw: fills the uSprite record G_SPRITE2D_BASE loads, from the texture's pixels, palette, size, format
+func	func_801CF530	osContStartReadData	-	alias in hardcoded_syms.txt: lib/libultra/src/io/contreaddata.c defines it at this address; main.c's controller thread: (&gSiMesgQ), then waits and reads
+func	func_801CF5B8	osContGetReadData	-	alias in hardcoded_syms.txt: lib/libultra/src/io/contreaddata.c defines it at this address; main.c's controller thread: (&gContPads) after the SI message
+func	func_801D0480	osCreatePiManager	-	alias in hardcoded_syms.txt: lib/libultra/src/io/pimgr.c defines it at this address; main.c's idleproc: (150, &gPiMgrMesgQ, buffer, 12), as the SDK samples start the PI manager
+func	func_801D1C50	osPiStartDma	-	alias in hardcoded_syms.txt: lib/libultra/src/io/pidma.c defines it at this address; objbank.c: (mb, pri, OS_READ, devAddr, dramAddr, size, mq) on gDmaMesgQ, then osRecvMesg
+var	D_801F43D0	osClockRate	-	alias in hardcoded_syms.txt: lib/libultra/src/os/initialize.c defines it at this address; savegame.c and sched.c: osGetTime() * 1000000 / it is microseconds; the CPU count rate
+var	D_801F4790	osViModeTable	-	alias in hardcoded_syms.txt: lib/libultra/src/io/vitbl.c defines it at this address; sched.c: osViSetMode(&it[viMode]) with OS_VI_NTSC_LAN1/OS_VI_MPAL_LAN1
+func	func_801C4030	sqrtf	-	alias in hardcoded_syms.txt: lib/libultra/src/gu/sqrtf.s defines it at this address; main.c (a zoom from the field of view) and objbank.c (a vector's length: the root of the sum of squares). Both files declare it, and the call stays a jal (measured: objcheck identical), not the inline sqrt.s an undeclared builtin call gets

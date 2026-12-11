@@ -588,9 +588,7 @@ _Genld = 0x801D34F8;
 
 // --- the rest of io/, 0x801CF4A0-0x801D1C48 -------------------------------
 // Every name below is carried by the object that owns it; the evidence for
-// each is in that object's .c file. Three of them were already reachable from
-// src/ under their splat placeholders (func_801CF530, func_801CF5B8 and
-// func_801D0480), which are kept as aliases in hardcoded_syms.txt.
+// each is in that object's .c file.
 // io/si.c
 // io/contreaddata.c
 osContStartReadData = 0x801CF530;
@@ -647,8 +645,6 @@ __osEPiRawStartDma = 0x801D06E0;
 osEPiStartDma = 0x801D08B0;
 // io/pidma.c -- the PLAIN entry point: seven arguments, message type 11 or
 // 12, and a zero stored at +0x14 where the extended one plants its handle.
-// The game's own callers still spell it func_801D1C50 (see that alias in
-// hardcoded_syms.txt).
 osPiStartDma = 0x801D1C50;
 // os/jammesg.c
 osJamMesg = 0x801D0950;
@@ -714,15 +710,15 @@ guPerspectiveF = 0x801C5810; // gu/perspective.c
 guPerspective = 0x801C59C0; // gu/perspective.c
 guRotateF = 0x801C5B90; // gu/rotate.c -- __inline, but present out of line,
 // 87 words; guRotate's inlined copy of the same body is the 94 words after it
-guRotate = 0x801C5CEC; // gu/rotate.c -- one game caller reaches the out-of-line
-// copy and still spells it func_801C5B90 (see that alias in hardcoded_syms.txt)
+guRotate = 0x801C5CEC; // gu/rotate.c -- one game caller (draw.c) reaches the
+// out-of-line guRotateF
 guNormalize = 0x801C5E70; // gu/normalize.c
 guScaleF = 0x801C5F20; // gu/scale.c
 guScale = 0x801C5F80; // gu/scale.c
 sinf = 0x801C6000; // gu/sinf.c -- has the small-argument exit cos cannot have
 guTranslateF = 0x801C61A0; // gu/translate.c -- __inline, but present out of line
 guTranslate = 0x801C61F4; // gu/translate.c
-guSprite2DInit = 0x801C6270; // gu/usprite.c -- fills a uSprite. The game's two call sites still spell it func_801C6270 (alias in hardcoded_syms.txt)
+guSprite2DInit = 0x801C6270; // gu/usprite.c -- fills a uSprite (screen.c's backdropDraw)
 // gu/libm_vals.s, a text-less object: four bytes at a 16-byte boundary with
 // twelve of padding after, which is that file's ".align 4". Both cosf and sinf
 // return it for a NaN argument, so it has to carry its real name for the two

@@ -214,8 +214,8 @@ typedef struct Buzzer {
     /* 0x74 */ Vec3f unk74;
 } Buzzer;
 
-extern f32 func_801C4040(f32 a);
-extern f32 func_801C6000(f32 a);
+extern f32 cosf(f32 a);
+extern f32 sinf(f32 a);
 
 extern void ventUpdate(void *arg0);
 /* The level's "Vent" (0x70 bytes) as the loader fills it: worldobj.c's
@@ -1448,8 +1448,8 @@ static s32 landOpPlatMvSpn(s16 op, u8 **pp, Plat *plat) {
             ang += (&parent->spin->angle.x)[axis];
         }
         ang = angleWrap(ang);
-        offset[0] = dist * func_801C4040(ang);
-        offset[1] = dist * func_801C6000(ang);
+        offset[0] = dist * cosf(ang);
+        offset[1] = dist * sinf(ang);
         j = 0;
         for (i = 0; i < 3; i++) {
             if (parent->spin->axes.b[i] == 0) {
