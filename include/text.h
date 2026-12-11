@@ -48,7 +48,7 @@ struct TextEntry {
     /* 0x5A */ u8  b;
     /* 0x5B */ u8  a;
     /* 0x5C */ s32 state;
-    /* 0x60 */ s32 font;
+    /* 0x60 */ struct FontInfo *font;   /* the font current when it was queued */
 }; /* 0x64 */
 
 void textSetFont(u8 font);
