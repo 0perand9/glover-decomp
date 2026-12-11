@@ -687,6 +687,49 @@ inline void landRead(void *dst, u8 **pp, s32 n) {
     *pp = *pp + n;
 }
 
+/* The typed readers: one field of the script each, in the width the file
+ * stores it, so every read below says what it reads. They add nothing to the
+ * code: each is landRead in line with a constant size. */
+static inline void landReadU8(u8 *dst, u8 **pp) {
+    landRead(dst, pp, sizeof(u8));
+}
+
+static inline void landReadS16(s16 *dst, u8 **pp) {
+    landRead(dst, pp, sizeof(s16));
+}
+
+static inline void landReadU16(u16 *dst, u8 **pp) {
+    landRead(dst, pp, sizeof(u16));
+}
+
+static inline void landReadS32(s32 *dst, u8 **pp) {
+    landRead(dst, pp, sizeof(s32));
+}
+
+static inline void landReadU32(u32 *dst, u8 **pp) {
+    landRead(dst, pp, sizeof(u32));
+}
+
+static inline void landReadF32(f32 *dst, u8 **pp) {
+    landRead(dst, pp, sizeof(f32));
+}
+
+static inline void landReadVec3f(Vec3f *dst, u8 **pp) {
+    landRead(dst, pp, sizeof(Vec3f));
+}
+
+static inline void landReadS16s(s16 *dst, u8 **pp, s32 count) {
+    landRead(dst, pp, count * sizeof(s16));
+}
+
+static inline void landReadU16s(u16 *dst, u8 **pp, s32 count) {
+    landRead(dst, pp, count * sizeof(u16));
+}
+
+static inline void landReadF32s(f32 *dst, u8 **pp, s32 count) {
+    landRead(dst, pp, count * sizeof(f32));
+}
+
 /* Loads an actor's model by key and places it with unit scale. `inline`
  * like landRead: nothing calls it in the ROM, and landOpScenery has its body
  * in line three times. */
@@ -812,30 +855,30 @@ static s32 landOpScenery(s16 op, u8 **pp) {
     Backdrop *bd;
 
     if (op == LAND_OP_AMBSND) {
-        landRead(shorts, pp, 6);
+        landReadS16s(shorts, pp, 3);
         if (gGameState[0].mode != GAME_MODE_TIME_TRIAL) {
             ambSndAdd(shorts[0], shorts[1], shorts[2]);
         }
         return 1;
     }
     if (op == LAND_OP_AMBSND_AT) {
-        landRead(shorts, pp, 0x10);
-        landRead(&vec, pp, 0xC);
-        landRead(&x, pp, 4);
+        landReadS16s(shorts, pp, 8);
+        landReadVec3f(&vec, pp);
+        landReadF32(&x, pp);
         if (gGameState[0].mode != GAME_MODE_TIME_TRIAL) {
             ambSndAddAt(shorts[0], shorts[1], &vec, shorts[2], shorts[3], shorts[4], shorts[5], shorts[6], shorts[7], x);
         }
         return 1;
     }
     if (op == LAND_OP_GRAVITY) {
-        landRead(&gGravity, pp, 4);
+        landReadF32(&gGravity, pp);
         return 1;
     }
     if (op == LAND_OP_TIP) {
-        landRead(&x, pp, 4);
-        landRead(&y, pp, 4);
-        landRead(&z, pp, 4);
-        landRead(shorts, pp, 2);
+        landReadF32(&x, pp);
+        landReadF32(&y, pp);
+        landReadF32(&z, pp);
+        landReadS16(&shorts[0], pp);
         tip = jalloc(sizeof(Tip), 1, "tip");
         tip->state = 0;
         tip->hint = shorts[0];
@@ -861,9 +904,9 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         return 1;
     }
     if (op == LAND_OP_LIGHT) {
-        landRead(shorts, pp, 6);
-        landRead(&x, pp, 4);
-        landRead(&y, pp, 4);
+        landReadS16s(shorts, pp, 3);
+        landReadF32(&x, pp);
+        landReadF32(&y, pp);
         light = jalloc(sizeof(LightNode), 1, "Light");
         lightSet(light, shorts[0], shorts[1], shorts[2], shorts[0], shorts[1], shorts[2], x, y, 1.0f);
         lightAdd(light);
@@ -873,12 +916,12 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         return 1;
     }
     if (op == LAND_OP_AMBIENT_LIGHT) {
-        landRead(shorts, pp, 6);
+        landReadS16s(shorts, pp, 3);
         lightsSetAmbient(&gLights, shorts[0], shorts[1], shorts[2]);
         return 1;
     }
     if (op == LAND_OP_PLAYER_START) {
-        landRead(&gPlayerStart, pp, 0xC);
+        landReadVec3f(&gPlayerStart, pp);
         gPlayerActor.pos = gPlayerStart;
         return 1;
     }
@@ -892,10 +935,10 @@ static s32 landOpScenery(s16 op, u8 **pp) {
      * unknown opcode reads no operands, so the walk is back in step at the
      * next real opcode (notes/subsystems/world.md). */
     if (op == LAND_OP_BALL_START) {
-        landRead(shorts, pp, 2);
+        landReadS16(&shorts[0], pp);
         if (gSavedBallLevel != gGameState[0].level) {
             if (shorts[0] != 2 || gSaveSlots[gSaveSlotIndex].unk12 == gSaveSlots[gSaveSlotIndex].unk13) {
-                landRead(&gBallStart, pp, 0xC);
+                landReadVec3f(&gBallStart, pp);
                 if (shorts[0] == 3 || (gSavedBallLevel != -1 && gSavedBallLevel != gGameState[0].level)) {
                     D_801EFCFC = 2;
                 } else {
@@ -912,25 +955,25 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         return 1;
     }
     if (op == LAND_OP_CAMERA_START) {
-        landRead(&gCamEye.pos, pp, 0xC);
-        landRead(&gCamEye.rot, pp, 8);
+        landReadVec3f(&gCamEye.pos, pp);
+        landReadF32s(&gCamEye.rot.x, pp, 2);
         gCamera.lookAt.pos = gPlayerActor.pos;
         return 1;
     }
     if (op == LAND_OP_FOG) {
-        landRead(&gFog.enable, pp, 1);
-        landRead(&gFog.r, pp, 1);
-        landRead(&gFog.g, pp, 1);
-        landRead(&gFog.b, pp, 1);
-        landRead(&gFog.min, pp, 2);
-        landRead(&gViewFar, pp, 2);
+        landReadU8(&gFog.enable, pp);
+        landReadU8(&gFog.r, pp);
+        landReadU8(&gFog.g, pp);
+        landReadU8(&gFog.b, pp);
+        landReadS16(&gFog.min, pp);
+        landReadS16(&gViewFar, pp);
         func_80181DC8(&gFog.r, &gFog.g, &gFog.b);
         D_8028D7E0 = gFog;
         return 1;
     }
     if (op == LAND_OP_CAM_SPHERE) {
-        landRead(shorts, pp, 2);
-        landRead(&key, pp, 4);
+        landReadS16(&shorts[0], pp);
+        landReadS32(&key, pp);
         mesh = mdlFindNode(gLandActor->model->root, key);
         if (shorts[0] == 0) {
             gCamColSphs = jalloc(10 * sizeof(Hit), 1, "CamColSph");
@@ -963,11 +1006,11 @@ static s32 landOpScenery(s16 op, u8 **pp) {
             gLandLastOp = LAND_OP_LAND_ACTOR;
             gLandActor = act;
         }
-        landRead(&word, pp, 4);
+        landReadS32(&word, pp);
         landRead(gLandModelName, pp, 8);
-        landRead(&x, pp, 4);
-        landRead(&y, pp, 4);
-        landRead(&z, pp, 4);
+        landReadF32(&x, pp);
+        landReadF32(&y, pp);
+        landReadF32(&z, pp);
         if (op == LAND_OP_BKG_ACTOR_ANIM) {
             act->kind = ACTOR_KIND_BKG_ANIM;
             landActorSetup(act, word, x, y, z, 4);
@@ -984,34 +1027,34 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         return 1;
     }
     if (op == LAND_OP_ACTOR_ORIENT) {
-        landRead(&vec, pp, 0xC);
+        landReadVec3f(&vec, pp);
         eulerToQuat(&gLandActor->orient, &vec.x);
         return 1;
     }
     if (op == LAND_OP_ACTOR_SCALE) {
-        landRead(&gLandActor->scale, pp, 0xC);
+        landReadVec3f(&gLandActor->scale, pp);
         return 1;
     }
     if (op == LAND_OP_WIND) {
         wind = jalloc(sizeof(Wind), 1, "Wind");
-        landRead(&wind->corner, pp, 0xC);
-        landRead(&wind->size, pp, 0xC);
-        landRead(&wind->dir, pp, 0xC);
-        landRead(&wind->strength, pp, 4);
-        landRead(&wind->falloff, pp, 4);
-        landRead(&wind->on, pp, 4);
-        landRead(&wind->id, pp, 4);
+        landReadF32s(wind->corner, pp, 3);
+        landReadF32s(wind->size, pp, 3);
+        landReadVec3f(&wind->dir, pp);
+        landReadF32(&wind->strength, pp);
+        landReadF32(&wind->falloff, pp);
+        landReadS32(&wind->on, pp);
+        landReadS32(&wind->id, pp);
         windAdd(wind);
         return 1;
     }
     if (op == LAND_OP_WATER) {
         water = jalloc(sizeof(Water), 1, "Water");
-        landRead(&water->box.pos, pp, 0xC);
-        landRead(&water->box.size, pp, 0xC);
-        landRead(&water->level, pp, 4);
-        landRead(&water->current.x, pp, 4);
-        landRead(&water->current.z, pp, 4);
-        landRead(&water->id, pp, 2);
+        landReadVec3f(&water->box.pos, pp);
+        landReadVec3f(&water->box.size, pp);
+        landReadF32(&water->level, pp);
+        landReadF32(&water->current.x, pp);
+        landReadF32(&water->current.z, pp);
+        landReadS16(&water->id, pp);
         waterAdd(water);
         water->levelTo = water->level;
         if (water->level - 25.0f < water->box.pos.y) {
@@ -1023,11 +1066,11 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         act = jalloc(sizeof(Actor), 1, "Wtr_Actor");
         act->kind = ACTOR_KIND_WATER;
         act->flags |= 0x10004;
-        landRead(&word, pp, 4);
+        landReadS32(&word, pp);
         landRead(gLandModelName, pp, 8);
-        landRead(&x, pp, 4);
-        landRead(&y, pp, 4);
-        landRead(&z, pp, 4);
+        landReadF32(&x, pp);
+        landReadF32(&y, pp);
+        landReadF32(&z, pp);
         landActorSetup(act, word, x, y, z, 0);
         actorLink(act);
         water->actor = act;
@@ -1037,21 +1080,21 @@ static s32 landOpScenery(s16 op, u8 **pp) {
     if (op == LAND_OP_BACKDROP) {
         bd = jalloc(sizeof(Backdrop), 1, "Backdrop");
         backdropLink(bd);
-        landRead(&key, pp, 4);
+        landReadS32(&key, pp);
         texFind((void **)&bd->tex, key, 1);
         bd->tex->height--;
-        landRead(shorts, pp, 6);
+        landReadS16s(shorts, pp, 3);
         bd->unk0C = shorts[0];
         bd->unk10 = shorts[1];
         bd->depth = shorts[2];
-        landRead(&bd->unk66, pp, 2);
-        landRead(&bd->unk58, pp, 2);
-        landRead(&bd->unk5A, pp, 2);
+        landReadS16(&bd->unk66, pp);
+        landReadS16(&bd->unk58, pp);
+        landReadS16(&bd->unk5A, pp);
         landRead(&bd->unk5C, pp, 2);
         landRead(&bd->unk5E, pp, 2);
-        landRead(&bd->unk62, pp, 2);
-        landRead(&bd->unk64, pp, 2);
-        landRead(shorts, pp, 2);
+        landReadS16(&bd->unk62, pp);
+        landReadS16(&bd->unk64, pp);
+        landReadS16(&shorts[0], pp);
         if (gGameState[0].level >= LEVEL_HUB_1 && gGameState[0].level < LEVEL_CAVE) {
             bd->unk6C = D_801ED40C[gGameState[0].level][0];
             bd->unk6D = D_801ED40C[gGameState[0].level][1];
