@@ -34,7 +34,7 @@ not. Port: `static inline`, or compile with -fgnu89-inline.
 | src/game/collect.c:937 | gainLife | extern (gnu89) |
 | src/game/collide.c:984 | vec3Reflect | extern (gnu89) |
 | src/game/debug.c:507 | func_80181FC4 | static |
-| src/game/draw.c:306 | loadModel | static |
+| src/game/draw.c:305 | loadModel | static |
 | src/game/game.c:251 | drainSceneList | static |
 | src/game/game.c:264 | func_8011C870 | extern (gnu89) |
 | src/game/game.c:1290 | func_8011FD64 | extern (gnu89) |
@@ -58,25 +58,25 @@ not. Port: `static inline`, or compile with -fgnu89-inline.
 | src/game/platform.c:217 | platUnlink | extern (gnu89) |
 | src/game/platform.c:1433 | platFind | extern (gnu89) |
 | src/game/player.c:4255 | playerLockInput | extern (gnu89) |
-| src/game/screen.c:264 | ceildiv | static |
-| src/game/screen.c:417 | screenSprUnlink | extern (gnu89) |
-| src/game/screen.c:428 | screenSprLink | extern (gnu89) |
-| src/game/screen.c:738 | step8 | static |
-| src/game/screen.c:748 | step16 | static |
-| src/game/shadow.c:146 | footprintInit | extern (gnu89) |
-| src/game/shadow.c:201 | footprintLink | extern (gnu89) |
-| src/game/shadow.c:233 | footprintFree | extern (gnu89) |
+| src/game/screen.c:265 | ceildiv | static |
+| src/game/screen.c:418 | screenSprUnlink | extern (gnu89) |
+| src/game/screen.c:429 | screenSprLink | extern (gnu89) |
+| src/game/screen.c:688 | step8 | static |
+| src/game/screen.c:698 | step16 | static |
+| src/game/shadow.c:115 | footprintInit | extern (gnu89) |
+| src/game/shadow.c:170 | footprintLink | extern (gnu89) |
+| src/game/shadow.c:202 | footprintFree | extern (gnu89) |
 | src/game/slotsel.c:79 | slotSelCopyToggle | extern (gnu89) |
 | src/game/sound.c:235 | ambSndUnlink | extern (gnu89) |
 | src/game/sound.c:637 | sfxSlotStart | extern (gnu89) |
 | src/game/sound.c:660 | sfxSlotStop | extern (gnu89) |
 | src/game/sound.c:914 | sfxPlay | extern (gnu89) |
 | src/game/sound.c:933 | cueReached | extern (gnu89) |
-| src/game/worldobj.c:380 | clamp | static |
-| src/game/worldobj.c:695 | quakeStart | extern (gnu89) |
-| src/game/worldobj.c:803 | actorWithin | extern (gnu89) |
-| src/game/worldobj.c:880 | blurClear | extern (gnu89) |
-| src/game/worldobj.c:1066 | blurRemove | extern (gnu89) |
+| src/game/worldobj.c:378 | clamp | static |
+| src/game/worldobj.c:693 | quakeStart | extern (gnu89) |
+| src/game/worldobj.c:801 | actorWithin | extern (gnu89) |
+| src/game/worldobj.c:878 | blurClear | extern (gnu89) |
+| src/game/worldobj.c:1042 | blurRemove | extern (gnu89) |
 
 ## Per-file compiler flags (Makefile)
 
@@ -177,8 +177,8 @@ Per file: light 9, ball 3, nmetype 3, platform 3, draw 2, screen 1, sound 1
 | src/game/ball.c:633 | ballUpdate | float->unsigned cast | `ballUpdate:spread` | (u32) of f32 | `v.x = (randInt((u32)spread) - spread / 2.0f) / 15.0f;` |
 | src/game/ball.c:634 | ballUpdate | float->unsigned cast | `ballUpdate:spread` | (u32) of f32 | `v.z = (randInt((u32)spread) - spread / 2.0f) / 15.0f;` |
 | src/game/ball.c:635 | ballUpdate | float->unsigned cast | `ballUpdate:spread` | (u32) of f32 | `v.y = randInt((u32)spread) / 50.0f;` |
-| src/game/draw.c:1209 | meshWaveUv | float->unsigned cast | `` | (u32) of f32 | `wave->u = (u32)((f32)base->u + sineWave(20.0f, (v->x + v->z) / D_801EC8E8, gModeFrames) * 300.0f);` |
-| src/game/draw.c:1210 | meshWaveUv | float->unsigned cast | `` | (u32) of f32 | `wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, gModeFrames) * 30...` |
+| src/game/draw.c:1171 | meshWaveUv | float->unsigned cast | `` | (u32) of f32 | `wave->u = (u32)((f32)base->u + sineWave(20.0f, (v->x + v->z) / D_801EC8E8, gModeFrames) * 300.0f);` |
+| src/game/draw.c:1172 | meshWaveUv | float->unsigned cast | `` | (u32) of f32 | `wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, gModeFrames) * 30...` |
 | src/game/light.c:488 | ribbonDraw | float->unsigned cast | `ribbonDraw:step` | (u32) of f32 | `off.x = randInt((u32)step) - step / 2.0f;` |
 | src/game/light.c:489 | ribbonDraw | float->unsigned cast | `ribbonDraw:step` | (u32) of f32 | `off.y = randInt((u32)step) - step / 2.0f;` |
 | src/game/light.c:490 | ribbonDraw | float->unsigned cast | `ribbonDraw:step` | (u32) of f32 | `off.z = randInt((u32)step) - step / 2.0f;` |
@@ -194,7 +194,7 @@ Per file: light 9, ball 3, nmetype 3, platform 3, draw 2, screen 1, sound 1
 | src/game/platform.c:148 | platsUpdate | float->unsigned cast | `` | (u32) of f32 | `pos.x += randInt((u32)(o->halfExt.x * 2)) - o->halfExt.x;` |
 | src/game/platform.c:149 | platsUpdate | float->unsigned cast | `` | (u32) of f32 | `pos.y += randInt((u32)(o->halfExt.y * 2)) - o->halfExt.y;` |
 | src/game/platform.c:150 | platsUpdate | float->unsigned cast | `` | (u32) of f32 | `pos.z += randInt((u32)(o->halfExt.z * 2)) - o->halfExt.z;` |
-| src/game/screen.c:978 | sprDraw | float->unsigned cast | `sprDraw:a` | (u32) of f32 | `g->w1 = (gFog.r << 24) \| (gFog.g << 16) \| (gFog.b << 8) \| ((u32)a & 0xFF);` |
+| src/game/screen.c:926 | sprDraw | float->unsigned cast | `sprDraw:a` | (u32) of f32 | `gDPSetFogColor(gDisplayListHead++, gFog.r, gFog.g, gFog.b, (u32)a);` |
 | src/game/sound.c:578 | sfxPlayAt | float->unsigned cast | `sfxPlayAt:level` | (u8) of f32 | `handle = sndStartSound(sound, (u8)level, t, 0, SND_PRIO_DEFAULT);` |
 
 ## float->unsigned store (72)
@@ -257,10 +257,10 @@ Per file: light 12, game 10, water 10, nmetype 8, options 8, ball 4, screen 4, b
 | src/game/puzzle.c:263 | actionDo | float->unsigned store | `VentNode.on` | u8 = f32 | `n->on = a->value;` |
 | src/game/puzzle.c:275 | actionDo | float->unsigned store | `BuzzerNode.on` | u8 = f32 | `o->on = a->value;` |
 | src/game/puzzle.c:603 | actionDo | float->unsigned store | `PlatSpin.nextStop` | u8 = f32 | `p->spin->nextStop = a->value;` |
-| src/game/screen.c:530 | hudDraw | float->unsigned store | `TextEntry.a` | u8 = f32 | `D_801ED62C->a = (sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
-| src/game/screen.c:533 | hudDraw | float->unsigned store | `TextEntry.a` | u8 = f32 | `D_801ED630->a = (sineWave(2.0f, (gModeFrames + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
-| src/game/screen.c:536 | hudDraw | float->unsigned store | `TextEntry.a` | u8 = f32 | `D_801ED634->a = (sineWave(2.0f, (gModeFrames + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
-| src/game/screen.c:1735 | hudDrawStatus | float->unsigned store | `TextEntry.g` | u8 = f32 | `gHudMeters[0].text->r = gHudMeters[0].text->g =` |
+| src/game/screen.c:524 | hudDraw | float->unsigned store | `TextEntry.a` | u8 = f32 | `D_801ED62C->a = (sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
+| src/game/screen.c:527 | hudDraw | float->unsigned store | `TextEntry.a` | u8 = f32 | `D_801ED630->a = (sineWave(2.0f, (gModeFrames + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
+| src/game/screen.c:530 | hudDraw | float->unsigned store | `TextEntry.a` | u8 = f32 | `D_801ED634->a = (sineWave(2.0f, (gModeFrames + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;` |
+| src/game/screen.c:1402 | hudDrawStatus | float->unsigned store | `TextEntry.g` | u8 = f32 | `gHudMeters[0].text->r = gHudMeters[0].text->g =` |
 | src/game/slotsel.c:178 | slotSelUpdate | float->unsigned store | `ScreenSpr.a` | u8 = f32 | `sSlotSprites[i].a = (state->cur == SLOT_ROW_SLOTS) ? PULSE(0.65) : 0xFF;` |
 | src/game/water.c:516 | underwaterUpdate | float->unsigned store | `Fog.r` | u8 = f32 | `gFog.r = gFog.r - d;` |
 | src/game/water.c:521 | underwaterUpdate | float->unsigned store | `Fog.g` | u8 = f32 | `gFog.g = gFog.g - d;` |
@@ -272,9 +272,9 @@ Per file: light 12, game 10, water 10, nmetype 8, options 8, ball 4, screen 4, b
 | src/game/water.c:606 | underwaterUpdate | float->unsigned store | `Ambient_t.colc[]` | u8 = f32 | `gLights.a.l.colc[1] = gLights.a.l.colc[1] - d;` |
 | src/game/water.c:611 | underwaterUpdate | float->unsigned store | `Ambient_t.col[]` | u8 = f32 | `gLights.a.l.col[2] = gLights.a.l.col[2] - d;` |
 | src/game/water.c:612 | underwaterUpdate | float->unsigned store | `Ambient_t.colc[]` | u8 = f32 | `gLights.a.l.colc[2] = gLights.a.l.colc[2] - d;` |
-| src/game/worldobj.c:207 | tipsUpdate | float->unsigned store | `Spr.a` | u8 = f32 | `p->spr.a = (sineWave(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;` |
-| src/game/worldobj.c:1199 | colourPuffSpawn | float->unsigned store | `WidgetDesc.scaleStart` | u16 = f32 | `p->spr.anim.desc.scaleStart = p->spr.anim.desc.scaleStart * scale;` |
-| src/game/worldobj.c:1200 | colourPuffSpawn | float->unsigned store | `WidgetDesc.scaleEnd` | u16 = f32 | `p->spr.anim.desc.scaleEnd = p->spr.anim.desc.scaleEnd * scale;` |
+| src/game/worldobj.c:205 | tipsUpdate | float->unsigned store | `Spr.a` | u8 = f32 | `p->spr.a = (sineWave(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;` |
+| src/game/worldobj.c:1172 | colourPuffSpawn | float->unsigned store | `WidgetDesc.scaleStart` | u16 = f32 | `p->spr.anim.desc.scaleStart = p->spr.anim.desc.scaleStart * scale;` |
+| src/game/worldobj.c:1173 | colourPuffSpawn | float->unsigned store | `WidgetDesc.scaleEnd` | u16 = f32 | `p->spr.anim.desc.scaleEnd = p->spr.anim.desc.scaleEnd * scale;` |
 
 ## inline assembly (1)
 
@@ -657,8 +657,8 @@ Per file: libsn 1
 | src/game/debug.c:484 | func_80181DC8 | double literal | 0.04 | `t = x * 0.04 * f1 + f1;` |
 | src/game/debug.c:495 | func_80181DC8 | double literal | 0.06 | `t = f2 / (x * 0.06 + 1.0);` |
 | src/game/debug.c:495 | func_80181DC8 | double literal | 1.0 | `t = f2 / (x * 0.06 + 1.0);` |
-| src/game/draw.c:1210 | meshWaveUv | double literal | 37.699111848 | `wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, gModeFrames) * 30...` |
-| src/game/draw.c:1310 | func_80145298 | double literal | 0.1 | `func_801C61A0(m2, (f32)(px * 0.1), (f32)(py * 0.1), (f32)(pz * 0.1));` |
+| src/game/draw.c:1172 | meshWaveUv | double literal | 37.699111848 | `wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, gModeFrames) * 30...` |
+| src/game/draw.c:1272 | func_80145298 | double literal | 0.1 | `func_801C61A0(m2, (f32)(px * 0.1), (f32)(py * 0.1), (f32)(pz * 0.1));` |
 | src/game/game.c:1708 | eolScn | double literal | 0.6 | `slide->speed += 0.6;` |
 | src/game/game.c:1717 | eolScn | double literal | 0.3 | `slide->speed = -slide->speed * 0.3;` |
 | src/game/game.c:1721 | eolScn | double literal | 0.6 | `slide->speed -= 0.6;` |
@@ -811,14 +811,14 @@ Per file: libsn 1
 | src/game/light.c:525 | ribbonDraw | double literal | 3.0 | `off.x = (f32)i * (10.0 / n) + 3.0;` |
 | src/game/light.c:527 | ribbonDraw | double literal | 10.0 | `off.x = (f32)(n - i) * (10.0 / n) + 3.0;` |
 | src/game/light.c:527 | ribbonDraw | double literal | 3.0 | `off.x = (f32)(n - i) * (10.0 / n) + 3.0;` |
-| src/game/main.c:1188 | graphicsThread | double literal | 0.5 | `if (angleDist(gCamEye.rot.x, gCamera.prevPitch) > 0.5 \|\|` |
-| src/game/main.c:1189 | graphicsThread | double literal | 0.5 | `angleDist(gCamEye.rot.y, gCamera.prevYaw) > 0.5 \|\|` |
-| src/game/main.c:1294 | measureRetrace | double literal | 4294967296.0 | `delta = delta + 4294967296.0;` |
-| src/game/main.c:1298 | measureRetrace | double literal | 50.0 | `D_80201000 = (D_80000300 == OS_TV_PAL) ? (delta * 50.0) : (delta * 60.0);` |
-| src/game/main.c:1298 | measureRetrace | double literal | 60.0 | `D_80201000 = (D_80000300 == OS_TV_PAL) ? (delta * 50.0) : (delta * 60.0);` |
-| src/game/main.c:1421 | levelUpdate | double literal | 301.87 | `zoom = 301.87 / func_801C4030((f32)(gViewFov * gViewFov * gViewFov));` |
-| src/game/main.c:1423 | levelUpdate | double literal | 0.3 | `D_801EEB80 = (D_801EEB98 * zoom < 0.3) ? 0.3f : D_801EEB98 * zoom;` |
-| src/game/main.c:1424 | levelUpdate | double literal | 0.5 | `D_801EEB84 = (D_801EEB9C * zoom < 0.5) ? 0.5f : D_801EEB9C * zoom;` |
+| src/game/main.c:1166 | graphicsThread | double literal | 0.5 | `if (angleDist(gCamEye.rot.x, gCamera.prevPitch) > 0.5 \|\|` |
+| src/game/main.c:1167 | graphicsThread | double literal | 0.5 | `angleDist(gCamEye.rot.y, gCamera.prevYaw) > 0.5 \|\|` |
+| src/game/main.c:1272 | measureRetrace | double literal | 4294967296.0 | `delta = delta + 4294967296.0;` |
+| src/game/main.c:1276 | measureRetrace | double literal | 50.0 | `D_80201000 = (D_80000300 == OS_TV_PAL) ? (delta * 50.0) : (delta * 60.0);` |
+| src/game/main.c:1276 | measureRetrace | double literal | 60.0 | `D_80201000 = (D_80000300 == OS_TV_PAL) ? (delta * 50.0) : (delta * 60.0);` |
+| src/game/main.c:1399 | levelUpdate | double literal | 301.87 | `zoom = 301.87 / func_801C4030((f32)(gViewFov * gViewFov * gViewFov));` |
+| src/game/main.c:1401 | levelUpdate | double literal | 0.3 | `D_801EEB80 = (D_801EEB98 * zoom < 0.3) ? 0.3f : D_801EEB98 * zoom;` |
+| src/game/main.c:1402 | levelUpdate | double literal | 0.5 | `D_801EEB84 = (D_801EEB9C * zoom < 0.5) ? 0.5f : D_801EEB9C * zoom;` |
 | src/game/maths.c:129 | acosTable | double literal | 1.000001 | `if (x > 1.000001) {` |
 | src/game/maths.c:133 | acosTable | double literal | 1.000001 | `if (x < -1.000001) {` |
 | src/game/maths.c:137 | acosTable | double literal | 1.0 | `if (x == 1.0) {` |
@@ -1415,27 +1415,27 @@ Per file: libsn 1
 | src/game/records.c:405 | recordsUpdate | double literal | 1.14 | `if (sRecordsBoxScale > 1.14) {` |
 | src/game/records.c:410 | recordsUpdate | double literal | 0.2 | `sRecordsSlideSpeed = -(sRecordsSlideSpeed * 0.2);` |
 | src/game/records.c:419 | recordsUpdate | double literal | 0.4 | `sRecordsSlideSpeed = -(sRecordsSlideSpeed * 0.4);` |
-| src/game/screen.c:1343 | backdropPlaceAll | double literal | 3.141592654 | `x = -(atan2Table(look.z, look.x) * n->unk62 * hw) / 3.141592654;` |
-| src/game/screen.c:1423 | screenFadeDraw | double literal | 0.12 | `gFadeStar.rot.z = gFadeStar.rot.z + 0.12;` |
-| src/game/screen.c:1562 | hudDrawStatus | double literal | 2.0 | `(f32)gPads[gPadPort].stickX / D_801ED654 - gPadSprites[9].x) / 2.0;` |
-| src/game/screen.c:1570 | hudDrawStatus | double literal | 2.0 | `(f32)gPads[gPadPort].stickY / D_801ED654 - gPadSprites[9].y) / 2.0;` |
-| src/game/screen.c:1889 | debrisBurst | double literal | 6.28 | `step = 6.28 / count;` |
-| src/game/screen.c:1897 | debrisBurst | double literal | 1.2 | `v.z = v.z + 1.2;` |
-| src/game/screen.c:2022 | debrisUpdate | double literal | 256.0 | `p->velX = sineWave(10.0f, (f32)p->life, 0) * (f32)p->scale / 256.0;` |
-| src/game/screen.c:2031 | debrisUpdate | double literal | 0.25 | `p->velY = gWeather.velY * 0.25 + (f32)(gWeather.velY * p->scale) / D_801ED668;` |
-| src/game/screen.c:2089 | debrisUpdate | double literal | 0.9 | `p->velX = p->velX * 0.9;` |
-| src/game/screen.c:2091 | debrisUpdate | double literal | 0.9 | `p->velY = p->velY * 0.9;` |
-| src/game/screen.c:2095 | debrisUpdate | double literal | 0.5 | `p->velY = p->velY - 0.5;` |
-| src/game/shadow.c:455 | platShadowsCreate | double literal | 1.5 | `pos.y -= findFloor(&pos, &poly, &floorPlat, NULL) - 1.5;` |
-| src/game/shadow.c:480 | platShadowSize | double literal | 1.5 | `fp->pos.y -= height - 1.5;` |
-| src/game/shadow.c:485 | platShadowSize | double literal | 0.5 | `scale = MAX(0.5, (150.0f - height) * 3.0f / 150.0f);` |
-| src/game/shadow.c:513 | shadowDraw | double literal | 1.5 | `vec3AddScaled(&at, pos, off, 1.5 - dist);` |
-| src/game/shadow.c:707 | shadowsDraw | double literal | 0.25 | `shadowDraw(&garib->spr.pos, &garib->plane->n, garib->size * garib->spr.pic->width * 0.25, garib->height, ga...` |
-| src/game/shadow.c:715 | shadowsDraw | double literal | 0.85 | `shadowDraw(&gPlayer.unk518->act.pos, &gPlayer.unk518->act.shadow->ground->n, gBall.radius * 0.85,` |
-| src/game/shadow.c:798 | footprintStep | double literal | 1.5 | `vel.x = gPlayerActor.vel.x / 1.5;` |
-| src/game/shadow.c:800 | footprintStep | double literal | 1.5 | `vel.z = gPlayerActor.vel.z / 1.5;` |
-| src/game/shadow.c:803 | footprintStep | double literal | 0.5 | `pcl->spr.anim.desc.scaleStart *= 0.5;` |
-| src/game/shadow.c:804 | footprintStep | double literal | 0.5 | `pcl->spr.anim.desc.scaleEnd *= 0.5;` |
+| src/game/screen.c:1060 | backdropPlaceAll | double literal | 3.141592654 | `x = -(atan2Table(look.z, look.x) * n->unk62 * hw) / 3.141592654;` |
+| src/game/screen.c:1140 | screenFadeDraw | double literal | 0.12 | `gFadeStar.rot.z = gFadeStar.rot.z + 0.12;` |
+| src/game/screen.c:1229 | hudDrawStatus | double literal | 2.0 | `(f32)gPads[gPadPort].stickX / D_801ED654 - gPadSprites[9].x) / 2.0;` |
+| src/game/screen.c:1237 | hudDrawStatus | double literal | 2.0 | `(f32)gPads[gPadPort].stickY / D_801ED654 - gPadSprites[9].y) / 2.0;` |
+| src/game/screen.c:1556 | debrisBurst | double literal | 6.28 | `step = 6.28 / count;` |
+| src/game/screen.c:1564 | debrisBurst | double literal | 1.2 | `v.z = v.z + 1.2;` |
+| src/game/screen.c:1689 | debrisUpdate | double literal | 256.0 | `p->velX = sineWave(10.0f, (f32)p->life, 0) * (f32)p->scale / 256.0;` |
+| src/game/screen.c:1698 | debrisUpdate | double literal | 0.25 | `p->velY = gWeather.velY * 0.25 + (f32)(gWeather.velY * p->scale) / D_801ED668;` |
+| src/game/screen.c:1756 | debrisUpdate | double literal | 0.9 | `p->velX = p->velX * 0.9;` |
+| src/game/screen.c:1758 | debrisUpdate | double literal | 0.9 | `p->velY = p->velY * 0.9;` |
+| src/game/screen.c:1762 | debrisUpdate | double literal | 0.5 | `p->velY = p->velY - 0.5;` |
+| src/game/shadow.c:403 | platShadowsCreate | double literal | 1.5 | `pos.y -= findFloor(&pos, &poly, &floorPlat, NULL) - 1.5;` |
+| src/game/shadow.c:428 | platShadowSize | double literal | 1.5 | `fp->pos.y -= height - 1.5;` |
+| src/game/shadow.c:433 | platShadowSize | double literal | 0.5 | `scale = MAX(0.5, (150.0f - height) * 3.0f / 150.0f);` |
+| src/game/shadow.c:461 | shadowDraw | double literal | 1.5 | `vec3AddScaled(&at, pos, off, 1.5 - dist);` |
+| src/game/shadow.c:602 | shadowsDraw | double literal | 0.25 | `shadowDraw(&garib->spr.pos, &garib->plane->n, garib->size * garib->spr.pic->width * 0.25, garib->height, ga...` |
+| src/game/shadow.c:610 | shadowsDraw | double literal | 0.85 | `shadowDraw(&gPlayer.unk518->act.pos, &gPlayer.unk518->act.shadow->ground->n, gBall.radius * 0.85,` |
+| src/game/shadow.c:693 | footprintStep | double literal | 1.5 | `vel.x = gPlayerActor.vel.x / 1.5;` |
+| src/game/shadow.c:695 | footprintStep | double literal | 1.5 | `vel.z = gPlayerActor.vel.z / 1.5;` |
+| src/game/shadow.c:698 | footprintStep | double literal | 0.5 | `pcl->spr.anim.desc.scaleStart *= 0.5;` |
+| src/game/shadow.c:699 | footprintStep | double literal | 0.5 | `pcl->spr.anim.desc.scaleEnd *= 0.5;` |
 | src/game/slotsel.c:178 | slotSelUpdate | double literal | 0.65 | `sSlotSprites[i].a = (state->cur == SLOT_ROW_SLOTS) ? PULSE(0.65) : 0xFF;` |
 | src/game/slotsel.c:252 | slotSelUpdate | double literal | 0.65 | `pulse = PULSE(0.65);` |
 | src/game/slotsel.c:254 | slotSelUpdate | double literal | 0.2 | `gFgObjs[0]->rot.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;` |
@@ -1547,20 +1547,20 @@ Per file: libsn 1
 | src/game/wind.c:122 | platFanUpdate | double literal | 15.0 | `if (vy > 15.0) {` |
 | src/game/wind.c:195 | windUpdate | double literal | 0.1 | `mass = act->beh->mass > 0.1 ? act->beh->mass : 0.1f;` |
 | src/game/wind.c:223 | windUpdate | double literal | 0.01 | `if (f > 0.01) {` |
-| src/game/worldobj.c:444 | buzzerUpdate | double literal | 10.0 | `count = MIN(MAX(LEN(d) / 10.0, 5.0), 13.0);` |
-| src/game/worldobj.c:444 | buzzerUpdate | double literal | 5.0 | `count = MIN(MAX(LEN(d) / 10.0, 5.0), 13.0);` |
-| src/game/worldobj.c:444 | buzzerUpdate | double literal | 13.0 | `count = MIN(MAX(LEN(d) / 10.0, 5.0), 13.0);` |
-| src/game/worldobj.c:479 | buzzerUpdate | double literal | 0.5 | `n->mid.x *= 0.5;` |
-| src/game/worldobj.c:480 | buzzerUpdate | double literal | 0.5 | `n->mid.y *= 0.5;` |
-| src/game/worldobj.c:481 | buzzerUpdate | double literal | 0.5 | `n->mid.z *= 0.5;` |
-| src/game/worldobj.c:702 | quakeStart | double literal | 6.283185308 | `gQuake.rate = gQuake.timer / (f32)(cycles * 6.283185308);` |
-| src/game/worldobj.c:703 | quakeStart | double literal | 9.424777962 | `gQuake.phase = gQuake.rate * 9.424777962 / 2.0 - gModeFrames;` |
-| src/game/worldobj.c:703 | quakeStart | double literal | 2.0 | `gQuake.phase = gQuake.rate * 9.424777962 / 2.0 - gModeFrames;` |
-| src/game/worldobj.c:729 | quakeStartAt | double literal | 0.2 | `lo *= 0.2;` |
-| src/game/worldobj.c:732 | quakeStartAt | double literal | 0.2 | `hi *= 0.2;` |
-| src/game/worldobj.c:759 | quakeUpdate | double literal | 1.0 | `t = (sineWave(gQuake.rate, gQuake.phase, gModeFrames) + 1.0) / 2.0;` |
-| src/game/worldobj.c:759 | quakeUpdate | double literal | 2.0 | `t = (sineWave(gQuake.rate, gQuake.phase, gModeFrames) + 1.0) / 2.0;` |
-| src/game/worldobj.c:1151 | weatherUpdate | double literal | 0.75 | `s->velX *= 0.75;` |
-| src/game/worldobj.c:1152 | weatherUpdate | double literal | 0.75 | `s->velY *= 0.75;` |
-| src/game/worldobj.c:1157 | weatherUpdate | double literal | 0.5 | `s->velX *= 0.5;` |
-| src/game/worldobj.c:1158 | weatherUpdate | double literal | 0.5 | `s->velY *= 0.5;` |
+| src/game/worldobj.c:442 | buzzerUpdate | double literal | 10.0 | `count = MIN(MAX(LEN(d) / 10.0, 5.0), 13.0);` |
+| src/game/worldobj.c:442 | buzzerUpdate | double literal | 5.0 | `count = MIN(MAX(LEN(d) / 10.0, 5.0), 13.0);` |
+| src/game/worldobj.c:442 | buzzerUpdate | double literal | 13.0 | `count = MIN(MAX(LEN(d) / 10.0, 5.0), 13.0);` |
+| src/game/worldobj.c:477 | buzzerUpdate | double literal | 0.5 | `n->mid.x *= 0.5;` |
+| src/game/worldobj.c:478 | buzzerUpdate | double literal | 0.5 | `n->mid.y *= 0.5;` |
+| src/game/worldobj.c:479 | buzzerUpdate | double literal | 0.5 | `n->mid.z *= 0.5;` |
+| src/game/worldobj.c:700 | quakeStart | double literal | 6.283185308 | `gQuake.rate = gQuake.timer / (f32)(cycles * 6.283185308);` |
+| src/game/worldobj.c:701 | quakeStart | double literal | 9.424777962 | `gQuake.phase = gQuake.rate * 9.424777962 / 2.0 - gModeFrames;` |
+| src/game/worldobj.c:701 | quakeStart | double literal | 2.0 | `gQuake.phase = gQuake.rate * 9.424777962 / 2.0 - gModeFrames;` |
+| src/game/worldobj.c:727 | quakeStartAt | double literal | 0.2 | `lo *= 0.2;` |
+| src/game/worldobj.c:730 | quakeStartAt | double literal | 0.2 | `hi *= 0.2;` |
+| src/game/worldobj.c:757 | quakeUpdate | double literal | 1.0 | `t = (sineWave(gQuake.rate, gQuake.phase, gModeFrames) + 1.0) / 2.0;` |
+| src/game/worldobj.c:757 | quakeUpdate | double literal | 2.0 | `t = (sineWave(gQuake.rate, gQuake.phase, gModeFrames) + 1.0) / 2.0;` |
+| src/game/worldobj.c:1124 | weatherUpdate | double literal | 0.75 | `s->velX *= 0.75;` |
+| src/game/worldobj.c:1125 | weatherUpdate | double literal | 0.75 | `s->velY *= 0.75;` |
+| src/game/worldobj.c:1130 | weatherUpdate | double literal | 0.5 | `s->velX *= 0.5;` |
+| src/game/worldobj.c:1131 | weatherUpdate | double literal | 0.5 | `s->velY *= 0.5;` |

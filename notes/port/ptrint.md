@@ -82,18 +82,18 @@ Per file: main 6, draw 2, screen 2, shadow 2
 
 | site | function | kind | slot | detail | source |
 |---|---|---|---|---|---|
-| src/game/draw.c:972 | mdlDrawNode | KSEG arithmetic | `` | - 0x80000000 (K0 base) | `g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
-| src/game/draw.c:980 | mdlDrawNode | KSEG arithmetic | `` | - 0x80000000 (K0 base) | `g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
-| src/game/main.c:335 | gfxLoadModelIdentity | KSEG arithmetic | `gGfxFrame` | + 0x80000040 (K0 base + offset folded) | `gfx->w1 = (u32)gGfxFrame + 0x80000040;` |
-| src/game/main.c:364 | gfxSetupView | KSEG arithmetic | `gGfxFrame` | + 0x80000000 (K0 base) | `{ Gfx *g = gDisplayListHead++; g->w0 = (G_MTX << 24) \| 0x030040; g->w1 = (u32)gGfxFrame + 0x80000000; }` |
-| src/game/main.c:365 | gfxSetupView | KSEG arithmetic | `gGfxFrame` | + 0x80004080 (K0 base + offset folded) | `{ Gfx *g = gDisplayListHead++; g->w0 = (G_MTX << 24) \| 0x010040; g->w1 = (u32)gGfxFrame + 0x80004080; }` |
-| src/game/main.c:382 | gfxSetupViewOrigin | KSEG arithmetic | `gGfxFrame` | + 0x80000000 (K0 base) | `g->w1 = (u32)gGfxFrame + 0x80000000;` |
-| src/game/main.c:386 | gfxSetupViewOrigin | KSEG arithmetic | `gGfxFrame` | + 0x800040C0 (K0 base + offset folded) | `g->w1 = (u32)gGfxFrame + 0x800040C0;` |
-| src/game/main.c:863 | gfxClearFramebuffer | KSEG arithmetic | `gFramebuffers[]` | + 0x80000000 (K0 base) | `g->w1 = gFramebuffers[gFrameIndex] + 0x80000000;` |
-| src/game/screen.c:680 | backdropDraw | KSEG arithmetic | `` | - 0x80000000 (K0 base) | `g->w1 = (u32)&n->unk18 - 0x80000000;` |
-| src/game/screen.c:694 | backdropDraw | KSEG arithmetic | `` | - 0x80000000 (K0 base) | `g->w1 = (u32)&n->unk30 - 0x80000000;` |
-| src/game/shadow.c:379 | footprintDraw | KSEG arithmetic | `` | - 0x80000000 (K0 base) | `_g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
-| src/game/shadow.c:522 | shadowDraw | KSEG arithmetic | `` | - 0x80000000 (K0 base) | `_g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
+| src/game/draw.c:951 | mdlDrawNode | KSEG arithmetic | `` | - 0x80000000 (K0 base) | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
+| src/game/draw.c:956 | mdlDrawNode | KSEG arithmetic | `` | - 0x80000000 (K0 base) | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
+| src/game/main.c:331 | gfxLoadModelIdentity | KSEG arithmetic | `gGfxFrame` | + 0x80000040 (K0 base + offset folded) | `gfx->w1 = (u32)gGfxFrame + 0x80000040;` |
+| src/game/main.c:360 | gfxSetupView | KSEG arithmetic | `gGfxFrame` | + 0x80000000 (K0 base) | `gSPMatrix(gDisplayListHead++, (u32)gGfxFrame + 0x80000000, G_MTX_PROJECTION \| G_MTX_LOAD \| G_MTX_NOPUSH);` |
+| src/game/main.c:361 | gfxSetupView | KSEG arithmetic | `gGfxFrame` | + 0x80004080 (K0 base + offset folded) | `gSPMatrix(gDisplayListHead++, (u32)gGfxFrame + 0x80004080, G_MTX_PROJECTION \| G_MTX_MUL \| G_MTX_NOPUSH);` |
+| src/game/main.c:378 | gfxSetupViewOrigin | KSEG arithmetic | `gGfxFrame` | + 0x80000000 (K0 base) | `g->w1 = (u32)gGfxFrame + 0x80000000;` |
+| src/game/main.c:382 | gfxSetupViewOrigin | KSEG arithmetic | `gGfxFrame` | + 0x800040C0 (K0 base + offset folded) | `g->w1 = (u32)gGfxFrame + 0x800040C0;` |
+| src/game/main.c:841 | gfxClearFramebuffer | KSEG arithmetic | `gFramebuffers[]` | + 0x80000000 (K0 base) | `g->w1 = gFramebuffers[gFrameIndex] + 0x80000000;` |
+| src/game/screen.c:642 | backdropDraw | KSEG arithmetic | `` | - 0x80000000 (K0 base) | `gSPSprite2DBase(gDisplayListHead++, (u32)&n->unk18 - 0x80000000);` |
+| src/game/screen.c:650 | backdropDraw | KSEG arithmetic | `` | - 0x80000000 (K0 base) | `gSPSprite2DBase(gDisplayListHead++, (u32)&n->unk30 - 0x80000000);` |
+| src/game/shadow.c:341 | footprintDraw | KSEG arithmetic | `` | - 0x80000000 (K0 base) | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
+| src/game/shadow.c:467 | shadowDraw | KSEG arithmetic | `` | - 0x80000000 (K0 base) | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
 
 ## cast int->ptr (60)
 
@@ -121,24 +121,24 @@ Per file: objbank 11, ball 8, draw 6, main 6, sequencer 5, libsn 5, text 5, land
 | src/game/ball.c:1413 | ballBlendPalette | cast int->ptr | `Texture.palette` | (u16 *) of s32 | `u16 c0 = ((u16 *)gBallTextures[dst]->palette)[i];` |
 | src/game/ball.c:1414 | ballBlendPalette | cast int->ptr | `Texture.palette` | (u16 *) of s32 | `u16 c1 = ((u16 *)gBallTextures[src]->palette)[j - 1];` |
 | src/game/ball.c:1420 | ballBlendPalette | cast int->ptr | `Texture.palette` | (u16 *) of s32 | `((u16 *)gBallTextures[dst]->palette)[j * 16 + i] = c0;` |
-| src/game/draw.c:223 | func_801425D0 | cast int->ptr | `RelocNode.unk14` | (RelocNodeSub *) of u32 | `((RelocNodeSub *)(*pp)->unk14)->unk04 = base + ((RelocNodeSub *)(*pp)->unk14)->unk04;` |
-| src/game/draw.c:224 | func_801425D0 | cast int->ptr | `RelocNode.unk14` | (RelocNodeSub *) of u32 | `((RelocNodeSub *)(*pp)->unk14)->unk08 = base + ((RelocNodeSub *)(*pp)->unk14)->unk08;` |
-| src/game/draw.c:225 | func_801425D0 | cast int->ptr | `` | (Chunk *) of u32 | `D_80269F68 = (Chunk *)(base + size);` |
-| src/game/draw.c:487 | buildStatMtx | cast int->ptr | `Actor.statMtx` | (void *) of s32 | `guMtxF2L(gMtxStack.cur.m, (void *)p->statMtx);` |
-| src/game/draw.c:967 | mdlDrawNode | cast int->ptr | `gDrawStatMtx` | (Mtx *) of s32 | `guMtxF2L(D_80284D74.m, (Mtx *)gDrawStatMtx);` |
-| src/game/draw.c:976 | mdlDrawNode | cast int->ptr | `gDrawStatMtx` | (Mtx *) of s32 | `((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;` |
+| src/game/draw.c:222 | func_801425D0 | cast int->ptr | `RelocNode.unk14` | (RelocNodeSub *) of u32 | `((RelocNodeSub *)(*pp)->unk14)->unk04 = base + ((RelocNodeSub *)(*pp)->unk14)->unk04;` |
+| src/game/draw.c:223 | func_801425D0 | cast int->ptr | `RelocNode.unk14` | (RelocNodeSub *) of u32 | `((RelocNodeSub *)(*pp)->unk14)->unk08 = base + ((RelocNodeSub *)(*pp)->unk14)->unk08;` |
+| src/game/draw.c:224 | func_801425D0 | cast int->ptr | `` | (Chunk *) of u32 | `D_80269F68 = (Chunk *)(base + size);` |
+| src/game/draw.c:486 | buildStatMtx | cast int->ptr | `Actor.statMtx` | (void *) of s32 | `guMtxF2L(gMtxStack.cur.m, (void *)p->statMtx);` |
+| src/game/draw.c:949 | mdlDrawNode | cast int->ptr | `gDrawStatMtx` | (Mtx *) of s32 | `guMtxF2L(D_80284D74.m, (Mtx *)gDrawStatMtx);` |
+| src/game/draw.c:955 | mdlDrawNode | cast int->ptr | `gDrawStatMtx` | (Mtx *) of s32 | `((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;` |
 | src/game/game.c:305 | levelSetup | cast int->ptr | `Texture.pixels` | (u8 *) of s32 | `texBlur((u8 *)gTexRestart->pixels, gTexRestart->width, gTexRestart->height);` |
 | src/game/game.c:1410 | stNewLevel | cast int->ptr | `` | (s16 *) of s32 | `gDemoRecord = (s16 *)loadRecord(level);` |
 | src/game/landload.c:1777 | landOpPlatAttach | cast int->ptr | `` | (s16 *) of s32 | `memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x34), *pp, 2);` |
 | src/game/landload.c:1779 | landOpPlatAttach | cast int->ptr | `` | (s16 *) of s32 | `memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x40), *pp, 2);` |
 | src/game/landload.c:2241 | landOpPlatSpin | cast int->ptr | `` | (f32 *) of s32 | `memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);` |
 | src/game/landload.c:2365 | landOpPlatSpin | cast int->ptr | `` | (f32 *) of s32 | `memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);` |
-| src/game/main.c:973 | gameLoop | cast int->ptr | `gameLoop#arg` | (void *) of s32 | `osCreateThread(gControllerThread, 6, controllerThread, (void *)arg, gControllerThread, sControllerThreadPri);` |
-| src/game/main.c:978 | gameLoop | cast int->ptr | `gameLoop#arg` | (void *) of s32 | `osCreateThread(gGraphicsThread, 4, graphicsThread, (void *)arg, gGraphicsThread, sGraphicsThreadPri);` |
-| src/game/main.c:1337 | mainproc | cast int->ptr | `` | (void *) of s32 | `gGfxTasks[i]->dramStack = (void *)((s32)&D_802004F7 & ~0xF);` |
-| src/game/main.c:1358 | mainproc | cast int->ptr | `` | (void *) of s32 | `gGfxTasks[i]->dramStack = (void *)((s32)&D_802004F7 & ~0xF);` |
-| src/game/main.c:1427 | levelUpdate | cast int->ptr | `Texture.pixels` | (u8 *) of s32 | `texBlur((u8 *)gTexRestart->pixels, gTexRestart->width, gTexRestart->height);` |
-| src/game/main.c:1429 | levelUpdate | cast int->ptr | `Texture.pixels` | (u8 *) of s32 | `texBlur((u8 *)gTexBubble->pixels, gTexBubble->width, gTexBubble->height);` |
+| src/game/main.c:951 | gameLoop | cast int->ptr | `gameLoop#arg` | (void *) of s32 | `osCreateThread(gControllerThread, 6, controllerThread, (void *)arg, gControllerThread, sControllerThreadPri);` |
+| src/game/main.c:956 | gameLoop | cast int->ptr | `gameLoop#arg` | (void *) of s32 | `osCreateThread(gGraphicsThread, 4, graphicsThread, (void *)arg, gGraphicsThread, sGraphicsThreadPri);` |
+| src/game/main.c:1315 | mainproc | cast int->ptr | `` | (void *) of s32 | `gGfxTasks[i]->dramStack = (void *)((s32)&D_802004F7 & ~0xF);` |
+| src/game/main.c:1336 | mainproc | cast int->ptr | `` | (void *) of s32 | `gGfxTasks[i]->dramStack = (void *)((s32)&D_802004F7 & ~0xF);` |
+| src/game/main.c:1405 | levelUpdate | cast int->ptr | `Texture.pixels` | (u8 *) of s32 | `texBlur((u8 *)gTexRestart->pixels, gTexRestart->width, gTexRestart->height);` |
+| src/game/main.c:1407 | levelUpdate | cast int->ptr | `Texture.pixels` | (u8 *) of s32 | `texBlur((u8 *)gTexBubble->pixels, gTexBubble->width, gTexBubble->height);` |
 | src/game/nmetype.c:3026 | nmeUpdateEvilRobot | cast int->ptr | `gPalAnimTex[]` | (CycleNode *) of s32 | `((CycleNode *)gPalAnimTex[D_801F0220])->unk08 = 8;` |
 | src/game/nmetype.c:3031 | nmeUpdateEvilRobot | cast int->ptr | `gPalAnimTex[]` | (CycleNode *) of s32 | `((CycleNode *)gPalAnimTex[D_801F0220])->unk08 = 8;` |
 | src/game/objbank.c:216 | mdlRelocate | cast int->ptr | `` | (S1 *) of s32 | `node->unk14 = (S1 *) objReloc((s32) node->unk14, base);` |
@@ -154,13 +154,13 @@ Per file: objbank 11, ball 8, draw 6, main 6, sequencer 5, libsn 5, text 5, land
 | src/game/objbank.c:621 | objBankLoad | cast int->ptr | `Unk80150EA4Obj.unk18` | (Unk80150EA4Obj *) of s32 | `((Unk80150EA4Obj *) sp28->unk18)->unk48 = objReloc(((Unk80150EA4Obj *) sp28->unk18)->unk48, sp10);` |
 | src/game/particle.c:254 | pclSpawn | cast int->ptr | `pclSpawn#reuse` | (Pcl *) of s32 | `Pcl *p = (Pcl *)reuse;` |
 | src/game/particle.c:310 | pclSpawn | cast int->ptr | `pclSpawn#after` | (Spr *) of s32 | `sprLink(&p->spr, (Spr *)after);` |
-| src/game/screen.c:353 | screenSprTile | cast int->ptr | `` | (void *) of s32 | `p->buf = (void *)(img->pixels + j * th * w * 2);` |
-| src/game/screen.c:603 | screenSprDraw | cast int->ptr | `Texture.pixels` | (void *) of s32 | `obj->sprite.bitmap->buf = (void *)obj->frames->frames[obj->frame]->pixels;` |
+| src/game/screen.c:354 | screenSprTile | cast int->ptr | `` | (void *) of s32 | `p->buf = (void *)(img->pixels + j * th * w * 2);` |
+| src/game/screen.c:589 | screenSprDraw | cast int->ptr | `Texture.pixels` | (void *) of s32 | `obj->sprite.bitmap->buf = (void *)obj->frames->frames[obj->frame]->pixels;` |
 | src/game/text.c:336 | textLoadFonts | cast int->ptr | `` | (void *) of s32 | `sFontBigGlyphs[i].buf = (void *)(sFontBigTexOffsets[i] + sFontBigPic->pixels);` |
 | src/game/text.c:342 | textLoadFonts | cast int->ptr | `` | (void *) of s32 | `sFontHelpGlyphs[i].buf = (void *)(sFontHelpTexOffsets[i] + gFontHelpPic->pixels);` |
 | src/game/text.c:504 | textQueueDraw | cast int->ptr | `TextEntry.font` | (FontInfo *) of s32 | `textEmit(&gDisplayListHead, p->text, (FontInfo *)p->font);` |
-| src/game/text.c:672 | textEmit | cast int->ptr | `Texture.palette` | (void *) of s32 | `ctx->LUT = (void *)info->unkC->palette;` |
-| src/game/text.c:677 | textEmit | cast int->ptr | `D_8028DA38` | (Gfx *) of u32 | `ctx->rsp_dl_next = (Gfx *)D_8028DA38;` |
+| src/game/text.c:671 | textEmit | cast int->ptr | `Texture.palette` | (void *) of s32 | `ctx->LUT = (void *)info->unkC->palette;` |
+| src/game/text.c:676 | textEmit | cast int->ptr | `D_8028DA38` | (Gfx *) of u32 | `ctx->rsp_dl_next = (Gfx *)D_8028DA38;` |
 
 ## cast ptr->int (116)
 
@@ -187,11 +187,11 @@ Per file: screen 21, main 17, sequencer 15, objbank 14, jalloc 6, draw 5, landlo
 | lib/audiodrv/src/sequencer.c:1679 | sndTrackReset | cast ptr->int | `gSndBank` | (s32) of SeqBank * | `t->bank = (s32)gSndBank;` |
 | lib/libsn/src/libsn.c:222 | snMemTransfer | cast ptr->int | `D_801F5690` | (u32) of u8 [] | `addr += (u32)D_801F5690 - 0xF1000000;` |
 | src/game/bullet.c:2016 | bulletFlash | cast ptr->int | `` | (s32) of Spr * | `p = pclSpawn(PCL_FARDUS4, pos, &gVec3Zero, (s32)&p->spr, 0);` |
-| src/game/draw.c:218 | func_801425D0 | cast ptr->int | `D_80269F68` | (u32) of Chunk * | `base = (u32)D_80269F68;` |
-| src/game/draw.c:475 | buildStatMtx | cast ptr->int | `` | (s32) of void * | `p->statMtx = (s32)jalloc(0x40, 1, "statMtx");` |
-| src/game/draw.c:972 | mdlDrawNode | cast ptr->int | `` | (u32) of Mtx * | `g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
-| src/game/draw.c:980 | mdlDrawNode | cast ptr->int | `` | (u32) of Mtx * | `g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
-| src/game/draw.c:988 | mdlDrawNode | cast ptr->int | `MdlNode.dl` | (u32) of Gfx * | `g->w1 = (u32)m->dl;` |
+| src/game/draw.c:217 | func_801425D0 | cast ptr->int | `D_80269F68` | (u32) of Chunk * | `base = (u32)D_80269F68;` |
+| src/game/draw.c:474 | buildStatMtx | cast ptr->int | `` | (s32) of void * | `p->statMtx = (s32)jalloc(0x40, 1, "statMtx");` |
+| src/game/draw.c:951 | mdlDrawNode | cast ptr->int | `` | (u32) of Mtx * | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
+| src/game/draw.c:956 | mdlDrawNode | cast ptr->int | `` | (u32) of Mtx * | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
+| src/game/draw.c:962 | mdlDrawNode | cast ptr->int | `MdlNode.dl` | (u32) of Gfx * | `gSPDisplayList(gDisplayListHead++, m->dl);` |
 | src/game/game.c:349 | freeScn | cast ptr->int | `` | (s32) of u8 * | `jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);` |
 | src/game/game.c:667 | freeLevel2 | cast ptr->int | `` | (s32) of u8 * | `jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);` |
 | src/game/jalloc.c:203 | jallocStatic | cast ptr->int | `` | (s32) of char * | `debugCrash((s32)"JALLOC");` |
@@ -205,27 +205,27 @@ Per file: screen 21, main 17, sequencer 15, objbank 14, jalloc 6, draw 5, landlo
 | src/game/landload.c:2241 | landOpPlatSpin | cast ptr->int | `Plat.spin` | (s32) of PlatSpin * | `memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);` |
 | src/game/landload.c:2365 | landOpPlatSpin | cast ptr->int | `Plat.spin` | (s32) of PlatSpin * | `memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);` |
 | src/game/landload.c:2605 | landOpPlatProps | cast ptr->int | `PlatDest.model` | (s32) of ActSkel * | `objFind(&plat->dest->model, (s32)plat->dest->model, (u8 *)&gLandRestCount + 8, 1);` |
-| src/game/light.c:229 | lightsEmit | cast ptr->int | `` | (u32) of Light * | `{ Gfx *g2 = gDisplayListHead++; g2->w0 = (G_MOVEMEM << 24) \| 0x000010 \| (((0x86 + (num - 1) * 2) & 0xFF) <<...` |
-| src/game/light.c:262 | lightsEmit | cast ptr->int | `` | (u32) of Light * | `{ Gfx *g2 = gDisplayListHead++; g2->w0 = (G_MOVEMEM << 24) \| 0x000010 \| (((0x86 + (num - 1) * 2) & 0xFF) <<...` |
-| src/game/light.c:270 | lightsEmit | cast ptr->int | `` | (u32) of Lights * | `{ Gfx *g = gDisplayListHead; g->w0 = (G_MOVEMEM << 24) \| 0x000010 \| (((0x84 + num * 2) & 0xFF) << 16); g->w...` |
-| src/game/light.c:553 | ribbonDraw | cast ptr->int | `gVtxHead` | (u32) of Vtx * | `gp->w1 = (u32)gVtxHead; }` |
-| src/game/main.c:289 | boot | cast ptr->int | `boot:p` | (u32) of s32 * | `osPiRawReadIo((u32)p, (u32 *)&sp20[i]);` |
-| src/game/main.c:313 | gfxTaskSetMicrocode | cast ptr->int | `` | (s32) of u8 * | `gGfxTasks[task]->ucodeBootSize = (s32)&rspbootTextEnd - (s32)&rspbootTextStart;` |
-| src/game/main.c:335 | gfxLoadModelIdentity | cast ptr->int | `gGfxFrame` | (u32) of u8 * | `gfx->w1 = (u32)gGfxFrame + 0x80000040;` |
-| src/game/main.c:364 | gfxSetupView | cast ptr->int | `gGfxFrame` | (u32) of u8 * | `{ Gfx *g = gDisplayListHead++; g->w0 = (G_MTX << 24) \| 0x030040; g->w1 = (u32)gGfxFrame + 0x80000000; }` |
-| src/game/main.c:365 | gfxSetupView | cast ptr->int | `gGfxFrame` | (u32) of u8 * | `{ Gfx *g = gDisplayListHead++; g->w0 = (G_MTX << 24) \| 0x010040; g->w1 = (u32)gGfxFrame + 0x80004080; }` |
-| src/game/main.c:382 | gfxSetupViewOrigin | cast ptr->int | `gGfxFrame` | (u32) of u8 * | `g->w1 = (u32)gGfxFrame + 0x80000000;` |
-| src/game/main.c:386 | gfxSetupViewOrigin | cast ptr->int | `gGfxFrame` | (u32) of u8 * | `g->w1 = (u32)gGfxFrame + 0x800040C0;` |
-| src/game/main.c:779 | gfxRspInit | cast ptr->int | `gViewport` | (u32) of s16 [8] | `g->w1 = (u32)gViewport;` |
-| src/game/main.c:815 | gfxRdpInit | cast ptr->int | `gDepthBuffer` | (u32) of u8 [] | `{ Gfx *g = gDisplayListHead++; g->w0 = G_SETZIMG << 24; g->w1 = (u32)gDepthBuffer; }` |
-| src/game/main.c:900 | gfxClearZBuffer | cast ptr->int | `` | (u32) of u8 * | `gfx->w1 = (u32)&D_430;` |
-| src/game/main.c:936 | gfxCloseTask | cast ptr->int | `` | (s32) of char * | `debugCrash((s32)"GFX LIST");` |
-| src/game/main.c:1327 | mainproc | cast ptr->int | `` | (s32) of u8 * | `jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);` |
-| src/game/main.c:1337 | mainproc | cast ptr->int | `` | (s32) of u8 * | `gGfxTasks[i]->dramStack = (void *)((s32)&D_802004F7 & ~0xF);` |
-| src/game/main.c:1358 | mainproc | cast ptr->int | `` | (s32) of u8 * | `gGfxTasks[i]->dramStack = (void *)((s32)&D_802004F7 & ~0xF);` |
-| src/game/main.c:1373 | mainproc | cast ptr->int | `` | (u32) of u8 * | `gFramebuffers[0] = (u32)&gFramebuffer0;` |
-| src/game/main.c:1374 | mainproc | cast ptr->int | `` | (u32) of u8 * | `gFramebuffers[1] = (u32)&gFramebuffer1;` |
-| src/game/main.c:1387 | mainproc | cast ptr->int | `mainproc#arg0` | (s32) of void * | `gameLoop((s32)arg0);` |
+| src/game/light.c:229 | lightsEmit | cast ptr->int | `` | (u32) of Light * | `gSPLight(gDisplayListHead++, &gLightBuf[gLightBufCount][gFrameIndex], num);` |
+| src/game/light.c:262 | lightsEmit | cast ptr->int | `` | (u32) of Light * | `gSPLight(gDisplayListHead++, &gLightBuf[gLightBufCount][gFrameIndex], num);` |
+| src/game/light.c:270 | lightsEmit | cast ptr->int | `` | (u32) of Lights * | `gSPLight(gDisplayListHead++, &gLights, num);` |
+| src/game/light.c:551 | ribbonDraw | cast ptr->int | `gVtxHead` | (u32) of Vtx * | `gSPVertex(gDisplayListHead++, gVtxHead, i * 2, 0);` |
+| src/game/main.c:285 | boot | cast ptr->int | `boot:p` | (u32) of s32 * | `osPiRawReadIo((u32)p, (u32 *)&sp20[i]);` |
+| src/game/main.c:309 | gfxTaskSetMicrocode | cast ptr->int | `` | (s32) of u8 * | `gGfxTasks[task]->ucodeBootSize = (s32)&rspbootTextEnd - (s32)&rspbootTextStart;` |
+| src/game/main.c:331 | gfxLoadModelIdentity | cast ptr->int | `gGfxFrame` | (u32) of u8 * | `gfx->w1 = (u32)gGfxFrame + 0x80000040;` |
+| src/game/main.c:360 | gfxSetupView | cast ptr->int | `gGfxFrame` | (u32) of u8 * | `gSPMatrix(gDisplayListHead++, (u32)gGfxFrame + 0x80000000, G_MTX_PROJECTION \| G_MTX_LOAD \| G_MTX_NOPUSH);` |
+| src/game/main.c:361 | gfxSetupView | cast ptr->int | `gGfxFrame` | (u32) of u8 * | `gSPMatrix(gDisplayListHead++, (u32)gGfxFrame + 0x80004080, G_MTX_PROJECTION \| G_MTX_MUL \| G_MTX_NOPUSH);` |
+| src/game/main.c:378 | gfxSetupViewOrigin | cast ptr->int | `gGfxFrame` | (u32) of u8 * | `g->w1 = (u32)gGfxFrame + 0x80000000;` |
+| src/game/main.c:382 | gfxSetupViewOrigin | cast ptr->int | `gGfxFrame` | (u32) of u8 * | `g->w1 = (u32)gGfxFrame + 0x800040C0;` |
+| src/game/main.c:757 | gfxRspInit | cast ptr->int | `gViewport` | (u32) of s16 [8] | `g->w1 = (u32)gViewport;` |
+| src/game/main.c:793 | gfxRdpInit | cast ptr->int | `gDepthBuffer` | (u32) of u8 [] | `gDPSetDepthImage(gDisplayListHead++, gDepthBuffer);` |
+| src/game/main.c:878 | gfxClearZBuffer | cast ptr->int | `` | (u32) of u8 * | `gfx->w1 = (u32)&D_430;` |
+| src/game/main.c:914 | gfxCloseTask | cast ptr->int | `` | (s32) of char * | `debugCrash((s32)"GFX LIST");` |
+| src/game/main.c:1305 | mainproc | cast ptr->int | `` | (s32) of u8 * | `jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);` |
+| src/game/main.c:1315 | mainproc | cast ptr->int | `` | (s32) of u8 * | `gGfxTasks[i]->dramStack = (void *)((s32)&D_802004F7 & ~0xF);` |
+| src/game/main.c:1336 | mainproc | cast ptr->int | `` | (s32) of u8 * | `gGfxTasks[i]->dramStack = (void *)((s32)&D_802004F7 & ~0xF);` |
+| src/game/main.c:1351 | mainproc | cast ptr->int | `` | (u32) of u8 * | `gFramebuffers[0] = (u32)&gFramebuffer0;` |
+| src/game/main.c:1352 | mainproc | cast ptr->int | `` | (u32) of u8 * | `gFramebuffers[1] = (u32)&gFramebuffer1;` |
+| src/game/main.c:1365 | mainproc | cast ptr->int | `mainproc#arg0` | (s32) of void * | `gameLoop((s32)arg0);` |
 | src/game/menu.c:442 | killTitle | cast ptr->int | `` | (s32) of u8 * | `jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);` |
 | src/game/nmeai.c:148 | nmeAddNormal | cast ptr->int | `` | (s32) of char * | `debugCrash((s32)"NMEADDNORMAL");` |
 | src/game/nmeai.c:159 | nmeAddConditional | cast ptr->int | `` | (s32) of char * | `debugCrash((s32)"NMEADDCONDITIONAL");` |
@@ -246,44 +246,44 @@ Per file: screen 21, main 17, sequencer 15, objbank 14, jalloc 6, draw 5, landlo
 | src/game/objbank.c:971 | meshDrawColour2 | cast ptr->int | `meshDrawColour2:sp38` | (u32) of Vtx * | `sp54->w1 = (u32)sp38;` |
 | src/game/objbank.c:1014 | meshDrawColour2 | cast ptr->int | `meshDrawColour2:sp38` | (u32) of Vtx * | `sp54->w1 = (u32)sp38;` |
 | src/game/particle.c:333 | pclRetire | cast ptr->int | `pclRetire#p` | (s32) of Pcl * | `pclSpawn(gPclKinds[p->kind].next, &p->act.pos, &gVec3Zero, 0, (s32)p);` |
-| src/game/screen.c:503 | hudDraw | cast ptr->int | `sDlScreenSprGeom` | (u32) of Gfx [3] | `gfx->w1 = (u32)sDlScreenSprGeom;` |
-| src/game/screen.c:506 | hudDraw | cast ptr->int | `sDlScreenSprMode` | (u32) of Gfx [0xF] | `gfx->w1 = (u32)sDlScreenSprMode;` |
-| src/game/screen.c:550 | screenSprDrawOver | cast ptr->int | `sDlScreenSprGeom` | (u32) of Gfx [3] | `gfx->w1 = (u32)sDlScreenSprGeom;` |
-| src/game/screen.c:553 | screenSprDrawOver | cast ptr->int | `sDlScreenSprMode` | (u32) of Gfx [0xF] | `gfx->w1 = (u32)sDlScreenSprMode;` |
-| src/game/screen.c:582 | screenSprDraw | cast ptr->int | `D_80289218` | (u32) of u8 [] | `if ((u32)D_80289218 < (u32)gScreenSprs.unk78) {` |
-| src/game/screen.c:582 | screenSprDraw | cast ptr->int | `ListB.unk78` | (u32) of Gfx * | `if ((u32)D_80289218 < (u32)gScreenSprs.unk78) {` |
-| src/game/screen.c:586 | screenSprDraw | cast ptr->int | `D_8028D718` | (u32) of u8 [] | `if ((u32)D_8028D718 < (u32)gScreenSprs.unk78) {` |
-| src/game/screen.c:586 | screenSprDraw | cast ptr->int | `ListB.unk78` | (u32) of Gfx * | `if ((u32)D_8028D718 < (u32)gScreenSprs.unk78) {` |
-| src/game/screen.c:626 | screenSprDraw | cast ptr->int | `` | (u32) of Gfx * | `g->w1 = (u32)spDraw(sp);` |
-| src/game/screen.c:644 | backdropDrawAll | cast ptr->int | `sDlBackdropMode` | (u32) of Gfx [0xF] | `g->w1 = (u32)sDlBackdropMode;` |
-| src/game/screen.c:649 | backdropDrawAll | cast ptr->int | `sDlBackdropGeom` | (u32) of Gfx [4] | `g->w1 = (u32)sDlBackdropGeom;` |
-| src/game/screen.c:680 | backdropDraw | cast ptr->int | `` | (u32) of Prim * | `g->w1 = (u32)&n->unk18 - 0x80000000;` |
-| src/game/screen.c:694 | backdropDraw | cast ptr->int | `` | (u32) of Prim * | `g->w1 = (u32)&n->unk30 - 0x80000000;` |
-| src/game/screen.c:821 | sprDrawList | cast ptr->int | `sDlSprGeom` | (u32) of Gfx [4] | `{ Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSprGeom; }` |
-| src/game/screen.c:822 | sprDrawList | cast ptr->int | `sDlSprMode` | (u32) of Gfx [0xE] | `{ Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSprMode; }` |
-| src/game/screen.c:825 | sprDrawList | cast ptr->int | `sDlSpr2Cycle` | (u32) of Gfx [4] | `Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSpr2Cycle;` |
-| src/game/screen.c:861 | sprDrawListFrom | cast ptr->int | `sDlSprGeom` | (u32) of Gfx [4] | `{ Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSprGeom; }` |
-| src/game/screen.c:862 | sprDrawListFrom | cast ptr->int | `sDlSprMode` | (u32) of Gfx [0xE] | `{ Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSprMode; }` |
-| src/game/screen.c:865 | sprDrawListFrom | cast ptr->int | `sDlSpr2Cycle` | (u32) of Gfx [4] | `Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSpr2Cycle;` |
-| src/game/screen.c:1829 | hudDrawStatus | cast ptr->int | `sDlScreenSprGeom` | (u32) of Gfx [3] | `gSPDisplayList(gDisplayListHead++, sDlScreenSprGeom);` |
-| src/game/screen.c:1830 | hudDrawStatus | cast ptr->int | `sDlScreenSprMode` | (u32) of Gfx [0xF] | `gSPDisplayList(gDisplayListHead++, sDlScreenSprMode);` |
-| src/game/shadow.c:379 | footprintDraw | cast ptr->int | `` | (u32) of Mtx * | `_g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
-| src/game/shadow.c:424 | footprintDraw | cast ptr->int | `Footprint.vtx` | (u32) of Vtx_t [4] | `_g->w1 = (u32)fp->vtx;` |
-| src/game/shadow.c:522 | shadowDraw | cast ptr->int | `` | (u32) of Mtx * | `_g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;` |
-| src/game/shadow.c:527 | shadowDraw | cast ptr->int | `shadowDraw#vtx` | (u32) of Vtx * | `_g->w1 = (u32)vtx;` |
+| src/game/screen.c:499 | hudDraw | cast ptr->int | `sDlScreenSprGeom` | (u32) of Gfx [3] | `gSPDisplayList(gDisplayListHead++, sDlScreenSprGeom);` |
+| src/game/screen.c:500 | hudDraw | cast ptr->int | `sDlScreenSprMode` | (u32) of Gfx [0xF] | `gSPDisplayList(gDisplayListHead++, sDlScreenSprMode);` |
+| src/game/screen.c:539 | screenSprDrawOver | cast ptr->int | `sDlScreenSprGeom` | (u32) of Gfx [3] | `gSPDisplayList(gDisplayListHead++, sDlScreenSprGeom);` |
+| src/game/screen.c:540 | screenSprDrawOver | cast ptr->int | `sDlScreenSprMode` | (u32) of Gfx [0xF] | `gSPDisplayList(gDisplayListHead++, sDlScreenSprMode);` |
+| src/game/screen.c:568 | screenSprDraw | cast ptr->int | `D_80289218` | (u32) of u8 [] | `if ((u32)D_80289218 < (u32)gScreenSprs.unk78) {` |
+| src/game/screen.c:568 | screenSprDraw | cast ptr->int | `ListB.unk78` | (u32) of Gfx * | `if ((u32)D_80289218 < (u32)gScreenSprs.unk78) {` |
+| src/game/screen.c:572 | screenSprDraw | cast ptr->int | `D_8028D718` | (u32) of u8 [] | `if ((u32)D_8028D718 < (u32)gScreenSprs.unk78) {` |
+| src/game/screen.c:572 | screenSprDraw | cast ptr->int | `ListB.unk78` | (u32) of Gfx * | `if ((u32)D_8028D718 < (u32)gScreenSprs.unk78) {` |
+| src/game/screen.c:610 | screenSprDraw | cast ptr->int | `` | (u32) of Gfx * | `gSPDisplayList(gfx++, spDraw(sp));` |
+| src/game/screen.c:621 | backdropDrawAll | cast ptr->int | `sDlBackdropMode` | (u32) of Gfx [0xF] | `gSPDisplayList(gDisplayListHead++, sDlBackdropMode);` |
+| src/game/screen.c:622 | backdropDrawAll | cast ptr->int | `sDlBackdropGeom` | (u32) of Gfx [4] | `gSPDisplayList(gDisplayListHead++, sDlBackdropGeom);` |
+| src/game/screen.c:642 | backdropDraw | cast ptr->int | `` | (u32) of Prim * | `gSPSprite2DBase(gDisplayListHead++, (u32)&n->unk18 - 0x80000000);` |
+| src/game/screen.c:650 | backdropDraw | cast ptr->int | `` | (u32) of Prim * | `gSPSprite2DBase(gDisplayListHead++, (u32)&n->unk30 - 0x80000000);` |
+| src/game/screen.c:771 | sprDrawList | cast ptr->int | `sDlSprGeom` | (u32) of Gfx [4] | `gSPDisplayList(gDisplayListHead++, sDlSprGeom);` |
+| src/game/screen.c:772 | sprDrawList | cast ptr->int | `sDlSprMode` | (u32) of Gfx [0xE] | `gSPDisplayList(gDisplayListHead++, sDlSprMode);` |
+| src/game/screen.c:775 | sprDrawList | cast ptr->int | `sDlSpr2Cycle` | (u32) of Gfx [4] | `gSPDisplayList(gDisplayListHead++, sDlSpr2Cycle);` |
+| src/game/screen.c:811 | sprDrawListFrom | cast ptr->int | `sDlSprGeom` | (u32) of Gfx [4] | `gSPDisplayList(gDisplayListHead++, sDlSprGeom);` |
+| src/game/screen.c:812 | sprDrawListFrom | cast ptr->int | `sDlSprMode` | (u32) of Gfx [0xE] | `gSPDisplayList(gDisplayListHead++, sDlSprMode);` |
+| src/game/screen.c:815 | sprDrawListFrom | cast ptr->int | `sDlSpr2Cycle` | (u32) of Gfx [4] | `gSPDisplayList(gDisplayListHead++, sDlSpr2Cycle);` |
+| src/game/screen.c:1496 | hudDrawStatus | cast ptr->int | `sDlScreenSprGeom` | (u32) of Gfx [3] | `gSPDisplayList(gDisplayListHead++, sDlScreenSprGeom);` |
+| src/game/screen.c:1497 | hudDrawStatus | cast ptr->int | `sDlScreenSprMode` | (u32) of Gfx [0xF] | `gSPDisplayList(gDisplayListHead++, sDlScreenSprMode);` |
+| src/game/shadow.c:341 | footprintDraw | cast ptr->int | `` | (u32) of Mtx * | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
+| src/game/shadow.c:383 | footprintDraw | cast ptr->int | `Footprint.vtx` | (u32) of Vtx_t [4] | `gSPVertex(gDisplayListHead++, fp->vtx, 4, 0);` |
+| src/game/shadow.c:467 | shadowDraw | cast ptr->int | `` | (u32) of Mtx * | `gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,` |
+| src/game/shadow.c:469 | shadowDraw | cast ptr->int | `shadowDraw#vtx` | (u32) of Vtx * | `gSPVertex(gDisplayListHead++, vtx, 4, 0);` |
 | src/game/sound.c:536 | musicPlay | cast ptr->int | `Song.data` | (s32) of u8 * | `DMAMemory((s32)gMusic.data, start, end);` |
 | src/game/texbank.c:220 | texBankLoad | cast ptr->int | `texBankLoad:data` | (s32) of s32 * | `DMAMemory((s32)data, romStart, romEnd);` |
 | src/game/texbank.c:235 | texBankLoad | cast ptr->int | `texBankLoad:data` | (s32) of s32 * | `gTexBanks[slot].data = (s32)data;` |
 | src/game/texbank.c:245 | texBankLoad | cast ptr->int | `texBankLoad:tex` | (s32) of TexRecord * | `tex->palette = tex->palette + (s32)tex;` |
 | src/game/texbank.c:249 | texBankLoad | cast ptr->int | `texBankLoad:tex` | (s32) of TexRecord * | `gPalAnimTex[gPalAnimTexCount++] = (s32)tex;` |
 | src/game/text.c:421 | textQueueAdd | cast ptr->int | `gTextFont` | (s32) of FontInfo * | `entry->font = (s32)gTextFont;` |
-| src/game/text.c:665 | textEmit | cast ptr->int | `D_80284F58` | (u32) of u8 [] | `if ((u32)D_80284F58 + (0xB4 - sTextLen) * 0x60 < D_8028DA38) return;` |
-| src/game/text.c:667 | textEmit | cast ptr->int | `D_80289458` | (u32) of u8 [] | `if ((u32)D_80289458 + (0xB4 - sTextLen) * 0x60 < D_8028DA38) return;` |
-| src/game/text.c:683 | textEmit | cast ptr->int | `` | (u32) of Gfx * | `tmp->w1 = (u32)spDraw(ctx);` |
-| src/game/text.c:684 | textEmit | cast ptr->int | `Sprite.rsp_dl_next` | (u32) of Gfx * | `D_8028DA38 = (u32)ctx->rsp_dl_next;` |
-| src/game/worldobj.c:1024 | blurDraw | cast ptr->int | `` | (u32) of Vtx * | `gSPVertex(gDisplayListHead++, &n->unk1B0[n->unk570][i], 30, 0);` |
-| src/game/worldobj.c:1032 | blurDraw | cast ptr->int | `` | (u32) of Vtx * | `gSPVertex(gDisplayListHead++, &n->unk1B0[n->unk570][i], nv, 0);` |
-| src/game/worldobj.c:1083 | blursDraw | cast ptr->int | `gBlurRenderDl` | (u32) of Gfx [0xA] | `g->w1 = (u32)gBlurRenderDl;` |
+| src/game/text.c:664 | textEmit | cast ptr->int | `D_80284F58` | (u32) of u8 [] | `if ((u32)D_80284F58 + (0xB4 - sTextLen) * 0x60 < D_8028DA38) return;` |
+| src/game/text.c:666 | textEmit | cast ptr->int | `D_80289458` | (u32) of u8 [] | `if ((u32)D_80289458 + (0xB4 - sTextLen) * 0x60 < D_8028DA38) return;` |
+| src/game/text.c:680 | textEmit | cast ptr->int | `` | (u32) of Gfx * | `gSPDisplayList(gfx++, spDraw(ctx));` |
+| src/game/text.c:681 | textEmit | cast ptr->int | `Sprite.rsp_dl_next` | (u32) of Gfx * | `D_8028DA38 = (u32)ctx->rsp_dl_next;` |
+| src/game/worldobj.c:1000 | blurDraw | cast ptr->int | `` | (u32) of Vtx * | `gSPVertex(gDisplayListHead++, &n->unk1B0[n->unk570][i], 30, 0);` |
+| src/game/worldobj.c:1008 | blurDraw | cast ptr->int | `` | (u32) of Vtx * | `gSPVertex(gDisplayListHead++, &n->unk1B0[n->unk570][i], nv, 0);` |
+| src/game/worldobj.c:1056 | blursDraw | cast ptr->int | `gBlurRenderDl` | (u32) of Gfx [0xA] | `gSPDisplayList(gDisplayListHead++, gBlurRenderDl);` |
 
 ## implicit int->ptr (12)
 
@@ -295,7 +295,7 @@ Per file: maths 4, libsn 2, landload 2, nme 2, light 1, texbank 1
 | lib/libsn/src/libsn.c:442 | PCwrite | implicit int->ptr | `PCwrite#buf` | u8 * = u32 | `buf += n;` |
 | src/game/landload.c:389 | landLoad | implicit int->ptr | `landLoad:p` | u8 * = s32 | `p = loadLandscape(level);` |
 | src/game/landload.c:401 | landLoad | implicit int->ptr | `landLoad:p` | u8 * = s32 | `p += strlen(p) + 1;` |
-| src/game/light.c:554 | ribbonDraw | implicit int->ptr | `gVtxHead` | Vtx * = s32 | `gVtxHead += i * 2;` |
+| src/game/light.c:552 | ribbonDraw | implicit int->ptr | `gVtxHead` | Vtx * = s32 | `gVtxHead += i * 2;` |
 | src/game/maths.c:140 | acosTable | implicit int->ptr | `acosTable:t` | u16 * = s32 | `t += (s32)(x * 10000.0f) + 10000;` |
 | src/game/maths.c:165 | acosTableLerp | implicit int->ptr | `acosTableLerp:t` | u16 * = s32 | `t += i + 10000;` |
 | src/game/maths.c:175 | acosTableLerp | implicit int->ptr | `acosTableLerp:t` | u16 * = s32 | `t += i + 10000;` |
@@ -368,8 +368,8 @@ Per file: game 21, menu 7, maths 4, objbank 4, title 4, debug 3, cameo 2, levpla
 | src/game/levelcode.c:1577 | setFlythr2 | implicit ptr->int (argument) | `stopDrawing#0` | stopDrawing takes s32, given char * | `stopDrawing("setflythr2");` |
 | src/game/levplat.c:490 | atBonus | implicit ptr->int (argument) | `stopDrawing#0` | stopDrawing takes s32, given char * | `stopDrawing("atbonus");` |
 | src/game/levplat.c:529 | atBonus | implicit ptr->int (argument) | `startDrawing#0` | startDrawing takes s32, given char * | `startDrawing("atbonus");` |
-| src/game/main.c:1044 | gameLoop | implicit ptr->int (argument) | `startDrawing#0` | startDrawing takes s32, given char * | `startDrawing("doPolu");` |
-| src/game/main.c:1385 | mainproc | implicit ptr->int (argument) | `stopDrawing#0` | stopDrawing takes s32, given char * | `stopDrawing("main");` |
+| src/game/main.c:1022 | gameLoop | implicit ptr->int (argument) | `startDrawing#0` | startDrawing takes s32, given char * | `startDrawing("doPolu");` |
+| src/game/main.c:1363 | mainproc | implicit ptr->int (argument) | `stopDrawing#0` | stopDrawing takes s32, given char * | `stopDrawing("main");` |
 | src/game/maths.c:131 | acosTable | implicit ptr->int (argument) | `debugCrash#0` | debugCrash takes s32, given char * | `debugCrash("ACOS");` |
 | src/game/maths.c:135 | acosTable | implicit ptr->int (argument) | `debugCrash#0` | debugCrash takes s32, given char * | `debugCrash("ACOS");` |
 | src/game/maths.c:158 | acosTableLerp | implicit ptr->int (argument) | `debugCrash#0` | debugCrash takes s32, given char * | `debugCrash("ACOSBETTER");` |
@@ -387,7 +387,7 @@ Per file: game 21, menu 7, maths 4, objbank 4, title 4, debug 3, cameo 2, levpla
 | src/game/objbank.c:682 | objFind | implicit ptr->int (argument) | `stopDrawing#0` | stopDrawing takes s32, given char * | `stopDrawing("fondobj");` |
 | src/game/objbank.c:749 | loadLandscape | implicit ptr->int (argument) | `stopDrawing#0` | stopDrawing takes s32, given char * | `stopDrawing("loadlandscape");` |
 | src/game/objbank.c:778 | loadRecord | implicit ptr->int (argument) | `stopDrawing#0` | stopDrawing takes s32, given char * | `stopDrawing("loadrecord");` |
-| src/game/screen.c:1974 | debrisSpawn | implicit ptr->int (argument) | `debugCrash#0` | debugCrash takes s32, given char * | `debugCrash("SCREEN DEBRIS");` |
+| src/game/screen.c:1641 | debrisSpawn | implicit ptr->int (argument) | `debugCrash#0` | debugCrash takes s32, given char * | `debugCrash("SCREEN DEBRIS");` |
 | src/game/slotsel.c:531 | slotSelDone | implicit ptr->int (argument) | `stopDrawing#0` | stopDrawing takes s32, given char * | `stopDrawing("slotseldone");` |
 | src/game/texbank.c:211 | texBankLoad | implicit ptr->int (argument) | `debugCrash#0` | debugCrash takes s32, given char * | `debugCrash("LOAD TEXTURE BANK");` |
 | src/game/title.c:153 | initTitleWait | implicit ptr->int (argument) | `startDrawing#0` | startDrawing takes s32, given char * | `startDrawing("inittitlewait");` |
@@ -403,10 +403,10 @@ Per file: main 4, game 2, menu 1
 |---|---|---|---|---|---|
 | src/game/game.c:349 | freeScn | literal RDRAM address | `` | 0x80400000 | `jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);` |
 | src/game/game.c:667 | freeLevel2 | literal RDRAM address | `` | 0x80400000 | `jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);` |
-| src/game/main.c:335 | gfxLoadModelIdentity | literal RDRAM address | `` | 0x80000040 | `gfx->w1 = (u32)gGfxFrame + 0x80000040;` |
-| src/game/main.c:365 | gfxSetupView | literal RDRAM address | `` | 0x80004080 | `{ Gfx *g = gDisplayListHead++; g->w0 = (G_MTX << 24) \| 0x010040; g->w1 = (u32)gGfxFrame + 0x80004080; }` |
-| src/game/main.c:386 | gfxSetupViewOrigin | literal RDRAM address | `` | 0x800040C0 | `g->w1 = (u32)gGfxFrame + 0x800040C0;` |
-| src/game/main.c:1327 | mainproc | literal RDRAM address | `` | 0x80400000 | `jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);` |
+| src/game/main.c:331 | gfxLoadModelIdentity | literal RDRAM address | `` | 0x80000040 | `gfx->w1 = (u32)gGfxFrame + 0x80000040;` |
+| src/game/main.c:361 | gfxSetupView | literal RDRAM address | `` | 0x80004080 | `gSPMatrix(gDisplayListHead++, (u32)gGfxFrame + 0x80004080, G_MTX_PROJECTION \| G_MTX_MUL \| G_MTX_NOPUSH);` |
+| src/game/main.c:382 | gfxSetupViewOrigin | literal RDRAM address | `` | 0x800040C0 | `g->w1 = (u32)gGfxFrame + 0x800040C0;` |
+| src/game/main.c:1305 | mainproc | literal RDRAM address | `` | 0x80400000 | `jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);` |
 | src/game/menu.c:442 | killTitle | literal RDRAM address | `` | 0x80400000 | `jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);` |
 
 ## literal address (5)
@@ -418,5 +418,5 @@ Per file: libsn 2, input 1, main 1, sched 1
 | lib/libsn/src/libsn.c:76 | snPiWrite | literal address | `` | (u32 *) 0xA4600010 | `while (*(volatile u32 *)SN_PI_STATUS & SN_PI_BUSY) {` |
 | lib/libsn/src/libsn.c:82 | snPiRead | literal address | `` | (u32 *) 0xA4600010 | `while (*(volatile u32 *)SN_PI_STATUS & SN_PI_BUSY) {` |
 | src/game/input.c:154 | padInit | literal address | `` | (void *) 0x1 | `osSetEventMesg(OS_EVENT_SI, &gContMesgQ, (void *)1);` |
-| src/game/main.c:287 | boot | literal address | `` | (s32 *) 0xFFB000 | `p = (s32 *)0xFFB000;` |
+| src/game/main.c:283 | boot | literal address | `` | (s32 *) 0xFFB000 | `p = (s32 *)0xFFB000;` |
 | src/game/sched.c:475 | schedTimerLoop | literal address | `` | (void *) 0xA | `osSetTimer(&timer, 0, (D_801F43D0 * 19667) / 1000000, &mq, (OSMesg)SCHED_TIMER_MSG);` |

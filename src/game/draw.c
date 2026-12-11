@@ -70,23 +70,22 @@ s16 gDrawAlpha = 0x8F;
 static s16 gDrawActorAlpha = 0;
 static u8 D_801EC87C = 0;
 /* UNKNOWN: two display lists nothing references by name, the first for a
- * fogged and the second for a plain shaded opaque surface, as words
- * (lib/libultra/include/PR/gbi.h has no gs* macros). */
+ * fogged and the second for a plain shaded opaque surface. */
 static Gfx D_801EC880[6] = {
-    { G_RDPPIPESYNC << 24, 0x00000000 }, /* gsDPPipeSync() */
-    { (G_SETOTHERMODE_H << 24) | 0x001402, G_CYC_2CYCLE }, /* gsDPSetCycleType(G_CYC_2CYCLE) */
-    { G_SETGEOMETRYMODE << 24, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK | G_FOG }, /* gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK | G_FOG) */
-    { (G_SETOTHERMODE_L << 24) | 0x00031D, 0xC8112078 }, /* gsDPSetRenderMode(G_RM_FOG_SHADE_A, G_RM_AA_ZB_OPA_SURF2) */
-    { (G_SETCOMBINE << 24) | 0xFFFE04, 0xFFFCF9FC }, /* G_SETCOMBINE */
-    { G_ENDDL << 24, 0x00000000 }, /* gsSPEndDisplayList() */
+    gsDPPipeSync(),
+    gsDPSetCycleType(G_CYC_2CYCLE),
+    gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK | G_FOG),
+    gsDPSetRenderMode(G_RM_FOG_SHADE_A, G_RM_AA_ZB_OPA_SURF2),
+    gsDPSetCombineMode(G_CC_DECALRGB, G_CC_MODULATERGB2),
+    gsSPEndDisplayList(),
 };
 static Gfx D_801EC8B0[6] = {
-    { G_RDPPIPESYNC << 24, 0x00000000 }, /* gsDPPipeSync() */
-    { (G_SETOTHERMODE_H << 24) | 0x001402, G_CYC_1CYCLE }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
-    { G_SETGEOMETRYMODE << 24, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK }, /* gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK) */
-    { (G_SETOTHERMODE_L << 24) | 0x00031D, 0x00552078 }, /* gsDPSetRenderMode(G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2) */
-    { (G_SETCOMBINE << 24) | 0x127E24, 0xFF33F9FF }, /* G_SETCOMBINE */
-    { G_ENDDL << 24, 0x00000000 }, /* gsSPEndDisplayList() */
+    gsDPPipeSync(),
+    gsDPSetCycleType(G_CYC_1CYCLE),
+    gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK),
+    gsDPSetRenderMode(G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2),
+    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGBA),
+    gsSPEndDisplayList(),
 };
 /* UNKNOWN: a zero word. */
 static s32 D_801EC8E0 = 0;
@@ -502,16 +501,12 @@ void drawScene(void) {
     Actor *q;
     Actor *p;
     Bullet *w;
-    Gfx *g;
-    Gfx *g2;
-    Gfx *g3;
     ActorList *l2;
     BulletList *lw;
     MdlNode *m;
     u16 fl;
     void *sp;
     s32 i;
-    s32 d;
 
     profStart(PROF_NEAR, "NEAR");
     if (gBallState.hits != 0) {
@@ -537,13 +532,8 @@ void drawScene(void) {
     gfxSetupView();
     gfxLoadModelIdentity();
     if (gFog.enable != 0) {
-        g = gDisplayListHead++;
-        g->w0 = G_SETFOGCOLOR << 24;
-        g->w1 = ((u32)gFog.r << 24) | ((u32)gFog.g << 16) | ((u32)gFog.b << 8) | 0xFF;
-        g2 = gDisplayListHead++;
-        g2->w0 = (G_MOVEWORD << 24) | 0x000008;
-        d = gFog.max - gFog.min;
-        g2->w1 = ((128000 / d) << 16) | (((500 - gFog.min) * 256 / d) & 0xFFFF);
+        gDPSetFogColor(gDisplayListHead++, gFog.r, gFog.g, gFog.b, 0xFF);
+        gSPFogPosition(gDisplayListHead++, gFog.min, gFog.max);
     }
     for (q = D_80269F70.sentinel.sortNext; q != &D_80269F70.sentinel; q = q->sortNext) {
         m = q->model->root;
@@ -570,9 +560,7 @@ void drawScene(void) {
     if (D_80289310 != 0) {
         sp = sprDrawList();
         gMicrocode = gMicrocodeDefault;
-        g3 = gDisplayListHead++;
-        g3->w0 = G_RDPPIPESYNC << 24;
-        g3->w1 = 0;
+        gDPPipeSync(gDisplayListHead++);
         gfxInitState();
         gfxSetRenderMode();
         gfxSetupView();
@@ -630,12 +618,8 @@ void drawScene(void) {
     }
     gfxCloseTask(0, 0);
     profStop(PROF_NEAR);
-    g = gDisplayListHead++;
-    g->w0 = G_RDPPIPESYNC << 24;
-    g->w1 = 0;
-    g = gDisplayListHead++;
-    g->w0 = (G_SETOTHERMODE_H << 24) | 0x001402;
-    g->w1 = G_CYC_1CYCLE;
+    gDPPipeSync(gDisplayListHead++);
+    gDPSetCycleType(gDisplayListHead++, G_CYC_1CYCLE);
 }
 
 /* Draw one actor: build its transform, push the animation blend matrices,
@@ -955,9 +939,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
             gfxSetRenderMode();
         }
     } else {
-        Gfx *g = gDisplayListHead++;
-        g->w0 = G_SETPRIMCOLOR << 24;
-        g->w1 = m->alpha | 0xFFFFFF00;
+        gDPSetPrimColor(gDisplayListHead++, 0, 0, 0xFF, 0xFF, 0xFF, m->alpha);
     }
 
     if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
@@ -966,47 +948,31 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         if (D_801EC87C == 1 && gDrawStatMtx != 0) {
             guMtxF2L(D_80284D74.m, (Mtx *)gDrawStatMtx);
         }
-        {
-            Gfx *g = gDisplayListHead++;
-            g->w0 = (G_MTX << 24) | 0x040040;
-            g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;
-        }
+        gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,
+                  G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
         gMtxLoadDepth++;
     } else {
         ((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;
-        {
-            Gfx *g = gDisplayListHead++;
-            g->w0 = (G_MTX << 24) | 0x040040;
-            g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;
-        }
+        gSPMatrix(gDisplayListHead++, (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000,
+                  G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
         gMtxLoadDepth++;
     }
 
     if (m->dl != NULL) {
-        Gfx *g = gDisplayListHead++;
-        g->w0 = G_DL << 24;
-        g->w1 = (u32)m->dl;
+        gSPDisplayList(gDisplayListHead++, m->dl);
     } else if (m->mesh->count != 0) {
         if (m->flags.h.h32 & MDL_FLAG_COLOUR2) {
             if ((m->flags.h.h32 & MDL_FLAG_UNLIT) == 0) {
-                Gfx *g = gDisplayListHead++;
-                g->w0 = G_SETGEOMETRYMODE << 24;
-                g->w1 = G_LIGHTING;
+                gSPSetGeometryMode(gDisplayListHead++, G_LIGHTING);
             } else {
-                Gfx *g = gDisplayListHead++;
-                g->w0 = G_CLEARGEOMETRYMODE << 24;
-                g->w1 = G_LIGHTING;
+                gSPClearGeometryMode(gDisplayListHead++, G_LIGHTING);
             }
             meshDrawColour2(m);
         } else {
             if ((m->flags.h.h32 & MDL_FLAG_UNLIT) == 0) {
-                Gfx *g = gDisplayListHead++;
-                g->w0 = G_SETGEOMETRYMODE << 24;
-                g->w1 = G_LIGHTING;
+                gSPSetGeometryMode(gDisplayListHead++, G_LIGHTING);
             } else {
-                Gfx *g = gDisplayListHead++;
-                g->w0 = G_CLEARGEOMETRYMODE << 24;
-                g->w1 = G_LIGHTING;
+                gSPClearGeometryMode(gDisplayListHead++, G_LIGHTING);
             }
             meshDraw(m);
         }
@@ -1042,11 +1008,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         }
     }
 
-    {
-        Gfx *g = gDisplayListHead++;
-        g->w0 = G_POPMTX << 24;
-        g->w1 = 0;
-    }
+    gSPPopMatrix(gDisplayListHead++, G_MTX_MODELVIEW);
     gMtxLoadDepth--;
     if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
         mtxStackPop();

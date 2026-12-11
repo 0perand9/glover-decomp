@@ -120,88 +120,89 @@ u8 D_801ED40C[8][4] = {
 };
 /* UNKNOWN: a zero word. */
 static s32 D_801ED42C = 0;
-/* Render-state display lists. The words are written out, each with the
- * Fast3D macro it encodes beside it (lib/libultra/include/PR/gbi.h has no gs* macros);
- * the two combine modes are not decoded. D_801ED608, the 1-cycle twin of
+/* Render-state display lists. D_801ED608, the 1-cycle twin of
  * sDlSpr2Cycle, is referenced by nothing. */
 static Gfx sDlScreenSprMode[15] = {
-    { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
-    { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
-    { 0xBA001001, 0x00000000 }, /* gsDPSetTextureLOD(G_TL_TILE) */
-    { 0xBA000E02, 0x00000000 }, /* gsDPSetTextureLUT(G_TT_NONE) */
-    { 0xBA001102, 0x00000000 }, /* gsDPSetTextureDetail(G_TD_CLAMP) */
-    { 0xBA001301, 0x00000000 }, /* gsDPSetTexturePersp(G_TP_NONE) */
-    { 0xBA000C02, 0x00002000 }, /* gsDPSetTextureFilter(G_TF_BILERP) */
-    { 0xBA000903, 0x00000C00 }, /* gsDPSetTextureConvert(G_TC_FILT) */
-    { 0xFC127E24, 0xFFFFF9FC }, /* G_SETCOMBINE */
-    { 0xBA000801, 0x00000000 }, /* gsDPSetCombineKey(G_CK_NONE) */
-    { 0xB9000002, 0x00000000 }, /* gsDPSetAlphaCompare(G_AC_NONE) */
-    { 0xB900031D, 0x005041C8 }, /* gsDPSetRenderMode(G_RM_AA_XLU_SURF, G_RM_AA_XLU_SURF2) */
-    { 0xBA000602, 0x00000040 }, /* gsDPSetColorDither(G_CD_BAYER) */
-    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
-    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+    gsDPSetCycleType(G_CYC_1CYCLE),
+    gsDPPipelineMode(G_PM_NPRIMITIVE),
+    gsDPSetTextureLOD(G_TL_TILE),
+    gsDPSetTextureLUT(G_TT_NONE),
+    gsDPSetTextureDetail(G_TD_CLAMP),
+    gsDPSetTexturePersp(G_TP_NONE),
+    gsDPSetTextureFilter(G_TF_BILERP),
+    gsDPSetTextureConvert(G_TC_FILT),
+    gsDPSetCombineMode(G_CC_MODULATERGB, G_CC_MODULATERGB),
+    gsDPSetCombineKey(G_CK_NONE),
+    gsDPSetAlphaCompare(G_AC_NONE),
+    gsDPSetRenderMode(G_RM_AA_XLU_SURF, G_RM_AA_XLU_SURF2),
+    gsDPSetColorDither(G_CD_BAYER),
+    gsDPPipeSync(),
+    gsSPEndDisplayList(),
 };
 static Gfx sDlScreenSprGeom[3] = {
-    { 0xB6000000, 0x001F3000 }, /* gsSPClearGeometryMode(G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
-    { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
-    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+    gsSPClearGeometryMode(G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN |
+                          G_TEXTURE_GEN_LINEAR | G_LOD),
+    gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF),
+    gsSPEndDisplayList(),
 };
 static Gfx sDlBackdropMode[15] = {
-    { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
-    { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
-    { 0xBA001001, 0x00000000 }, /* gsDPSetTextureLOD(G_TL_TILE) */
-    { 0xBA000E02, 0x00008000 }, /* gsDPSetTextureLUT(G_TT_RGBA16) */
-    { 0xBA001102, 0x00000000 }, /* gsDPSetTextureDetail(G_TD_CLAMP) */
-    { 0xBA001301, 0x00000000 }, /* gsDPSetTexturePersp(G_TP_NONE) */
-    { 0xBA000C02, 0x00002000 }, /* gsDPSetTextureFilter(G_TF_BILERP) */
-    { 0xBA000903, 0x00000C00 }, /* gsDPSetTextureConvert(G_TC_FILT) */
-    { 0xFC119623, 0xFF2FFFFF }, /* G_SETCOMBINE */
-    { 0xBA000801, 0x00000000 }, /* gsDPSetCombineKey(G_CK_NONE) */
-    { 0xB9000002, 0x00000000 }, /* gsDPSetAlphaCompare(G_AC_NONE) */
-    { 0xB900031D, 0x005041C8 }, /* gsDPSetRenderMode(G_RM_AA_XLU_SURF, G_RM_AA_XLU_SURF2) */
-    { 0xBA000602, 0x00000040 }, /* gsDPSetColorDither(G_CD_BAYER) */
-    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
-    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+    gsDPSetCycleType(G_CYC_1CYCLE),
+    gsDPPipelineMode(G_PM_NPRIMITIVE),
+    gsDPSetTextureLOD(G_TL_TILE),
+    gsDPSetTextureLUT(G_TT_RGBA16),
+    gsDPSetTextureDetail(G_TD_CLAMP),
+    gsDPSetTexturePersp(G_TP_NONE),
+    gsDPSetTextureFilter(G_TF_BILERP),
+    gsDPSetTextureConvert(G_TC_FILT),
+    gsDPSetCombineMode(G_CC_MODULATERGBA_PRIM, G_CC_MODULATERGBA_PRIM),
+    gsDPSetCombineKey(G_CK_NONE),
+    gsDPSetAlphaCompare(G_AC_NONE),
+    gsDPSetRenderMode(G_RM_AA_XLU_SURF, G_RM_AA_XLU_SURF2),
+    gsDPSetColorDither(G_CD_BAYER),
+    gsDPPipeSync(),
+    gsSPEndDisplayList(),
 };
 static Gfx sDlBackdropGeom[4] = {
-    { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
-    { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
-    { 0xB7000000, 0x00000204 }, /* gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH) */
-    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+    gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING |
+                          G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD),
+    gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF),
+    gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH),
+    gsSPEndDisplayList(),
 };
 static Gfx sDlSprGeom[4] = {
-    { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
-    { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
-    { 0xB7000000, 0x00000204 }, /* gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH) */
-    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+    gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING |
+                          G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD),
+    gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF),
+    gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH),
+    gsSPEndDisplayList(),
 };
 static Gfx sDlSprMode[14] = {
-    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
-    { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
-    { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
-    { 0xED000000, 0x005003C0 }, /* gsDPSetScissor(G_SC_NON_INTERLACE, 0, 0, 320, 240) */
-    { 0xBA001001, 0x00000000 }, /* gsDPSetTextureLOD(G_TL_TILE) */
-    { 0xBA001102, 0x00000000 }, /* gsDPSetTextureDetail(G_TD_CLAMP) */
-    { 0xBA001301, 0x00000000 }, /* gsDPSetTexturePersp(G_TP_NONE) */
-    { 0xBA000C02, 0x00002000 }, /* gsDPSetTextureFilter(G_TF_BILERP) */
-    { 0xBA000903, 0x00000C00 }, /* gsDPSetTextureConvert(G_TC_FILT) */
-    { 0xBA000801, 0x00000000 }, /* gsDPSetCombineKey(G_CK_NONE) */
-    { 0xB9000002, 0x00000000 }, /* gsDPSetAlphaCompare(G_AC_NONE) */
-    { 0xBA000602, 0x000000C0 }, /* gsDPSetColorDither(G_CD_DISABLE) */
-    { 0xB9000201, 0x00000004 }, /* gsDPSetDepthSource(G_ZS_PRIM) */
-    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+    gsDPPipeSync(),
+    gsDPSetCycleType(G_CYC_1CYCLE),
+    gsDPPipelineMode(G_PM_NPRIMITIVE),
+    gsDPSetScissor(G_SC_NON_INTERLACE, 0, 0, 320, 240),
+    gsDPSetTextureLOD(G_TL_TILE),
+    gsDPSetTextureDetail(G_TD_CLAMP),
+    gsDPSetTexturePersp(G_TP_NONE),
+    gsDPSetTextureFilter(G_TF_BILERP),
+    gsDPSetTextureConvert(G_TC_FILT),
+    gsDPSetCombineKey(G_CK_NONE),
+    gsDPSetAlphaCompare(G_AC_NONE),
+    gsDPSetColorDither(G_CD_DISABLE),
+    gsDPSetDepthSource(G_ZS_PRIM),
+    gsSPEndDisplayList(),
 };
 static Gfx sDlSpr2Cycle[4] = {
-    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
-    { 0xBA001402, 0x00100000 }, /* gsDPSetCycleType(G_CYC_2CYCLE) */
-    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
-    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+    gsDPPipeSync(),
+    gsDPSetCycleType(G_CYC_2CYCLE),
+    gsDPPipeSync(),
+    gsSPEndDisplayList(),
 };
 static Gfx D_801ED608[4] = {
-    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
-    { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
-    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
-    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+    gsDPPipeSync(),
+    gsDPSetCycleType(G_CYC_1CYCLE),
+    gsDPPipeSync(),
+    gsSPEndDisplayList(),
 };
 
 static s32 sScreenSprBitCount = 0;
@@ -492,18 +493,11 @@ void sprUnlink(Spr *node) {
  * drawn below the text, the mode's HUD, and the alpha pulse of the three
  * queued text entries. */
 void hudDraw(void) {
-    Gfx *gfx;
     ScreenSpr *p;
 
-    gfx = gDisplayListHead++;
-    gfx->w0 = 0xE7000000;
-    gfx->w1 = 0;
-    gfx = gDisplayListHead++;
-    gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)sDlScreenSprGeom;
-    gfx = gDisplayListHead++;
-    gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)sDlScreenSprMode;
+    gDPPipeSync(gDisplayListHead++);
+    gSPDisplayList(gDisplayListHead++, sDlScreenSprGeom);
+    gSPDisplayList(gDisplayListHead++, sDlScreenSprMode);
 
     if (gScreenSprs.count != 0 && D_801EC7D9 != 0) {
         p = gScreenSprs.sentinel.next;
@@ -539,18 +533,11 @@ void hudDraw(void) {
 }
 
 void screenSprDrawOver(void) {
-    Gfx *gfx;
     ScreenSpr *p;
 
-    gfx = gDisplayListHead++;
-    gfx->w0 = 0xE7000000;
-    gfx->w1 = 0;
-    gfx = gDisplayListHead++;
-    gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)sDlScreenSprGeom;
-    gfx = gDisplayListHead++;
-    gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)sDlScreenSprMode;
+    gDPPipeSync(gDisplayListHead++);
+    gSPDisplayList(gDisplayListHead++, sDlScreenSprGeom);
+    gSPDisplayList(gDisplayListHead++, sDlScreenSprMode);
 
     if (gScreenSprs.count != 0 && D_801EC7D9 != 0) {
         p = gScreenSprs.sentinel.next;
@@ -571,7 +558,6 @@ void screenSprDrawOver(void) {
 static void screenSprDraw(ScreenSpr *obj) {
     Sprite *sp = &obj->sprite;
     Gfx *gfx;
-    Gfx *g;
     Texture *img;
     f32 hw;
     f32 hh;
@@ -621,9 +607,7 @@ static void screenSprDraw(ScreenSpr *obj) {
     spMove(sp, (s32)px, (s32)py);
     spColor(sp, obj->r, obj->g, obj->b, obj->a);
     spScale(sp, obj->scaleX / 1024.0f, obj->scaleY / 1024.0f);
-    g = gfx++;
-    g->w0 = 0x06000000;
-    g->w1 = (u32)spDraw(sp);
+    gSPDisplayList(gfx++, spDraw(sp));
     gScreenSprs.unk78 = sp->rsp_dl_next;
     spFinish(&gfx);
     gDisplayListHead = gfx - 1;
@@ -633,78 +617,44 @@ void backdropDrawAll(void) {
     Backdrop *n;
 
     if (gBackdrops.count != 0) {
-        {
-            Gfx *g = gDisplayListHead++;
-            g->w0 = 0xE7000000;
-            g->w1 = 0;
-        }
-        {
-            Gfx *g = gDisplayListHead++;
-            g->w0 = 0x06000000;
-            g->w1 = (u32)sDlBackdropMode;
-        }
-        {
-            Gfx *g = gDisplayListHead++;
-            g->w0 = 0x06000000;
-            g->w1 = (u32)sDlBackdropGeom;
-        }
+        gDPPipeSync(gDisplayListHead++);
+        gSPDisplayList(gDisplayListHead++, sDlBackdropMode);
+        gSPDisplayList(gDisplayListHead++, sDlBackdropGeom);
 
         for (n = gBackdrops.sentinel.next; n != &gBackdrops.sentinel; n = n->next) {
             if (n->unk60 != 0 && n->tex != 0) {
-                Gfx *g = gDisplayListHead++;
-                g->w0 = 0xFA000000;
-                g->w1 = (n->unk6C << 24) | (n->unk6D << 16) | (n->unk6E << 8) | n->alpha;
+                gDPSetPrimColor(gDisplayListHead++, 0, 0, n->unk6C, n->unk6D, n->unk6E, n->alpha);
                 backdropDraw(n);
             }
         }
     }
 
-    {
-        Gfx *g = gDisplayListHead++;
-        g->w0 = 0xE7000000;
-        g->w1 = 0;
-    }
+    gDPPipeSync(gDisplayListHead++);
 }
 
 /* Emits the node's primitive record plus its colour and position commands,
  * then a second copy at +0x30 when unk62 is set -- the wrapped-around half of
  * a scrolling element, kept on screen by the unk4C sign test. */
 static void backdropDraw(Backdrop *n) {
-    Gfx *g;
-
     func_801C6270(&n->unk18, n->tex->pixels, n->tex->palette, n->tex->width,
                   n->tex->width, n->tex->height, n->tex->fmt,
                   n->tex->siz, 0, 0);
-    g = gDisplayListHead++;
-    g->w0 = 0x09000018;
-    g->w1 = (u32)&n->unk18 - 0x80000000;
-    g = gDisplayListHead++;
-    g->w0 = 0xBE000000 | (n->unk5D << 8) | n->unk5F;
-    g->w1 = ((0x100000 / n->unk58) << 16) | (u16)(0x100000 / n->unk5A);
-    g = gDisplayListHead++;
-    g->w0 = 0xBD000000;
-    g->w1 = ((u16)n->unk4C << 16) | (u16)n->unk50;
+    gSPSprite2DBase(gDisplayListHead++, (u32)&n->unk18 - 0x80000000);
+    gSPSprite2DScaleFlip(gDisplayListHead++, 0x100000 / n->unk58, 0x100000 / n->unk5A, n->unk5D, n->unk5F);
+    gSPSprite2DDraw(gDisplayListHead++, n->unk4C, n->unk50);
 
     if (n->unk62 != 0) {
         func_801C6270(&n->unk30, n->tex->pixels, n->tex->palette, n->tex->width,
                       n->tex->width, n->tex->height, n->tex->fmt,
                       n->tex->siz, 0, 0);
-        g = gDisplayListHead++;
-        g->w0 = 0x09000018;
-        g->w1 = (u32)&n->unk30 - 0x80000000;
-        g = gDisplayListHead++;
-        g->w0 = 0xBE000000 | (n->unk5D << 8) | n->unk5F;
-        g->w1 = ((0x100000 / n->unk58) << 16) | (u16)(0x100000 / n->unk5A);
+        gSPSprite2DBase(gDisplayListHead++, (u32)&n->unk30 - 0x80000000);
+        gSPSprite2DScaleFlip(gDisplayListHead++, 0x100000 / n->unk58, 0x100000 / n->unk5A, n->unk5D, n->unk5F);
         if (n->unk4C < 0) {
             if (n->unk4C + (n->tex->width * n->unk58 >> 8) < 0x500) {
-                g = gDisplayListHead++;
-                g->w0 = 0xBD000000;
-                g->w1 = ((n->unk4C + (n->tex->width * n->unk58 >> 8)) << 16) | (u16)n->unk50;
+                gSPSprite2DDraw(gDisplayListHead++, n->unk4C + (n->tex->width * n->unk58 >> 8), n->unk50);
             }
         } else if (n->unk4C > 0) {
-            g = gDisplayListHead++;
-            g->w0 = 0xBD000000;
-            g->w1 = ((n->unk4C - (n->tex->width * n->unk58 >> 8)) << 16) | (u16)n->unk50;
+            gSPSprite2DDraw(gDisplayListHead++, n->unk4C - (n->tex->width * n->unk58 >> 8), n->unk50);
         }
     }
 }
@@ -818,21 +768,21 @@ Spr *sprDrawList(void) {
     Spr *p;
 
     gSprs.lastPic = 0;
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSprGeom; }
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSprMode; }
+    gSPDisplayList(gDisplayListHead++, sDlSprGeom);
+    gSPDisplayList(gDisplayListHead++, sDlSprMode);
     D_8028DCC8 = 0x1F400 / (gFog.max - gFog.min);
     if (D_801ED403 != 0) {
-        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSpr2Cycle;
+        gSPDisplayList(gDisplayListHead++, sDlSpr2Cycle);
     }
     func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);
     func_801C5398(D_8028DC88, mtxF);
     gSprs.lateModeSet = 0;
     if (D_801ED403 != 0) {
-        { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
-        { Gfx *g = gDisplayListHead++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
+        gDPSetRenderMode(gDisplayListHead++, G_RM_FOG_PRIM_A, G_RM_AA_ZB_TEX_EDGE2);
+        gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGBA_PRIM, G_CC_PASS2);
     } else {
-        { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0x00553078; }
-        { Gfx *g = gDisplayListHead++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
+        gDPSetRenderMode(gDisplayListHead++, G_RM_AA_ZB_TEX_EDGE, G_RM_AA_ZB_TEX_EDGE2);
+        gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGBA_PRIM, G_CC_MODULATERGBA_PRIM);
     }
     if (gWorldFrozen != 0) {
         p = gSprs.sentinel.next;
@@ -858,20 +808,20 @@ void sprDrawListFrom(Spr *first) {
     Spr *p;
 
     gSprs.lastPic = 0;
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSprGeom; }
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSprMode; }
+    gSPDisplayList(gDisplayListHead++, sDlSprGeom);
+    gSPDisplayList(gDisplayListHead++, sDlSprMode);
     D_8028DCC8 = 0x1F400 / (gFog.max - gFog.min);
     if (D_801ED403 != 0) {
-        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSpr2Cycle;
+        gSPDisplayList(gDisplayListHead++, sDlSpr2Cycle);
     }
     func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);
     func_801C5398(D_8028DC88, mtxF);
     if (D_801ED403 != 0) {
-        { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
-        { Gfx *g = gDisplayListHead++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
+        gDPSetRenderMode(gDisplayListHead++, G_RM_FOG_PRIM_A, G_RM_AA_ZB_TEX_EDGE2);
+        gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGBA_PRIM, G_CC_PASS2);
     } else {
-        { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0x00553078; }
-        { Gfx *g = gDisplayListHead++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
+        gDPSetRenderMode(gDisplayListHead++, G_RM_AA_ZB_TEX_EDGE, G_RM_AA_ZB_TEX_EDGE2);
+        gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGBA_PRIM, G_CC_MODULATERGBA_PRIM);
     }
     p = first;
     if (gWorldFrozen != 0) {
@@ -967,31 +917,21 @@ static void sprDraw(Spr *spr) {
     if (gSprs.lateModeSet == 0 && (spr->flags & SPR_FLAG_LATE)) {
         gSprs.lateModeSet = 1;
         if (D_801ED403 != 0) {
-            Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4104B50;
+            gDPSetRenderMode(gDisplayListHead++, G_RM_FOG_PRIM_A, G_RM_ZB_CLD_SURF2);
         } else {
-            Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0x00504B50;
+            gDPSetRenderMode(gDisplayListHead++, G_RM_ZB_CLD_SURF, G_RM_ZB_CLD_SURF2);
         }
     }
     if (D_801ED403 != 0) {
-        Gfx *g = gDisplayListHead++;
-        g->w0 = 0xF8000000;
-        g->w1 = (gFog.r << 24) | (gFog.g << 16) | (gFog.b << 8) | ((u32)a & 0xFF);
+        gDPSetFogColor(gDisplayListHead++, gFog.r, gFog.g, gFog.b, (u32)a);
     }
-    {
-        Gfx *g = gDisplayListHead++;
-        g->w0 = 0xFA000000;
-        g->w1 = (spr->r << 24) | (spr->g << 16) | (spr->b << 8) | spr->a;
-    }
+    gDPSetPrimColor(gDisplayListHead++, 0, 0, spr->r, spr->g, spr->b, spr->a);
     sscale = (s32)(d * gViewFov);
     tscale = sscale;
     sscale = (sscale << 8) / (spr->scaleX * 33);
     tscale = (tscale << 8) / (spr->scaleY * 33);
     sprDrawRect(&gDisplayListHead, spr, sx, sy, (s32)sz, sscale, tscale);
-    {
-        Gfx *g = gDisplayListHead++;
-        g->w0 = 0xE7000000;
-        g->w1 = 0;
-    }
+    gDPPipeSync(gDisplayListHead++);
     gSprs.lastPic = spr->pic;
 }
 
@@ -1011,11 +951,7 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 depth, s32 scaleS, 
     f32 lrx;
     f32 lry;
 
-    {
-        Gfx *g = dl++;
-        g->w0 = 0xEE000000;
-        g->w1 = (u16)depth << 16;
-    }
+    gDPSetPrimDepth(dl++, depth, 0);
 
     dsdx = scaleS;
     if (w->flags & SPR_FLAG_FLIP_X) {
@@ -1037,227 +973,29 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 depth, s32 scaleS, 
     if (w->pic != gSprs.lastPic) {
         switch (w->pic->siz) {
         case G_IM_SIZ_4b:
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xBA000E02;
-                g->w1 = 0x8000;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xFD100000;
-                g->w1 = w->pic->palette;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xE8000000;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF5000100;
-                g->w1 = 0x07000000;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xE6000000;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF0000000;
-                g->w1 = 0x0703C000;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xE7000000;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xFD080000 | ((w->pic->fmt & 7) << 21) | (((w->pic->width >> 1) - 1) & 0xFFF);
-                g->w1 = w->pic->pixels;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF5080000 | ((w->pic->fmt & 7) << 21) | ((((w->pic->width >> 1) + 7) >> 3 & 0x1FF) << 9);
-                g->w1 = 0x07080200;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xE6000000;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF4000000;
-                g->w1 = 0x07000000 | (((w->pic->width - 1) * 2 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xE7000000;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF5000000 | ((w->pic->fmt & 7) << 21) | ((((w->pic->width >> 1) + 7) >> 3 & 0x1FF) << 9);
-                g->w1 = 0x00080200;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF2000000;
-                g->w1 = (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
-            }
+            gDPSetTextureLUT(dl++, G_TT_RGBA16);
+            gDPLoadTLUT_pal16(dl++, 0, w->pic->palette);
+            gDPLoadTextureTile_4b(dl++, w->pic->pixels, w->pic->fmt,
+                                  w->pic->width, w->pic->height, 0, 0, w->pic->width - 1, w->pic->height - 1, 0,
+                                  G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
             break;
         case G_IM_SIZ_8b:
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xBA000E02;
-                g->w1 = 0x8000;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xFD100000;
-                g->w1 = w->pic->palette;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xE8000000;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF5000100;
-                g->w1 = 0x07000000;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xE6000000;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF0000000;
-                g->w1 = 0x073FC000;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xE7000000;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xFD080000 | ((w->pic->fmt & 7) << 21) | ((w->pic->width - 1) & 0xFFF);
-                g->w1 = w->pic->pixels;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF5080000 | ((w->pic->fmt & 7) << 21) | (((w->pic->width + 7) >> 3 & 0x1FF) << 9);
-                g->w1 = 0x07080200;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xE6000000;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF4000000;
-                g->w1 = 0x07000000 | (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xE7000000;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF5080000 | ((w->pic->fmt & 7) << 21) | (((w->pic->width + 7) >> 3 & 0x1FF) << 9);
-                g->w1 = 0x00080200;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF2000000;
-                g->w1 = (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
-            }
+            gDPSetTextureLUT(dl++, G_TT_RGBA16);
+            gDPLoadTLUT_pal256(dl++, w->pic->palette);
+            gDPLoadTextureTile(dl++, w->pic->pixels, w->pic->fmt, G_IM_SIZ_8b,
+                               w->pic->width, w->pic->height, 0, 0, w->pic->width - 1, w->pic->height - 1, 0,
+                               G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
             break;
         case G_IM_SIZ_16b:
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xBA000E02;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xFD100000 | ((w->pic->fmt & 7) << 21) | ((w->pic->width - 1) & 0xFFF);
-                g->w1 = w->pic->pixels;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF5100000 | ((w->pic->fmt & 7) << 21) | (((w->pic->width * 2 + 7) >> 3 & 0x1FF) << 9);
-                g->w1 = 0x07080200;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xE6000000;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF4000000;
-                g->w1 = 0x07000000 | (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xE7000000;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF5100000 | ((w->pic->fmt & 7) << 21) | (((w->pic->width * 2 + 7) >> 3 & 0x1FF) << 9);
-                g->w1 = 0x00080200;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF2000000;
-                g->w1 = (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
-            }
+            gDPSetTextureLUT(dl++, G_TT_NONE);
+            gDPLoadTextureTile(dl++, w->pic->pixels, w->pic->fmt, G_IM_SIZ_16b,
+                               w->pic->width, w->pic->height, 0, 0, w->pic->width - 1, w->pic->height - 1, 0,
+                               G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
             break;
         case G_IM_SIZ_32b:
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xFD180000 | ((w->pic->fmt & 7) << 21) | ((w->pic->width - 1) & 0xFFF);
-                g->w1 = w->pic->pixels;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF5180000 | ((w->pic->fmt & 7) << 21) | (((w->pic->width * 2 + 7) >> 3 & 0x1FF) << 9);
-                g->w1 = 0x07080200;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xE6000000;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF4000000;
-                g->w1 = 0x07000000 | (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xE7000000;
-                g->w1 = 0;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF5180000 | ((w->pic->fmt & 7) << 21) | (((w->pic->width * 2 + 7) >> 3 & 0x1FF) << 9);
-                g->w1 = 0x00080200;
-            }
-            {
-                Gfx *g = dl++;
-                g->w0 = 0xF2000000;
-                g->w1 = (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
-            }
+            gDPLoadTextureTile(dl++, w->pic->pixels, w->pic->fmt, G_IM_SIZ_32b,
+                               w->pic->width, w->pic->height, 0, 0, w->pic->width - 1, w->pic->height - 1, 0,
+                               G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
             break;
         }
     }
@@ -1282,28 +1020,7 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 depth, s32 scaleS, 
         ult = yoff;
     }
 
-    {
-        Gfx *g = dl++;
-
-        g->w0 = 0xE4000000 | ((MAX((s16) lrx, 0) & 0xFFF) << 12) | (MAX((s16) lry, 0) & 0xFFF);
-        g->w1 = ((MAX((s16) x, 0) & 0xFFF) << 12) | (MAX((s16) y, 0) & 0xFFF);
-    }
-    {
-        Gfx *g2 = dl++;
-
-        g2->w0 = 0xB4000000;
-        g2->w1 = (((s16) x < 0 ? ((s16) dsdx < 0 ? uls - MAX(((s16) x * (s16) dsdx) >> 7, 0)
-                                                : uls - MIN(((s16) x * (s16) dsdx) >> 7, 0))
-                               : uls) << 16)
-               | ((y < 0.0f ? ((s16) dtdy < 0 ? ult - MAX(((s16) y * (s16) dtdy) >> 7, 0)
-                                              : ult - MIN(((s16) y * (s16) dtdy) >> 7, 0))
-                            : ult) & 0xFFFF);
-    }
-    {
-        Gfx *g = dl++;
-        g->w0 = 0xB3000000;
-        g->w1 = (dsdx << 16) | (u16) dtdy;
-    }
+    gSPScisTextureRectangle(dl++, x, y, lrx, lry, G_TX_RENDERTILE, uls, ult, dsdx, dtdy);
     *dlp = dl;
 }
 
@@ -1468,56 +1185,6 @@ void screenFadeSet(s16 r, s16 g, s16 b, s16 fade, s16 arg4) {
     gGameState[0].fade = fade;
     gGameState[0].unk10 = arg4;
 }
-
-/* The display-list macros hudDrawStatus uses. Each one declares its own
- * block-local Gfx pointer rather than assigning a shared one: with a single
- * function-wide `Gfx *gfx` the pseudo lives across every emit site and local
- * allocation inserts a copy at each one, where the ROM gets a fresh register
- * per macro body. */
-#define gDPPipeSync(pkt)                                                    \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0xE7000000;                                                    \
-    _g->w1 = 0;                                                             \
-}
-
-#define gDPSetRenderMode(pkt, mode)                                         \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0xB900031D;                                                    \
-    _g->w1 = (u32)(mode);                                                   \
-}
-
-#define gDPSetCycleType(pkt, type)                                          \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0xBA001402;                                                    \
-    _g->w1 = (u32)(type);                                                   \
-}
-
-#define gDPSetFillColor(pkt, d)                                             \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0xF7000000;                                                    \
-    _g->w1 = (u32)(d);                                                      \
-}
-
-#define gDPFillRectangle(pkt, ulx, uly, lrx, lry)                           \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0xF6000000 | (((lrx) & 0x3FF) << 14) | (((lry) & 0x3FF) << 2); \
-    _g->w1 = (((ulx) & 0x3FF) << 14) | (((uly) & 0x3FF) << 2);              \
-}
-
-#define gSPDisplayList(pkt, dl)                                             \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0x06000000;                                                    \
-    _g->w1 = (u32)(dl);                                                     \
-}
-
-#define GPACK_RGBA5551(r, g, b, a) \
-    ((((r) << 8) & 0xf800) | (((g) << 3) & 0x7c0) | (((b) >> 2) & 0x3e) | ((a) & 0x1))
 
 /* The HUD: the pause/inventory screen when gShowPadSprites is set, otherwise
  * the eased counters and their text, the lives row, the boss health bar on
@@ -1742,7 +1409,7 @@ static void hudDrawStatus(void) {
     }
 
     gDPPipeSync(gDisplayListHead++);
-    gDPSetRenderMode(gDisplayListHead++, 0x0F0A4000);
+    gDPSetRenderMode(gDisplayListHead++, G_RM_OPA_SURF, G_RM_OPA_SURF2);
     gDPPipeSync(gDisplayListHead++);
     gDPSetCycleType(gDisplayListHead++, G_CYC_FILL);
 
@@ -1774,7 +1441,7 @@ static void hudDrawStatus(void) {
              * xs (the left-edge field) must be its own statement above the
              * clamp -- folding it into the w1 expression gives 1074. */
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF6000000 | (((x + 8) & 0x3FF) << 14) | ((y & 0x3FF) << 2);
+            gfx->w0 = (G_FILLRECT << 24) | (((x + 8) & 0x3FF) << 14) | ((y & 0x3FF) << 2);
             h = gPlayerStats[PSTAT_POWERUP(i)] / 18;
             xs = (x & 0x3FF) << 14;
             if (h > 0x38) {

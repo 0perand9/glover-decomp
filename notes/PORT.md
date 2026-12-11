@@ -47,7 +47,7 @@ conclusions below rest on were checked by hand or measured.
 |---|---|---|---|---|---|
 | 1 | pointers held as integers | 282 sites; 49 integer slots holding addresses; 12 KSEG sites | plain-pointer slots retyped (9 measured, all identical); 12 KSEG sites (measured, identical) | 6 slots doing arithmetic on an address; the relocation views | (a) S, (b) M |
 | 2 | in-place relocation | 60 sites in 10 functions; 5 loaders; 13 file-layout record types | none worth doing (the integer views are the relocation) | all: parse into native records | L |
-| 3 | display lists | 852 hand-built word stores (98 with a raw opcode, 44 holding an address); 69 uses of 10 file-local gbi macros; 28 opcodes built by hand; 2,762 asset display lists using 17 opcodes | respell the words as gbi macros (measured identical in screen.c) | `Gfx` is 16 bytes on LP64; asset lists rebuilt at load; Sprite2D | (a) M, (b) M |
+| 3 | display lists | 370 hand-built word stores left of 852 (4 with a raw opcode, 9 holding an address); 266 uses of the gbi.h macros; 2,762 asset display lists using 17 opcodes | **applied** (feat/port-gbi): the rest are -O0 functions where the macros change the frame |  `Gfx` is 16 bytes on LP64; asset lists rebuilt at load; Sprite2D | (a) M, (b) M |
 | 4 | endianness | 380 sites: 330 script reads of 2..28 bytes, 23 scalar/record reinterpretations, 5 byte assemblies; 10 unions; 0 bitfields | typed script readers (unmeasured) | every asset read swaps or parses | M |
 | 5 | SDK / hardware | 1,196 call sites in 18 subsystems; 4 literal hardware addresses (all libsn); 28 assembly files | 20 address-named SDK symbols -> real names (verify identical) | threads, scheduler, PI, VI, SI, AI, RSP tasks, libsn | L (audio), M (rest) |
 | 6 | sizes and layout | 107 literal sizes equal to `sizeof` of a record (83 of them pointer-holding records); 51 other literal sizes; 130 record view casts; 18 raw-offset accesses | 107 `sizeof` spellings (measured identical) | layout-dependent views | S |
@@ -251,8 +251,20 @@ and go with the audio work.
     the line: screen 78, shadow 12, objbank 4, light 2, worldobj 1, text 1.
   * 44 `w1` stores hold an address: screen 17, main 8, objbank 4, shadow 4,
     light 4, draw 3, worldobj 3, text 1.
-* **gbi macros**. `lib/libultra/include/PR/gbi.h` is deliberately minimal:
-  constants and the two-word shape only (its header comment says why).
+* **Applied 2026-12-11 (feat/port-gbi).** `PR/gbi.h` now carries the
+  SDK's gSP*/gDP* macros and their gs* forms (owner ruling), and 482 of the
+  852 word stores below are macro calls, byte-identical by objcheck; the
+  four file-local copies are gone, and the static render-state lists in
+  draw.c, screen.c and worldobj.c are gs* forms. What is left (notes/port/
+  gfx.md): main.c's seven -O0 functions that step one function-level `Gfx *`
+  (gfxSetRenderMode, gfxRspInit, gfxClearFramebuffer, gfxClearZBuffer,
+  gfxSetupViewOrigin, gfxLoadModelIdentity, gfxCloseTask; 222 stores) and
+  objbank.c's -O0 meshDraw, meshDrawColour2 and texLoad (146): a macro's
+  block-local pointer takes its own stack slot at -O0 and the function
+  differs. hudDrawStatus's bar rectangle (2) stays hand-built, its w1
+  computed after w0. The text below is the inventory as it was.
+* **gbi macros**. `lib/libultra/include/PR/gbi.h` was deliberately minimal:
+  constants and the two-word shape only (its header comment said why).
   * So four files carry their own copies of ten macros: prof.c, screen.c,
     shadow.c and worldobj.c define `gDPPipeSync`, `gDPSetRenderMode`,
     `gDPSetCycleType`, `gDPSetFillColor`, `gDPFillRectangle`,
@@ -702,9 +714,9 @@ then reverted. A deliberate change (C0) fails the same check.
 | 2 | Retype the plain pointers held as integers: R1-R9 above (`gPalAnimTex`, `Actor.statMtx`, `TextEntry.font`, `SeqTrack.bank`, `SeqTrack.pendingWave`, `gDrawStatMtx`, `D_8028DA38` in three files, `loadLandscape`/`loadRecord`, `func_801AEB0C`'s frame count) | 9 slots, ~30 lines | **each: identical** | each changes a header, so run objcheck per slot. R7 also removes a three-way declaration conflict |
 | 3 | KSEG0 arithmetic through `OS_K0_TO_PHYSICAL` (subtraction form) | 12 | **all 12: identical (objcheck and verify)** | the public SDK macro has to be added to `lib/libultra/include/PR/os.h`. Our `os_internal.h` `K0_TO_PHYS` (a mask) compiles differently and must not be used |
 | 4 | Call the SDK by its names, not `func_801C*`/`func_801D*`/`D_801F43D0`/`D_801F4790` | 20 names, 64 occurrences | **verify: identical** | objcheck's baseline keys relocations by name: refresh it in the same commit (2 objects) |
-| 5 | A project gbi macro header; the hand-built words and the four file-local macro copies respelled as macros | 852 stores, 69 uses | **screen.c's two backdrop functions: identical** | owner decision (gbi.h is minimal on purpose). Do it per function with objcheck: the masking `_SHIFTL` forms matched; unmasked specialisations may not |
+| 5 | **Applied** (feat/port-gbi): the macros in `PR/gbi.h`; the hand-built words and the four file-local macro copies respelled | 852 stores, 69 uses | **482 stores respelled, every function identical (objcheck)** | 370 left: the -O0 functions in main.c and objbank.c that step one function-level `Gfx *` (a macro's block-local pointer gets its own stack slot), and hudDrawStatus's bar |
 | 6 | The remaining plain pointer candidates (`TexBank.data`, `ObjBank.data`, `meshDraw:sp48`, the `pclSpawn` parameters, `gameLoop#arg`, two locals) | 8 | not measured | same pattern as rank 2 |
-| 7 | Raw opcodes -> `G_` constants, where no macro is wanted | 98 | identical by construction (constant expressions) | none |
+| 7 | **Applied** (feat/port-gbi): raw opcodes -> macros or `G_` constants | 98 | 94 gone (macros, and `G_FILLRECT` in hudDrawStatus) | the 4 left are objbank.c's `GVTXW0` uses, whose local macro already spells `G_VTX` |
 | 8 | Typed script readers over `landRead` | 330 | **not measured** | the ROM inlines landRead at every read; an extra inline level must be shown to flatten, per handler |
 | 9 | Raw-offset accesses -> member accesses, where the member exists | 18 + 6 | not measured | each is a codegen question (cc1 sometimes keeps the add) |
 
@@ -861,7 +873,7 @@ ROM's behaviour, with no fix option; 7 still open.
    public `OS_K0_TO_PHYSICAL` to `PR/os.h`; SDK names for 20 address-named
    symbols, with an objcheck baseline refresh. Each is byte-identical as
    measured.
-2. **A project gbi macro header** (rank 5). `PR/gbi.h` says it is minimal on
+2. **A project gbi macro header** (rank 5; decided and applied). `PR/gbi.h` says it is minimal on
    purpose, because the macros leave no trace in the ROM. A separate header
    of macros written from the word layouts would not claim to be recovered.
    It would make 852 word stores readable, and it is the main enabler for

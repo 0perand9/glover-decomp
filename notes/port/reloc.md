@@ -63,13 +63,13 @@ so each record becomes a file-layout struct (u32 offsets) parsed into a native o
 | lib/audiodrv/src/sequencer.c:1612 | sndBankInit | self-relocating store | `ALADPCMWaveInfo.loop` | = self + (u32) bank | `bank->waves[i]->waveInfo.adpcmWave.loop = (ALADPCMloop *)((u32)bank->waves[i]->waveInfo.adpcmWave.loop + (u...` |
 | lib/audiodrv/src/sequencer.c:1615 | sndBankInit | self-relocating store | `ALADPCMWaveInfo.book` | = self + (u32) bank | `bank->waves[i]->waveInfo.adpcmWave.book = (ALADPCMBook *)((u32)bank->waves[i]->waveInfo.adpcmWave.book + (u...` |
 | lib/libsn/src/libsn.c:222 | snMemTransfer | self-relocating store | `snMemTransfer:addr` | += (u32) D_801F5690 | `addr += (u32)D_801F5690 - 0xF1000000;` |
-| src/game/draw.c:219 | func_801425D0 | self-relocating store | `RelocNode.unk14` | = self + base | `(*pp)->unk14 = base + (*pp)->unk14;` |
-| src/game/draw.c:220 | func_801425D0 | self-relocating store | `RelocNode.unk1C` | = self + base | `(*pp)->unk1C = base + (*pp)->unk1C;` |
-| src/game/draw.c:221 | func_801425D0 | self-relocating store | `RelocNode.unk20` | = self + base | `(*pp)->unk20 = base + (*pp)->unk20;` |
-| src/game/draw.c:222 | func_801425D0 | self-relocating store | `RelocNode.unk24` | = self + base | `(*pp)->unk24 = base + (*pp)->unk24;` |
-| src/game/draw.c:223 | func_801425D0 | self-relocating store | `RelocNodeSub.unk04` | = self + base | `((RelocNodeSub *)(*pp)->unk14)->unk04 = base + ((RelocNodeSub *)(*pp)->unk14)->unk04;` |
-| src/game/draw.c:224 | func_801425D0 | self-relocating store | `RelocNodeSub.unk08` | = self + base | `((RelocNodeSub *)(*pp)->unk14)->unk08 = base + ((RelocNodeSub *)(*pp)->unk14)->unk08;` |
-| src/game/draw.c:225 | func_801425D0 | pointer from base + offset | `` | (Chunk *)(base + size) | `D_80269F68 = (Chunk *)(base + size);` |
+| src/game/draw.c:218 | func_801425D0 | self-relocating store | `RelocNode.unk14` | = self + base | `(*pp)->unk14 = base + (*pp)->unk14;` |
+| src/game/draw.c:219 | func_801425D0 | self-relocating store | `RelocNode.unk1C` | = self + base | `(*pp)->unk1C = base + (*pp)->unk1C;` |
+| src/game/draw.c:220 | func_801425D0 | self-relocating store | `RelocNode.unk20` | = self + base | `(*pp)->unk20 = base + (*pp)->unk20;` |
+| src/game/draw.c:221 | func_801425D0 | self-relocating store | `RelocNode.unk24` | = self + base | `(*pp)->unk24 = base + (*pp)->unk24;` |
+| src/game/draw.c:222 | func_801425D0 | self-relocating store | `RelocNodeSub.unk04` | = self + base | `((RelocNodeSub *)(*pp)->unk14)->unk04 = base + ((RelocNodeSub *)(*pp)->unk14)->unk04;` |
+| src/game/draw.c:223 | func_801425D0 | self-relocating store | `RelocNodeSub.unk08` | = self + base | `((RelocNodeSub *)(*pp)->unk14)->unk08 = base + ((RelocNodeSub *)(*pp)->unk14)->unk08;` |
+| src/game/draw.c:224 | func_801425D0 | pointer from base + offset | `` | (Chunk *)(base + size) | `D_80269F68 = (Chunk *)(base + size);` |
 | src/game/objbank.c:154 | dlRelocate | relocation helper | `dlRelocate:t` | objReloc | `t = objReloc(t, base);` |
 | src/game/objbank.c:154 | dlRelocate | self-relocating store | `dlRelocate:t` | = objReloc(self, ...) | `t = objReloc(t, base);` |
 | src/game/objbank.c:216 | mdlRelocate | relocation helper | `Obj.unk14` | objReloc | `node->unk14 = (S1 *) objReloc((s32) node->unk14, base);` |
@@ -109,7 +109,7 @@ so each record becomes a file-layout struct (u32 offsets) parsed into a native o
 | src/game/objbank.c:619 | objBankLoad | self-relocating store | `Unk80150EA4Obj.unk18` | = objReloc(self, ...) | `sp28->unk18 = objReloc(sp28->unk18, sp10);` |
 | src/game/objbank.c:621 | objBankLoad | relocation helper | `Unk80150EA4Obj.unk48` | objReloc | `((Unk80150EA4Obj *) sp28->unk18)->unk48 = objReloc(((Unk80150EA4Obj *) sp28->unk18)->unk48, sp10);` |
 | src/game/objbank.c:621 | objBankLoad | self-relocating store | `Unk80150EA4Obj.unk48` | = objReloc(self, ...) | `((Unk80150EA4Obj *) sp28->unk18)->unk48 = objReloc(((Unk80150EA4Obj *) sp28->unk18)->unk48, sp10);` |
-| src/game/screen.c:353 | screenSprTile | pointer from base + offset | `` | (void *)(img->pixels + (((j * th) * w) * 2)) | `p->buf = (void *)(img->pixels + j * th * w * 2);` |
+| src/game/screen.c:354 | screenSprTile | pointer from base + offset | `` | (void *)(img->pixels + (((j * th) * w) * 2)) | `p->buf = (void *)(img->pixels + j * th * w * 2);` |
 | src/game/texbank.c:245 | texBankLoad | self-relocating store | `TexRecord.palette` | = self + (s32) tex | `tex->palette = tex->palette + (s32)tex;` |
 | src/game/text.c:336 | textLoadFonts | pointer from base + offset | `` | (void *)(sFontBigTexOffsets[i] + sFontBigPic->pixels) | `sFontBigGlyphs[i].buf = (void *)(sFontBigTexOffsets[i] + sFontBigPic->pixels);` |
 | src/game/text.c:342 | textLoadFonts | pointer from base + offset | `` | (void *)(sFontHelpTexOffsets[i] + gFontHelpPic->pixels) | `sFontHelpGlyphs[i].buf = (void *)(sFontHelpTexOffsets[i] + gFontHelpPic->pixels);` |

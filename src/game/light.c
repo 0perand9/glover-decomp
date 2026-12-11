@@ -201,7 +201,7 @@ void lightsEmit(Actor *a) {
         return;
     }
     if (a->flags & 0x10000) {
-        { Gfx *g = gDisplayListHead; g->w0 = (G_MOVEWORD << 24) | 0x000002; g->w1 = (gLights.list.count - gLights.list.unk5A + 1) * 32 - 0x80000000; gDisplayListHead = g + 1; }
+        gSPNumLights(gDisplayListHead++, gLights.list.count - gLights.list.unk5A);
         for (n = gLights.list.sentinel.next; n != &gLights.list.sentinel; n = n->next) {
             if (n->unk09 != 2) {
                 idx = gLightBufCount;
@@ -226,7 +226,7 @@ void lightsEmit(Actor *a) {
                 l->l.dir[0] = dx;
                 l->l.dir[1] = dy;
                 l->l.dir[2] = dz;
-                { Gfx *g2 = gDisplayListHead++; g2->w0 = (G_MOVEMEM << 24) | 0x000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&gLightBuf[gLightBufCount][gFrameIndex]; }
+                gSPLight(gDisplayListHead++, &gLightBuf[gLightBufCount][gFrameIndex], num);
                 num++;
                 gLightBufCount = gLightBufCount + 1;
                 if (gLightBufCount >= LIGHT_BUF_SLOTS) {
@@ -235,7 +235,7 @@ void lightsEmit(Actor *a) {
             }
         }
     } else {
-        { Gfx *g = gDisplayListHead; g->w0 = (G_MOVEWORD << 24) | 0x000002; g->w1 = (gLights.list.count + 1) * 32 - 0x80000000; gDisplayListHead = g + 1; }
+        gSPNumLights(gDisplayListHead++, gLights.list.count);
         for (n = gLights.list.sentinel.next; n != &gLights.list.sentinel; n = n->next) {
             idx = gLightBufCount;
             sub = gFrameIndex;
@@ -259,7 +259,7 @@ void lightsEmit(Actor *a) {
             l->l.dir[0] = dx;
             l->l.dir[1] = dy;
             l->l.dir[2] = dz;
-            { Gfx *g2 = gDisplayListHead++; g2->w0 = (G_MOVEMEM << 24) | 0x000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&gLightBuf[gLightBufCount][gFrameIndex]; }
+            gSPLight(gDisplayListHead++, &gLightBuf[gLightBufCount][gFrameIndex], num);
             num++;
             gLightBufCount = gLightBufCount + 1;
             if (gLightBufCount >= LIGHT_BUF_SLOTS) {
@@ -267,7 +267,7 @@ void lightsEmit(Actor *a) {
             }
         }
     }
-    { Gfx *g = gDisplayListHead; g->w0 = (G_MOVEMEM << 24) | 0x000010 | (((0x84 + num * 2) & 0xFF) << 16); g->w1 = (u32)&gLights; gDisplayListHead = g + 1; }
+    gSPLight(gDisplayListHead++, &gLights, num);
     D_80297C30 = a->flags;
 }
 
@@ -398,13 +398,13 @@ void ribbonsDraw(void) {
     for (i = 0; i < RIBBON_MAX; i++) {
         if (gRibbons[i].life != 0) {
             if (started == 0) {
-                { Gfx *g = gDisplayListHead; g->w0 = G_CLEARGEOMETRYMODE << 24; g->w1 = G_LIGHTING; gDisplayListHead = g + 1; }
+                gSPClearGeometryMode(gDisplayListHead++, G_LIGHTING);
                 if (gFog.enable != 0) {
-                    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_L << 24) | 0x00031D; g->w1 = 0xC8104B50; }
-                    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETCOMBINE << 24) | 0x1197FF; g->w1 = 0xFFFFFE38; }
+                    gDPSetRenderMode(gDisplayListHead++, G_RM_FOG_SHADE_A, G_RM_ZB_CLD_SURF2);
+                    gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGBA_PRIM, G_CC_PASS2);
                 } else {
-                    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_L << 24) | 0x00031D; g->w1 = 0x00504B50; }
-                    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETCOMBINE << 24) | 0x119623; g->w1 = 0xFF2FFFFF; }
+                    gDPSetRenderMode(gDisplayListHead++, G_RM_ZB_CLD_SURF, G_RM_ZB_CLD_SURF2);
+                    gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGBA_PRIM, G_CC_MODULATERGBA_PRIM);
                 }
                 texLoad(gRibbonTex);
                 started = 1;
@@ -465,7 +465,7 @@ static void ribbonDraw(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flag
     Vec3f *q;
     Vec3f *dst;
 
-    { Gfx *gp = gDisplayListHead++; gp->w0 = G_SETPRIMCOLOR << 24; gp->w1 = (r << 24) | (g << 16) | (b << 8) | 0xFF; }
+    gDPSetPrimColor(gDisplayListHead++, 0, 0, r, g, b, 0xFF);
     step = 1.0f / n;
     gRibbonPoints[0] = *pos;
     gRibbonPoints[n] = *dir;
@@ -548,26 +548,12 @@ static void ribbonDraw(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flag
         gVtxHead[i * 2 + 1].v.cn[2] = 0xFF;
         gVtxHead[i * 2 + 1].v.cn[3] = 0xFF;
     }
-    { Gfx *gp = gDisplayListHead++;
-      gp->w0 = (G_VTX << 24) | ((((i * 2) << 10) | (16 * (i * 2) - 1)) & 0xFFFF);
-      gp->w1 = (u32)gVtxHead; }
+    gSPVertex(gDisplayListHead++, gVtxHead, i * 2, 0);
     gVtxHead += i * 2;
     for (i = 0; i < n; i++) {
-        { Gfx *gp = gDisplayListHead++;
-          gp->w0 = ((((i * 2) * 2) & 0xFF) << 16)
-                 | ((((i * 2 + 2) * 2) & 0xFF) << 8)
-                 | (((i * 2 + 1) * 2) & 0xFF)
-                 | (G_TRI2 << 24);
-          gp->w1 = ((((i * 2 + 2) * 2) & 0xFF) << 16)
-                 | ((((i * 2 + 3) * 2) & 0xFF) << 8)
-                 | (((i * 2 + 1) * 2) & 0xFF); }
-        { Gfx *gp = gDisplayListHead++;
-          gp->w0 = ((((i * 2) * 2) & 0xFF) << 16)
-                 | ((((i * 2 + 1) * 2) & 0xFF) << 8)
-                 | (((i * 2 + 2) * 2) & 0xFF)
-                 | (G_TRI2 << 24);
-          gp->w1 = ((((i * 2 + 2) * 2) & 0xFF) << 16)
-                 | ((((i * 2 + 1) * 2) & 0xFF) << 8)
-                 | (((i * 2 + 3) * 2) & 0xFF); }
+        gSP2Triangles(gDisplayListHead++, i * 2, i * 2 + 2, i * 2 + 1, 0,
+                      i * 2 + 2, i * 2 + 3, i * 2 + 1, 0);
+        gSP2Triangles(gDisplayListHead++, i * 2, i * 2 + 1, i * 2 + 2, 0,
+                      i * 2 + 2, i * 2 + 1, i * 2 + 3, 0);
     }
 }

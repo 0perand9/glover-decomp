@@ -38,43 +38,6 @@ extern Gfx *gDisplayListHead;
 extern u32 osGetCount(void);
 extern s32 sprintf(void *buf, void *fmt, ...);
 
-/* The display-list macros, as src/game/screen.c spells them: each declares
- * its own block-local Gfx pointer. */
-#define gDPPipeSync(pkt)                                                    \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = G_RDPPIPESYNC << 24;                                           \
-    _g->w1 = 0;                                                             \
-}
-
-#define gDPSetRenderMode(pkt, mode)                                         \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = (G_SETOTHERMODE_L << 24) | 0x00031D;                           \
-    _g->w1 = (u32)(mode);                                                   \
-}
-
-#define gDPSetCycleType(pkt, type)                                          \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = (G_SETOTHERMODE_H << 24) | 0x001402;                           \
-    _g->w1 = (u32)(type);                                                   \
-}
-
-#define gDPSetFillColor(pkt, d)                                             \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = G_SETFILLCOLOR << 24;                                          \
-    _g->w1 = (u32)(d);                                                      \
-}
-
-#define gDPFillRectangle(pkt, ulx, uly, lrx, lry)                           \
-{                                                                           \
-    Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = (G_FILLRECT << 24) | (((lrx) & 0x3FF) << 14) | (((lry) & 0x3FF) << 2); \
-    _g->w1 = (((ulx) & 0x3FF) << 14) | (((uly) & 0x3FF) << 2);              \
-}
-
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
@@ -177,7 +140,7 @@ void profDraw(void) {
 
     if (gProfDisplay != 0) {
         gDPPipeSync(gDisplayListHead++);
-        gDPSetRenderMode(gDisplayListHead++, 0x0F0A4000); /* G_RM_OPA_SURF, G_RM_OPA_SURF2 */
+        gDPSetRenderMode(gDisplayListHead++, G_RM_OPA_SURF, G_RM_OPA_SURF2);
         gDPPipeSync(gDisplayListHead++);
         gDPSetCycleType(gDisplayListHead++, G_CYC_FILL);
         gDPSetFillColor(gDisplayListHead++, 0xFFFFFFFF);
@@ -222,6 +185,6 @@ void profDraw(void) {
         gDPPipeSync(gDisplayListHead++);
         gDPSetCycleType(gDisplayListHead++, G_CYC_1CYCLE);
         gDPPipeSync(gDisplayListHead++);
-        gDPSetRenderMode(gDisplayListHead++, 0x00552078); /* G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2 */
+        gDPSetRenderMode(gDisplayListHead++, G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2);
     }
 }

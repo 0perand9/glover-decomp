@@ -658,7 +658,6 @@ static void textSetTransparent(s32 on) {
 static void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
     Sprite *ctx;
     Gfx *gfx;
-    Gfx *tmp;
 
     sTextLen = strlen(text);
     if (gFrameIndex != 0) {
@@ -678,9 +677,7 @@ static void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
     spMove(ctx, sTextX, sTextY);
     spColor(ctx, sTextR, sTextG, sTextB, sTextA);
     spScale(ctx, (f32)sTextScaleX, (f32)sTextScaleY);
-    tmp = gfx++;
-    tmp->w0 = 0x06000000;
-    tmp->w1 = (u32)spDraw(ctx);
+    gSPDisplayList(gfx++, spDraw(ctx));
     D_8028DA38 = (u32)ctx->rsp_dl_next;
     *gfxp = gfx;
     ctx->expx = 0;
