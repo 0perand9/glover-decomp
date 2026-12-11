@@ -46,10 +46,10 @@
  * command in spInit/spDraw/spFinish is the literal pair of words read off the
  * ROM, annotated with the command byte it carries, rather than the g* macro
  * call the original must have used. The macros leave no trace in a linked ROM
- * -- only the words they produced -- so recovering the spelling means
- * reconstructing gbi.h first. See PR/gbi.h. drawbitmap is the exception: its
- * gbi.h 2.0I macro text is reproduced in a local subset just above it (its
- * multiplies, divides and clamps only come out right from the macro text).
+ * -- only the words they produced. drawbitmap is the exception: it is
+ * written with the gbi macros, PR/gbi.h's and a local subset just above it
+ * (its multiplies, divides and clamps only come out right from the macro
+ * text).
  */
 #include <PR/gbi.h>
 #include <PR/sp.h>
@@ -238,154 +238,15 @@ void spScissor(s32 xmin, s32 xmax, s32 ymin, s32 ymax) {
  */
 
 /* --- gbi subset for drawbitmap -------------------------------------------
- * Taken verbatim from libreultra include/2.0I/PR/gbi.h (line numbers given)
- * with ONE mechanical edit: `_g->words.w0` -> `_g->w0` (and w1), because
- * this repo's lib/libultra/include/PR/gbi.h declares Gfx as the bare {w0, w1} pair and
- * the rest of this file (SPCMD) and seven game objects write through that.
- * The member path changes no code: words is the union's first member at
- * offset 0, so both spellings address the same two words.
- * Kept local to sprite.c until gbi.h itself is reconstructed. */
-#define _SHIFTL(v, s, w) \
-    ((unsigned int) (((unsigned int)(v) & ((0x01 << (w)) - 1)) << (s)))  /* mbi.h:47 */
-
-#define G_SETTIMG       0xfd    /* gbi.h:166 */
-#define G_SETTILE       0xf5    /* gbi.h:174 */
-#define G_LOADBLOCK     0xf3    /* gbi.h:176 */
-#define G_SETTILESIZE   0xf2    /* gbi.h:177 */
-#define G_RDPPIPESYNC   0xe7    /* gbi.h:187 */
-#define G_RDPLOADSYNC   0xe6    /* gbi.h:188 */
-#define G_TEXRECT       0xe4    /* gbi.h:190 */
-#define G_IMMFIRST      -65     /* gbi.h:129, Fast3D (non-F3DEX) numbering:  */
-#define G_RDPHALF_1     (G_IMMFIRST-11)  /* 0xB4 -- the ROM's 0xB4000000     */
-#define G_RDPHALF_2     (G_IMMFIRST-12)  /* 0xB3 -- the ROM's 0xB3000000     */
-
-#define G_IM_FMT_YUV    1       /* gbi.h:379 */
-#define G_IM_FMT_I      4       /* gbi.h:382 */
-#define G_IM_SIZ_4b     0       /* gbi.h:387-421 */
-#define G_IM_SIZ_8b     1
-#define G_IM_SIZ_16b    2
-#define G_IM_SIZ_32b    3
-#define G_IM_SIZ_8b_BYTES       1
-#define G_IM_SIZ_8b_LINE_BYTES  G_IM_SIZ_8b_BYTES
-#define G_IM_SIZ_16b_BYTES      2
-#define G_IM_SIZ_16b_LINE_BYTES G_IM_SIZ_16b_BYTES
-#define G_IM_SIZ_32b_BYTES      4
-#define G_IM_SIZ_32b_LINE_BYTES 2
-#define G_IM_SIZ_8b_LOAD_BLOCK  G_IM_SIZ_16b
-#define G_IM_SIZ_16b_LOAD_BLOCK G_IM_SIZ_16b
-#define G_IM_SIZ_32b_LOAD_BLOCK G_IM_SIZ_32b
-#define G_IM_SIZ_8b_SHIFT  1
-#define G_IM_SIZ_16b_SHIFT 0
-#define G_IM_SIZ_32b_SHIFT 0
-#define G_IM_SIZ_8b_INCR  1
-#define G_IM_SIZ_16b_INCR 0
-#define G_IM_SIZ_32b_INCR 0
-
-#define G_TX_LOADTILE   7       /* gbi.h:364-372 */
-#define G_TX_RENDERTILE 0
-#define G_TX_CLAMP      0x2
-#define G_TX_NOMASK     0
-#define G_TX_NOLOD      0
-#define G_TEXTURE_IMAGE_FRAC 2  /* gbi.h:263 */
-#define G_TX_DXT_FRAC   11      /* gbi.h:3054 */
-#define G_TX_LDBLK_MAX_TXL 2047 /* gbi.h:3069, RCP 2.0 (!_HW_VERSION_1):
-                                 * the ROM's `slti 0x800 / addiu 0x7FF`      */
-
-#define MAX(a, b) ((a) > (b) ? (a) : (b))   /* gbi.h:3040 */
-#define MIN(a, b) ((a) < (b) ? (a) : (b))   /* gbi.h:3044 */
-#define TXL2WORDS(txls, b_txl)  MAX(1, ((txls)*(b_txl)/8))      /* :3072 */
-#define CALC_DXT(width, b_txl) \
-        (((1 << G_TX_DXT_FRAC) + TXL2WORDS(width, b_txl) - 1) / \
-                                        TXL2WORDS(width, b_txl))
-#define TXL2WORDS_4b(txls)      MAX(1, ((txls)/16))             /* :3077 */
-#define CALC_DXT_4b(width) \
-        (((1 << G_TX_DXT_FRAC) + TXL2WORDS_4b(width) - 1) / \
-                                        TXL2WORDS_4b(width))
-
-#define gDPNoParam(pkt, cmd)                                            \
-{                                                                       \
-        Gfx *_g = (Gfx *)(pkt);                                         \
-                                                                        \
-        _g->w0 = _SHIFTL(cmd, 24, 8);                                   \
-        _g->w1 = 0;                                                     \
-}                                                       /* gbi.h:4206 */
-#define gDPPipeSync(pkt)        gDPNoParam(pkt, G_RDPPIPESYNC)
-#define gDPLoadSync(pkt)        gDPNoParam(pkt, G_RDPLOADSYNC)
-
-#define gImmp1(pkt, c, p0)                                              \
-{                                                                       \
-        Gfx *_g = (Gfx *)(pkt);                                         \
-                                                                        \
-        _g->w0 = _SHIFTL((c), 24, 8);                                   \
-        _g->w1 = (unsigned int)(p0);                                    \
-}                                                       /* gbi.h:1781 */
-
-#define gSetImage(pkt, cmd, fmt, siz, width, i)                         \
-{                                                                       \
-        Gfx *_g = (Gfx *)(pkt);                                         \
-                                                                        \
-        _g->w0 = _SHIFTL(cmd, 24, 8) | _SHIFTL(fmt, 21, 3) |            \
-                 _SHIFTL(siz, 19, 2) | _SHIFTL((width)-1, 0, 12);       \
-        _g->w1 = (unsigned int)(i);                                     \
-}                                                       /* gbi.h:2803 */
-#define gDPSetTextureImage(pkt, f, s, w, i) gSetImage(pkt, G_SETTIMG, f, s, w, i)
-
-#define gDPLoadTileGeneric(pkt, c, tile, uls, ult, lrs, lrt)            \
-{                                                                       \
-        Gfx *_g = (Gfx *)(pkt);                                         \
-                                                                        \
-        _g->w0 = _SHIFTL(c, 24, 8) | _SHIFTL(uls, 12, 12) |             \
-                 _SHIFTL(ult, 0, 12);                                   \
-        _g->w1 = _SHIFTL(tile, 24, 3) | _SHIFTL(lrs, 12, 12) |          \
-                 _SHIFTL(lrt, 0, 12);                                   \
-}                                                       /* gbi.h:3082 */
-#define gDPSetTileSize(pkt, t, uls, ult, lrs, lrt)                      \
-        gDPLoadTileGeneric(pkt, G_SETTILESIZE, t, uls, ult, lrs, lrt)
-
-#define gDPSetTile(pkt, fmt, siz, line, tmem, tile, palette, cmt,       \
-                maskt, shiftt, cms, masks, shifts)                      \
-{                                                                       \
-        Gfx *_g = (Gfx *)(pkt);                                         \
-                                                                        \
-        _g->w0 = _SHIFTL(G_SETTILE, 24, 8) | _SHIFTL(fmt, 21, 3) |      \
-                 _SHIFTL(siz, 19, 2) | _SHIFTL(line, 9, 9) |            \
-                 _SHIFTL(tmem, 0, 9);                                   \
-        _g->w1 = _SHIFTL(tile, 24, 3) | _SHIFTL(palette, 20, 4) |       \
-                 _SHIFTL(cmt, 18, 2) | _SHIFTL(maskt, 14, 4) |          \
-                 _SHIFTL(shiftt, 10, 4) |_SHIFTL(cms, 8, 2) |           \
-                 _SHIFTL(masks, 4, 4) | _SHIFTL(shifts, 0, 4);          \
-}                                                       /* gbi.h:3107 */
-
-#define gDPLoadBlock(pkt, tile, uls, ult, lrs, dxt)                     \
-{                                                                       \
-        Gfx *_g = (Gfx *)(pkt);                                         \
-                                                                        \
-        _g->w0 = (_SHIFTL(G_LOADBLOCK, 24, 8) |                         \
-                  _SHIFTL(uls, 12, 12) | _SHIFTL(ult, 0, 12));          \
-        _g->w1 = (_SHIFTL(tile, 24, 3) |                                \
-                  _SHIFTL((MIN(lrs,G_TX_LDBLK_MAX_TXL)), 12, 12) |      \
-                  _SHIFTL(dxt, 0, 12));                                 \
-}                                                       /* gbi.h:3142 */
-
-#define gDPLoadTextureBlock(pkt, timg, fmt, siz, width, height,         \
-                pal, cms, cmt, masks, maskt, shifts, shiftt)            \
-{                                                                       \
-        gDPSetTextureImage(pkt, fmt, siz##_LOAD_BLOCK, 1, timg);        \
-        gDPSetTile(pkt, fmt, siz##_LOAD_BLOCK, 0, 0, G_TX_LOADTILE,     \
-                0 , cmt, maskt, shiftt, cms, masks, shifts);            \
-        gDPLoadSync(pkt);                                               \
-        gDPLoadBlock(pkt, G_TX_LOADTILE, 0, 0,                          \
-                (((width)*(height) + siz##_INCR) >> siz##_SHIFT) -1,    \
-                CALC_DXT(width, siz##_BYTES));                          \
-        gDPPipeSync(pkt);                                               \
-        gDPSetTile(pkt, fmt, siz,                                       \
-                (((width) * siz##_LINE_BYTES)+7)>>3, 0,                 \
-                G_TX_RENDERTILE, pal, cmt, maskt, shiftt, cms, masks,   \
-                shifts);                                                \
-        gDPSetTileSize(pkt, G_TX_RENDERTILE, 0, 0,                      \
-                ((width)-1) << G_TEXTURE_IMAGE_FRAC,                    \
-                ((height)-1) << G_TEXTURE_IMAGE_FRAC)                   \
-}                                                       /* gbi.h:3176 */
+ * The macros PR/gbi.h does not carry (the game uses none of them), taken
+ * verbatim from libreultra include/2.0I/PR/gbi.h (line numbers given) with
+ * ONE mechanical edit: `_g->words.w0` -> `_g->w0` (and w1), because PR/gbi.h
+ * declares Gfx as the bare {w0, w1} pair. The member path changes no code:
+ * words is the union's first member at offset 0, so both spellings address
+ * the same two words. Everything else drawbitmap expands (the syncs, the
+ * image, tile and block-load commands, gDPLoadTextureBlock and its _4b form,
+ * CALC_DXT, MIN/MAX, the constants) comes from PR/gbi.h, and compiles to the
+ * same words. */
 
 #define gDPLoadTextureBlockS(pkt, timg, fmt, siz, width, height,        \
                 pal, cms, cmt, masks, maskt, shifts, shiftt)            \
@@ -444,25 +305,6 @@ void spScissor(s32 xmin, s32 xmax, s32 ymin, s32 ymax) {
                 ((width)-1) << G_TEXTURE_IMAGE_FRAC,                    \
                 ((height)-1) << G_TEXTURE_IMAGE_FRAC)                   \
 }                                                       /* gbi.h:3262 */
-
-#define gDPLoadTextureBlock_4b(pkt, timg, fmt, width, height,           \
-                pal, cms, cmt, masks, maskt, shifts, shiftt)            \
-{                                                                       \
-        gDPSetTextureImage(pkt, fmt, G_IM_SIZ_16b, 1, timg);            \
-        gDPSetTile(pkt, fmt, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0,      \
-                cmt, maskt, shiftt, cms, masks, shifts);                \
-        gDPLoadSync(pkt);                                               \
-        gDPLoadBlock(pkt, G_TX_LOADTILE, 0, 0,                          \
-                (((width)*(height)+3)>>2)-1,                            \
-                CALC_DXT_4b(width));                                    \
-        gDPPipeSync(pkt);                                               \
-        gDPSetTile(pkt, fmt, G_IM_SIZ_4b, ((((width)>>1)+7)>>3), 0,     \
-                G_TX_RENDERTILE, pal, cmt, maskt, shiftt, cms, masks,   \
-                shifts);                                                \
-        gDPSetTileSize(pkt, G_TX_RENDERTILE, 0, 0,                      \
-                ((width)-1) << G_TEXTURE_IMAGE_FRAC,                    \
-                ((height)-1) << G_TEXTURE_IMAGE_FRAC)                   \
-}                                                       /* gbi.h:3483 */
 
 #define gDPLoadTextureBlock_4bS(pkt, timg, fmt, width, height,          \
                 pal, cms, cmt, masks, maskt, shifts, shiftt)            \

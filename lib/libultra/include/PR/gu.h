@@ -16,8 +16,6 @@
 
 typedef f32 MtxF[4][4];
 
-#define MIN(a, b) (((a) < (b)) ? (a) : (b))
-
 /* The clamped byte store, spelled as the reference does. The ROM shows the
  * MIN shape exactly: v = 0x7F executes unconditionally (it rides the branch's
  * delay slot at 0x801C4F48), overwritten by (s32)(x*128.0f) when the c.lt.s
