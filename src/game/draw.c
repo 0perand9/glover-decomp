@@ -453,9 +453,9 @@ extern void mtxStackCopyTop(void);
 extern void guMtxF2L(f32 mf[4][4], void *m);
 
 /* Gives every actor of kind 0x3C in the gActors list a baked matrix:
- * unk1C is (re)allocated as a 0x40-byte "statMtx" and filled with
+ * statMtx is (re)allocated as a "statMtx" Mtx and filled with
  * translate * rotate * scale, built on the matrix stack and converted to
- * fixed point. Every other actor's unk1C is cleared. actorDraw builds
+ * fixed point. Every other actor's statMtx is cleared. actorDraw builds
  * no transform for an actor that has one (while D_801EC87C is 0).
  *
  * (The `continue` in the else arm is the ROM's: notes/matching/draw.md.) */
@@ -472,9 +472,9 @@ void buildStatMtx(void) {
             if (p->model != NULL) {
                 jfree((void **)&p->statMtx);
             }
-            p->statMtx = (s32)jalloc(0x40, 1, "statMtx");
+            p->statMtx = jalloc(sizeof(Mtx), 1, "statMtx");
         } else {
-            p->statMtx = 0;
+            p->statMtx = NULL;
             continue;
         }
         func_801C61A0(m2, p->pos.x, p->pos.y, p->pos.z);
@@ -484,7 +484,7 @@ void buildStatMtx(void) {
         func_801C5F20(m1, p->scale.x, p->scale.y, p->scale.z);
         mtxStackPush(m1);
         mtxStackCopyTop();
-        guMtxF2L(gMtxStack.cur.m, (void *)p->statMtx);
+        guMtxF2L(gMtxStack.cur.m, p->statMtx);
         mtxStackPop();
         mtxStackPop();
         mtxStackPop();
@@ -652,7 +652,7 @@ void actorDraw(Actor *a) {
     s32 t;
 
     val = 0.0f;
-    t = a->statMtx;
+    t = (s32)a->statMtx;
     gDrawStatMtx = t;
     if (t != 0 && D_801EC87C == 0) {
         gDrawUseStatMtx = 1;
