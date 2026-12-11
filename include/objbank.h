@@ -171,8 +171,8 @@ struct ObjBank {
 
 void objBankLoad(s32 bank);
 void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose);
-s32 loadLandscape(s32 count);
-s32 loadRecord(s32 count);
+u8 *loadLandscape(s32 count);
+u8 *loadRecord(s32 count);
 void stopDrawing(s32 requester);
 void startDrawing(s32 requester);
 

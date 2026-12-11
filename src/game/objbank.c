@@ -732,9 +732,9 @@ static void objFindNode(void **out, s32 key) {
 }
 
 
-s32 loadLandscape(s32 count) {
+u8 *loadLandscape(s32 count) {
     u8 *p;
-    s32 ret;
+    u8 *ret;
     s32 i;
     DmaWord size;
 
@@ -761,9 +761,9 @@ s32 loadLandscape(s32 count) {
     return ret;
 }
 
-s32 loadRecord(s32 count) {
+u8 *loadRecord(s32 count) {
     u8 *p;
-    s32 ret;
+    u8 *ret;
     s32 i;
     DmaWord size;
 
