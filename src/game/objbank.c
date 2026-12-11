@@ -807,7 +807,7 @@ void meshDraw(MdlNode *node) {
     s32 sp3C;
     s32 sp40;
     s32 sp44;
-    s32 sp48;
+    Texture *sp48;
     RGBA *sp4C;
     RGBA *sp50;
     Gfx *sp54;
@@ -929,7 +929,7 @@ void meshDrawColour2(MdlNode *node) {
     s32 sp3C;
     s32 sp40;
     s32 sp44;
-    s32 sp48;
+    Texture *sp48;
     RGBA *sp4C;
     RGBA *sp50;
     Gfx *sp54;
