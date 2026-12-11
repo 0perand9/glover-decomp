@@ -195,10 +195,6 @@ extern f32 D_80202268;
 extern Vec3f  gViewAt[];
 extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h, f32 i, f32 j, f32 k, f32 l, s32 m, s32 n, f32 o, s32 p, s32 q, f32 r, s32 s, s32 t);
 
-#define GPACK_RGBA5551(r, g, b, a) ((((r) << 8) & 0xF800) | \
-                                    (((g) << 3) & 0x7C0) | \
-                                    (((b) >> 2) & 0x3E) | ((a) & 0x1))
-
 extern Gfx *gDisplayListHead;
 extern s16 gViewport[8];
 extern void func_801C59C0(void *m, u16 *perspNorm, f32 fovy, f32 aspect, f32 near, f32 far, f32 scale);

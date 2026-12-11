@@ -601,6 +601,10 @@ typedef union {
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #endif
 
+/* A 16-bit RGBA5551 pixel (fill colours are two of them). */
+#define GPACK_RGBA5551(r, g, b, a) \
+    ((((r) << 8) & 0xf800) | (((g) << 3) & 0x7c0) | (((b) >> 2) & 0x3e) | ((a) & 0x1))
+
 /* ---- Building blocks ---------------------------------------------------
  * The command shapes the named macros below are made of. */
 
