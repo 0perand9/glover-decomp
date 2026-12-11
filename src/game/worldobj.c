@@ -71,22 +71,20 @@ static f32 D_801F211C = 0.05f;
 /* The vertex every trail vertex starts as (blurClear): at the origin,
  * grey 0xC8 and transparent. */
 static Vtx gBlurVtxTemplate = { { { 0, 0, 0 }, 0, { 0, 0 }, { 0xC8, 0xC8, 0xC8, 0x00 } } };
-/* The trails' render state, which blursDraw calls (G_DL, 0x06) ahead of
- * drawing the trails. Written as the words, as lib/libultra/include/PR/gbi.h asks (it has
- * no g* macros); each is annotated with the SDK command the words are,
- * decoded against F3D's encoding. */
+/* The trails' render state, which blursDraw calls ahead of drawing the
+ * trails. */
 static Gfx gBlurRenderDl[10] = {
-    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
-    { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_BOTH |
-                                 *   G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
-    { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, 0, G_OFF) */
-    { 0xFCFFFFFF, 0xFFFE793C }, /* gsDPSetCombineMode(G_CC_SHADE, G_CC_SHADE) */
-    { 0xB900031D, 0x005049D8 }, /* gsDPSetRenderMode(G_RM_AA_ZB_XLU_SURF, G_RM_AA_ZB_XLU_SURF2) */
-    { 0xB7000000, 0x00000205 }, /* gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_ZBUFFER) */
-    { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
-    { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
-    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
-    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+    gsDPPipeSync(),
+    gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_BOTH | G_FOG | G_LIGHTING |
+                          G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD),
+    gsSPTexture(0, 0, 0, 0, G_OFF),
+    gsDPSetCombineMode(G_CC_SHADE, G_CC_SHADE),
+    gsDPSetRenderMode(G_RM_AA_ZB_XLU_SURF, G_RM_AA_ZB_XLU_SURF2),
+    gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_ZBUFFER),
+    gsDPSetCycleType(G_CYC_1CYCLE),
+    gsDPPipelineMode(G_PM_NPRIMITIVE),
+    gsDPPipeSync(),
+    gsSPEndDisplayList(),
 };
 /* Which of the three drop sizes comes next: this object's last .data, a
  * byte off a word boundary (notes/matching/worldobj.md). */
@@ -940,28 +938,6 @@ static void blurFade(BlurTrail *n) {
     }
 }
 
-/* The display-list macros blurDraw is written with: F3DEX's gSPVertex,
- * whose count and size the ROM masks once to 16 bits. */
-#define G_VTX 0x04
-#define G_TRI2 0xB1
-#define _SHIFTL(v, s, w) ((u32)(((u32)(v) & ((0x01 << (w)) - 1)) << (s)))
-#define gDma1p(pkt, c, s, l, p) \
-    { \
-        Gfx *_g = (Gfx *)(pkt); \
-        _g->w0 = (_SHIFTL((c), 24, 8) | _SHIFTL((p), 16, 8) | _SHIFTL((l), 0, 16)); \
-        _g->w1 = (u32)(s); \
-    }
-#define gSPVertex(pkt, v, n, v0) gDma1p(pkt, G_VTX, v, ((n) << 10) | (sizeof(Vtx) * (n) - 1), (v0) * 2)
-#define __gsSP1Triangle_w1(v0, v1, v2) (_SHIFTL((v0) * 2, 16, 8) | _SHIFTL((v1) * 2, 8, 8) | _SHIFTL((v2) * 2, 0, 8))
-#define __gsSP1Triangle_w1f(v0, v1, v2, flag) \
-    (((flag) == 0) ? __gsSP1Triangle_w1(v0, v1, v2) : ((flag) == 1) ? __gsSP1Triangle_w1(v1, v2, v0) : __gsSP1Triangle_w1(v2, v0, v1))
-#define gSP2Triangles(pkt, v00, v01, v02, flag0, v10, v11, v12, flag1) \
-    { \
-        Gfx *_g = (Gfx *)(pkt); \
-        _g->w0 = (_SHIFTL(G_TRI2, 24, 8) | __gsSP1Triangle_w1f(v00, v01, v02, flag0)); \
-        _g->w1 = __gsSP1Triangle_w1f(v10, v11, v12, flag1); \
-    }
-
 /* One cross-section into the vertex buffer: nothing for a dead one (which
  * also advances the ring's tail), two vertices otherwise. The three
  * collection loops below are this one body written three times. */
@@ -1077,10 +1053,7 @@ void blursDraw(void) {
     BlurTrail *p;
 
     if (gBlurList.count != 0) {
-        Gfx *g = gDisplayListHead++;
-
-        g->w0 = 0x06000000;
-        g->w1 = (u32)gBlurRenderDl;
+        gSPDisplayList(gDisplayListHead++, gBlurRenderDl);
         for (p = gBlurList.sentinel.prev; p != &gBlurList.sentinel; p = p->prev) {
             blurDraw(p);
         }
