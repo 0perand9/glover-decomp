@@ -172,7 +172,7 @@ extern Gfx    *gDisplayListHead;
 extern s32     D_80289310;
 extern Elem    D_8029999C[];
 extern Vec3fG  gDrawScale;
-extern s32     gDrawStatMtx;
+extern Mtx    *gDrawStatMtx;
 extern u8      gDrawUseStatMtx;
 extern u8      D_80290374[];
 extern Vec3fG  gMdlScale[];
@@ -649,12 +649,12 @@ void actorDraw(Actor *a) {
     Quat q;
     f32 val;
     ActStats *p;
-    s32 t;
+    Mtx *t;
 
     val = 0.0f;
-    t = (s32)a->statMtx;
+    t = a->statMtx;
     gDrawStatMtx = t;
-    if (t != 0 && D_801EC87C == 0) {
+    if (t != NULL && D_801EC87C == 0) {
         gDrawUseStatMtx = 1;
     } else {
         gDrawUseStatMtx = 0;
@@ -963,8 +963,8 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
     if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
         mtxStackCopyTop();
         guMtxF2L(D_80284D74.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);
-        if (D_801EC87C == 1 && gDrawStatMtx != 0) {
-            guMtxF2L(D_80284D74.m, (Mtx *)gDrawStatMtx);
+        if (D_801EC87C == 1 && gDrawStatMtx != NULL) {
+            guMtxF2L(D_80284D74.m, gDrawStatMtx);
         }
         {
             Gfx *g = gDisplayListHead++;
@@ -973,7 +973,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         }
         gMtxLoadDepth++;
     } else {
-        ((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;
+        ((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *gDrawStatMtx;
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = (G_MTX << 24) | 0x040040;
