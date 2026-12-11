@@ -54,7 +54,7 @@ struct Pcl {
 }; /* 0x120 */
 
 void pclInit(void);
-Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, s32 after, s32 reuse);
+Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, Spr *after, Pcl *reuse);
 void pclRetire(Pcl *p);
 void pclUpdateAll(void);
 void pclRingScaled(Vec3f *pos, s32 n, f32 y, f32 scale);

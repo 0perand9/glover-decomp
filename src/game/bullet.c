@@ -2013,7 +2013,7 @@ void bulletFlash(Vec3f *pos) {
         p->spr.anim.desc.life = 6;
         p->spr.anim.desc.scaleStart = p->spr.anim.desc.scaleStart * 4;
     }
-    p = pclSpawn(PCL_FARDUS4, pos, &gVec3Zero, (s32)&p->spr, 0);
+    p = pclSpawn(PCL_FARDUS4, pos, &gVec3Zero, &p->spr, 0);
     if (p != NULL) {
         p->spr.scaleX = p->spr.scaleX * 4;
         p->spr.scaleY = p->spr.scaleY * 4;

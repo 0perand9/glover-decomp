@@ -250,8 +250,8 @@ void pclInit(void) {
  * passes the dying one); `after` is the sprite the new one is linked behind.
  * Kinds from PCL_SCORE up are PCL_SCORE drawn with frame kind - PCL_SCORE.
  * The chained assignments are the ROM's store order. */
-Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, s32 after, s32 reuse) {
-    Pcl *p = (Pcl *)reuse;
+Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, Spr *after, Pcl *reuse) {
+    Pcl *p = reuse;
     s32 i;
 
     if (gPclOff != 0) {
@@ -307,7 +307,7 @@ Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, s32 after, s32 reuse) {
         p->spr.offsetX = -p->spr.pic->width / 2;
         p->spr.offsetY = -p->spr.pic->height / 2;
         p->spr.pos = p->act.pos;
-        sprLink(&p->spr, (Spr *)after);
+        sprLink(&p->spr, after);
     } else {
         p->spr.pic = NULL;
         p->spr.anim.desc.mode = SPR_ANIM_OFF;
@@ -330,7 +330,7 @@ __inline void pclRetire(Pcl *p) {
     if (gPclKinds[p->kind].next != PCL_NONE) {
         p->inUse = 0;
         sprUnlink(&p->spr);
-        pclSpawn(gPclKinds[p->kind].next, &p->act.pos, &gVec3Zero, 0, (s32)p);
+        pclSpawn(gPclKinds[p->kind].next, &p->act.pos, &gVec3Zero, 0, p);
     } else {
         sprUnlink(&p->spr);
         actorUnlink(&p->act);
