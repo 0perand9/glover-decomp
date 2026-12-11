@@ -1681,39 +1681,30 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
         return 1;
     }
     if (op == LAND_OP_PLANE_LIFT) {
-        memcpy(&gLandPlatLift, *pp, 4);
-        *pp += 4;
+        landReadF32(&gLandPlatLift, pp);
         return 1;
     }
     if (op == LAND_OP_BUZZER) {
         gLandBuzzer = jalloc(0x80, 1, "Buzzer");
-        memcpy(&gLandBuzzer->unk2A, *pp, 2);
-        *pp += 2;
+        landReadU16(&gLandBuzzer->unk2A, pp);
         hdr = shorts;
-        memcpy(hdr, *pp, 4);
-        *pp += 4;
+        landReadS16s(hdr, pp, 2);
         if (shorts[0] != 0) {
             gLandBuzzer->unk20 = platFind(shorts[0]);
         }
         if (shorts[1] != 0) {
             gLandBuzzer->unk24 = platFind(shorts[1]);
         }
-        memcpy(&gLandBuzzer->unk28, *pp, 2);
-        *pp += 2;
-        memcpy(hdr, *pp, 8);
-        *pp += 8;
+        landReadU16(&gLandBuzzer->unk28, pp);
+        landReadS16s(hdr, pp, 4);
         gLandBuzzer->unk2C = shorts[0];
         gLandBuzzer->unk2D = shorts[1];
         gLandBuzzer->unk2E = shorts[2];
         gLandBuzzer->unk2F = shorts[3];
-        memcpy(&gLandBuzzer->unk08, *pp, 0xC);
-        *pp += 0xC;
-        memcpy(&gLandBuzzer->unk14, *pp, 0xC);
-        *pp += 0xC;
-        memcpy(&gLandBuzzer->unk50, *pp, 4);
-        *pp += 4;
-        memcpy(&gLandBuzzer->unk54, *pp, 4);
-        *pp += 4;
+        landReadVec3f(&gLandBuzzer->unk08, pp);
+        landReadVec3f(&gLandBuzzer->unk14, pp);
+        landReadF32(&gLandBuzzer->unk50, pp);
+        landReadF32(&gLandBuzzer->unk54, pp);
         if (!(gLandBuzzer->unk28 & 0x20)) {
             if (gLandBuzzer->unk20 != NULL) {
                 gLandBuzzer->unk74.x = gLandBuzzer->unk08.x + gLandBuzzer->unk20->act.pos.x;
@@ -1758,8 +1749,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
         return 1;
     }
     if (op == 0xB4) {
-        memcpy(shorts, *pp, 2);
-        *pp += 2;
+        landReadS16(&shorts[0], pp);
         if (gLandLastOp == LAND_OP_LAND_ACTOR) {
             gLandActor->unk23 = shorts[0];
         } else if (gLandLastOp == LAND_OP_PLATFORM) {
@@ -1776,10 +1766,8 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
         return 1;
     }
     if (op == LAND_OP_EXIT) {
-        memcpy(shorts, *pp, 2);
-        *pp += 2;
-        memcpy(&shorts[1], *pp, 2);
-        *pp += 2;
+        landReadS16(&shorts[0], pp);
+        landReadS16(&shorts[1], pp);
         plat->exitKind = shorts[0];
         if (shorts[1] == 0) {
             plat->act.alpha = 0;
@@ -1800,46 +1788,35 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
         plat->spin->damping = 1.0f;
         memcpy(&plat->cat->launchDelay, *pp, 2);
         *pp += 2;
-        memcpy(plat->cat, *pp, 0xC);
-        *pp += 0xC;
-        memcpy(&plat->cat->throwSpeed, *pp, 4);
-        *pp += 4;
-        memcpy(&plat->cat->throwLift, *pp, 4);
-        *pp += 4;
-        memcpy(&plat->cat->swing, *pp, 4);
-        *pp += 4;
+        landReadVec3f(&plat->cat->seat, pp);
+        landReadF32(&plat->cat->throwSpeed, pp);
+        landReadF32(&plat->cat->throwLift, pp);
+        landReadF32(&plat->cat->swing, pp);
         plat->cat->on = 1;
         return 1;
     }
     if (op == LAND_OP_CARRY) {
         plat->flags |= PLAT_FLAG_CARRIES;
-        memcpy(&plat->carry, *pp, 0xC);
-        *pp += 0xC;
+        landReadVec3f(&plat->carry, pp);
         return 1;
     }
     if (op == LAND_OP_CARRY_PULL) {
         plat->flags |= PLAT_FLAG_CARRIES;
-        memcpy(&plat->carry, *pp, 0xC);
-        *pp += 0xC;
-        memcpy(&plat->pull, *pp, 4);
-        *pp += 4;
+        landReadVec3f(&plat->carry, pp);
+        landReadF32(&plat->pull, pp);
         return 1;
     }
     if (op == LAND_OP_TELEPORT) {
-        memcpy(shorts, *pp, 4);
-        *pp += 4;
+        landReadS16s(shorts, pp, 2);
         target = platFind(shorts[1]);
         if (target != NULL || shorts[1] == 0) {
             tele = jalloc(0x18, 1, "Plat_Tele");
             if (shorts[1] != 0) {
                 tele->plat = target;
             }
-            memcpy(&tele->shrinkFrames, *pp, 2);
-            *pp += 2;
-            memcpy(&tele->growFrames, *pp, 2);
-            *pp += 2;
-            memcpy(tele, *pp, 0xC);
-            *pp += 0xC;
+            landReadS16(&tele->shrinkFrames, pp);
+            landReadS16(&tele->growFrames, pp);
+            landReadVec3f(&tele->pos, pp);
             tele->live = 1;
             tele->flags = shorts[0];
             plat->tele = tele;
@@ -1852,34 +1829,22 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
     }
     if (op == LAND_OP_FAN) {
         plat->fan = jalloc(0x20, 1, "Plat_Fan");
-        memcpy(&plat->fan->on, *pp, 2);
-        *pp += 2;
-        memcpy(plat->fan, *pp, 0xC);
-        *pp += 0xC;
-        memcpy(&plat->fan->strength, *pp, 4);
-        *pp += 4;
-        memcpy(&plat->fan->unk14, *pp, 4);
-        *pp += 4;
-        memcpy(&plat->fan->unk18, *pp, 4);
-        *pp += 4;
-        memcpy(&plat->fan->unk1C, *pp, 4);
-        *pp += 4;
+        landReadS16(&plat->fan->on, pp);
+        landReadVec3f(&plat->fan->dir, pp);
+        landReadF32(&plat->fan->strength, pp);
+        landReadF32(&plat->fan->unk14, pp);
+        landReadF32(&plat->fan->unk18, pp);
+        landReadF32(&plat->fan->unk1C, pp);
         return 1;
     }
     if (op == LAND_OP_MAGNET) {
         plat->fan = jalloc(0x20, 1, "Plat_Magnet");
-        memcpy(&plat->fan->on, *pp, 2);
-        *pp += 2;
-        memcpy(plat->fan, *pp, 0xC);
-        *pp += 0xC;
-        memcpy(&plat->fan->strength, *pp, 4);
-        *pp += 4;
-        memcpy(&plat->fan->unk14, *pp, 4);
-        *pp += 4;
-        memcpy(&plat->fan->unk18, *pp, 4);
-        *pp += 4;
-        memcpy(&plat->fan->unk1C, *pp, 4);
-        *pp += 4;
+        landReadS16(&plat->fan->on, pp);
+        landReadVec3f(&plat->fan->dir, pp);
+        landReadF32(&plat->fan->strength, pp);
+        landReadF32(&plat->fan->unk14, pp);
+        landReadF32(&plat->fan->unk18, pp);
+        landReadF32(&plat->fan->unk1C, pp);
         if (plat->fan->on != 0) {
             plat->act.flags |= 0x400;
         }
@@ -1887,11 +1852,9 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
     }
     if (op == LAND_OP_REST) {
         plat->rest = jalloc(0x20, 1, "Plat_Rest");
-        memcpy(shorts, *pp, 2);
-        *pp += 2;
+        landReadS16(&shorts[0], pp);
         plat->rest->unk17 = shorts[0];
-        memcpy(&plat->rest->facing, *pp, 4);
-        *pp += 4;
+        landReadF32(&plat->rest->facing, pp);
         if (gLandRestCount == 0 || D_801EAA55[gSaveSlotIndex * 0x1C] != 2) {
             plat->rest->armed = 1;
             plat->rest->sizeTarget = 1.0f;
@@ -1963,18 +1926,14 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
     }
     if (op == LAND_OP_CRUMB) {
         plat->crumb = jalloc(0x34, 1, "Plat_Crumb");
-        memcpy(&plat->crumb->breakAt, *pp, 2);
-        *pp += 2;
-        memcpy(&plat->crumb->fallAt, *pp, 2);
-        *pp += 2;
-        memcpy(&plat->crumb->weight, *pp, 4);
-        *pp += 4;
+        landReadS16(&plat->crumb->breakAt, pp);
+        landReadS16(&plat->crumb->fallAt, pp);
+        landReadF32(&plat->crumb->weight, pp);
         plat->crumb->home = *(Vec3f *)&plat->act.pos.x;
         return 1;
     }
     if (op == LAND_OP_CRUMB_SOUND) {
-        memcpy(shorts, *pp, 6);
-        *pp += 6;
+        landReadS16s(shorts, pp, 3);
         plat->crumb->sfx.sound = shorts[0];
         plat->crumb->sfx.level = shorts[1];
         plat->crumb->sfx.baseLevel = shorts[1];
@@ -1982,8 +1941,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
         return 1;
     }
     if (op == LAND_OP_BOUNCE) {
-        memcpy(shorts, *pp, 2);
-        *pp += 2;
+        landReadS16(&shorts[0], pp);
         if (shorts[0] & 1) {
             plat->bounceAxes[0] = 1;
         }
@@ -1993,13 +1951,11 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
         if (shorts[0] & 4) {
             plat->bounceAxes[2] = 1;
         }
-        memcpy(&plat->bounce, *pp, 4);
-        *pp += 4;
+        landReadF32(&plat->bounce, pp);
         return 1;
     }
     if (op == LAND_OP_HARMFUL) {
-        memcpy(shorts, *pp, 2);
-        *pp += 2;
+        landReadS16(&shorts[0], pp);
         if (shorts[0] != 0) {
             plat->flags |= PLAT_FLAG_HARMFUL;
         }
@@ -2008,8 +1964,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
     }
     if (op == LAND_OP_PUSH) {
         plat->push = jalloc(8, 1, "Plat_Push");
-        memcpy(shorts, *pp, 2);
-        *pp += 2;
+        landReadS16(&shorts[0], pp);
         if (shorts[0] & 1) {
             plat->push->axes[0] = 1;
         }
@@ -2019,20 +1974,15 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
         if (shorts[0] & 4) {
             plat->push->axes[2] = 1;
         }
-        memcpy(&plat->push->unk04, *pp, 4);
-        *pp += 4;
-        memcpy(&plat->act.damping, *pp, 4);
-        *pp += 4;
-        memcpy(&plat->maxSpeed, *pp, 4);
-        *pp += 4;
+        landReadF32(&plat->push->unk04, pp);
+        landReadF32(&plat->act.damping, pp);
+        landReadF32(&plat->maxSpeed, pp);
         return 1;
     }
     if (op == LAND_OP_CONF) {
         plat->conf = jalloc(0x18, 1, "Plat_Conf");
-        memcpy(plat->conf, *pp, 0xC);
-        *pp += 0xC;
-        memcpy(&plat->conf->bounds[3], *pp, 0xC);
-        *pp += 0xC;
+        landReadF32s(plat->conf->bounds, pp, 3);
+        landReadF32s(&plat->conf->bounds[3], pp, 3);
         return 1;
     }
     return 0;
