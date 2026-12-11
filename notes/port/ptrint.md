@@ -129,10 +129,10 @@ Per file: objbank 11, ball 8, draw 6, main 6, sequencer 5, libsn 5, text 5, land
 | src/game/draw.c:976 | mdlDrawNode | cast int->ptr | `gDrawStatMtx` | (Mtx *) of s32 | `((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;` |
 | src/game/game.c:305 | levelSetup | cast int->ptr | `Texture.pixels` | (u8 *) of s32 | `texBlur((u8 *)gTexRestart->pixels, gTexRestart->width, gTexRestart->height);` |
 | src/game/game.c:1410 | stNewLevel | cast int->ptr | `` | (s16 *) of s32 | `gDemoRecord = (s16 *)loadRecord(level);` |
-| src/game/landload.c:1777 | landOpPlatAttach | cast int->ptr | `` | (s16 *) of s32 | `memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x34), *pp, 2);` |
-| src/game/landload.c:1779 | landOpPlatAttach | cast int->ptr | `` | (s16 *) of s32 | `memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x40), *pp, 2);` |
+| src/game/landload.c:1735 | landOpPlatAttach | cast int->ptr | `` | (s16 *) of s32 | `memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x34), *pp, 2);` |
+| src/game/landload.c:1737 | landOpPlatAttach | cast int->ptr | `` | (s16 *) of s32 | `memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x40), *pp, 2);` |
+| src/game/landload.c:2138 | landOpPlatSpin | cast int->ptr | `` | (f32 *) of s32 | `memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);` |
 | src/game/landload.c:2241 | landOpPlatSpin | cast int->ptr | `` | (f32 *) of s32 | `memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);` |
-| src/game/landload.c:2365 | landOpPlatSpin | cast int->ptr | `` | (f32 *) of s32 | `memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);` |
 | src/game/main.c:973 | gameLoop | cast int->ptr | `gameLoop#arg` | (void *) of s32 | `osCreateThread(gControllerThread, 6, controllerThread, (void *)arg, gControllerThread, sControllerThreadPri);` |
 | src/game/main.c:978 | gameLoop | cast int->ptr | `gameLoop#arg` | (void *) of s32 | `osCreateThread(gGraphicsThread, 4, graphicsThread, (void *)arg, gGraphicsThread, sGraphicsThreadPri);` |
 | src/game/main.c:1337 | mainproc | cast int->ptr | `` | (void *) of s32 | `gGfxTasks[i]->dramStack = (void *)((s32)&D_802004F7 & ~0xF);` |
@@ -200,11 +200,11 @@ Per file: screen 21, main 17, sequencer 15, objbank 14, jalloc 6, draw 5, landlo
 | src/game/jalloc.c:516 | DMAMemory | cast ptr->int | `DMAMemory#start` | (u32) of u8 * | `osPiStartDma(gDmaIoMesg, 0, 0, (u32)start, hdr, 8, &gDmaMesgQ);` |
 | src/game/jalloc.c:529 | DMAMemory | cast ptr->int | `DMAMemory#start` | (u32) of u8 * | `osPiStartDma(gDmaIoMesg, 0, 0, (u32)start, tmp, size, &gDmaMesgQ);` |
 | src/game/jalloc.c:539 | DMAMemory | cast ptr->int | `DMAMemory#start` | (u32) of u8 * | `osPiStartDma(gDmaIoMesg, 0, 0, (u32)start, dst, size, &gDmaMesgQ);` |
-| src/game/landload.c:1777 | landOpPlatAttach | cast ptr->int | `gLandBuzzer` | (s32) of Buzzer * | `memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x34), *pp, 2);` |
-| src/game/landload.c:1779 | landOpPlatAttach | cast ptr->int | `gLandBuzzer` | (s32) of Buzzer * | `memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x40), *pp, 2);` |
+| src/game/landload.c:1735 | landOpPlatAttach | cast ptr->int | `gLandBuzzer` | (s32) of Buzzer * | `memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x34), *pp, 2);` |
+| src/game/landload.c:1737 | landOpPlatAttach | cast ptr->int | `gLandBuzzer` | (s32) of Buzzer * | `memcpy((s16 *)(gLandBuzzer->unk32 * 2 + (s32)gLandBuzzer + 0x40), *pp, 2);` |
+| src/game/landload.c:2138 | landOpPlatSpin | cast ptr->int | `Plat.spin` | (s32) of PlatSpin * | `memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);` |
 | src/game/landload.c:2241 | landOpPlatSpin | cast ptr->int | `Plat.spin` | (s32) of PlatSpin * | `memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);` |
-| src/game/landload.c:2365 | landOpPlatSpin | cast ptr->int | `Plat.spin` | (s32) of PlatSpin * | `memcpy((f32 *)((s16)shorts[0] * 4 + (s32)plat->spin + 0x38), *pp, 4);` |
-| src/game/landload.c:2605 | landOpPlatProps | cast ptr->int | `PlatDest.model` | (s32) of ActSkel * | `objFind(&plat->dest->model, (s32)plat->dest->model, (u8 *)&gLandRestCount + 8, 1);` |
+| src/game/landload.c:2461 | landOpPlatProps | cast ptr->int | `PlatDest.model` | (s32) of ActSkel * | `objFind(&plat->dest->model, (s32)plat->dest->model, (u8 *)&gLandRestCount + 8, 1);` |
 | src/game/light.c:229 | lightsEmit | cast ptr->int | `` | (u32) of Light * | `{ Gfx *g2 = gDisplayListHead++; g2->w0 = (G_MOVEMEM << 24) \| 0x000010 \| (((0x86 + (num - 1) * 2) & 0xFF) <<...` |
 | src/game/light.c:262 | lightsEmit | cast ptr->int | `` | (u32) of Light * | `{ Gfx *g2 = gDisplayListHead++; g2->w0 = (G_MOVEMEM << 24) \| 0x000010 \| (((0x86 + (num - 1) * 2) & 0xFF) <<...` |
 | src/game/light.c:270 | lightsEmit | cast ptr->int | `` | (u32) of Lights * | `{ Gfx *g = gDisplayListHead; g->w0 = (G_MOVEMEM << 24) \| 0x000010 \| (((0x84 + num * 2) & 0xFF) << 16); g->w...` |
@@ -227,10 +227,10 @@ Per file: screen 21, main 17, sequencer 15, objbank 14, jalloc 6, draw 5, landlo
 | src/game/main.c:1374 | mainproc | cast ptr->int | `` | (u32) of u8 * | `gFramebuffers[1] = (u32)&gFramebuffer1;` |
 | src/game/main.c:1387 | mainproc | cast ptr->int | `mainproc#arg0` | (s32) of void * | `gameLoop((s32)arg0);` |
 | src/game/menu.c:442 | killTitle | cast ptr->int | `` | (s32) of u8 * | `jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);` |
-| src/game/nmeai.c:148 | nmeAddNormal | cast ptr->int | `` | (s32) of char * | `debugCrash((s32)"NMEADDNORMAL");` |
-| src/game/nmeai.c:159 | nmeAddConditional | cast ptr->int | `` | (s32) of char * | `debugCrash((s32)"NMEADDCONDITIONAL");` |
-| src/game/nmeai.c:169 | nmeAddAttack | cast ptr->int | `` | (s32) of char * | `debugCrash((s32)"NMEADDATTACK");` |
-| src/game/nmeai.c:649 | nmeConditionsMet | cast ptr->int | `` | (s32) of char * | `debugCrash((s32)"NMECONDITIONSMET");` |
+| src/game/nmeai.c:170 | nmeAddNormal | cast ptr->int | `` | (s32) of char * | `debugCrash((s32)"NMEADDNORMAL");` |
+| src/game/nmeai.c:181 | nmeAddConditional | cast ptr->int | `` | (s32) of char * | `debugCrash((s32)"NMEADDCONDITIONAL");` |
+| src/game/nmeai.c:191 | nmeAddAttack | cast ptr->int | `` | (s32) of char * | `debugCrash((s32)"NMEADDATTACK");` |
+| src/game/nmeai.c:671 | nmeConditionsMet | cast ptr->int | `` | (s32) of char * | `debugCrash((s32)"NMECONDITIONSMET");` |
 | src/game/objbank.c:214 | mdlRelocate | cast ptr->int | `Obj.unk14` | (s32) of S1 * | `sp = (s32) node->unk14;` |
 | src/game/objbank.c:216 | mdlRelocate | cast ptr->int | `Obj.unk14` | (s32) of S1 * | `node->unk14 = (S1 *) objReloc((s32) node->unk14, base);` |
 | src/game/objbank.c:233 | mdlRelocate | cast ptr->int | `S1.unk20` | (s32) of s32 * | `node->unk14->unk20 = (s32 *) objReloc((s32) node->unk14->unk20, base);` |

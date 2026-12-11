@@ -37,37 +37,42 @@ Per file: main 334, screen 196, objbank 146, shadow 70, prof 38, draw 28, light 
 
 Asset display lists: 2762 lists, opcodes G_VTX 7949, G_TRI2 23082, G_MODIFYVTX 39890, G_CLEARGEOMETRYMODE 2762, G_SETGEOMETRYMODE 926, G_ENDDL 2762, G_SETOTHERMODE_H 5354, G_CULLDL (F3DEX) / G_SPRITE2D_SCALEFLIP (Sprite2D) 1785, G_TRI1 25015, G_RDPLOADSYNC 15075, G_RDPPIPESYNC 11944, G_RDPTILESYNC 10644, G_LOADTLUT 4919, G_SETTILESIZE 5354, G_LOADBLOCK 5354, G_SETTILE 22150, G_SETTIMG 10273
 
-## 4. endianness: 380 sites, 10 unions, 0 bitfields
+## 4. endianness: 384 sites, 10 unions, 0 bitfields
 
 | kind | sites |
 |---|---|
-| script read of 4 bytes | 157 |
-| script read of 2 bytes | 85 |
-| script read of 12 bytes | 46 |
+| typed script read (landReadF32) | 118 |
+| typed script read (landReadS16) | 59 |
+| typed script read (landReadVec3f) | 33 |
 | scalar reinterpretation | 21 |
 | script read of 2 bytes into a byte offset | 18 |
-| script read of 6 bytes | 13 |
+| typed script read (landReadS32) | 16 |
+| typed script read (landReadU16) | 16 |
+| typed script read (landReadS16s) | 15 |
+| typed script read (landReadF32s) | 14 |
 | value packing into a display-list word (portable) | 12 |
+| script read of 4 bytes | 12 |
+| script read of 2 bytes | 10 |
+| typed script read (landReadU16s) | 9 |
 | script read of 8 bytes into a byte offset | 7 |
 | byte assembly | 5 |
-| script read of 8 bytes | 4 |
+| typed script read (landReadU32) | 5 |
+| typed script read (landReadU8) | 4 |
 | script read of 4 bytes into a byte offset | 3 |
 | record/scalar reinterpretation | 2 |
+| script read of 12 bytes | 2 |
 | script read of 12 bytes into a byte offset | 2 |
-| script read of 16 bytes | 2 |
 | script read of 24 bytes | 1 |
-| script read of 10 bytes | 1 |
-| script read of 28 bytes | 1 |
 
-Per file: landload 312, nmeai 33, screen 9, libsn 5, debug 4, draw 3, objbank 3, light 2, particle 2, savegame 2, audiomgr 1, sequencer 1, puzzle 1, sched 1, texbank 1
+Per file: landload 316, nmeai 33, screen 9, libsn 5, debug 4, draw 3, objbank 3, light 2, particle 2, savegame 2, audiomgr 1, sequencer 1, puzzle 1, sched 1, texbank 1
 
-## 5. SDK/hardware: 1196 call sites in 18 subsystems, 4 literal hardware addresses
+## 5. SDK/hardware: 1002 call sites in 18 subsystems, 4 literal hardware addresses
 
 | subsystem | call sites | functions |
 |---|---|---|
-| libc | 318 | 3 |
 | libm | 283 | 3 |
 | libc (sprintf) | 248 | 1 |
+| libc | 124 | 3 |
 | messages/events | 75 | 5 |
 | libaudio | 62 | 29 |
 | host I/O (SN) | 46 | 9 |
@@ -111,7 +116,7 @@ Per file: landload 312, nmeai 33, screen 9, libsn 5, debug 4, draw 3, objbank 3,
 | retrace / timer events | 12 |
 | CPU clock reads / conversions | 9 |
 
-## 8. behaviour: 1392 sites, 60 inline functions
+## 8. behaviour: 1392 sites, 75 inline functions
 
 | kind | sites |
 |---|---|
