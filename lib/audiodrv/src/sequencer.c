@@ -89,7 +89,7 @@ typedef struct SeqTrack {
     /* 0x06C */ f32 bendScale;
     /* 0x070 */ f32 bend;
     /* 0x074 */ struct SeqSong *song;
-    /* 0x078 */ s32 bank;
+    /* 0x078 */ struct SeqBank *bank;
     /* 0x07C */ u8 *streamStart;
     /* 0x080 */ u8 *drumMap;
     /* 0x084 */ u8 *bendStreamStart;
@@ -1053,7 +1053,7 @@ s32 sndStartSoundBank(SeqBank *bank, s32 sound, s32 vol, s32 pan, s32 any, s32 p
     return id;
 }
 
-s32 sndGetBank(s32 id) {
+struct SeqBank *sndGetBank(s32 id) {
     SeqTrack *tr;
     s32 i;
 
@@ -1271,7 +1271,7 @@ void sndStepTrack(SeqTrack *t, s32 voice) {
         t->noteStart = start;
         t->trillCounter = t->trillOffTime;
         if (note != NOTE_REST) {
-            bank = (SeqBank *)t->bank;
+            bank = t->bank;
             if (t->drumMap != NULL) {
                 t->instrument = t->drumMap[note * 4];
                 t->pan = t->drumMap[note * 4 + 2] / 2;
@@ -1676,7 +1676,7 @@ void sndTrackReset(SeqTrack *t) {
     t->envSustainLevel = 0x7F;
     t->envReleaseTime = 15;
     t->envReleaseSlope = 1.0f / 15;
-    t->bank = (s32)gSndBank;
+    t->bank = gSndBank;
     t->voiceOn = voiceOn;
     t->vibPeriod = 0;
 }
