@@ -70,7 +70,7 @@ typedef struct {
 /* A bank slot: the allocation (0 = free), the record count, the first record. */
 typedef struct {
     /* 0x0 */ u8 *first;
-    /* 0x4 */ s32 data;
+    /* 0x4 */ void *data;
     /* 0x8 */ s32 count;
 } TexBank;
 

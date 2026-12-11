@@ -232,7 +232,7 @@ void texBankLoad(s32 bank) {
             return;
         }
     }
-    gTexBanks[slot].data = (s32)data;
+    gTexBanks[slot].data = data;
     gTexBanks[slot].count = *data;
     data = data + 1;
     gTexBanks[slot].first = (u8 *)data;
