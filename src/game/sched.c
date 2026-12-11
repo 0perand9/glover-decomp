@@ -245,7 +245,7 @@ void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount) {
     osViBlack(1);
 
     if (D_80000300 == OS_TV_PAL) {
-        memcpy(&fld, &D_801F47B8[viMode], 0x14);
+        memcpy(&fld, &D_801F47B8[viMode], sizeof(ModeInfo));
         memcpy(D_80292C18, &D_801F47B8[viMode], 0x14);
         fld.vStart = (firstLine << 16) + lastLine;
         memcpy(&D_801F47B8[viMode], &fld, 0x14);

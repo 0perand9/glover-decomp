@@ -1382,7 +1382,7 @@ static void spaceBoss2Update(void) {
         sSpaceAngles[0] = sSpaceAngles[1] = sSpaceAngles[2] = 0.0f;
         sSpaceAngles[0] = sSpacePitchStart;
         sSpaceAngles[1] = 6.2831855f;
-        memZero((u8 *)&sSpaceSight, 0x38);
+        memZero((u8 *)&sSpaceSight, sizeof(Spr));
         sSpaceSightTarget = 0;
         for (i = 1; i < 6; i++) {
             if (i != 3) {

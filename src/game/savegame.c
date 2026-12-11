@@ -348,7 +348,7 @@ void saveRepair(void) {
     for (i = 0; i < SAVE_SLOTS; i++) {
         sum = crcBuffer((u8 *)&gSaveSlots[i], 0x1C);
         if (sum != sSaveChecksums[i]) {
-            memcpy(&gSaveSlots[i], &sSaveSlotDefault, 0x1C);
+            memcpy(&gSaveSlots[i], &sSaveSlotDefault, sizeof(SaveSlot));
         }
     }
     sum = crcBuffer((u8 *)gHiScores, SAVE_SCORES_SIZE);

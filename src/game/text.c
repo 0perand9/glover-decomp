@@ -706,7 +706,7 @@ static void textCopyUpper(u8 *dst, u8 *src) {
  */
 TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy,
                      u8 state, u8 *text, u8 centered) {
-    gTextLastEntry = jalloc(100, 0, "Text");
+    gTextLastEntry = jalloc(sizeof(TextEntry), 0, "Text");
     gTextLastEntry->x = x;
     gTextLastEntry->y = y;
     gTextLastEntry->r = r;

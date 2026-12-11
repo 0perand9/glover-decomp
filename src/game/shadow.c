@@ -453,7 +453,7 @@ void platShadowsCreate(void) {
         if (platform->rest != NULL) {
             pos = platform->act.pos;
             pos.y -= findFloor(&pos, &poly, &floorPlat, NULL) - 1.5;
-            shadow = jalloc(0x90, 1, "Footprint");
+            shadow = jalloc(sizeof(Footprint), 1, "Footprint");
             footprintInit(shadow, &pos, &poly->n, 20.0f, -1.0f, gTexShadow, 5, 0x400);
             shadow->plat = platform;
             shadow->alpha = shadow->alphaTo = 200;
@@ -821,7 +821,7 @@ void footprintStep(s16 side) {
         if (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->surf == SURF_WATER) {
             return;
         }
-        fp = jalloc(0x90, 1, "Footprint");
+        fp = jalloc(sizeof(Footprint), 1, "Footprint");
         fp->plat = gPlayerActor.col->plats[0];
         at.x = side;
         at.y = -(gPlayerActor.radius - 2.0f);

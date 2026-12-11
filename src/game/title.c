@@ -101,7 +101,7 @@ s32 initTitleWait(MenuInput *input, State *state) {
     gBannerSpin[1] = 0.0f;
     gBannerSpin[2] = 0.0f;
     gBannerSpin[3] = 0.0f;
-    gFgObjs[0] = jalloc(0xE4, 1, "TitA1");
+    gFgObjs[0] = jalloc(sizeof(Actor), 1, "TitA1");
     actorLoadModel(gFgObjs[0], "newwave.ndo", -15.0f, -30.0f, 400.0f, 0);
     gFgObjs[0]->rot.z = 3.14f;
     gFgObjs[0]->rot.y = 0.0f;
@@ -110,7 +110,7 @@ s32 initTitleWait(MenuInput *input, State *state) {
     gFgObjs[0]->model->root->flags.h.h32 |= 2;
     actorAllocParts(gFgObjs[0], ACTOR_PART_ANIM);
     animPlay(gFgObjs[0], 0, 1, 1, 1.0f);
-    gFgObjs[1] = jalloc(0xE4, 1, "TitA1");
+    gFgObjs[1] = jalloc(sizeof(Actor), 1, "TitA1");
     actorLoadModel(gFgObjs[1], "newwave.ndo", -15.0f, 35.0f, 400.0f, 0);
     gFgObjs[1]->rot.z = 3.14f;
     gFgObjs[1]->rot.y = 0.0f;
@@ -120,7 +120,7 @@ s32 initTitleWait(MenuInput *input, State *state) {
     gFgObjs[1]->model->root->flags.h.h32 |= 2;
     actorAllocParts(gFgObjs[1], ACTOR_PART_ANIM);
     animPlay(gFgObjs[1], 0, 1, 1, 0.8f);
-    gFgObjs[2] = jalloc(0xE4, 1, "TitA1");
+    gFgObjs[2] = jalloc(sizeof(Actor), 1, "TitA1");
     actorLoadModel(gFgObjs[2], "newwave.ndo", -15.0f, 95.0f, 400.0f, 0);
     gFgObjs[2]->rot.z = 3.14f;
     gFgObjs[2]->rot.y = 0.0f;
@@ -128,7 +128,7 @@ s32 initTitleWait(MenuInput *input, State *state) {
     gFgObjs[2]->model->root->flags.h.h32 |= 2;
     actorAllocParts(gFgObjs[2], ACTOR_PART_ANIM);
     animPlay(gFgObjs[2], 0, 1, 1, 1.1f);
-    gFgObjs[3] = jalloc(0xE4, 1, "TitA1");
+    gFgObjs[3] = jalloc(sizeof(Actor), 1, "TitA1");
     actorLoadModel(gFgObjs[3], "newwave.ndo", -15.0f, -90.0f, 400.0f, 0);
     gFgObjs[3]->rot.z = 3.14f;
     gFgObjs[3]->rot.y = 0.0f;

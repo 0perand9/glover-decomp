@@ -169,7 +169,7 @@ static s32 practiceStart(MenuInput *input, State *state) {
     memFill(gFramebuffer1, 0, 0x25800);
     killTitle();
     gSaveSlotIndex = 6;
-    memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
+    memZero(&gSaveSlots[gSaveSlotIndex], sizeof(SaveSlot));
     gSaveSlots[gSaveSlotIndex].unk11 = DIFFICULTY_NORMAL;
     gameInitNew();
     stNewLevel(LEVEL_ASSAULT_COURSE);
@@ -294,7 +294,7 @@ static s32 logoScreens(MenuInput *input, State *state) {
         gViewFar = 30000;
     }
     if (sLogoTick == 1) {
-        gMenuBackdrop = jalloc(0x70, 1, "Backdrop");
+        gMenuBackdrop = jalloc(sizeof(Backdrop), 1, "Backdrop");
         gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = 0xFF;
         gMenuBackdrop->alpha = 0;
         gMenuBackdrop->unk4C = 10;
@@ -452,7 +452,7 @@ void fgObjCreate(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
                    f32 sx, f32 sy, f32 sz, s32 alpha) {
     s32 i;
 
-    gFgObjs[gFgObjCount] = jalloc(0xE4, 1, "FGObj");
+    gFgObjs[gFgObjCount] = jalloc(sizeof(Actor), 1, "FGObj");
     actorLoadModel(gFgObjs[gFgObjCount], name, x, y, z, 0);
     gFgObjs[gFgObjCount]->scale.x = sx;
     gFgObjs[gFgObjCount]->scale.y = sy;
@@ -737,7 +737,7 @@ void doMenu(void) {
             pclInit();
             musicPlay(60);
             freeBackdrops();
-            gMenuBackdrop = jalloc(0x70, 1, "Backdrop");
+            gMenuBackdrop = jalloc(sizeof(Backdrop), 1, "Backdrop");
             gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = gMenuBackdrop->alpha = 0xFF;
             backdropLink(gMenuBackdrop);
             texFind(&gMenuBackdrop->tex, crcString("backgr.bmp"), 1);

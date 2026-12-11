@@ -247,12 +247,12 @@ void actorAllocParts(Actor *actor, s32 flags) {
     actor->scale.x = actor->scale.y = actor->scale.z = 1.0f;
     if (flags & ACTOR_PART_BEH) {
         sprintf(buf, "ActBeh%d", gActBehCount++);
-        actor->beh = jalloc(0x50, 1, buf);
+        actor->beh = jalloc(sizeof(ActBeh), 1, buf);
         actor->beh->unk2C = 2.5f;
     }
     if (flags & ACTOR_PART_COL) {
         sprintf(buf, "ActCol%d", gActColCount++);
-        actor->col = jalloc(0x18C, 1, buf);
+        actor->col = jalloc(sizeof(ActCol), 1, buf);
         actor->col->sphereCount = 1;
         actor->col->spheres[0].flags = HIT_CENTRED;
         for (i = 0; i < 4; i++) {
@@ -262,18 +262,18 @@ void actorAllocParts(Actor *actor, s32 flags) {
     }
     if (flags & ACTOR_PART_ANIM) {
         if (actor->model != 0 && actor->model->anim != 0) {
-            actor->anim = jalloc(0x50, 1, "Act_Anim");
+            actor->anim = jalloc(sizeof(ActAnim), 1, "Act_Anim");
             animReset(actor);
         }
     }
     if (flags & ACTOR_PART_SHADOW) {
-        actor->shadow = jalloc(0x58, 1, "Act_Shad");
+        actor->shadow = jalloc(sizeof(ActShad), 1, "Act_Shad");
         actor->shadow->quad = gShadQuad;
         actor->shadow->alpha = actor->shadow->alphaTo = 0xFF;
         actor->shadow->alphaStep = 0xA;
     }
     if (flags & ACTOR_PART_STATS) {
-        actor->stats = jalloc(0x34, 1, "Act_Stats");
+        actor->stats = jalloc(sizeof(ActStats), 1, "Act_Stats");
         actor->stats->enemyIndex = -1;
         actor->stats->squash.i = 0;
         actor->stats->stretchXZ = 1.0f;
