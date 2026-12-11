@@ -262,7 +262,7 @@ static void gfxRdpInit(void);
 static void gfxClearFramebuffer(void);
 static void gfxClearZBuffer(void);
 static void gfxSendTasks(void);
-static void gameLoop(s32 arg0);
+static void gameLoop(void *arg0);
 static void controllerThread(s32 arg0);
 static void graphicsThread(s32 arg0);
 static void measureRetrace(void);
@@ -963,19 +963,19 @@ static void gfxSendTasks(void) {
     }
 }
 
-static void gameLoop(s32 arg) {
+static void gameLoop(void *arg) {
     SchedMsg *msg;
 
     msg = NULL;
     gPadPort = padInit();
     gPadPort = padInit();
     saveQueueClear();
-    osCreateThread(gControllerThread, 6, controllerThread, (void *)arg, gControllerThread, sControllerThreadPri);
+    osCreateThread(gControllerThread, 6, controllerThread, arg, gControllerThread, sControllerThreadPri);
     osStartThread(gControllerThread);
     saveProbe();
     osCreateMesgQueue(&gGameMesgQ, gGameMesgBuf, 8);
     schedAddClient(gSched, gGameClient, &gGameMesgQ);
-    osCreateThread(gGraphicsThread, 4, graphicsThread, (void *)arg, gGraphicsThread, sGraphicsThreadPri);
+    osCreateThread(gGraphicsThread, 4, graphicsThread, arg, gGraphicsThread, sGraphicsThreadPri);
     osStartThread(gGraphicsThread);
     gScreenTick = 0;
     gCheatsOn = 0;
@@ -1384,7 +1384,7 @@ static void mainproc(void *arg0) {
     audioInit();
     stopDrawing("main");
     objBankLoad(OBJ_BANK_SYSTEM);
-    gameLoop((s32)arg0);
+    gameLoop(arg0);
 }
 
 void func_8013F2E4(void) {
