@@ -361,9 +361,9 @@ void gfxSetupView(void) {
                       gViewAt[gFrameIndex].z,
                       D_80202260, D_80202264, D_80202268);
     }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_MTX << 24) | 0x030040; g->w1 = (u32)gGfxFrame + 0x80000000; }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_MTX << 24) | 0x010040; g->w1 = (u32)gGfxFrame + 0x80004080; }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x00000E; g->w1 = perspNorm; }
+    gSPMatrix(gDisplayListHead++, (u32)gGfxFrame + 0x80000000, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
+    gSPMatrix(gDisplayListHead++, (u32)gGfxFrame + 0x80004080, G_MTX_PROJECTION | G_MTX_MUL | G_MTX_NOPUSH);
+    gSPPerspNormalize(gDisplayListHead++, perspNorm);
 }
 
 void gfxSetupViewOrigin(void) {
@@ -714,40 +714,22 @@ void gfxSetRenderMode(void) {
 static void gfxSetClipRatio(void) {
     switch (sClipRatio) {
     case 1:
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x000404; g->w1 = 1; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x000C04; g->w1 = 1; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x001404; g->w1 = 0xFFFF; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x001C04; g->w1 = 0xFFFF; }
+        gSPClipRatio(gDisplayListHead++, FRUSTRATIO_1);
         break;
     case 2:
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x000404; g->w1 = 2; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x000C04; g->w1 = 2; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x001404; g->w1 = 0xFFFE; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x001C04; g->w1 = 0xFFFE; }
+        gSPClipRatio(gDisplayListHead++, FRUSTRATIO_2);
         break;
     case 3:
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x000404; g->w1 = 3; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x000C04; g->w1 = 3; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x001404; g->w1 = 0xFFFD; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x001C04; g->w1 = 0xFFFD; }
+        gSPClipRatio(gDisplayListHead++, FRUSTRATIO_3);
         break;
     case 4:
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x000404; g->w1 = 4; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x000C04; g->w1 = 4; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x001404; g->w1 = 0xFFFC; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x001C04; g->w1 = 0xFFFC; }
+        gSPClipRatio(gDisplayListHead++, FRUSTRATIO_4);
         break;
     case 5:
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x000404; g->w1 = 5; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x000C04; g->w1 = 5; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x001404; g->w1 = 0xFFFB; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x001C04; g->w1 = 0xFFFB; }
+        gSPClipRatio(gDisplayListHead++, FRUSTRATIO_5);
         break;
     case 6:
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x000404; g->w1 = 6; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x000C04; g->w1 = 6; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x001404; g->w1 = 0xFFFA; }
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x001C04; g->w1 = 0xFFFA; }
+        gSPClipRatio(gDisplayListHead++, FRUSTRATIO_6);
         break;
     }
 }
@@ -800,53 +782,53 @@ static void gfxRspInit(void) {
 }
 
 static void gfxRdpInit(void) {
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_H << 24) | 0x001701; g->w1 = 0; }
-    { Gfx *g = gDisplayListHead++; g->w0 = G_SETSCISSOR << 24; g->w1 = 0x005003C0; }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_H << 24) | 0x001001; g->w1 = 0; }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_H << 24) | 0x000E02; g->w1 = 0; }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_H << 24) | 0x001102; g->w1 = 0; }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_H << 24) | 0x001301; g->w1 = 0x00080000; }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_H << 24) | 0x000C02; g->w1 = 0x2000; }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_H << 24) | 0x000903; g->w1 = 0xC00; }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_H << 24) | 0x000801; g->w1 = 0; }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_L << 24) | 0x000002; g->w1 = 0; }
-    { Gfx *g = gDisplayListHead++; g->w0 = G_SETBLENDCOLOR << 24; g->w1 = 0xFFFFFF00; }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_H << 24) | 0x000602; g->w1 = 0; }
-    { Gfx *g = gDisplayListHead++; g->w0 = G_SETZIMG << 24; g->w1 = (u32)gDepthBuffer; }
-    { Gfx *g = gDisplayListHead++; g->w0 = G_SETPRIMCOLOR << 24; g->w1 = 0xFF; }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_L << 24) | 0x000201; g->w1 = 0; }
-    { Gfx *g = gDisplayListHead++; g->w0 = G_RDPPIPESYNC << 24; g->w1 = 0; }
+    gDPPipelineMode(gDisplayListHead++, G_PM_NPRIMITIVE);
+    gDPSetScissor(gDisplayListHead++, G_SC_NON_INTERLACE, 0, 0, 320, 240);
+    gDPSetTextureLOD(gDisplayListHead++, G_TL_TILE);
+    gDPSetTextureLUT(gDisplayListHead++, G_TT_NONE);
+    gDPSetTextureDetail(gDisplayListHead++, G_TD_CLAMP);
+    gDPSetTexturePersp(gDisplayListHead++, G_TP_PERSP);
+    gDPSetTextureFilter(gDisplayListHead++, G_TF_BILERP);
+    gDPSetTextureConvert(gDisplayListHead++, G_TC_FILT);
+    gDPSetCombineKey(gDisplayListHead++, G_CK_NONE);
+    gDPSetAlphaCompare(gDisplayListHead++, G_AC_NONE);
+    gDPSetBlendColor(gDisplayListHead++, 0xFF, 0xFF, 0xFF, 0x00);
+    gDPSetColorDither(gDisplayListHead++, G_CD_MAGICSQ);
+    gDPSetDepthImage(gDisplayListHead++, gDepthBuffer);
+    gDPSetPrimColor(gDisplayListHead++, 0, 0, 0x00, 0x00, 0x00, 0xFF);
+    gDPSetDepthSource(gDisplayListHead++, G_ZS_PIXEL);
+    gDPPipeSync(gDisplayListHead++);
 }
 
 void gfxInitState(void) {
     gfxRdpInit();
     gfxRspInit();
     if (sTextureMode != 0) {
-        { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_H << 24) | 0x000C02; g->w1 = 0x2000; }
+        gDPSetTextureFilter(gDisplayListHead++, G_TF_BILERP);
         if (sTextureMode == 2) {
-            { Gfx *g = gDisplayListHead++; g->w0 = (G_TEXTURE << 24) | 0x002801; g->w1 = 0xFFFFFFFF; }
-            { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_H << 24) | 0x001102; g->w1 = 0; }
-            { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_H << 24) | 0x001001; g->w1 = 0x10000; }
-            { Gfx *g = gDisplayListHead++; g->w0 = (G_SETOTHERMODE_H << 24) | 0x001701; g->w1 = 0x800000; }
+            gSPTexture(gDisplayListHead++, 0xFFFF, 0xFFFF, 5, G_TX_RENDERTILE, G_ON);
+            gDPSetTextureDetail(gDisplayListHead++, G_TD_CLAMP);
+            gDPSetTextureLOD(gDisplayListHead++, G_TL_LOD);
+            gDPPipelineMode(gDisplayListHead++, G_PM_1PRIMITIVE);
             if (sShadingMode == 0) {
-                { Gfx *g = gDisplayListHead++; g->w0 = (G_SETCOMBINE << 24) | 0x26A1FF; g->w1 = 0x1FFC923C; }
+                gDPSetCombineMode(gDisplayListHead++, G_CC_TRILERP, G_CC_DECALRGB2);
             } else {
-                { Gfx *g = gDisplayListHead++; g->w0 = (G_SETCOMBINE << 24) | 0x26A004; g->w1 = 0x1FFC93FC; }
+                gDPSetCombineMode(gDisplayListHead++, G_CC_TRILERP, G_CC_MODULATERGB2);
             }
         } else {
-            { Gfx *g = gDisplayListHead++; g->w0 = (G_TEXTURE << 24) | 0x000001; g->w1 = 0xFFFFFFFF; }
+            gSPTexture(gDisplayListHead++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
             if (sShadingMode == 0) {
-                { Gfx *g = gDisplayListHead++; g->w0 = (G_SETCOMBINE << 24) | 0xFFFFFF; g->w1 = 0xFFFCF87C; }
+                gDPSetCombineMode(gDisplayListHead++, G_CC_DECALRGB, G_CC_DECALRGB);
             } else {
-                { Gfx *g = gDisplayListHead++; g->w0 = (G_SETCOMBINE << 24) | 0x127E24; g->w1 = 0xFFFFF9FC; }
+                gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGB, G_CC_MODULATERGB);
             }
         }
     } else {
-        { Gfx *g = gDisplayListHead++; g->w0 = G_TEXTURE << 24; g->w1 = 0; }
+        gSPTexture(gDisplayListHead++, 0, 0, 0, G_TX_RENDERTILE, G_OFF);
         if (sShadingMode == 0) {
-            { Gfx *g = gDisplayListHead++; g->w0 = (G_SETCOMBINE << 24) | 0xFFFFFF; g->w1 = 0xFFFDF6FB; }
+            gDPSetCombineMode(gDisplayListHead++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
         } else {
-            { Gfx *g = gDisplayListHead++; g->w0 = (G_SETCOMBINE << 24) | 0xFFFFFF; g->w1 = 0xFFFE793C; }
+            gDPSetCombineMode(gDisplayListHead++, G_CC_SHADE, G_CC_SHADE);
         }
     }
 }
