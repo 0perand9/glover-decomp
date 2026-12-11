@@ -16,6 +16,7 @@
 #include "common.h"
 #include "types.h"
 #include "PR/gbi.h"
+#include "PR/os.h"
 #include "actor.h"
 #include "anim.h"
 #include "ball.h"
@@ -969,7 +970,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = (G_MTX << 24) | 0x040040;
-            g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;
+            g->w1 = OS_K0_TO_PHYSICAL((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++);
         }
         gMtxLoadDepth++;
     } else {
@@ -977,7 +978,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = (G_MTX << 24) | 0x040040;
-            g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;
+            g->w1 = OS_K0_TO_PHYSICAL((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++);
         }
         gMtxLoadDepth++;
     }

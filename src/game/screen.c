@@ -18,6 +18,7 @@
 #include "common.h"
 #include "types.h"
 #include "PR/gbi.h"
+#include "PR/os.h"
 #include "PR/sp.h"
 #include "actor.h"
 #include "anim.h"
@@ -677,7 +678,7 @@ static void backdropDraw(Backdrop *n) {
                   n->tex->siz, 0, 0);
     g = gDisplayListHead++;
     g->w0 = 0x09000018;
-    g->w1 = (u32)&n->unk18 - 0x80000000;
+    g->w1 = OS_K0_TO_PHYSICAL(&n->unk18);
     g = gDisplayListHead++;
     g->w0 = 0xBE000000 | (n->unk5D << 8) | n->unk5F;
     g->w1 = ((0x100000 / n->unk58) << 16) | (u16)(0x100000 / n->unk5A);
@@ -691,7 +692,7 @@ static void backdropDraw(Backdrop *n) {
                       n->tex->siz, 0, 0);
         g = gDisplayListHead++;
         g->w0 = 0x09000018;
-        g->w1 = (u32)&n->unk30 - 0x80000000;
+        g->w1 = OS_K0_TO_PHYSICAL(&n->unk30);
         g = gDisplayListHead++;
         g->w0 = 0xBE000000 | (n->unk5D << 8) | n->unk5F;
         g->w1 = ((0x100000 / n->unk58) << 16) | (u16)(0x100000 / n->unk5A);

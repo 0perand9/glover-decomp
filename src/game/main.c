@@ -18,6 +18,7 @@
 #include "common.h"
 #include "types.h"
 #include "PR/gbi.h"
+#include "PR/os.h"
 #include "PR/os_message.h"
 #include "PR/os_system.h"
 #include "PR/os_thread.h"
@@ -331,7 +332,7 @@ void gfxLoadModelIdentity(void) {
     func_801C61F4(gGfxFrame + 0x40, 0, 0, 0);
     gfx = gDisplayListHead++;
     gfx->w0 = (G_MTX << 24) | 0x020040;
-    gfx->w1 = (u32)gGfxFrame + 0x80000040;
+    gfx->w1 = OS_K0_TO_PHYSICAL(gGfxFrame + 0x40);
 }
 
 void gfxSetupView(void) {
@@ -360,8 +361,8 @@ void gfxSetupView(void) {
                       gViewAt[gFrameIndex].z,
                       D_80202260, D_80202264, D_80202268);
     }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_MTX << 24) | 0x030040; g->w1 = (u32)gGfxFrame + 0x80000000; }
-    { Gfx *g = gDisplayListHead++; g->w0 = (G_MTX << 24) | 0x010040; g->w1 = (u32)gGfxFrame + 0x80004080; }
+    { Gfx *g = gDisplayListHead++; g->w0 = (G_MTX << 24) | 0x030040; g->w1 = OS_K0_TO_PHYSICAL(gGfxFrame); }
+    { Gfx *g = gDisplayListHead++; g->w0 = (G_MTX << 24) | 0x010040; g->w1 = OS_K0_TO_PHYSICAL(gGfxFrame + 0x4080); }
     { Gfx *g = gDisplayListHead++; g->w0 = (G_MOVEWORD << 24) | 0x00000E; g->w1 = perspNorm; }
 }
 
@@ -378,11 +379,11 @@ void gfxSetupViewOrigin(void) {
 
     g = gDisplayListHead++;
     g->w0 = (G_MTX << 24) | 0x030040;
-    g->w1 = (u32)gGfxFrame + 0x80000000;
+    g->w1 = OS_K0_TO_PHYSICAL(gGfxFrame);
 
     g = gDisplayListHead++;
     g->w0 = (G_MTX << 24) | 0x010040;
-    g->w1 = (u32)gGfxFrame + 0x800040C0;
+    g->w1 = OS_K0_TO_PHYSICAL(gGfxFrame + 0x40C0);
 
     g = gDisplayListHead++;
     g->w0 = (G_MOVEWORD << 24) | 0x00000E;
@@ -859,7 +860,7 @@ static void gfxClearFramebuffer(void) {
 
     g = gDisplayListHead++;
     g->w0 = (G_SETCIMG << 24) | 0x10013F;
-    g->w1 = gFramebuffers[gFrameIndex] + 0x80000000;
+    g->w1 = OS_K0_TO_PHYSICAL(gFramebuffers[gFrameIndex]);
 
     if (gDrawActive != 0) {
         g = gDisplayListHead++;

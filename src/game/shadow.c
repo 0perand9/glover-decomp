@@ -19,6 +19,7 @@
 #include "common.h"
 #include "types.h"
 #include "PR/gbi.h"
+#include "PR/os.h"
 #include "actor.h"
 #include "anim.h"
 #include "ball.h"
@@ -376,7 +377,7 @@ static void footprintDraw(Footprint *fp) {
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = (G_MTX << 24) | 0x040040;
-        _g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;
+        _g->w1 = OS_K0_TO_PHYSICAL((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++);
     }
     fp->vtx[0].ob[0] = 10;
     fp->vtx[0].ob[1] = 0;
@@ -519,7 +520,7 @@ static void shadowDraw(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vt
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = (G_MTX << 24) | 0x040040;
-        _g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;
+        _g->w1 = OS_K0_TO_PHYSICAL((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++);
     }
     {
         Gfx *_g = gDisplayListHead++;
