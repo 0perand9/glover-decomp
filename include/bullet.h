@@ -150,7 +150,7 @@ void bulletFree(Bullet *n);
 /* Six files declared it: void *, Actor * or Nme * first, s32 for the other two, and one as returning void. The definition homes both s16 as halfwords (sh 0x26($sp), sh 0x2E($sp)). */
 Bullet *bulletFire(Actor *src, s16 kind, s16 flash);
 /* Six files declared (Bullet *, s32, s32); every call from another file passes 0, 0. The second is the actor that fired it (bulletFire passes its own), the third an s16 only case 0xE reads. */
-void bulletSetup(Bullet *b, Actor *src, s16 arg2);
+void bulletSetup(Bullet *b, Actor *src, s16 shot);
 /* s16: it sign-extends its argument itself before indexing the 0xC0-byte kind records (sll 16 / sra 16 at 0x801AA5C0). Seven files declared the parameter s32; every call passes a constant, and they build the same either way. */
 Bullet *bulletNew(s16 kind);
 void bulletMissileEnd(Actor *b);

@@ -523,7 +523,7 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 flash) {
  * each sprite bound to the kind's animation and colour, centred, placed on
  * the bullet and chained behind the one before. BULLET_MISSILE also throws
  * three kind-4 bullets (notes/matching/bullet.md). */
-void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
+void bulletSetup(Bullet *b, Actor *src, s16 shot) {
     Vec3f d;
     Quat q;
     Quat r;
@@ -656,7 +656,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.orient = src->orient;
             b->act.beh->bounce = 0.0f;
             b->act.scale = src->scale;
-            if (arg2 == 0) {
+            if (shot == 0) {
                 q.xyz.x = 0.0f;
                 q.xyz.y = 0.0f;
                 q.xyz.z = 1.0f;

@@ -101,7 +101,6 @@ _B04E3EE0SegmentRomStart = D_B04E3EE0;
  * it; each line is a debt of the file named and goes when that file spells
  * the element. */
 D_801EFDE8 = gNmeTypes + 0x004; /* puzzle.c, ball.c, cheat.c: &gNmeTypes[0].scale, as Vec3f[] */
-D_801F0118 = gNmeModelNames + 0x70; /* levplat.c: [28] "bugle.ndo" */
 D_801F0124 = gNmeModelNames + 0x7C; /* game.c: [31] "hubchicken1.ndo" */
 
 /* A name for the inside of gCheats, the cheat-code table src/game/cheat.c
@@ -157,7 +156,6 @@ D_80299244 = gWindList + 0x34;
 D_802997BC = gNmes + 0x0D4; /* screen.c: &gNmes[0] + 0xD4 */
 D_80299960 = gNmes + 0x278; /* game.c: gNmes[0] + 0x278 */
 D_8029999C = gNmes + 0x2B4; /* draw.c: gNmes[0] + 0x2B4 */
-D_802999E8 = gNmes + 0x300; /* levplat.c: &gNmes[1] */
 D_80299A40 = gNmes + 0x358; /* levplat.c: gNmes[1] + 0x58 */
 
 /* Names for records and members of gActBeh, the actor behaviours

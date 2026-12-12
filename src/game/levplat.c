@@ -31,6 +31,7 @@
 #include "landload.h"
 #include "main.h"
 #include "maths.h"
+#include "nme.h"
 #include "nmeai.h"
 #include "nmetype.h"
 #include "objbank.h"
@@ -55,11 +56,9 @@ s32 gCarnivalShots;
 s32 gCarnivalHits;
 #include "levplat.h"
 
-extern u8    *D_801F0118[];
 extern f32    D_801EE1F8;
 extern f32    D_801EE248;
 extern f32    D_801EE298;
-extern u8     D_802999E8[];
 extern f32    D_80299A40[];
 
 /* This object's .data: the levels' tuning words, in the ROM's order. */
@@ -279,8 +278,8 @@ void carnivalBonusUpdate(void) {
         if (bullet != NULL) {
             switch (randInt(0xF)) {
             case 0:
-                objFind(&bullet->act.model, crcString(D_801F0118[0]),
-                              D_801F0118[0], 1);
+                objFind(&bullet->act.model, crcString(gNmeModelNames[28]),
+                              gNmeModelNames[28], 1);
                 col = bullet->act.col;
                 bullet->act.radius = D_801EE1F8;
                 col->spheres[0].unk18 = D_801EE1F8;
@@ -289,8 +288,8 @@ void carnivalBonusUpdate(void) {
                               (s16)(randInt(0x18) + 0x74));
                 break;
             case 1:
-                objFind(&bullet->act.model, crcString(D_801F0118[1]),
-                              D_801F0118[1], 1);
+                objFind(&bullet->act.model, crcString(gNmeModelNames[29]),
+                              gNmeModelNames[29], 1);
                 col = bullet->act.col;
                 bullet->act.radius = D_801EE248;
                 col->spheres[0].unk18 = D_801EE248;
@@ -298,8 +297,8 @@ void carnivalBonusUpdate(void) {
                               (s16)(randInt(0x18) + 0x74));
                 break;
             case 2:
-                objFind(&bullet->act.model, crcString(D_801F0118[2]),
-                              D_801F0118[2], 1);
+                objFind(&bullet->act.model, crcString(gNmeModelNames[30]),
+                              gNmeModelNames[30], 1);
                 col = bullet->act.col;
                 bullet->act.radius = D_801EE298;
                 col->spheres[0].unk18 = D_801EE298;
@@ -560,7 +559,7 @@ void atBonus(void) {
 
 /* SPBTWEEN: when Glover comes within range of platform 4 he is seated on
  * it; it is pushed back twice by shots (frames 0x1E and 0x3C), and at 0x46
- * the enemy at 0x802999E8 is stepped and followed by the camera. Platform
+ * gNmes[1] is stepped and followed by the camera. Platform
  * 5 keeps platform 4's z. D_80299A40 is reached through its own symbol
  * (notes/matching/levplat.md). */
 void spBtweenUpdate(void) {
@@ -600,9 +599,9 @@ void spBtweenUpdate(void) {
         }
         if (sSpBtweenFrames >= 0x46) {
             if (sSpBtweenFrames == 0x46) {
-                nmeSetStep(D_802999E8, 4, 1);
-                gCamera.follow = D_802999E8 + 0x34;
-                gCamera.lead = D_802999E8 + 0x58;
+                nmeSetStep(&gNmes[1], 4, 1);
+                gCamera.follow = &gNmes[1].actor.pos;
+                gCamera.lead = &gNmes[1].actor.vel;
                 gCamera.glideTo = gCamEye.pos;
             }
             gCamera.mode = 1;
