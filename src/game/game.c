@@ -332,7 +332,7 @@ static void freeScn(void) {
         gObjBanks[i].count = 0;
     }
     for (i = 0; i < 5; i++) {
-        jfree(&D_8028F7DC[i].unk00);
+        jfree(&gTexBanks[i].data);
     }
     for (i = 0; i < 38; i++) {
         jfree(&gPclTex[i].unk00);
@@ -509,7 +509,7 @@ static void freeLevel2(s32 all) {
     }
     if (all != 0) {
         for (i = 0; i < 5; i++) {
-            jfree(&D_8028F7DC[i].unk00);
+            jfree(&gTexBanks[i].data);
         }
     }
     for (i = 0; i < 38; i++) {
@@ -1279,9 +1279,9 @@ void gameInitFromSlot(void) {
     gPlayerStats[PSTAT_SCORE] = gSaveSlots[gSaveSlotIndex].score;
     gCamera.follow = &gPlayerActor.pos;
     gCamera.wantDist = 180.0f;
-    gInitials[0] = gSaveSlots[gSaveSlotIndex].unk00;
-    gInitials[1] = gSaveSlots[gSaveSlotIndex].unk01;
-    gInitials[2] = gSaveSlots[gSaveSlotIndex].unk02;
+    gInitials[0] = gSaveSlots[gSaveSlotIndex].name[0];
+    gInitials[1] = gSaveSlots[gSaveSlotIndex].name[1];
+    gInitials[2] = gSaveSlots[gSaveSlotIndex].name[2];
 }
 
 /* Resets two per-level counters. `__inline`, not static: out of line here

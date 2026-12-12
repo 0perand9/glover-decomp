@@ -491,7 +491,7 @@ void drawSetTranslucent(u8 alpha) {
 typedef struct Pool {
     /* 0x00 */ struct Pool *prev;
     /* 0x04 */ struct Pool *next;
-    /* 0x08 */ Actor *unk08;
+    /* 0x08 */ Actor *actor;
 } Pool;
 Pool *waterFind(s32 id);
 
@@ -573,14 +573,14 @@ void shadowsDraw(void) {
     if (gGameState[0].level == LEVEL_PIRATES_BONUS) {
         water = waterFind(0x9F);
         shadowDraw(&gPlayerActor.pos, &gPlayerActor.shadow->ground->n, gPlayerActor.shadow->size,
-                      gPlayerActor.pos.y - water->unk08->pos.y, gPlayerActor.shadow->alpha,
+                      gPlayerActor.pos.y - water->actor->pos.y, gPlayerActor.shadow->alpha,
                       (Vtx *)&gPlayerActor.shadow->quad, &gUpAxisAngle.xyz);
         if (gModeFrames > 0) {
             up.x = up.z = 0.0f;
             up.y = 1.0f;
             for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
-                if (plat->act.pos.y > water->unk08->pos.y) {
-                    shadowDraw(&plat->act.pos, &plat->act.shadow->ground->n, 30.0f, plat->act.pos.y - water->unk08->pos.y, 200,
+                if (plat->act.pos.y > water->actor->pos.y) {
+                    shadowDraw(&plat->act.pos, &plat->act.shadow->ground->n, 30.0f, plat->act.pos.y - water->actor->pos.y, 200,
                                   (Vtx *)&plat->act.shadow->quad, &gUpAxisAngle.xyz);
                 }
             }

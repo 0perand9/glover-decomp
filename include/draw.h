@@ -153,7 +153,7 @@ struct MdlMesh {
     /* 0x02 */ s16    numVerts;
     /* 0x04 */ Vec3f *verts;
     /* 0x08 */ Tri   *tris;
-    /* 0x0C */ RGBA  *unk0C;
+    /* 0x0C */ RGBA  *colours;
     /* 0x10 */ Uv    *uvs;
     /* 0x14 */ Uv    *uvsSaved;
     /* 0x18 */ RGBA  *colours2;

@@ -653,3 +653,10 @@ old name: `rename.py apply --merge notes/names/*.tsv`. Offset lines retired
 from hardcoded_syms.txt in the same branch (the users spell the member or
 element now): D_801EAA48 and D_801EAA55 (gSaveSlots), D_801EEB80/84/98/9C
 (gCamZoomScale / gCamZoomScaleBase, now declared in camera.h).
+Not a table row: SaveSlot's first three u8 (unk00..unk02) and pad03 are
+`u8 name[4]` (the initials, zero-terminated; slotsel.c prints it as a
+string), so `.unk00`/`.unk01`/`.unk02` on a SaveSlot are `.name[0..2]`; a
+branch that still spells them needs that by hand. Also retired:
+D_8029999C, D_8028F914, D_80290374 (draw.c spells gNmes[].ai.effectTime[0],
+gCamEye.pos, gPlayerActor.orient) and D_8028F7DC with its Unk8028F7DC view
+(game.c and menu.c spell gTexBanks[i].data).

@@ -159,9 +159,9 @@ __inline void actStNg(void) {
     killTitle();
     stopDrawing("actstng");
     gameInitNew();
-    gSaveSlots[gSaveSlotIndex].unk00 = gInitials[0] = sNameBuf[0];
-    gSaveSlots[gSaveSlotIndex].unk01 = gInitials[1] = sNameBuf[1];
-    gSaveSlots[gSaveSlotIndex].unk02 = gInitials[2] = sNameBuf[2];
+    gSaveSlots[gSaveSlotIndex].name[0] = gInitials[0] = sNameBuf[0];
+    gSaveSlots[gSaveSlotIndex].name[1] = gInitials[1] = sNameBuf[1];
+    gSaveSlots[gSaveSlotIndex].name[2] = gInitials[2] = sNameBuf[2];
     saveRecordSlot(0);
     stNewLevel(LEVEL_INTRO);
 }

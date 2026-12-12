@@ -485,3 +485,4 @@ member	unk13	hubLevel	SaveSlot	game.c: the hub level (LEVEL_HUB_1 + n) the playe
 member	unk14	levelsEntered	SaveSlot	the level's bit (1 << progressIndex), set by the level setup in game.c every time the level is entered
 member	unk18	sfxVolume	SaveSlot	game.c saves gSfxVolume into it and gameInitFromSlot restores gSfxVolume from it
 member	unk1A	musicVolume	SaveSlot	game.c saves gMusicVolume into it and gameInitFromSlot restores gMusicVolume from it
+member	unk00	flags	Slot	debug.c's view of gActBehFlags (ActBeh.flags, 0x50-byte stride): debugControls resets gBall.flags from the ball kind's entry

@@ -243,7 +243,7 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
         if (saveSlotIsEmpty(i)) {
             textPrint(i * 50 + (s16)(xoff + 35), sSlotRowY + 30, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_EMPTY][gGameState[0].language], TEXT_ALIGN_CENTER);
         } else {
-            textPrint(i * 50 + (s16)(xoff + 35), sSlotRowY + 30, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, &gSaveSlots[i].unk00, TEXT_ALIGN_CENTER);
+            textPrint(i * 50 + (s16)(xoff + 35), sSlotRowY + 30, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, gSaveSlots[i].name, TEXT_ALIGN_CENTER);
         }
         textSetFont(TEXT_FONT_BIG);
     }
@@ -386,7 +386,7 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
         case SLOT_ROW_SLOTS:
             switch (sSlotAction) {
             case SLOT_ROW_CONTINUE:
-                if (gSaveSlots[gSaveSlotIndex].unk00 == 0xD) {
+                if (gSaveSlots[gSaveSlotIndex].name[0] == 0xD) {
                     state->cur = SLOT_ROW_NEW_GAME;
                     gMenuNextState = MENU_NAME;
                     sSlotPicking = 0;
@@ -402,7 +402,7 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
                 }
                 return 1;
             case SLOT_ROW_NEW_GAME:
-                if (gSaveSlots[gSaveSlotIndex].unk00 == 0xD) {
+                if (gSaveSlots[gSaveSlotIndex].name[0] == 0xD) {
                     state->cur = SLOT_ROW_NEW_GAME;
                     sSlotPicking = 0;
                     menuFadeClose();
@@ -446,7 +446,7 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
             }
             gSaveSlotIndex = 0;
             for (i = 0; i < 6; i++) {
-                if (gSaveSlots[i].unk00 != 0xD) {
+                if (gSaveSlots[i].name[0] != 0xD) {
                     gSaveSlotIndex = i;
                 }
             }
@@ -456,7 +456,7 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
             break;
         case SLOT_ROW_NEW_GAME:
             for (i = 6; i > 0; i--) {
-                if (gSaveSlots[i - 1].unk00 == 0xD) {
+                if (gSaveSlots[i - 1].name[0] == 0xD) {
                     gSaveSlotIndex = i - 1;
                 }
             }
@@ -467,7 +467,7 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
         case SLOT_ROW_COPY:
             gSaveSlotIndex = 0;
             for (i = 0; i < 6; i++) {
-                if (gSaveSlots[i].unk00 != 0xD) {
+                if (gSaveSlots[i].name[0] != 0xD) {
                     gSaveSlotIndex = i;
                 }
             }
@@ -551,5 +551,5 @@ s32 slotSelDone(MenuInput *input, State *state) {
 }
 
 static s32 saveSlotIsEmpty(s32 slot) {
-    return gSaveSlots[slot].unk00 == 0xD;
+    return gSaveSlots[slot].name[0] == 0xD;
 }

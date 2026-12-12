@@ -99,7 +99,6 @@ typedef struct S3 S3;
 typedef struct Song Song;
 typedef struct Unk80152220 Unk80152220;
 typedef struct CreditLine CreditLine;
-typedef struct Unk8028F7DC Unk8028F7DC;
 typedef struct Tri Tri;
 typedef struct MdlMesh MdlMesh;
 typedef struct MdlNode MdlNode;

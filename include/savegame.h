@@ -28,10 +28,7 @@ enum SaveCmd {
 
 /* SaveSlot: one definition for 12 files (8010E0D0, 80110520, 80112830, 80118B70, 8011C7F0, 8012C5E0, 80132940, 80133E60, 80165340, 80182090, 8018B310, 801AE510). The text is src/game/game.c's. */
 struct SaveSlot {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ u8  unk02;
-    /* 0x03 */ u8  pad03[1];
+    /* 0x00 */ u8  name[4];      /* the player's three initials (gInitials), zero-terminated */
     /* 0x04 */ s32 levelsDone;
     /* 0x08 */ s32 levelsAllGaribs;
     /* 0x0C */ s32 score;

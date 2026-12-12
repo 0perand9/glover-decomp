@@ -182,11 +182,6 @@ D_801EE8E4 = gActBeh + 0xFF4;  /* [51].unk04 as a Vec3f */
 D_801EEB10 = gActBeh + 0x1220; /* [58] */
 D_801EEB58 = gActBeh + 0x1268; /* [58].unk48 */
 
-/* D_8028F7DC: menu.c's and game.c's view of the table
- * texbank.c defines at 0x8028F7D8 (its .bss), four bytes in: their
- * Unk8028F7DC's unk00 is the table's unk04. An offset; their debt. */
-D_8028F7DC = gTexBanks + 0x4;
-
 /* The platform list's sentinel, gPlatList + 4 (platform.c's .bss),
  * which player.c names as a global of its own
  * (notes/reconcile/BLOCKERS.md). An offset; that file's debt. */

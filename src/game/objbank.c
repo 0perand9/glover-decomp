@@ -55,16 +55,16 @@ ObjBank gObjBanks[OBJ_BANK_SLOTS];
 typedef struct Obj {
     s32 unk00;
     u8  name[0x10];
-    S1 *unk14;
-    s32 unk18;
-    s32 unk1C;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    MdlSpr *unk2C;
+    S1 *mesh;
+    s32 dl;
+    s32 scale;
+    s32 pos;
+    s32 rot;
+    s32 nSub;
+    MdlSpr *sub;
     s32 unk30;
-    struct Obj *unk34;
-    struct Obj *unk38;
+    struct Obj *child;
+    struct Obj *next;
 } Obj;
 
 extern u8 D_802846F8[];
@@ -161,7 +161,7 @@ static void dlRelocate(u8 *dl, s32 base, Obj *node) {
                 t = *pp;
                 texFind(&q, t, 1);
                 if (q != 0) {
-                    *pp = q->unk1C;
+                    *pp = q->pixels;
                 }
                 p = p + 0x38;
                 if (node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'a' && node->name[3] == 'l' && node->name[4] == 'l' && node->name[5] == 0) {
@@ -180,7 +180,7 @@ static void dlRelocate(u8 *dl, s32 base, Obj *node) {
                 t = *pp;
                 texFind(&q, t, 1);
                 if (q != 0) {
-                    *pp = q->unk20;
+                    *pp = q->palette;
                 }
                 p = p + 0x30;
                 if (node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'a' && node->name[3] == 'l' && node->name[4] == 'l' && node->name[5] == 0) {
@@ -211,74 +211,74 @@ static void mdlRelocate(Obj *node, s32 base) {
     s32 i;
     u8 buf[16];
 
-    sp = (s32) node->unk14;
+    sp = (s32) node->mesh;
     if (sp != 0) {
-        node->unk14 = (S1 *) objReloc((s32) node->unk14, base);
-        node->unk14->unk04 = objReloc(node->unk14->unk04, base);
-        if (node->unk14->unk00 != 0) {
-            node->unk14->unk08 = objReloc(node->unk14->unk08, base);
-            if (node->unk14->unk0C != 0) {
-                node->unk14->unk0C = objReloc(node->unk14->unk0C, base);
+        node->mesh = (S1 *) objReloc((s32) node->mesh, base);
+        node->mesh->verts = objReloc(node->mesh->verts, base);
+        if (node->mesh->count != 0) {
+            node->mesh->tris = objReloc(node->mesh->tris, base);
+            if (node->mesh->colours != 0) {
+                node->mesh->colours = objReloc(node->mesh->colours, base);
             }
-            if (node->unk14->unk10 != 0) {
-                node->unk14->unk10 = objReloc(node->unk14->unk10, base);
+            if (node->mesh->uvs != 0) {
+                node->mesh->uvs = objReloc(node->mesh->uvs, base);
                 sprintf(buf, "OFTC%d", gOftcCount++);
-                node->unk14->unk14 = jalloc(node->unk14->unk00 * 12, 1, buf);
-                memcpy((void *) node->unk14->unk14, (void *) node->unk14->unk10, node->unk14->unk00 * 12);
+                node->mesh->uvsSaved = jalloc(node->mesh->count * 12, 1, buf);
+                memcpy((void *) node->mesh->uvsSaved, (void *) node->mesh->uvs, node->mesh->count * 12);
             }
-            if (node->unk14->unk1C != 0) {
-                node->unk14->unk1C = objReloc(node->unk14->unk1C, base);
+            if (node->mesh->unk1C != 0) {
+                node->mesh->unk1C = objReloc(node->mesh->unk1C, base);
             }
-            if (node->unk14->unk20 != 0) {
-                node->unk14->unk20 = (s32 *) objReloc((s32) node->unk14->unk20, base);
-                for (i = 0; i < node->unk14->unk00; i++) {
-                    texFind(&node->unk14->unk20[i], node->unk14->unk20[i], 1);
+            if (node->mesh->textures != 0) {
+                node->mesh->textures = (s32 *) objReloc((s32) node->mesh->textures, base);
+                for (i = 0; i < node->mesh->count; i++) {
+                    texFind(&node->mesh->textures[i], node->mesh->textures[i], 1);
                 }
             }
         }
-        if (node->unk14->unk18 != 0) {
-            node->unk14->unk18 = objReloc(node->unk14->unk18, base);
+        if (node->mesh->colours2 != 0) {
+            node->mesh->colours2 = objReloc(node->mesh->colours2, base);
         }
     }
-    sp = (s32) node->unk2C;
+    sp = (s32) node->sub;
     if (sp != 0) {
-        node->unk2C = (MdlSpr *) objReloc((s32) node->unk2C, base);
-        for (i = 0; i < node->unk28; i++) {
-            texFind(&node->unk2C[i], node->unk2C[i].pic, 1);
+        node->sub = (MdlSpr *) objReloc((s32) node->sub, base);
+        for (i = 0; i < node->nSub; i++) {
+            texFind(&node->sub[i], node->sub[i].pic, 1);
         }
     }
-    sp = node->unk18;
+    sp = node->dl;
     if (sp != 0) {
-        node->unk18 = objReloc(node->unk18, base);
+        node->dl = objReloc(node->dl, base);
     }
-    sp = node->unk1C;
+    sp = node->scale;
     if (sp != 0) {
-        node->unk1C = objReloc(node->unk1C, base);
+        node->scale = objReloc(node->scale, base);
     }
-    sp = node->unk20;
+    sp = node->pos;
     if (sp != 0) {
-        node->unk20 = objReloc(node->unk20, base);
+        node->pos = objReloc(node->pos, base);
     }
-    sp = node->unk24;
+    sp = node->rot;
     if (sp != 0) {
-        node->unk24 = objReloc(node->unk24, base);
+        node->rot = objReloc(node->rot, base);
     }
-    sp = (s32) node->unk34;
+    sp = (s32) node->child;
     if (sp != 0) {
-        node->unk34 = (Obj *) objReloc((s32) node->unk34, base);
+        node->child = (Obj *) objReloc((s32) node->child, base);
     }
-    sp = (s32) node->unk38;
+    sp = (s32) node->next;
     if (sp != 0) {
-        node->unk38 = (Obj *) objReloc((s32) node->unk38, base);
+        node->next = (Obj *) objReloc((s32) node->next, base);
     }
-    if (node->unk18 != 0) {
-        dlRelocate(node->unk18, base, node);
+    if (node->dl != 0) {
+        dlRelocate(node->dl, base, node);
     }
-    if (node->unk34 != 0) {
-        mdlRelocate(node->unk34, base);
+    if (node->child != 0) {
+        mdlRelocate(node->child, base);
     }
-    if (node->unk38 != 0) {
-        mdlRelocate(node->unk38, base);
+    if (node->next != 0) {
+        mdlRelocate(node->next, base);
     }
 }
 
@@ -614,14 +614,14 @@ void objBankLoad(s32 bank) {
         sp24 = (s32) gObjBanks[i].entries[j].obj;
         gObjBanks[i].entries[j].obj = (ActSkel *) objReloc(sp24, sp10);
         sp28 = (Unk80150EA4Obj *) gObjBanks[i].entries[j].obj;
-        sp28->unk0C = objReloc(sp28->unk0C, sp10);
-        if (sp28->unk18 != 0) {
-            sp28->unk18 = objReloc(sp28->unk18, sp10);
-            if (((Unk80150EA4Obj *) sp28->unk18)->unk48 != 0) {
-                ((Unk80150EA4Obj *) sp28->unk18)->unk48 = objReloc(((Unk80150EA4Obj *) sp28->unk18)->unk48, sp10);
+        sp28->root = objReloc(sp28->root, sp10);
+        if (sp28->anim != 0) {
+            sp28->anim = objReloc(sp28->anim, sp10);
+            if (((Unk80150EA4Obj *) sp28->anim)->segs != 0) {
+                ((Unk80150EA4Obj *) sp28->anim)->segs = objReloc(((Unk80150EA4Obj *) sp28->anim)->segs, sp10);
             }
         }
-        mdlRelocate(sp28->unk0C, sp10);
+        mdlRelocate(sp28->root, sp10);
         j++;
     }
     gObjBanks[i].count = j;
@@ -690,18 +690,18 @@ Unk80152220 *mdlFindNode(Unk80152220 *tree, s32 key) {
     Unk80152220 *node = NULL;
 
     node = tree;
-    if (node->unk00 == key) {
+    if (node->key == key) {
         return node;
     }
     if (tree->child != NULL) {
         node = mdlFindNode(tree->child, key);
-        if ((node != NULL) && (node->unk00 == key)) {
+        if ((node != NULL) && (node->key == key)) {
             return node;
         }
     }
     if (tree->next != NULL) {
         node = mdlFindNode(tree->next, key);
-        if ((node != NULL) && (node->unk00 == key)) {
+        if ((node != NULL) && (node->key == key)) {
             return node;
         }
     }
@@ -820,7 +820,7 @@ void meshDraw(MdlNode *node) {
     sp3C = sp20->count / 10;
     sp40 = sp20->count % 10;
     sp48 = 0;
-    sp50 = sp20->unk0C;
+    sp50 = sp20->colours;
     sp54 = gDisplayListHead++;
     sp54->w0 = G_RDPPIPESYNC << 24;
     sp54->w1 = 0;

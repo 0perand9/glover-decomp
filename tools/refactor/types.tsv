@@ -113,7 +113,6 @@ MenuInput	menu
 State	menu
 Fog	menu
 Unk801F1B24	menu
-Unk8028F7DC	texbank
 MenuItem	menu
 SaveSlot	savegame
 HiScore	savegame

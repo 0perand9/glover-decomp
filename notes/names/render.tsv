@@ -403,3 +403,30 @@ member	unk08	tris	RelocNodeSub	MdlMesh.tris as an offset
 member	unk00	x	Vec3fG	gDrawScale / gMdlScale: actorDraw stores the actor's scale.x into it
 member	unk04	y	Vec3fG	scale.y
 member	unk08	z	Vec3fG	scale.z
+# objbank.c's relocation views (all-s32 views of MdlNode / MdlMesh / Texture / ActSkel) and other render records
+member	unk0C	colours	MdlMesh	a colour per vertex: meshDraw (draw.c) draws with it where meshDrawColour2 uses colours2; mdlRelocate (objbank.c) relocates it
+member	unk00	count	S1	MdlMesh.count as mdlRelocate sees it: the triangle count (uvsSaved is count * 12 bytes; a texture per triangle)
+member	unk02	numVerts	S1	MdlMesh.numVerts
+member	unk04	verts	S1	MdlMesh.verts as an offset, relocated by mdlRelocate
+member	unk08	tris	S1	MdlMesh.tris as an offset, relocated when count is non-zero
+member	unk0C	colours	S1	MdlMesh.colours as an offset
+member	unk10	uvs	S1	MdlMesh.uvs as an offset; mdlRelocate copies count * 12 bytes of it into a fresh "OFTC%d" allocation, uvsSaved
+member	unk14	uvsSaved	S1	MdlMesh.uvsSaved: the copy of uvs mdlRelocate allocates
+member	unk18	colours2	S1	MdlMesh.colours2 as an offset
+member	unk20	textures	S1	MdlMesh.textures as an offset: mdlRelocate binds each of its count keys with texFind
+member	unk1C	pixels	S3	Texture.pixels: dlRelocate writes it over a G_SETTIMG operand ahead of a G_SETTILE
+member	unk20	palette	S3	Texture.palette: dlRelocate writes it over a G_SETTIMG operand ahead of the TLUT load
+member	unk14	mesh	Obj	MdlNode.mesh as an offset (an S1), relocated by mdlRelocate
+member	unk18	dl	Obj	MdlNode.dl as an offset: relocated, then dlRelocate fixes up the display list itself
+member	unk1C	scale	Obj	MdlNode.scale as an offset
+member	unk20	pos	Obj	MdlNode.pos as an offset
+member	unk24	rot	Obj	MdlNode.rot as an offset
+member	unk28	nSub	Obj	MdlNode.nSub: mdlRelocate binds that many sub entries' pictures
+member	unk2C	sub	Obj	MdlNode.sub as an offset
+member	unk34	child	Obj	MdlNode.child as an offset; mdlRelocate recurses into it
+member	unk38	next	Obj	MdlNode.next as an offset; mdlRelocate recurses into it
+member	unk0C	root	Unk80150EA4Obj	ActSkel.root as objBankLoad sees a bank entry: relocated and handed to mdlRelocate
+member	unk18	anim	Unk80150EA4Obj	ActSkel.anim as an offset, relocated when non-zero
+member	unk48	segs	Unk80150EA4Obj	ActAnim.segs, read through the relocated anim with the same view: relocated when non-zero
+member	unk00	key	Unk80152220	mdlFindNode returns the node whose first word equals its key
+member	unk08	actor	Pool	Water.actor, as shadow.c reaches it: shadowsDraw takes the water's height from its pos.y

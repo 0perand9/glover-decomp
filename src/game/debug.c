@@ -52,7 +52,7 @@ Texture *gTexAiRipple;
 
 
 typedef struct Slot {
-    /* 0x00 */ s32 unk00;
+    /* 0x00 */ s32 flags;
     /* 0x04 */ u8 pad04[0x4C];
 } Slot;
 
@@ -299,7 +299,7 @@ static void debugControls(void) {
                     act->vel.x = act->vel.y = act->vel.z = 0.0f;
                     act->prevPos = act->pos;
                     D_801EFCFC = 0;
-                    gBall.flags = gActBehFlags[gBallState.kind].unk00;
+                    gBall.flags = gActBehFlags[gBallState.kind].flags;
                 }
             }
         }
