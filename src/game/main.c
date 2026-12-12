@@ -137,7 +137,7 @@ typedef struct {
     /* 0x00 */ s32   next;
     /* 0x04 */ s32   state;
     /* 0x08 */ s32   flags;
-    /* 0x0C */ s32   framebuffer;
+    /* 0x0C */ u16  *framebuffer;
     /* 0x10 */ s32   type;
     /* 0x14 */ s32   taskFlags;
     /* 0x18 */ void *ucodeBoot;
@@ -233,10 +233,10 @@ extern u8    D_802004F7;
 extern u8    D_801F6030;
 extern u8    gGfxYieldBuf;
 extern GfxFrame gGfxFrames[];
-extern u32 gFramebuffers[];
+extern u16 *gFramebuffers[];
 extern void *D_8025D0BC;
-extern u8    gFramebuffer0;
-extern u8    gFramebuffer1;
+extern u16   gFramebuffer0[];
+extern u16   gFramebuffer1[];
 extern u8  rspbootTextStart;
 extern u8  rspbootTextEnd;
 extern u8  gspF3DEX_fifoDataStart;
@@ -1346,8 +1346,8 @@ static void mainproc(void *arg0) {
 
     gGfxFrame = (u8 *)&gGfxFrames[gFrameIndex];
     gGfxTasks = &gGfxTaskPtrs[gFrameIndex * GFX_TASKS];
-    gFramebuffers[0] = (u32)&gFramebuffer0;
-    gFramebuffers[1] = (u32)&gFramebuffer1;
+    gFramebuffers[0] = gFramebuffer0;
+    gFramebuffers[1] = gFramebuffer1;
     createMesgQueues();
     measureRetrace();
     crcInit();
