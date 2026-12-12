@@ -131,7 +131,7 @@ and the listener position. It has no name yet because one function does all
 four.
 
 `gModeFrames` counts frames in the current mode and stops while the game is
-paused (`gPaused`). `D_80201004` counts all frames.
+paused (`gPaused`). `gModeTicks` counts all frames, paused ones too.
 
 ## One frame of a level: `levelUpdate`
 

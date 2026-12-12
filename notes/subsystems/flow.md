@@ -135,7 +135,7 @@ wrong order; docs/frontend.md follows the code.)
 
 loadLevel clears bits 7..10 and 20 (ENEMY BALL .. FISH EYE, FROGGY) at every
 level. nmetype.c plays cheat codes too (an enemy reads gCheats' codes
-through the alias D_801F21DC and plays gCheatNotes).
+as gCheats[n].code and plays gCheatNotes: the hub chickens' tunes).
 
 ## Debug (debug.c)
 
@@ -164,6 +164,28 @@ takeScreenShot writes "c:\n64%04d.bmp"; texBlur animates "restart.bmp".
   Named in refactor step 2: gCamColSphs / gCamColSphEye / gCamColSphLook
   (was D_801E76B0, the "CamColSph" records), the boss levels' state
   (sCarnival*, sFear*, sSpace*, gSpaceShield, gBossWeapon, sBossProp).
+
+## Round 3 (2026-12-12)
+
+Named (flow.tsv, "round 3"): u3dtg (was func_801282BC, by its startDrawing
+label), resetIdleAndPotion (func_8011FD64), sEndingTick (the cave ending ->
+outro -> summary counter), sCaveBoltSfx, gEolScoreSpr, gEolTrophySpr,
+sGameOverText, sOutroFireballCentre, sU3dtgRepeat, sU3dtgPrevFov,
+gCanLocateGaribs, gModeTicks (was D_80201004: frames, paused ones too), the
+HUD's ScreenSprs loadLevel builds (gHudBossBars, gHudHealthFull/Empty,
+gHudLivesSpr, gHudGaribSpr, gHudTubeSprs), and the members of the views
+Unk80299244 (cornerY, sizeY: a Wind) and Unk8029F458 (pixels, palette: a
+Texture). hardcoded_syms.txt's D_801F21DC (gCheats + 0x20) is retired:
+nmetype.c spells gCheats[n].code.
+
+Still unnamed: func_8011C7F0 and func_8011C870 (above); D_801F92F8 (one
+ScreenSpr three modes reuse for unrelated pictures: the title logo, the
+level clock, the end-of-level clock line); D_801F9370 (only unlinked);
+D_801E7462 (read by player.c's footsteps, never written); D_801E7660
+(written once, never read); D_801E76FC (read, never written); the UNKNOWN
+words; CameoInst.arg.s.unk00/unk02 (three meanings by opcode: base and
+random range, animation and loop, actor and sphere); GameState.unk10
+(screenFadeSet's fifth argument, stored, never read).
 
 ## Requests and rulings
 

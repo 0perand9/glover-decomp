@@ -521,3 +521,51 @@ var	D_801EAF00	gCreditsList	-	messages.c: the credits, 199 CreditLine records (a
 var	D_801EB538	gTipsEnglish	-	messages.c: Mr Tip's hints in English (191 TipLines); tipListInit picks it into gTipLines for LANG_ENGLISH
 var	D_801EBB30	gTipsFrench	-	messages.c: Mr Tip's hints in French (192 TipLines); tipListInit picks it for LANG_FRENCH
 var	D_801EC130	gTipsGerman	-	messages.c: Mr Tip's hints in German (194 TipLines); tipListInit picks it for LANG_GERMAN
+#
+# ---- round 3 (2026-12-12): address names left in screen.c and text.c ----
+var	D_801ED40C	gHubBackdropTint	-	screen.c's .data: an RGBA per hub level (LEVEL_HUB_1..LEVEL_HUB_8, indexed by gGameState[0].level); landload.c tints a hub level's backdrops with its RGB, water.c takes the alpha of [6] (LEVEL_HUB_7)
+var	D_801ED62C	gFlythruLine0	-	setFlythru stores the text entry of "PRESS START" (or the first no-controller line) in it; hudDraw pulses its alpha on LEVEL_FLYTHRU
+var	D_801ED630	gFlythruLine1	-	setFlythru stores the second no-controller line (PAL only) in it; pulsed as gFlythruLine0, 5 frames behind
+var	D_801ED634	gFlythruLine2	-	setFlythru stores the third no-controller line (PAL only) in it; pulsed as gFlythruLine0, 10 frames behind
+static	D_801ED608	sDlSpr1Cycle	src/game/screen.c	its words: pipe sync, G_CYC_1CYCLE, pipe sync, end -- the 1-cycle twin of sDlSpr2Cycle; nothing references it
+static	D_801ED650	sPadButtonLitFrames	src/game/screen.c	hudDrawStatus (gShowPadSprites): a button's sprite is dimmed to 0x64 once the button is up and was pressed more than this many frames ago
+static	D_801ED654	sPadStickDiv	src/game/screen.c	hudDrawStatus: the stick sprite (gPadSprites[9]) is pushed off its rest place by stickX / it and stickY / it
+static	D_801ED658	sPadStickX	src/game/screen.c	hudDrawStatus: the stick sprite's rest x, relative to the pad sprite (gPadSprites[0])
+static	D_801ED65A	sPadStickY	src/game/screen.c	hudDrawStatus: the stick sprite's rest y, relative to the pad sprite
+static	D_801ED640	sHudBarStepY	src/game/screen.c	hudDrawStatus: the power-up bars' row spacing (y = (j / 2) * it + sHudBarTop)
+static	D_801ED644	sHudBarTop	src/game/screen.c	hudDrawStatus: the power-up bars' first row's y (the bars grow up from it)
+static	D_801ED648	sHudBarLeft	src/game/screen.c	hudDrawStatus: the power-up bars' left column's x (the right column is 260 further)
+static	D_801ED64C	sHudBarSparks	src/game/screen.c	hudDrawStatus: the number of one-pixel rectangles flickering on top of a bar of 10 or more
+static	D_801ED65C	sDebrisDriftMove	src/game/screen.c	debrisUpdate: rain and snow drift sideways by the eye's velocity across the view * scale^2 / it
+static	D_801ED660	sDebrisDriftTurn	src/game/screen.c	debrisUpdate: rain and snow drift sideways by the eye's change of yaw * scale^2 / it
+static	D_801ED664	sSnowScaleRate	src/game/screen.c	debrisUpdate: a snowflake's target scale changes by the eye's forward speed * it
+static	D_801ED668	sSnowScaleMax	src/game/screen.c	debrisUpdate: a snowflake's largest scale (reset to it above it or below 100); its alpha and fall speed grow with scale / it
+var	D_8028DC88	gSprViewProj	-	sprDrawList and sprDrawListFrom fill it (guMtxL2F) with the product of the frame's two matrices; sprDraw projects each sprite's position through it (w, z, x, y rows)
+var	D_8028DCC8	gSprFogScale	-	sprDrawList and sprDrawListFrom set it to 0x1F400 / (gFog.max - gFog.min); sprDraw turns a sprite's projected depth into its fog level with it and skips it fully fogged
+var	D_80284E98	gScreenSprDl1	-	the display-list buffer the screen sprites and text are drawn into on gFrameIndex != 0 frames: main.c and freeLevel2 point gScreenSprs.unk78 at it
+var	D_80289398	gScreenSprDl0	-	the same buffer for gFrameIndex == 0 frames
+var	D_80289218	gScreenSprDl1Limit	-	screenSprDraw draws nothing on gFrameIndex != 0 frames once gScreenSprs.unk78 is past it (gScreenSprDl1 + 0x4380)
+var	D_8028D718	gScreenSprDl0Limit	-	the same for gFrameIndex == 0 frames (gScreenSprDl0 + 0x4380)
+var	D_8026A230	gTextBitmaps	-	gTextSprite's bitmap array (960 Bitmaps, its nbitmaps)
+var	D_8026DE30	gTextDl	-	gTextSprite's display-list buffer (11544 Gfx, its ndisplist)
+member	unk78	dlNext	ListB	the screen sprites' display-list cursor: screenSprDraw hands it to the Sprite as rsp_dl_next and takes it back after spDraw; main.c and freeLevel2 reset it to gScreenSprDl0/1 per frame; screenSprDraw and textEmit stop when it passes the limits
+member	unk08	parent	Backdrop	backdropPlaceAll places a node that has one relative to it (x from its anchorX, y from its y); landload.c links a level's backdrop to gBackdrops.sentinel
+member	unk0C	offsetX	Backdrop	backdropPlaceAll: x = parent->anchorX + offsetX * 4; landload.c reads it from the level file
+member	unk10	offsetY	Backdrop	backdropPlaceAll: y = parent->y + offsetY * 4; landload.c reads it from the level file
+member	unk18	sprite	Backdrop	the Sprite2D record backdropDraw fills with guSprite2DInit and hands to gSPSprite2DBase
+member	unk30	spriteWrap	Backdrop	backdropDraw's second Sprite2D record, for the wrapped-round copy of a scrolling node (scroll != 0)
+member	unk4C	x	Backdrop	backdropPlaceAll stores the node's left edge (x - half width); backdropDraw draws there (gSPSprite2DDraw)
+member	unk50	y	Backdrop	backdropPlaceAll stores the node's top edge (y - half height); backdropDraw draws there; children are placed from it
+member	unk58	scaleX	Backdrop	1.0 = 0x400: the half width is width * it >> 9; backdropDraw passes 0x100000 / it to gSPSprite2DScaleFlip
+member	unk5A	scaleY	Backdrop	the same for the height
+member	unk5D	flipX	Backdrop	backdropDraw passes it as gSPSprite2DScaleFlip's fx
+member	unk5F	flipY	Backdrop	backdropDraw passes it as gSPSprite2DScaleFlip's fy
+member	unk60	visible	Backdrop	backdropPlaceAll sets it when the node is placed and clears it when culled off the 1280x960 box; backdropDrawAll draws only nodes with it set
+member	unk62	scroll	Backdrop	non-zero makes the node a cylindrical scroller: backdropPlaceAll multiplies the camera's bearing into x by it, and backdropDraw draws a wrapped-round second copy
+member	unk68	anchorX	Backdrop	backdropPlaceAll stores a scroller's x + half width * scroll; a child is placed at it + offsetX * 4
+member	unk6C	r	Backdrop	the node's prim colour (gDPSetPrimColor in backdropDrawAll, with alpha); landload.c tints hub backdrops from gHubBackdropTint
+member	unk6D	g	Backdrop	as r
+member	unk6E	b	Backdrop	as r
+member	unk00	frames	Unk801F1B24	the other files' view of gPclTex (particle.c's PclTex, 0x10 each): +0 is PclTex.frames, the pictures pclInit jallocs ("SFL_Tex") and binds; freeScn and freeLevel2 (game.c) jfree it
+member	unk00	segments	Boss	screen.c's view of the boss's health (through D_802997BC): hudDrawStatus draws one gHudBossBars sprite per full segment
+member	unk30	segmentFill	Boss	the same view: the partly drained segment, 0..20; hudDrawStatus scales and fades the next bar by it and flashes it white at 20

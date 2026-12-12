@@ -183,11 +183,11 @@ struct ScreenSpr {
 /* The list of screen sprites at 0x8028D9C0 (screen.c), with its count
  * at head + 0x74 (a member, not a scalar: see that file's header comment) and
  * the display-list cursor behind it.
- * unk78 is the cursor the sprite draws advance (splat's D_8028DA38). It is a
+ * dlNext is the cursor the sprite draws advance (splat's D_8028DA38). It is a
  * member, not a scalar: screenSprDraw reaches it both as bare %hi/%lo (one
  * use per block) and as an `la` held in $s1 across three calls (two uses in
  * one block), which is exactly what one member reference compiles to; the
- * object also provably extends past it (D_8028DA40 = head + 0x80 is
+ * object also provably extends past it (gHudBossBars = head + 0x80 is
  * referenced). See notes/nearmiss/README_func_8014B110.md. game.c, main.c
  * and text.c, which each declared the cursor as a scalar of its own (s32 *,
  * s32 *, u32), reach it as this member too, byte-identically.
@@ -196,7 +196,7 @@ struct ScreenSpr {
 struct ListB {
     /* 0x00 */ ScreenSpr sentinel;
     /* 0x74 */ s32  count;
-    /* 0x78 */ Gfx *unk78;
+    /* 0x78 */ Gfx *dlNext;
 }; /* 0x7C */
 
 /* The 40-entry sprite/HUD slot table of screen.c, gDebris (the
@@ -295,35 +295,35 @@ struct Prim {
 struct Backdrop {
     /* 0x00 */ struct Backdrop *next;
     /* 0x04 */ struct Backdrop *prev;
-    /* 0x08 */ struct Backdrop *unk08; /* parent, when this node is placed relative
+    /* 0x08 */ struct Backdrop *parent; /* parent, when this node is placed relative
                                     * to another */
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
+    /* 0x0C */ f32 offsetX;
+    /* 0x10 */ f32 offsetY;
     /* 0x14 */ u8  pad14[4];
-    /* 0x18 */ Prim unk18;
-    /* 0x30 */ Prim unk30;
+    /* 0x18 */ Prim sprite;
+    /* 0x30 */ Prim spriteWrap;
     /* 0x48 */ Texture *tex;
-    /* 0x4C */ s32 unk4C;
-    /* 0x50 */ s32 unk50; /* a whole word: backdropPlaceAll reads it with lwc1 for
+    /* 0x4C */ s32 x;
+    /* 0x50 */ s32 y; /* a whole word: backdropPlaceAll reads it with lwc1 for
                            * cvt.s.w and writes it with sw. backdropDraw wants
-                           * only its low halfword and spells that (u16)unk50,
+                           * only its low halfword and spells that (u16)y,
                            * which gcc narrows to the big-endian lhu at +2 --
-                           * the same idiom it already uses for (u16)unk4C. */
+                           * the same idiom it already uses for (u16)x. */
     /* 0x54 */ s32 depth;
-    /* 0x58 */ s16 unk58;
-    /* 0x5A */ s16 unk5A;
+    /* 0x58 */ s16 scaleX;
+    /* 0x5A */ s16 scaleY;
     /* 0x5C */ u8  unk5C;
-    /* 0x5D */ u8  unk5D;
+    /* 0x5D */ u8  flipX;
     /* 0x5E */ u8  unk5E;
-    /* 0x5F */ u8  unk5F;
-    /* 0x60 */ s16 unk60;
-    /* 0x62 */ s16 unk62;
+    /* 0x5F */ u8  flipY;
+    /* 0x60 */ s16 visible;
+    /* 0x62 */ s16 scroll;
     /* 0x64 */ s16 unk64;
     /* 0x66 */ s16 unk66;
-    /* 0x68 */ s32 unk68;
-    /* 0x6C */ u8  unk6C;
-    /* 0x6D */ u8  unk6D;
-    /* 0x6E */ u8  unk6E;
+    /* 0x68 */ s32 anchorX;
+    /* 0x6C */ u8  r;
+    /* 0x6D */ u8  g;
+    /* 0x6E */ u8  b;
     /* 0x6F */ u8  alpha;
 }; /* 0x70 */
 
@@ -336,7 +336,7 @@ struct ListC {
     /* 0x70 */ s32  count;
 }; /* 0x74 */
 
-void screenSprBuild(ScreenSpr *arg0);
+void screenSprBuild(ScreenSpr *spr);
 void screenSprListInit(void);
 void backdropListInit(void);
 void backdropLink(Backdrop *node);
@@ -355,7 +355,7 @@ void backdropDrawAll(void);
  * stores it (sh), so its own code is the same either way. */
 void sprAnimStart(Spr *self, WidgetDesc *desc, u16 life);
 Spr *sprDrawList(void);
-void sprDrawListFrom(Spr *arg0);
+void sprDrawListFrom(Spr *first);
 void backdropPlaceAll(void);
 void screenFadeDraw(void);
 void screenFadeOut(void);
@@ -373,11 +373,11 @@ void debrisFree(void);
 extern ListB gScreenSprs;
 extern Fog gFog;
 extern u8 gShowPadSprites;
-extern u8 D_801ED40C[8][4];
+extern u8 gHubBackdropTint[8][4];
 /* The three lines setFlythru prints (cameo.c); screen.c pulses their alpha. */
-extern TextEntry *D_801ED62C;
-extern TextEntry *D_801ED630;
-extern TextEntry *D_801ED634;
+extern TextEntry *gFlythruLine0;
+extern TextEntry *gFlythruLine1;
+extern TextEntry *gFlythruLine2;
 
 /* The list of sprites (SprList, include/screen.h). Four files. */
 extern SprList gSprs;

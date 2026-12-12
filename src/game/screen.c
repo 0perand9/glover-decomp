@@ -59,15 +59,15 @@ typedef f32 Mtx4[4][4];
 /* Only the two boss fields the HUD reads: the number of full health-bar
  * segments (lb, so signed) and the partial segment's fill, 0..20. */
 typedef struct Boss {
-    /* 0x00 */ s8  unk00;
+    /* 0x00 */ s8  segments;
     /* 0x01 */ u8  pad01[0x2F];
-    /* 0x30 */ s16 unk30;
+    /* 0x30 */ s16 segmentFill;
 } Boss;
 
 extern ScreenDebris  gDebris[];
 extern Gfx  *gDisplayListHead;
 
-extern f32 D_8028DCC8;
+extern f32 gSprFogScale;
 extern u8 *gVtxHead;
 /* The viewport: vscale x/y/z at 0x70/0x72/0x74, vtrans x/y/z at 0x78/0x7A/0x7C. */
 extern s16 gViewport;
@@ -77,7 +77,7 @@ extern s16 D_80202278;
 extern s16 D_8020227A;
 extern s16 D_8020227C;
 
-extern Mtx4 D_8028DC88;
+extern Mtx4 gSprViewProj;
 
 /* The six texture-bank handles. They are Texture * variables, not byte arrays:
  * debrisSpawn assigns one of them straight into a slot's unk08 (an lw of the
@@ -109,7 +109,7 @@ Fog gFog = { 0x00, 0x51, 0xB3, 0xFF, 995, 1000 };
 u8 gShowPadSprites = 0;
 /* An RGBA per gGameState[0].level: landload.c takes the colour,
  * water.c the alpha of [6]. */
-u8 D_801ED40C[8][4] = {
+u8 gHubBackdropTint[8][4] = {
     { 0xFF, 0xFF, 0xFF, 0xFF },
     { 0xFF, 0xFF, 0xFF, 0xFF },
     { 0xFF, 0x3C, 0x00, 0xFF },
@@ -121,7 +121,7 @@ u8 D_801ED40C[8][4] = {
 };
 /* UNKNOWN: a zero word. */
 static s32 D_801ED42C = 0;
-/* Render-state display lists. D_801ED608, the 1-cycle twin of
+/* Render-state display lists. sDlSpr1Cycle, the 1-cycle twin of
  * sDlSpr2Cycle, is referenced by nothing. */
 static Gfx sDlScreenSprMode[15] = {
     gsDPSetCycleType(G_CYC_1CYCLE),
@@ -199,7 +199,7 @@ static Gfx sDlSpr2Cycle[4] = {
     gsDPPipeSync(),
     gsSPEndDisplayList(),
 };
-static Gfx D_801ED608[4] = {
+static Gfx sDlSpr1Cycle[4] = {
     gsDPPipeSync(),
     gsDPSetCycleType(G_CYC_1CYCLE),
     gsDPPipeSync(),
@@ -207,33 +207,33 @@ static Gfx D_801ED608[4] = {
 };
 
 static s32 sScreenSprBitCount = 0;
-TextEntry *D_801ED62C = NULL;
-TextEntry *D_801ED630 = NULL;
-TextEntry *D_801ED634 = NULL;
+TextEntry *gFlythruLine0 = NULL;
+TextEntry *gFlythruLine1 = NULL;
+TextEntry *gFlythruLine2 = NULL;
 static s32 D_801ED638 = 0;
 /* UNKNOWN: a word nothing references. */
 static s32 D_801ED63C = 0x00FA0000;
 /* hudDrawStatus's settings. None of these is referenced anywhere else in
  * this file. */
-static s32 D_801ED640 = 80;
-static s32 D_801ED644 = 108;
-static s32 D_801ED648 = 29;
-static s32 D_801ED64C = 8;
-static s16 D_801ED650 = 4;
-static f32 D_801ED654 = 20.0f;
-static s16 D_801ED658 = 24;
-static s16 D_801ED65A = 2;
+static s32 sHudBarStepY = 80;
+static s32 sHudBarTop = 108;
+static s32 sHudBarLeft = 29;
+static s32 sHudBarSparks = 8;
+static s16 sPadButtonLitFrames = 4;
+static f32 sPadStickDiv = 20.0f;
+static s16 sPadStickX = 24;
+static s16 sPadStickY = 2;
 /* debrisUpdate's. */
-static f32 D_801ED65C = 2000000.0f;
-static f32 D_801ED660 = -3000.0f;
-static f32 D_801ED664 = -3.0f;
-static f32 D_801ED668 = 1200.0f;
-extern ScreenSpr  D_80289320;
-extern ScreenSpr  D_8028DA40[];
-extern ScreenSpr  D_8028F3D0[];
-extern ScreenSpr  D_8028F5A0;
-extern ScreenSpr  D_8028F618;
-extern ScreenSpr  D_8028F708;
+static f32 sDebrisDriftMove = 2000000.0f;
+static f32 sDebrisDriftTurn = -3000.0f;
+static f32 sSnowScaleRate = -3.0f;
+static f32 sSnowScaleMax = 1200.0f;
+extern ScreenSpr  gHudGaribSpr;
+extern ScreenSpr  gHudBossBars[];
+extern ScreenSpr  gHudTubeSprs[];
+extern ScreenSpr  gHudHealthFull;
+extern ScreenSpr  gHudHealthEmpty;
+extern ScreenSpr  gHudLivesSpr;
 extern Boss *D_802997BC[];
 /* strlen is <string.h>'s standard prototype on purpose -- the opposite of
  * text.c. This must be the compiler's BUILTIN strlen (sizetype return, const char *
@@ -244,10 +244,10 @@ extern Boss *D_802997BC[];
  * symbol is strlen = 0x801D20F8 in linker_scripts/symbol_addrs.txt. */
 
 /* screenSprDraw's globals. gFrameIndex selects which of the two frame buffers'
- * display-list ends (D_80289218 / D_8028D718, compared only by address) bounds
- * the gScreenSprs.unk78 cursor. */
-extern u8 D_80289218[];
-extern u8 D_8028D718[];
+ * display-list ends (gScreenSprDl1Limit / gScreenSprDl0Limit, compared only by address) bounds
+ * the gScreenSprs.dlNext cursor. */
+extern u8 gScreenSprDl1Limit[];
+extern u8 gScreenSprDl0Limit[];
 
 /* Plain textbook min/max, used by sprDrawRect. gcc 2.7 turns MAX(v, 0) on
  * an int into the nor/sra 31/and mask and MIN(v, 0) into slti/negu/and -- the
@@ -410,7 +410,7 @@ void backdropLink(Backdrop *node) {
         p->prev->next = node;
         p->prev = node;
         gBackdrops.count++;
-        node->unk60 = 1;
+        node->visible = 1;
     }
 }
 
@@ -521,14 +521,14 @@ void hudDraw(void) {
     }
 
     if (gGameState[0].mode == GAME_MODE_LEVEL && gGameState[0].level == LEVEL_FLYTHRU) {
-        if (D_801ED62C != NULL) {
-            D_801ED62C->a = (sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+        if (gFlythruLine0 != NULL) {
+            gFlythruLine0->a = (sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
-        if (D_801ED630 != NULL) {
-            D_801ED630->a = (sineWave(2.0f, (gModeFrames + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+        if (gFlythruLine1 != NULL) {
+            gFlythruLine1->a = (sineWave(2.0f, (gModeFrames + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
-        if (D_801ED634 != NULL) {
-            D_801ED634->a = (sineWave(2.0f, (gModeFrames + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+        if (gFlythruLine2 != NULL) {
+            gFlythruLine2->a = (sineWave(2.0f, (gModeFrames + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
     }
 }
@@ -552,7 +552,7 @@ void screenSprDrawOver(void) {
 }
 
 /* Draws one screen sprite through the SDK sprite library, into the display
- * list at gScreenSprs.unk78 (screenSprDrawOver and hudDraw walk the list):
+ * list at gScreenSprs.dlNext (screenSprDrawOver and hudDraw walk the list):
  * nothing once the cursor has passed this frame's buffer or a scale is zero;
  * otherwise it steps the frame list, then spInit, spMove/spColor/spScale,
  * a branch to spDraw's list, spFinish. Matching: notes/matching/screen.md. */
@@ -566,11 +566,11 @@ static void screenSprDraw(ScreenSpr *obj) {
     f32 py;
 
     if (gFrameIndex) {
-        if ((u32)D_80289218 < (u32)gScreenSprs.unk78) {
+        if ((u32)gScreenSprDl1Limit < (u32)gScreenSprs.dlNext) {
             return;
         }
     } else {
-        if ((u32)D_8028D718 < (u32)gScreenSprs.unk78) {
+        if ((u32)gScreenSprDl0Limit < (u32)gScreenSprs.dlNext) {
             return;
         }
     }
@@ -597,7 +597,7 @@ static void screenSprDraw(ScreenSpr *obj) {
 
     gfx = gDisplayListHead;
     spInit(&gfx);
-    sp->rsp_dl_next = gScreenSprs.unk78;
+    sp->rsp_dl_next = gScreenSprs.dlNext;
     img = obj->pic;
     hw = img->width / 2.0f;
     hh = img->height / 2.0f;
@@ -609,7 +609,7 @@ static void screenSprDraw(ScreenSpr *obj) {
     spColor(sp, obj->r, obj->g, obj->b, obj->a);
     spScale(sp, obj->scaleX / 1024.0f, obj->scaleY / 1024.0f);
     gSPDisplayList(gfx++, spDraw(sp));
-    gScreenSprs.unk78 = sp->rsp_dl_next;
+    gScreenSprs.dlNext = sp->rsp_dl_next;
     spFinish(&gfx);
     gDisplayListHead = gfx - 1;
 }
@@ -623,8 +623,8 @@ void backdropDrawAll(void) {
         gSPDisplayList(gDisplayListHead++, sDlBackdropGeom);
 
         for (n = gBackdrops.sentinel.next; n != &gBackdrops.sentinel; n = n->next) {
-            if (n->unk60 != 0 && n->tex != 0) {
-                gDPSetPrimColor(gDisplayListHead++, 0, 0, n->unk6C, n->unk6D, n->unk6E, n->alpha);
+            if (n->visible != 0 && n->tex != 0) {
+                gDPSetPrimColor(gDisplayListHead++, 0, 0, n->r, n->g, n->b, n->alpha);
                 backdropDraw(n);
             }
         }
@@ -634,28 +634,28 @@ void backdropDrawAll(void) {
 }
 
 /* Emits the node's primitive record plus its colour and position commands,
- * then a second copy at +0x30 when unk62 is set -- the wrapped-around half of
- * a scrolling element, kept on screen by the unk4C sign test. */
+ * then a second copy at +0x30 when scroll is set -- the wrapped-around half of
+ * a scrolling element, kept on screen by the x sign test. */
 static void backdropDraw(Backdrop *n) {
-    guSprite2DInit(&n->unk18, n->tex->pixels, n->tex->palette, n->tex->width,
+    guSprite2DInit(&n->sprite, n->tex->pixels, n->tex->palette, n->tex->width,
                   n->tex->width, n->tex->height, n->tex->fmt,
                   n->tex->siz, 0, 0);
-    gSPSprite2DBase(gDisplayListHead++, OS_K0_TO_PHYSICAL(&n->unk18));
-    gSPSprite2DScaleFlip(gDisplayListHead++, 0x100000 / n->unk58, 0x100000 / n->unk5A, n->unk5D, n->unk5F);
-    gSPSprite2DDraw(gDisplayListHead++, n->unk4C, n->unk50);
+    gSPSprite2DBase(gDisplayListHead++, OS_K0_TO_PHYSICAL(&n->sprite));
+    gSPSprite2DScaleFlip(gDisplayListHead++, 0x100000 / n->scaleX, 0x100000 / n->scaleY, n->flipX, n->flipY);
+    gSPSprite2DDraw(gDisplayListHead++, n->x, n->y);
 
-    if (n->unk62 != 0) {
-        guSprite2DInit(&n->unk30, n->tex->pixels, n->tex->palette, n->tex->width,
+    if (n->scroll != 0) {
+        guSprite2DInit(&n->spriteWrap, n->tex->pixels, n->tex->palette, n->tex->width,
                       n->tex->width, n->tex->height, n->tex->fmt,
                       n->tex->siz, 0, 0);
-        gSPSprite2DBase(gDisplayListHead++, OS_K0_TO_PHYSICAL(&n->unk30));
-        gSPSprite2DScaleFlip(gDisplayListHead++, 0x100000 / n->unk58, 0x100000 / n->unk5A, n->unk5D, n->unk5F);
-        if (n->unk4C < 0) {
-            if (n->unk4C + (n->tex->width * n->unk58 >> 8) < 0x500) {
-                gSPSprite2DDraw(gDisplayListHead++, n->unk4C + (n->tex->width * n->unk58 >> 8), n->unk50);
+        gSPSprite2DBase(gDisplayListHead++, OS_K0_TO_PHYSICAL(&n->spriteWrap));
+        gSPSprite2DScaleFlip(gDisplayListHead++, 0x100000 / n->scaleX, 0x100000 / n->scaleY, n->flipX, n->flipY);
+        if (n->x < 0) {
+            if (n->x + (n->tex->width * n->scaleX >> 8) < 0x500) {
+                gSPSprite2DDraw(gDisplayListHead++, n->x + (n->tex->width * n->scaleX >> 8), n->y);
             }
-        } else if (n->unk4C > 0) {
-            gSPSprite2DDraw(gDisplayListHead++, n->unk4C - (n->tex->width * n->unk58 >> 8), n->unk50);
+        } else if (n->x > 0) {
+            gSPSprite2DDraw(gDisplayListHead++, n->x - (n->tex->width * n->scaleX >> 8), n->y);
         }
     }
 }
@@ -771,12 +771,12 @@ Spr *sprDrawList(void) {
     gSprs.lastPic = 0;
     gSPDisplayList(gDisplayListHead++, sDlSprGeom);
     gSPDisplayList(gDisplayListHead++, sDlSprMode);
-    D_8028DCC8 = 0x1F400 / (gFog.max - gFog.min);
+    gSprFogScale = 0x1F400 / (gFog.max - gFog.min);
     if (D_801ED403 != 0) {
         gSPDisplayList(gDisplayListHead++, sDlSpr2Cycle);
     }
     guMtxCatL(gGfxFrame + 0x4080, gGfxFrame, mtxF);
-    guMtxL2F(D_8028DC88, mtxF);
+    guMtxL2F(gSprViewProj, mtxF);
     gSprs.lateModeSet = 0;
     if (D_801ED403 != 0) {
         gDPSetRenderMode(gDisplayListHead++, G_RM_FOG_PRIM_A, G_RM_AA_ZB_TEX_EDGE2);
@@ -811,12 +811,12 @@ void sprDrawListFrom(Spr *first) {
     gSprs.lastPic = 0;
     gSPDisplayList(gDisplayListHead++, sDlSprGeom);
     gSPDisplayList(gDisplayListHead++, sDlSprMode);
-    D_8028DCC8 = 0x1F400 / (gFog.max - gFog.min);
+    gSprFogScale = 0x1F400 / (gFog.max - gFog.min);
     if (D_801ED403 != 0) {
         gSPDisplayList(gDisplayListHead++, sDlSpr2Cycle);
     }
     guMtxCatL(gGfxFrame + 0x4080, gGfxFrame, mtxF);
-    guMtxL2F(D_8028DC88, mtxF);
+    guMtxL2F(gSprViewProj, mtxF);
     if (D_801ED403 != 0) {
         gDPSetRenderMode(gDisplayListHead++, G_RM_FOG_PRIM_A, G_RM_AA_ZB_TEX_EDGE2);
         gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGBA_PRIM, G_CC_PASS2);
@@ -875,21 +875,21 @@ static void sprDraw(Spr *spr) {
         return;
     }
 
-    pw = D_8028DC88[0][3] * spr->pos.x + D_8028DC88[1][3] * spr->pos.y + D_8028DC88[2][3] * spr->pos.z + D_8028DC88[3][3];
+    pw = gSprViewProj[0][3] * spr->pos.x + gSprViewProj[1][3] * spr->pos.y + gSprViewProj[2][3] * spr->pos.z + gSprViewProj[3][3];
     if (pw <= 0.0f) {
         return;
     }
-    sz = D_8028DC88[0][2] * spr->pos.x + D_8028DC88[1][2] * spr->pos.y + D_8028DC88[2][2] * spr->pos.z + D_8028DC88[3][2];
+    sz = gSprViewProj[0][2] * spr->pos.x + gSprViewProj[1][2] * spr->pos.y + gSprViewProj[2][2] * spr->pos.z + gSprViewProj[3][2];
     if (sz < 0.0f) {
         return;
     }
-    sx = D_8028DC88[0][0] * spr->pos.x + D_8028DC88[1][0] * spr->pos.y + D_8028DC88[2][0] * spr->pos.z + D_8028DC88[3][0];
+    sx = gSprViewProj[0][0] * spr->pos.x + gSprViewProj[1][0] * spr->pos.y + gSprViewProj[2][0] * spr->pos.z + gSprViewProj[3][0];
     sx = sx * gViewport / pw + D_80202278;
     sz = (sz * D_80202274 / pw + D_8020227C) * 32.0f;
-    sy = D_8028DC88[0][1] * spr->pos.x + D_8028DC88[1][1] * spr->pos.y + D_8028DC88[2][1] * spr->pos.z + D_8028DC88[3][1];
+    sy = gSprViewProj[0][1] * spr->pos.x + gSprViewProj[1][1] * spr->pos.y + gSprViewProj[2][1] * spr->pos.z + gSprViewProj[3][1];
     sy = sy * D_80202272 / pw + D_8020227A;
 
-    t = (sz - 16360.0f) / 16360.0f * D_8028DCC8 + 255.0f - D_8028DCC8;
+    t = (sz - 16360.0f) / 16360.0f * gSprFogScale + 255.0f - gSprFogScale;
     a = (t < 0.0f) ? 0.0f : t;
     if (a >= 255.0f) {
         return;
@@ -1025,11 +1025,11 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 depth, s32 scaleS, 
     *dlp = dl;
 }
 
-/* Places every backdrop for the frame. A node with unk62 set is a
+/* Places every backdrop for the frame. A node with scroll set is a
  * cylindrical scroller: x from the bearing of the camera-to-target vector,
  * wrapped into one strip width, y from the camera pitch, clamped. A node with
- * a parent (unk08) is placed relative to the parent and culled against the
- * 1280x960 screen box. unk60 is the flag backdropDrawAll tests. Matching:
+ * a parent is placed relative to the parent and culled against the
+ * 1280x960 screen box. visible is the flag backdropDrawAll tests. Matching:
  * notes/matching/screen.md. */
 void backdropPlaceAll(void) {
     u8 mtx[0x40];
@@ -1048,7 +1048,7 @@ void backdropPlaceAll(void) {
     guMtxL2F(mtx, mtxF);
 
     for (n = gBackdrops.sentinel.next; n != &gBackdrops.sentinel; n = n->next) {
-        if (n->unk62 != 0) {
+        if (n->scroll != 0) {
             /* VSUB (include/game.h): every operand an address. All three
              * loads of the actor's position are absolute (lui/lwc1 %lo) in
              * the ROM, inside this loop, which has a call in it; the direct
@@ -1056,10 +1056,10 @@ void backdropPlaceAll(void) {
              * and a function a word longer. */
             VSUB(&look, &gCamera.lookAt.pos, &gCamEye.pos);
             vec3Normalize(&look);
-            hw = (n->tex->width * n->unk58) >> 9;
-            hh = (n->tex->height * n->unk5A) >> 9;
-            x = -(atan2Table(look.z, look.x) * n->unk62 * hw) / 3.141592654;
-            n->unk68 = x + hw * n->unk62;
+            hw = (n->tex->width * n->scaleX) >> 9;
+            hh = (n->tex->height * n->scaleY) >> 9;
+            x = -(atan2Table(look.z, look.x) * n->scroll * hw) / 3.141592654;
+            n->anchorX = x + hw * n->scroll;
             while (x < -(hw << 1)) {
                 x = x + (hw << 1);
             }
@@ -1071,42 +1071,42 @@ void backdropPlaceAll(void) {
             vec3RotateY(&ahead, &ahead, gCamEye.rot.x);
             t = (ahead.x + n->unk66) / 2.0f + 136.0f;
             y = (t < (f32)(hh + D_801ED638)) ? t : (f32)(hh + D_801ED638);
-        } else if (n->unk08 == NULL) {
-            hw = (n->tex->width * n->unk58) >> 9;
-            hh = (n->tex->height * n->unk5A) >> 9;
+        } else if (n->parent == NULL) {
+            hw = (n->tex->width * n->scaleX) >> 9;
+            hh = (n->tex->height * n->scaleY) >> 9;
             x = hw;
             y = hh;
         } else {
-            par = n->unk08;
-            hw = (par->tex->width * par->unk58) >> 9;
-            hw = hw * par->unk62;
-            x = par->unk68 + n->unk0C * 4.0f;
+            par = n->parent;
+            hw = (par->tex->width * par->scaleX) >> 9;
+            hw = hw * par->scroll;
+            x = par->anchorX + n->offsetX * 4.0f;
             if (x > hw) {
                 x = x - hw * 2;
             }
-            hw = (n->tex->width * n->unk58) >> 9;
+            hw = (n->tex->width * n->scaleX) >> 9;
             if (x - hw > 1280.0f) {
-                n->unk60 = 0;
+                n->visible = 0;
                 continue;
             }
             if (x + hw < 0.0f) {
-                n->unk60 = 0;
+                n->visible = 0;
                 continue;
             }
-            hh = (n->tex->height * n->unk5A) >> 9;
-            y = par->unk50 + n->unk10 * 4.0f;
+            hh = (n->tex->height * n->scaleY) >> 9;
+            y = par->y + n->offsetY * 4.0f;
             if (y - hh > 960.0f) {
-                n->unk60 = 0;
+                n->visible = 0;
                 continue;
             }
             if (y + hh < 0.0f) {
-                n->unk60 = 0;
+                n->visible = 0;
                 continue;
             }
         }
-        n->unk60 = 1;
-        n->unk4C = (s32)x - hw;
-        n->unk50 = (s32)y - hh;
+        n->visible = 1;
+        n->x = (s32)x - hw;
+        n->y = (s32)y - hh;
     }
 }
 
@@ -1192,7 +1192,7 @@ void screenFadeSet(s16 r, s16 g, s16 b, s16 fade, s16 arg4) {
  * boss levels, and the gauge the other modes draw with fill rectangles.
  * Matching: notes/matching/screen.md. */
 static void hudDrawStatus(void) {
-    s16 sp10[4];
+    s16 jitter[4];
     Gfx *gfx;
     ScreenSpr *o;
     Meter *m;
@@ -1222,20 +1222,20 @@ static void hudDrawStatus(void) {
          * the entries whose pickup has not been found yet. */
         screenSprDraw(&gPadSprites[0]);
         if (gPads[gPadPort].stickX == 0 &&
-            abs((s32)(gPadSprites[9].x - gPadSprites[0].x - (f32)D_801ED658)) < 2) {
-            gPadSprites[9].x = gPadSprites[0].x + (f32)D_801ED658;
+            abs((s32)(gPadSprites[9].x - gPadSprites[0].x - (f32)sPadStickX)) < 2) {
+            gPadSprites[9].x = gPadSprites[0].x + (f32)sPadStickX;
         } else {
             gPadSprites[9].x = gPadSprites[9].x +
-                (gPadSprites[0].x + (f32)D_801ED658 +
-                 (f32)gPads[gPadPort].stickX / D_801ED654 - gPadSprites[9].x) / 2.0;
+                (gPadSprites[0].x + (f32)sPadStickX +
+                 (f32)gPads[gPadPort].stickX / sPadStickDiv - gPadSprites[9].x) / 2.0;
         }
         if (gPads[gPadPort].stickY == 0 &&
-            abs((s32)(gPadSprites[9].y - gPadSprites[0].y - (f32)D_801ED65A)) < 2) {
-            gPadSprites[9].y = gPadSprites[0].y + (f32)D_801ED65A;
+            abs((s32)(gPadSprites[9].y - gPadSprites[0].y - (f32)sPadStickY)) < 2) {
+            gPadSprites[9].y = gPadSprites[0].y + (f32)sPadStickY;
         } else {
             gPadSprites[9].y = gPadSprites[9].y +
-                (gPadSprites[0].y + (f32)D_801ED65A -
-                 (f32)gPads[gPadPort].stickY / D_801ED654 - gPadSprites[9].y) / 2.0;
+                (gPadSprites[0].y + (f32)sPadStickY -
+                 (f32)gPads[gPadPort].stickY / sPadStickDiv - gPadSprites[9].y) / 2.0;
         }
         for (i = 0; i < 11; i++) {
             screenSprDraw(&gPadSprites[i]);
@@ -1244,42 +1244,42 @@ static void hudDrawStatus(void) {
         /* Each tint is written out rather than shared through a helper: with a
          * single `u8 c` holding the result, jump.c collapses the inner test
          * into a branchless xori/negu/ori the ROM does not have. */
-        if (gPads[gPadPort].down[PAD_A] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_A]) {
+        if (gPads[gPadPort].down[PAD_A] == 0 && sPadButtonLitFrames < gPads[gPadPort].sincePressed[PAD_A]) {
             gPadSprites[2].r = gPadSprites[2].g = gPadSprites[2].b = 0x64;
         } else {
             gPadSprites[2].r = gPadSprites[2].g = gPadSprites[2].b = 0xFF;
         }
-        if (gPads[gPadPort].down[PAD_B] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_B]) {
+        if (gPads[gPadPort].down[PAD_B] == 0 && sPadButtonLitFrames < gPads[gPadPort].sincePressed[PAD_B]) {
             gPadSprites[3].r = gPadSprites[3].g = gPadSprites[3].b = 0x64;
         } else {
             gPadSprites[3].r = gPadSprites[3].g = gPadSprites[3].b = 0xFF;
         }
-        if (gPads[gPadPort].down[PAD_Z] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_Z]) {
+        if (gPads[gPadPort].down[PAD_Z] == 0 && sPadButtonLitFrames < gPads[gPadPort].sincePressed[PAD_Z]) {
             gPadSprites[4].r = gPadSprites[4].g = gPadSprites[4].b = 0x64;
         } else {
             gPadSprites[4].r = gPadSprites[4].g = gPadSprites[4].b = 0xFF;
         }
-        if (gPads[gPadPort].down[PAD_CUP] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_CUP]) {
+        if (gPads[gPadPort].down[PAD_CUP] == 0 && sPadButtonLitFrames < gPads[gPadPort].sincePressed[PAD_CUP]) {
             gPadSprites[5].r = gPadSprites[5].g = gPadSprites[5].b = 0x64;
         } else {
             gPadSprites[5].r = gPadSprites[5].g = gPadSprites[5].b = 0xFF;
         }
-        if (gPads[gPadPort].down[PAD_CDOWN] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_CDOWN]) {
+        if (gPads[gPadPort].down[PAD_CDOWN] == 0 && sPadButtonLitFrames < gPads[gPadPort].sincePressed[PAD_CDOWN]) {
             gPadSprites[6].r = gPadSprites[6].g = gPadSprites[6].b = 0x64;
         } else {
             gPadSprites[6].r = gPadSprites[6].g = gPadSprites[6].b = 0xFF;
         }
-        if (gPads[gPadPort].down[PAD_CLEFT] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_CLEFT]) {
+        if (gPads[gPadPort].down[PAD_CLEFT] == 0 && sPadButtonLitFrames < gPads[gPadPort].sincePressed[PAD_CLEFT]) {
             gPadSprites[7].r = gPadSprites[7].g = gPadSprites[7].b = 0x64;
         } else {
             gPadSprites[7].r = gPadSprites[7].g = gPadSprites[7].b = 0xFF;
         }
-        if (gPads[gPadPort].down[PAD_CRIGHT] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_CRIGHT]) {
+        if (gPads[gPadPort].down[PAD_CRIGHT] == 0 && sPadButtonLitFrames < gPads[gPadPort].sincePressed[PAD_CRIGHT]) {
             gPadSprites[8].r = gPadSprites[8].g = gPadSprites[8].b = 0x64;
         } else {
             gPadSprites[8].r = gPadSprites[8].g = gPadSprites[8].b = 0xFF;
         }
-        if (gPads[gPadPort].down[PAD_R] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_R]) {
+        if (gPads[gPadPort].down[PAD_R] == 0 && sPadButtonLitFrames < gPads[gPadPort].sincePressed[PAD_R]) {
             gPadSprites[10].r = gPadSprites[10].g = gPadSprites[10].b = 0x64;
         } else {
             gPadSprites[10].r = gPadSprites[10].g = gPadSprites[10].b = 0xFF;
@@ -1306,18 +1306,18 @@ static void hudDrawStatus(void) {
 
     /* Three lives pips, filled or empty, drawn from the same two templates. */
     for (i = 0; i < 3; i++) {
-        o = (i < gPlayerStats[PSTAT_HEALTH]) ? &D_8028F5A0 : &D_8028F618;
+        o = (i < gPlayerStats[PSTAT_HEALTH]) ? &gHudHealthFull : &gHudHealthEmpty;
         o->scaleX = o->scaleY = gHudMeters[2].value;
         o->a = gHudMeters[2].alpha;
         o->x = (f32)(i * 0x10 + 0x20);
         screenSprDraw(o);
     }
 
-    D_8028F708.y = 210.0f;
-    D_8028F708.scaleX = D_8028F708.scaleY = gHudMeters[3].value;
-    D_8028F708.a = gHudMeters[3].alpha;
-    D_8028F708.x = 280.0f;
-    screenSprDraw(&D_8028F708);
+    gHudLivesSpr.y = 210.0f;
+    gHudLivesSpr.scaleX = gHudLivesSpr.scaleY = gHudMeters[3].value;
+    gHudLivesSpr.a = gHudMeters[3].alpha;
+    gHudLivesSpr.x = 280.0f;
+    screenSprDraw(&gHudLivesSpr);
 
     for (i = 0; i < 4; i++) {
         gHudMeters[3].text->text[i] = 0;
@@ -1360,38 +1360,38 @@ static void hudDrawStatus(void) {
          * pointers -- as a scalar `Boss *` the function drops to 1064 -- and
          * the alpha (unk23) is stored before the x position (unk0C), which is
          * the ROM's store order; swapping the two statements gives 1073. */
-        for (i = 0; i < D_802997BC[0]->unk00; i++) {
-            D_8028DA40[i].x = (f32)(i * 0x20 + 0x2C);
-            screenSprDraw(&D_8028DA40[i]);
+        for (i = 0; i < D_802997BC[0]->segments; i++) {
+            gHudBossBars[i].x = (f32)(i * 0x20 + 0x2C);
+            screenSprDraw(&gHudBossBars[i]);
         }
-        if (D_802997BC[0]->unk30 == 0) {
+        if (D_802997BC[0]->segmentFill == 0) {
             return;
         }
-        D_8028DA40[i].scaleY = D_8028DA40[i].scaleX = ((0x14 - D_802997BC[0]->unk30) << 7) + 0x400;
-        D_8028DA40[i].a = D_802997BC[0]->unk30 * 255 / 20;
-        D_8028DA40[i].x = (f32)(i * 0x20 + 0x40);
-        if (D_802997BC[0]->unk30 >= 0x14) {
-            r = D_8028DA40[i].r;
-            g = D_8028DA40[i].g;
-            b = D_8028DA40[i].b;
-            D_8028DA40[i].r = 0xFF;
-            D_8028DA40[i].g = 0xFF;
-            D_8028DA40[i].b = 0xFF;
+        gHudBossBars[i].scaleY = gHudBossBars[i].scaleX = ((0x14 - D_802997BC[0]->segmentFill) << 7) + 0x400;
+        gHudBossBars[i].a = D_802997BC[0]->segmentFill * 255 / 20;
+        gHudBossBars[i].x = (f32)(i * 0x20 + 0x40);
+        if (D_802997BC[0]->segmentFill >= 0x14) {
+            r = gHudBossBars[i].r;
+            g = gHudBossBars[i].g;
+            b = gHudBossBars[i].b;
+            gHudBossBars[i].r = 0xFF;
+            gHudBossBars[i].g = 0xFF;
+            gHudBossBars[i].b = 0xFF;
         }
-        screenSprDraw(&D_8028DA40[i]);
-        if (D_802997BC[0]->unk30 < 0x14) {
+        screenSprDraw(&gHudBossBars[i]);
+        if (D_802997BC[0]->segmentFill < 0x14) {
             return;
         }
-        D_8028DA40[i].r = r;
-        D_8028DA40[i].g = g;
-        D_8028DA40[i].b = b;
+        gHudBossBars[i].r = r;
+        gHudBossBars[i].g = g;
+        gHudBossBars[i].b = b;
         return;
     }
 
     if (gGaribTotal != 0) {
-        D_80289320.a = gHudMeters[0].alpha;
-        D_80289320.scaleX = D_80289320.scaleY = gHudMeters[0].value;
-        screenSprDraw(&D_80289320);
+        gHudGaribSpr.a = gHudMeters[0].alpha;
+        gHudGaribSpr.scaleX = gHudGaribSpr.scaleY = gHudMeters[0].value;
+        screenSprDraw(&gHudGaribSpr);
         if (gPlayerStats[PSTAT_GARIBS] >= gGaribTotal && gGaribTotal > 0) {
             /* All collected: pulse the label. The 2147483648.0f in the pool is
              * gcc's float-to-unsigned bias for the u8 store, not a constant the
@@ -1430,12 +1430,12 @@ static void hudDrawStatus(void) {
                                            D_801F19C0[i + 1].b, 1));
             if (gPlayerStats[PSTAT_POWERUP(i)] < 10) {
                 t = (gPlayerStats[PSTAT_POWERUP(i)] - 10) * 3;
-                sp10[j] = ((j & 1) != 0) ? -t : t;
+                jitter[j] = ((j & 1) != 0) ? -t : t;
             } else {
-                sp10[j] = 0;
+                jitter[j] = 0;
             }
-            x = (j % 2) * 260 + D_801ED648 + sp10[j];
-            y = (j / 2) * D_801ED640 + D_801ED644;
+            x = (j % 2) * 260 + sHudBarLeft + jitter[j];
+            y = (j / 2) * sHudBarStepY + sHudBarTop;
             /* The bar's rectangle is emitted by hand rather than through
              * gDPFillRectangle because its height depends on the clamp:
              * w0 is stored first, then h is computed and clamped, then w1.
@@ -1450,9 +1450,9 @@ static void hudDrawStatus(void) {
             }
             gfx->w1 = xs | (((y - h) & 0x3FF) << 2);
             if (gPlayerStats[PSTAT_POWERUP(i)] >= 10) {
-                for (k = 0; k < D_801ED64C; k++) {
-                    if (k < D_801ED64C / 2) {
-                        xx = x + randInt(8) + sp10[j];
+                for (k = 0; k < sHudBarSparks; k++) {
+                    if (k < sHudBarSparks / 2) {
+                        xx = x + randInt(8) + jitter[j];
                         h = gPlayerStats[PSTAT_POWERUP(i)] / 18;
                         if (h > 0x38) {
                             h = 0x38;
@@ -1464,7 +1464,7 @@ static void hudDrawStatus(void) {
                         yy = y - d;
                         gDPFillRectangle(gDisplayListHead++, xx, yy, xx + 1, yy + 1);
                     } else {
-                        xx = x + randInt(8) + sp10[j];
+                        xx = x + randInt(8) + jitter[j];
                         if (randInt(2) == 1) {
                             h = gPlayerStats[PSTAT_POWERUP(i)] / 18;
                             if (h > 0x38) {
@@ -1504,14 +1504,14 @@ static void hudDrawStatus(void) {
         }
         if (gBallState.unk160 == 0 || i < POWERUP_BOWLING || i >= POWERUP_BOOMER) {
             /* Same left-to-right shape as the first pass's
-             * `(j % 2) * 260 + D_801ED648 + sp10[j]`, with the constant in
-             * the middle. The ROM adds 0x22 to the lh'd sp10[j] ($a1) and then
+             * `(j % 2) * 260 + sHudBarLeft + jitter[j]`, with the constant in
+             * the middle. The ROM adds 0x22 to the lh'd jitter[j] ($a1) and then
              * adds the column product to that; the grouping
-             * `(j % 2) * 260 + (sp10[j] + 0x22)` lets fold reassociate 0x22
+             * `(j % 2) * 260 + (jitter[j] + 0x22)` lets fold reassociate 0x22
              * onto the product (addiu on $v0, 1079), and a separate temporary
-             * for sp10[j] + 0x22 perturbs allocation across the loop (1074). */
-            D_8028F3D0[j].x = (f32)((j % 2) * 260 + 0x22 + sp10[j]);
-            screenSprDraw(&D_8028F3D0[j]);
+             * for jitter[j] + 0x22 perturbs allocation across the loop (1074). */
+            gHudTubeSprs[j].x = (f32)((j % 2) * 260 + 0x22 + jitter[j]);
+            screenSprDraw(&gHudTubeSprs[j]);
             j++;
             if (j == 5) {
                 break;
@@ -1679,8 +1679,8 @@ void debrisUpdate(ScreenDebris *p) {
         v.x = 1.0f;
         v.z = 0.0f;
         vec3RotateY(&v, &v, gCamEye.rot.y);
-        p->x = p->x - (v.x * gCamEye.vel.x + v.z * gCamEye.vel.z) * (f32)p->scale * (f32)p->scale / D_801ED65C;
-        p->x = p->x + angleDiff(gCamera.prevYaw, gCamEye.rot.y) * (f32)p->scale * (f32)p->scale / D_801ED660;
+        p->x = p->x - (v.x * gCamEye.vel.x + v.z * gCamEye.vel.z) * (f32)p->scale * (f32)p->scale / sDebrisDriftMove;
+        p->x = p->x + angleDiff(gCamera.prevYaw, gCamEye.rot.y) * (f32)p->scale * (f32)p->scale / sDebrisDriftTurn;
         if (p->x > 360.0f) {
             p->x = p->x - 400.0f;
         } else if (p->x < -40.0f) {
@@ -1690,13 +1690,13 @@ void debrisUpdate(ScreenDebris *p) {
             p->velX = sineWave(10.0f, (f32)p->life, 0) * (f32)p->scale / 256.0;
             vec3RotateY(&v, &v, 1.5707964f);
             t = v.x * gCamEye.vel.x + v.z * gCamEye.vel.z;
-            p->scale = p->scaleTarget = (f32)p->scaleTarget + t * D_801ED664;
-            if ((f32)p->scaleTarget > D_801ED668 || p->scaleTarget < 100) {
-                p->scale = p->scaleTarget = D_801ED668;
+            p->scale = p->scaleTarget = (f32)p->scaleTarget + t * sSnowScaleRate;
+            if ((f32)p->scaleTarget > sSnowScaleMax || p->scaleTarget < 100) {
+                p->scale = p->scaleTarget = sSnowScaleMax;
             }
             n = gWeather.alphaSmall >> 1;
-            p->alpha = p->alphaTarget = (f32)n + (f32)((255 - n) * p->scale) / D_801ED668;
-            p->velY = gWeather.velY * 0.25 + (f32)(gWeather.velY * p->scale) / D_801ED668;
+            p->alpha = p->alphaTarget = (f32)n + (f32)((255 - n) * p->scale) / sSnowScaleMax;
+            p->velY = gWeather.velY * 0.25 + (f32)(gWeather.velY * p->scale) / sSnowScaleMax;
         }
     }
 

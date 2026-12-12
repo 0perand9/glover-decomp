@@ -644,3 +644,12 @@ func_801B1498 was edited in place, so a branch that still spells
 `ballPushSpeed` for 0x801B1498 must be renamed by hand before
 `rename.py apply --merge` (which would otherwise read it as the new
 ballPushSpeed).
+
+Naming round 3, group C (feat/names-c, 2026-12-12): include/game.h
+and include/screen.h's shared declarations renamed by notes/names/flow.tsv and frontend.tsv ("round 3"
+blocks): the HUD's ScreenSprs (gHudBossBars, gHudHealthFull/Empty,
+gHudLivesSpr, gHudGaribSpr, gHudTubeSprs), gModeTicks, gCanLocateGaribs,
+the sprite display-list buffers (gScreenSprDl0/1 and their limits),
+ListB.unk78 -> dlNext, and Backdrop's members (parent, offsetX/Y, sprite,
+spriteWrap, x, y, scaleX/Y, flipX/Y, visible, scroll, anchorX, r, g, b).
+Re-run `rename.py apply --merge` on both tables after a merge.

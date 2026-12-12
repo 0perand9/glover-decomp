@@ -1084,32 +1084,32 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         texFind((void **)&bd->tex, key, 1);
         bd->tex->height--;
         landReadS16s(shorts, pp, 3);
-        bd->unk0C = shorts[0];
-        bd->unk10 = shorts[1];
+        bd->offsetX = shorts[0];
+        bd->offsetY = shorts[1];
         bd->depth = shorts[2];
         landReadS16(&bd->unk66, pp);
-        landReadS16(&bd->unk58, pp);
-        landReadS16(&bd->unk5A, pp);
+        landReadS16(&bd->scaleX, pp);
+        landReadS16(&bd->scaleY, pp);
         landRead(&bd->unk5C, pp, 2);
         landRead(&bd->unk5E, pp, 2);
-        landReadS16(&bd->unk62, pp);
+        landReadS16(&bd->scroll, pp);
         landReadS16(&bd->unk64, pp);
         landReadS16(&shorts[0], pp);
         if (gGameState[0].level >= LEVEL_HUB_1 && gGameState[0].level < LEVEL_CAVE) {
-            bd->unk6C = D_801ED40C[gGameState[0].level][0];
-            bd->unk6D = D_801ED40C[gGameState[0].level][1];
-            bd->unk6E = D_801ED40C[gGameState[0].level][2];
+            bd->r = gHubBackdropTint[gGameState[0].level][0];
+            bd->g = gHubBackdropTint[gGameState[0].level][1];
+            bd->b = gHubBackdropTint[gGameState[0].level][2];
             bd->alpha = 0xFF;
         } else {
-            bd->unk6C = 0xFF;
-            bd->unk6D = 0xFF;
-            bd->unk6E = 0xFF;
+            bd->r = 0xFF;
+            bd->g = 0xFF;
+            bd->b = 0xFF;
             bd->alpha = 0xFF;
         }
         if (shorts[0] != 0) {
-            bd->unk08 = &gBackdrops.sentinel;
+            bd->parent = &gBackdrops.sentinel;
             for (word = 0; word < shorts[0]; word++) {
-                bd->unk08 = bd->unk08->next;
+                bd->parent = bd->parent->next;
             }
         }
         return 1;

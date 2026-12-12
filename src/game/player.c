@@ -901,7 +901,7 @@ static s32 playerCanEnterState(s32 state) {
             if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
-            if (gPlayerStats[PSTAT_POTION] == POWERUP_NONE && !(gCheatsOn & CHEAT_BIT(CHEAT_LOCATE_GARIBS)) && D_801E7464 == 0) {
+            if (gPlayerStats[PSTAT_POTION] == POWERUP_NONE && !(gCheatsOn & CHEAT_BIT(CHEAT_LOCATE_GARIBS)) && gCanLocateGaribs == 0) {
                 break;
             }
             gPlayerStats[24] = gPlayerStats[PSTAT_CAST] = gPlayerStats[PSTAT_POTION];
@@ -1508,7 +1508,7 @@ void playerSetState(s32 state) {
             rate = 8.0f;
             break;
         case POWERUP_NONE:
-            if (!(gCheatsOn & CHEAT_BIT(CHEAT_LOCATE_GARIBS)) && D_801E7464 == 0) {
+            if (!(gCheatsOn & CHEAT_BIT(CHEAT_LOCATE_GARIBS)) && gCanLocateGaribs == 0) {
                 return;
             }
             if (gGaribTotal > gPlayerStats[PSTAT_GARIBS]) {

@@ -78,9 +78,7 @@ s32 gCheatTextTick = 1;
 CheatNote gCheatNotes[4] = {
     { 0x49, 0x80 }, { 0x6F, 0x80 }, { 0x6E, 0x80 }, { 0x6D, 0x80 },
 };
-/* The codes. src/game/nmetype.c reaches record 0's code as a symbol of its
- * own, D_801F21DC, which linker_scripts/hardcoded_syms.txt gives as an offset
- * from this array. */
+/* The codes. The hub chickens (nmetype.c) play a record's code as a tune. */
 Cheat gCheats[CHEAT_COUNT] = {
     { "LOCATE GARIBS", { 2, 1, 3, 0, 2, 1, 2, 2 }, 0 },
     { "CALL BALL", { 1, 2, 2, 1, 3, 2, 0, 1 }, 0 },

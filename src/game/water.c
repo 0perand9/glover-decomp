@@ -508,7 +508,7 @@ static void underwaterUpdate(void) {
         g = D_8028D7E0.g;
         b = D_8028D7E0.b;
         dist = D_8028D7E0.min;
-        alpha = (gGameState[0].level == LEVEL_HUB_7) ? D_801ED40C[6][3] : 0xFF;
+        alpha = (gGameState[0].level == LEVEL_HUB_7) ? gHubBackdropTint[6][3] : 0xFF;
     }
     d = gFog.r - r;
     if (ABS(d) > 1.0f) {

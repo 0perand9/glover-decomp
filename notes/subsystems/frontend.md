@@ -122,9 +122,9 @@ the drawn ones.
   empty stubs, named for where they are used (refactor step 2).
 - D_801E58B0 (written, never read), D_801F69D0 (six ScreenSpr only
   stepped), title.c's D_801E65E8/D_801E65F8 (eased, never used), records.c's
-  D_801F6CBC and D_801E6690 (computed, never read), the HUD settings
-  D_801ED640..D_801ED668, and the words nothing references (marked UNKNOWN
-  at their definitions).
+  D_801F6CBC and D_801E6690 (computed, never read), and the words nothing
+  references (marked UNKNOWN at their definitions). The HUD settings
+  D_801ED640..D_801ED668 are named in round 3 (below).
 - (Named in the follow-up round: D_801E58B8 gMenuKeepBanks, D_801F6CB0
   gCreditsLine, and messages.c's tables, gMsgPressStart .. gMsgGo,
   gBuildTag, gCreditsList, gTipsEnglish/French/German; frontend.tsv.)
@@ -135,6 +135,28 @@ the drawn ones.
   MenuItemKind, MenuFadeDir), text.h (TextFont, TextAlign, TextState),
   screen.h (SprAnimMode, SPR_FLAG_*, DebrisKind, DEBRIS_*) and messages.h
   (Language and the fixed rows).
+
+## Round 3 (2026-12-12)
+
+Named (frontend.tsv, "round 3"): hudDrawStatus's settings (sHudBarStepY,
+sHudBarTop, sHudBarLeft, sHudBarSparks, sPadButtonLitFrames, sPadStickDiv,
+sPadStickX/Y), debrisUpdate's (sDebrisDriftMove/Turn, sSnowScaleRate/Max),
+gHubBackdropTint, gFlythruLine0..2, sDlSpr1Cycle, gSprViewProj,
+gSprFogScale, the sprite display-list buffers gScreenSprDl0/1 and their
+limits, gTextBitmaps / gTextDl (gTextSprite's arrays), ListB.dlNext,
+Backdrop's members (parent, offsetX/Y, sprite, spriteWrap, x, y, scaleX/Y,
+flipX/Y, visible, scroll, anchorX, r, g, b), Unk801F1B24.frames, screen.c's
+Boss view (segments, segmentFill), and hudDrawStatus's local `jitter`.
+
+Still unnamed: the computed-never-read values above (D_801E58B0,
+D_801F69D0, D_801E65E8/F8, D_801F6CBC, D_801E6690); D_801ED638 (a margin
+backdropPlaceAll adds to a scroller's half height; 0); Backdrop.unk5C/unk5E
+(the high bytes of the two halfwords landload.c reads, never used),
+unk64/unk66 (read from the level file; unk66 shifts a scroller's y);
+ScreenDebris.unk16/unk20/unk24/unk6C, Slide.unk0C, Meter.unk10, Spr.unk1C;
+text.c's D_80284F58/D_80289458 (inner labels of gScreenSprDl1/0 that
+textEmit's bound is computed from); D_8028DCF8 (gDebris + 0x28, the
+relocation the ROM uses).
 
 ## Requests to other owners
 
