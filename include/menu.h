@@ -81,7 +81,7 @@ struct Fog {
 
 /* Unk801F1B24: one definition for 3 files (8010E0D0, 80117020, 8011C7F0). The text is src/game/menu.c's. */
 struct Unk801F1B24 {
-    /* 0x00 */ void *unk00;
+    /* 0x00 */ void *frames;
     /* 0x04 */ u8    pad04[0xC];
 }; /* 0x10 */
 

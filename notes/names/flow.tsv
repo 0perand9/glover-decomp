@@ -501,3 +501,7 @@ var	D_8028F618	gHudHealthEmpty	-	the "health02.bmp" ScreenSpr loadLevel builds; 
 var	D_8028F708	gHudLivesSpr	-	the "numlives01.bmp" ScreenSpr loadLevel builds; hudDrawStatus draws it at (280, 210) with gHudMeters[3] (the lives) as scale and alpha
 var	D_80289320	gHudGaribSpr	-	the "acard0001.bmp" ScreenSpr (frames gPclTex[12]) loadLevel builds; hudDrawStatus draws it with gHudMeters[0] (the garibs) while the level has garibs; collect.c bursts sparks from it on a collection
 var	D_8028F3D0	gHudTubeSprs	-	the "testube.bmp" ScreenSprs loadLevel builds; hudDrawStatus's second pass puts one on top of each power-up bar it drew
+member	unk04	cornerY	Unk80299244	levelcode.c's view of the Wind D_80299244 points to (gWindList.sentinel.prev): +4 is Wind.corner[1], the wind box's bottom; piratesBonusUpdate subtracts it from the water's level
+member	unk10	sizeY	Unk80299244	the same view: +0x10 is Wind.size[1], the box's height; piratesBonusUpdate sets it so the box reaches the water's surface (waterFind(0x9F)->level)
+member	unk1C	pixels	Unk8029F458	game.c's view of the Texture D_8029F458 (gBallTextures[6]) points to: +0x1C is Texture.pixels; caveUpdate stores it through D_8029F45C (a "cball" dlRelocate record, include/player.h) every frame
+member	unk20	palette	Unk8029F458	the same view: +0x20 is Texture.palette; caveUpdate stores it through D_8029FA5C (likewise)

@@ -87,9 +87,9 @@ static Vec3f sBossCamFollow;
  * the one at +0x10. */
 typedef struct Unk80299244 {
     /* 0x00 */ u8  pad00[4];
-    /* 0x04 */ f32 unk04;
+    /* 0x04 */ f32 cornerY;
     /* 0x08 */ u8  pad08[8];
-    /* 0x10 */ f32 unk10;
+    /* 0x10 */ f32 sizeY;
 } Unk80299244;
 extern Unk80299244 *D_80299244;
 
@@ -1143,7 +1143,7 @@ static void piratesBonusUpdate(void) {
         }
     }
     gCamera.baseHeight = 200.0f;
-    D_80299244->unk10 = waterFind(0x9F)->level - D_80299244->unk04;
+    D_80299244->sizeY = waterFind(0x9F)->level - D_80299244->cornerY;
 }
 
 /* On frame 0, for each of five bits of the save slot (bit i of unk08, or for

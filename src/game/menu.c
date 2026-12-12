@@ -336,7 +336,7 @@ done:
             jfree(&D_8028F7DC[i].unk00);
         }
         for (i = 0; i < 38; i++) {
-            jfree(&gPclTex[i].unk00);
+            jfree(&gPclTex[i].frames);
         }
         freeBackdrops();
         return 1;
@@ -420,7 +420,7 @@ void killTitle(void) {
         jfree(&D_8028F7DC[i].unk00);
     }
     for (i = 0; i < 38; i++) {
-        jfree(&gPclTex[i].unk00);
+        jfree(&gPclTex[i].frames);
     }
     for (screenSpr = gScreenSprs.sentinel.next; screenSpr != &gScreenSprs.sentinel; screenSpr = nextScreenSpr) {
         nextScreenSpr = screenSpr->next;

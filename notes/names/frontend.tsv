@@ -566,3 +566,6 @@ member	unk68	anchorX	Backdrop	backdropPlaceAll stores a scroller's x + half widt
 member	unk6C	r	Backdrop	the node's prim colour (gDPSetPrimColor in backdropDrawAll, with alpha); landload.c tints hub backdrops from gHubBackdropTint
 member	unk6D	g	Backdrop	as r
 member	unk6E	b	Backdrop	as r
+member	unk00	frames	Unk801F1B24	the other files' view of gPclTex (particle.c's PclTex, 0x10 each): +0 is PclTex.frames, the pictures pclInit jallocs ("SFL_Tex") and binds; freeScn and freeLevel2 (game.c) jfree it
+member	unk00	segments	Boss	screen.c's view of the boss's health (through D_802997BC): hudDrawStatus draws one gHudBossBars sprite per full segment
+member	unk30	segmentFill	Boss	the same view: the partly drained segment, 0..20; hudDrawStatus scales and fades the next bar by it and flashes it white at 20

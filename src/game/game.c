@@ -335,7 +335,7 @@ static void freeScn(void) {
         jfree(&D_8028F7DC[i].unk00);
     }
     for (i = 0; i < 38; i++) {
-        jfree(&gPclTex[i].unk00);
+        jfree(&gPclTex[i].frames);
     }
     for (b = gScreenSprs.sentinel.next; b != &gScreenSprs.sentinel; b = bnext) {
         bnext = b->next;
@@ -513,7 +513,7 @@ static void freeLevel2(s32 all) {
         }
     }
     for (i = 0; i < 38; i++) {
-        jfree(&gPclTex[i].unk00);
+        jfree(&gPclTex[i].frames);
     }
     for (i = 0; i < gNmeCount; i++) {
         for (j = 0; j < 30; j++) {
@@ -2805,8 +2805,8 @@ void gameOverUpdate(void) {
  * through D_8029F45C and D_8029FA5C every frame, and the ball's carry speed. */
 typedef struct Unk8029F458 {
     /* 0x00 */ u8  pad00[0x1C];
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ s32 unk20;
+    /* 0x1C */ s32 pixels;
+    /* 0x20 */ s32 palette;
 } Unk8029F458;
 
 extern Unk8029F458 *D_8029F458;
@@ -2838,8 +2838,8 @@ static void caveUpdate(void) {
     }
     ballTextureMixKind(BALL_KIND_CBALL);
     ballBlendPalette(BALL_KIND_CBALL, BALL_KIND_NORMAL, 1.0f);
-    *D_8029F45C = D_8029F458->unk1C;
-    *D_8029FA5C = D_8029F458->unk20;
+    *D_8029F45C = D_8029F458->pixels;
+    *D_8029FA5C = D_8029F458->palette;
     if (gPlayerActor.anim->seg == 0x17) {
         actorSteerAngle(&gPlayerActor, STEER_HALF);
         eulerToQuat(&gPlayerActor.orient, &gPlayerActor.rot.x);

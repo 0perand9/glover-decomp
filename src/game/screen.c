@@ -59,9 +59,9 @@ typedef f32 Mtx4[4][4];
 /* Only the two boss fields the HUD reads: the number of full health-bar
  * segments (lb, so signed) and the partial segment's fill, 0..20. */
 typedef struct Boss {
-    /* 0x00 */ s8  unk00;
+    /* 0x00 */ s8  segments;
     /* 0x01 */ u8  pad01[0x2F];
-    /* 0x30 */ s16 unk30;
+    /* 0x30 */ s16 segmentFill;
 } Boss;
 
 extern ScreenDebris  gDebris[];
@@ -1360,17 +1360,17 @@ static void hudDrawStatus(void) {
          * pointers -- as a scalar `Boss *` the function drops to 1064 -- and
          * the alpha (unk23) is stored before the x position (unk0C), which is
          * the ROM's store order; swapping the two statements gives 1073. */
-        for (i = 0; i < D_802997BC[0]->unk00; i++) {
+        for (i = 0; i < D_802997BC[0]->segments; i++) {
             gHudBossBars[i].x = (f32)(i * 0x20 + 0x2C);
             screenSprDraw(&gHudBossBars[i]);
         }
-        if (D_802997BC[0]->unk30 == 0) {
+        if (D_802997BC[0]->segmentFill == 0) {
             return;
         }
-        gHudBossBars[i].scaleY = gHudBossBars[i].scaleX = ((0x14 - D_802997BC[0]->unk30) << 7) + 0x400;
-        gHudBossBars[i].a = D_802997BC[0]->unk30 * 255 / 20;
+        gHudBossBars[i].scaleY = gHudBossBars[i].scaleX = ((0x14 - D_802997BC[0]->segmentFill) << 7) + 0x400;
+        gHudBossBars[i].a = D_802997BC[0]->segmentFill * 255 / 20;
         gHudBossBars[i].x = (f32)(i * 0x20 + 0x40);
-        if (D_802997BC[0]->unk30 >= 0x14) {
+        if (D_802997BC[0]->segmentFill >= 0x14) {
             r = gHudBossBars[i].r;
             g = gHudBossBars[i].g;
             b = gHudBossBars[i].b;
@@ -1379,7 +1379,7 @@ static void hudDrawStatus(void) {
             gHudBossBars[i].b = 0xFF;
         }
         screenSprDraw(&gHudBossBars[i]);
-        if (D_802997BC[0]->unk30 < 0x14) {
+        if (D_802997BC[0]->segmentFill < 0x14) {
             return;
         }
         gHudBossBars[i].r = r;
