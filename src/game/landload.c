@@ -1466,7 +1466,9 @@ static s32 landOpPlatMvSpn(s16 op, u8 **pp, Plat *plat) {
 }
 
 /* The smaller of two ints, in the one spelling the ROM has at both uses
- * (notes/matching/landload.md). */
+ * (notes/matching/landload.md). PR/gbi.h's MIN tests the other way round,
+ * which the ROM does not show here. */
+#undef MIN
 #define MIN(a, b) ((a) > (b) ? (b) : (a))
 
 /* Three script opcodes that each make a row of platforms, one "Plat_Plane"
