@@ -2956,7 +2956,7 @@ static void playerStateUpdate(void) {
             /* inside the speed test: ROM 0x8016EBA0 `bc1f` goes to the tail,
              * not to the unk000 test at 0x8016ECDC */
             if (gPlayerActor.col->planes[0] != NULL) {
-                vec3AddScaled(&vec, &gPlayerActor.pos, gPlayerActor.col->planes[0],
+                vec3AddScaled(&vec, &gPlayerActor.pos, &gPlayerActor.col->planes[0]->n,
                               (f32)(-gPlayerActor.radius * 0.88));
                 vec.x = vec.x + (f32)(randInt(7) - 3);
                 vec.z = vec.z + (f32)(randInt(7) - 3);

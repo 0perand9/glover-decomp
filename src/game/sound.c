@@ -533,7 +533,7 @@ void musicPlay(u8 song) {
         return;
     }
     gMusic.data = gSfxBank + (D_B04E3EE0 - D_B04DA9A0);
-    DMAMemory((s32)gMusic.data, start, end);
+    DMAMemory(gMusic.data, start, end);
     gMusic.handle = sndPlaySongBank(gMusicBank.bank, gMusic.data);
     while (!sndIsPlaying(gMusic.handle)) {
     }

@@ -503,7 +503,7 @@ s32 DMAGetSize(u8 *start, u8 *end) {
 /* Load the ROM file [start, end) to dst. A compressed file is read whole
  * into a temporary block and unpacked from there, skipping the 8-byte header;
  * anything else is read straight in. */
-void DMAMemory(u8 *dst, u8 *start, u8 *end) {
+void DMAMemory(void *dst, u8 *start, u8 *end) {
     s32 size = end - start;
     u32 out;
     u32 *p;
