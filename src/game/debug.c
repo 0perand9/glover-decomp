@@ -297,7 +297,7 @@ static void debugControls(void) {
     if (gCheatsOn & CHEAT_BIT(CHEAT_CALL_BALL)) {
         if (gPads[gPadPort].pressed[PAD_L] != 0) {
             if (playerHoldsBall() == 0) {
-                if (gBall.owner != (Plat *)&gPlayerActor) {
+                if (gBall.owner != &gPlayerActor) {
                     nmeReleaseBall();
                     /* Through one pointer, as the ROM requires: notes/matching/debug.md. */
                     act = &gBall;

@@ -66,7 +66,7 @@ struct Player {
     /* 0x004 */ s16    unk04;      /* the head's decrement: la $a0 + lh/sh 0($a0),
                                     * where a plain scalar folds both */
     /* 0x006 */ u8     unk06[2];
-    /* 0x008 */ void  *unk08;
+    /* 0x008 */ s32    unk08;
     /* 0x00C */ s32    unk0C;
     /* 0x010 */ s16    lastState;
     /* 0x012 */ s16    stateFrames;

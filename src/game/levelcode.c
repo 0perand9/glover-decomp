@@ -541,7 +541,7 @@ static void carnivalBossUpdate(void) {
                 objFind(&gBossWeapon.model, crcString("boxingg.ndo"), 0, 0);
                 animReset(&gBossWeapon);
                 gBossWeapon.col->sphereCount = 2;
-                mdlFindNode(gBossWeapon.model->root, crcString("bglvh"))->hit = &gBossWeapon.col->spheres[1].unk00;
+                mdlFindNode(gBossWeapon.model->root, crcString("bglvh"))->hit = &gBossWeapon.col->spheres[1];
                 gBossWeapon.col->spheres[1].flags = HIT_IGNORE_WORLD | HIT_ABSOLUTE;
                 gBossWeapon.col->spheres[1].unk1C = gBossWeapon.col->spheres[1].unk18 = 20.0f;
                 gBossWeapon.pos = gBall.col->plats[2]->act.pos;
