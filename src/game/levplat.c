@@ -31,6 +31,7 @@
 #include "landload.h"
 #include "main.h"
 #include "maths.h"
+#include "nme.h"
 #include "nmeai.h"
 #include "nmetype.h"
 #include "objbank.h"
@@ -59,7 +60,6 @@ extern u8    *D_801F0118[];
 extern f32    D_801EE1F8;
 extern f32    D_801EE248;
 extern f32    D_801EE298;
-extern u8     D_802999E8[];
 extern f32    D_80299A40[];
 
 /* This object's .data: the levels' tuning words, in the ROM's order. */
@@ -600,9 +600,9 @@ void spBtweenUpdate(void) {
         }
         if (sSpBtweenFrames >= 0x46) {
             if (sSpBtweenFrames == 0x46) {
-                nmeSetStep(D_802999E8, 4, 1);
-                gCamera.follow = D_802999E8 + 0x34;
-                gCamera.lead = D_802999E8 + 0x58;
+                nmeSetStep(&gNmes[1], 4, 1);
+                gCamera.follow = &gNmes[1].actor.pos;
+                gCamera.lead = &gNmes[1].actor.vel;
                 gCamera.glideTo = gCamEye.pos;
             }
             gCamera.mode = 1;
