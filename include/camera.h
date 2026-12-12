@@ -83,10 +83,10 @@
 struct Camera {
     /* 0x000 */ f32   dist;       /* how far the eye keeps from its target */
     /* 0x004 */ Actor lookAt;       /* the camera's own actor; .unk34 is what the eye looks at */
-    /* 0x0E8 */ f32   unk0E8;       /* how far above the followed position it looks: lwc1 at 0x80161CD0
+    /* 0x0E8 */ f32   lookHeight;       /* how far above the followed position it looks: lwc1 at 0x80161CD0
                                      * (physicsLateUpdate) and at 0x8012B954 (cameoRunInst, 8012ACC0) */
-    /* 0x0EC */ f32   unk0EC;
-    /* 0x0F0 */ f32   unk0F0;       /* unk0EC as it was before camFixedShot's shot */
+    /* 0x0EC */ f32   lookY;
+    /* 0x0F0 */ f32   savedLookY;       /* lookY as it was before camFixedShot's shot */
     /* 0x0F4 */ u8    pad0F4[4];
     /* 0x0F8 */ f32   height;       /* swc1 0x0($a0) at 0x80163560 */
     /* 0x0FC */ u8    pad0FC[4];
@@ -96,45 +96,45 @@ struct Camera {
     /* 0x10C */ Vec3f *savedLead;      /* ... saved */
     /* 0x110 */ Vec3f savedLookAt;       /* unk004.unk34, saved */
     /* 0x11C */ s32   savedMode;       /* mode, saved */
-    /* 0x120 */ Vec3f savedGlideTo;       /* copied to unk134 at 0x80163114..0x80163138 */
+    /* 0x120 */ Vec3f savedGlideTo;       /* copied to glideTo at 0x80163114..0x80163138 */
     /* 0x12C */ s32   shotTimer;       /* frames left of a fixed shot */
     /* 0x130 */ s32   mode;
     /* 0x134 */ Vec3f glideTo;
     /* 0x140 */ Vec3f savedEye;       /* the eye's position, saved */
-    /* 0x14C */ s32   unk14C;
-    /* 0x150 */ f32   unk150;       /* lwc1 at 0x80163808 */
-    /* 0x154 */ f32   unk154;       /* lwc1 at 0x80163874 */
-    /* 0x158 */ f32   unk158;
+    /* 0x14C */ s32   bearingTurn;
+    /* 0x150 */ f32   bearing;       /* lwc1 at 0x80163808 */
+    /* 0x154 */ f32   bearingSpeed;       /* lwc1 at 0x80163874 */
+    /* 0x158 */ f32   heldBearing;
     /* 0x15C */ f32   wantDist;
     /* 0x160 */ f32   baseHeight;
     /* 0x164 */ s32   unk164;       /* lw at 0x80163FB4 */
-    /* 0x168 */ s32   unk168;       /* lw at 0x80163390, sw at 0x801643F4 */
+    /* 0x168 */ s32   slopeRise;       /* lw at 0x80163390, sw at 0x801643F4 */
     /* 0x16C */ s16   turnTimer;       /* lh at 0x8016321C */
     /* 0x170 */ f32   turnTo;       /* lwc1 at 0x8016322C */
-    /* 0x174 */ f32   unk174;       /* swc1 at 0x8016DC70 (playerStateUpdate) */
-    /* 0x178 */ s16   unk178;       /* 80165340, 8011AB30: sh at 0x8011AE0C, 0x8011BEDC, 0x80167E9C,
+    /* 0x174 */ f32   lookSpeed;       /* swc1 at 0x8016DC70 (playerStateUpdate) */
+    /* 0x178 */ s16   lookSpeedDelay;       /* 80165340, 8011AB30: sh at 0x8011AE0C, 0x8011BEDC, 0x80167E9C,
                                      * 0x8016DC68; lh/sh at 0x8016215C/70 */
     /* 0x17A */ u8    pad17A[2];
-    /* 0x17C */ f32   unk17C;       /* 80179810 (swc1 at 0x8017EA94); lwc1 at 0x80162030 and 0x801620D8,
+    /* 0x17C */ f32   sideLead;       /* 80179810 (swc1 at 0x8017EA94); lwc1 at 0x80162030 and 0x801620D8,
                                      * swc1 at 0x801620FC. 80133E60 had it s32 from `sw $zero` at
                                      * 0x80136684, which is how this cc1 stores a float zero */
-    /* 0x180 */ f32   unk180;       /* the sideways lead unk17C eases toward: swc1 at 0x80161FE0 */
-    /* 0x184 */ f32   unk184;       /* 80179810 (swc1 at 0x8017EA8C); swc1 at 0x80159760 */
+    /* 0x180 */ f32   sideLeadTarget;       /* the sideways lead sideLead eases toward: swc1 at 0x80161FE0 */
+    /* 0x184 */ f32   sideLeadVel;       /* 80179810 (swc1 at 0x8017EA8C); swc1 at 0x80159760 */
     /* 0x188 */ f32   wallDepth[4];    /* depth in each of the eye's four contact planes */
-    /* 0x198 */ f32   unk198;
-    /* 0x19C */ f32   unk19C;
+    /* 0x198 */ f32   wallNear;
+    /* 0x19C */ f32   wallNearTarget;
     /* 0x1A0 */ s32   unk1A0;       /* 80139D70 (it was `s32 D_8028FB68` there) */
-    /* 0x1A4 */ s32   unk1A4;
+    /* 0x1A4 */ s32   tracking;
     /* 0x1A8 */ s32   wallStop;       /* camPushOffWalls's result, sw 0x0($s0) at 0x80163B80 */
-    /* 0x1AC */ s32   unk1AC;
-    /* 0x1B0 */ s32   unk1B0;       /* sw at 0x801643E8 */
-    /* 0x1B4 */ s32   unk1B4;
+    /* 0x1AC */ s32   bearingHold;
+    /* 0x1B0 */ s32   prevBearingHold;       /* sw at 0x801643E8 */
+    /* 0x1B4 */ s32   sideLeadOn;
     /* 0x1B8 */ s32   unk1B8;
     /* 0x1BC */ f32   prevPitch;       /* the eye's pitch and yaw before camFaceLookAt */
     /* 0x1C0 */ f32   prevYaw;
     /* 0x1C4 */ u8    pad1C4[4];
-    /* 0x1C8 */ s16   unk1C8;
-    /* 0x1CC */ s32   unk1CC;
+    /* 0x1C8 */ s16   riseFrames;
+    /* 0x1CC */ s32   shotFreeze;
 };                                      /* 0x1D0 shown */
 
 /* Cam: the title-screen camera at 0x802978E8 (debug.c defines it): a
@@ -188,6 +188,6 @@ extern Actor gCamEye;
 extern Camera gCamera;
 /* camera.c's last word; input.c reads it: set to leave the look-around
  * view. */
-extern s32 D_8028FB98;
+extern s32 gLookLeaving;
 
 #endif /* CAMERA_H */

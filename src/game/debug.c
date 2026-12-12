@@ -98,7 +98,7 @@ void levelLateUpdate(void) {
     if (gCheatsOn & CHEAT_BIT(CHEAT_CONTROL_BALL)) {
         ballCamModeEnter();
     }
-    if (gCamera.unk1A4 == 0 && gWorldFrozen == 0) {
+    if (gCamera.tracking == 0 && gWorldFrozen == 0) {
         dir.x = 0.0f;
         dir.y = 0.0f;
         dir.z = 100.0f;

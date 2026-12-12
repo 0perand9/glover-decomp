@@ -1143,8 +1143,8 @@ static void graphicsThread(s32 arg0) {
             }
             if (gGameState[0].level >= LEVEL_INTRO) {
                 if (gActors.sentinel.next->anim == NULL || gActors.sentinel.next->anim->ended == 0) {
-                    gCamEye.pos = gCamColSphEye.unk00;
-                    gCamera.lookAt.pos = gCamColSphLook.unk00;
+                    gCamEye.pos = gCamColSphEye.pos;
+                    gCamera.lookAt.pos = gCamColSphLook.pos;
                 }
                 gPlayerActor.alpha = 0;
                 gBall.alpha = 0;
@@ -1422,7 +1422,7 @@ static void levelUpdate(void) {
     }
     if (gWorldFrozen == 0) {
         profStart(PROF_MAIN, "Main");
-        if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 4) == 0) {
+        if (gCamera.shotTimer == 0 || (gCamera.shotFreeze & 4) == 0) {
             nmeUpdateAll();
         }
         profStop(PROF_MAIN);
@@ -1445,7 +1445,7 @@ static void levelUpdate(void) {
         }
         actorUpdate(&gCamEye);
         gPlayer.unk55C &= ~1;
-        if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 2) == 0) {
+        if (gCamera.shotTimer == 0 || (gCamera.shotFreeze & 2) == 0) {
             bulletUpdateAll();
         }
     }
@@ -1470,7 +1470,7 @@ static void levelUpdate(void) {
         camSwing();
         shadowsProbe();
         lightsUpdate();
-        if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 2) == 0) {
+        if (gCamera.shotTimer == 0 || (gCamera.shotFreeze & 2) == 0) {
             ventsUpdate();
         }
         quakeUpdate();

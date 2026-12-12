@@ -978,20 +978,20 @@ static s32 landOpScenery(s16 op, u8 **pp) {
             gCamColSphs = jalloc(10 * sizeof(Hit), 1, "CamColSph");
             gCamColSphCount = 0;
             mesh->hit = &gCamColSphEye;
-            gCamColSphEye.unk00.x = gCamColSphEye.unk00.y = gCamColSphEye.unk00.z = 0.0f;
+            gCamColSphEye.pos.x = gCamColSphEye.pos.y = gCamColSphEye.pos.z = 0.0f;
         } else if (shorts[0] == 1) {
             mesh->hit = &gCamColSphLook;
-            mesh->hit->unk00.x = 0.0f;
-            mesh->hit->unk00.y = 0.0f;
-            mesh->hit->unk00.z = 100.0f;
+            mesh->hit->pos.x = 0.0f;
+            mesh->hit->pos.y = 0.0f;
+            mesh->hit->pos.z = 100.0f;
         } else {
             mesh->hit = &gCamColSphs[gCamColSphCount++];
-            mesh->hit->unk00.x = 0.0f;
-            mesh->hit->unk00.y = 0.0f;
-            mesh->hit->unk00.z = 0.0f;
+            mesh->hit->pos.x = 0.0f;
+            mesh->hit->pos.y = 0.0f;
+            mesh->hit->pos.z = 0.0f;
         }
         mesh->hit->flags = HIT_ABSOLUTE;
-        mesh->hit->unk18 = 0;
+        mesh->hit->radius = 0;
     }
     if (op == LAND_OP_BKG_ACTOR || op == LAND_OP_LAND_ACTOR || op == LAND_OP_BKG_ACTOR_ANIM) {
         if (op == LAND_OP_BKG_ACTOR || op == LAND_OP_BKG_ACTOR_ANIM) {

@@ -244,7 +244,7 @@ static void mdlRelocate(Obj *node, s32 base) {
     if (sp != 0) {
         node->unk2C = (MdlSpr *) objReloc((s32) node->unk2C, base);
         for (i = 0; i < node->unk28; i++) {
-            texFind(&node->unk2C[i], node->unk2C[i].unk00, 1);
+            texFind(&node->unk2C[i], node->unk2C[i].pic, 1);
         }
     }
     sp = node->unk18;

@@ -17,7 +17,7 @@ D_80269F70 = 0x80269F70;
  * so it is an assembler pool entry, not a cc1 constant (cc1 always 8-aligns a
  * double). spimdisasm sees eight bytes at an 8-aligned address and emits one
  * bogus ".double 0.0078125...", leaving the real second constant unlabelled.
- * func_80145298 cannot be decompiled without a name for it. */
+ * playerOrientFromNode cannot be decompiled without a name for it. */
 D_801060DC = 0x801060DC;
 
 /* "Plat_Plane" -- pooled by landLoad (now C, so the string is an
@@ -165,7 +165,6 @@ D_80299244 = gWindList + 0x34;
  * named, gone when it spells the element and member. */
 D_802997BC = gNmes + 0x0D4; /* screen.c: &gNmes[0] + 0xD4 */
 D_80299960 = gNmes + 0x278; /* game.c: gNmes[0] + 0x278 */
-D_8029999C = gNmes + 0x2B4; /* draw.c: gNmes[0] + 0x2B4 */
 D_802999E8 = gNmes + 0x300; /* levplat.c: &gNmes[1] */
 D_80299A40 = gNmes + 0x358; /* levplat.c: gNmes[1] + 0x58 */
 
@@ -193,14 +192,11 @@ D_8028F7DC = gTexBanks + 0x4;
  * (notes/reconcile/BLOCKERS.md). An offset; that file's debt. */
 D_802904D4 = gPlatList + 0x4;
 
-/* Names for members of the camera's and the player's records, which
- * src/game/camera.c and src/game/player.c define (their .bss), declared
- * by other files as globals of their own. Offsets, not numbers; each is a
- * debt of the file named. D_80290300 is the Blk view of the player actor
- * from +0x28 (include/player.h; bullet.c, ball.c). */
-D_8028F914 = gCamEye + 0x34;  /* draw.c: the eye actor's unk34 */
+/* A name for part of the player's actor, which src/game/player.c defines
+ * (its .bss), declared by other files as a global of its own: the Blk view
+ * of the player actor from +0x28 (include/player.h; bullet.c, ball.c). An
+ * offset, not a number; a debt of those files. */
 D_80290300 = gPlayerActor + 0x28;  /* the player actor from +0x28, as Blk */
-D_80290374 = gPlayerActor + 0x9C;  /* draw.c: the player actor's unk9C */
 
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (nameScrUpdate's `char buf[20] = "M";`, jal at 0x80119CA4).

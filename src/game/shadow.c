@@ -563,7 +563,7 @@ void shadowsDraw(void) {
                     shadowDraw(&a->pos, &a->shadow->ground->n, a->shadow->size, a->shadow->groundDist, a->shadow->alpha,
                                   (Vtx *)&a->shadow->quad, &gUpAxisAngle.xyz);
                 } else {
-                    shadowDraw(&a->col->spheres[a->shadow->sphere - 1].unk0C, &a->shadow->ground->n,
+                    shadowDraw(&a->col->spheres[a->shadow->sphere - 1].prevPos, &a->shadow->ground->n,
                                   a->shadow->size, a->shadow->groundDist, a->shadow->alpha, (Vtx *)&a->shadow->quad,
                                   &gUpAxisAngle.xyz);
                 }
@@ -642,7 +642,7 @@ void shadowsProbe(void) {
             if (a->shadow->sphere == 0) {
                 a->shadow->groundDist = findFloor(&a->pos, &a->shadow->ground, &plat, a->col);
             } else {
-                a->shadow->groundDist = findFloor(&a->col->spheres[a->shadow->sphere - 1].unk00,
+                a->shadow->groundDist = findFloor(&a->col->spheres[a->shadow->sphere - 1].pos,
                                                 &a->shadow->ground, &plat, a->col);
             }
         }

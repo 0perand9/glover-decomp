@@ -2976,7 +2976,7 @@ static void caveUpdate(void) {
                             gGameState[0].caveStep = 0;
                             gSaveSlots[gSaveSlotIndex].hubLevel++;
                             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
-                            gBall.col->spheres[0].unk1C *= 2.0f;
+                            gBall.col->spheres[0].targetRadius *= 2.0f;
                             D_801EFCF8 = 0;
                             gBall.pos.x = 0.0f;
                             gBall.pos.y = -5000.0f;
@@ -3835,19 +3835,19 @@ static void outroUpdate(void) {
     }
     t = gActors.sentinel.next->anim->frame;
     if (t > 200.0f && t < 260.0f) {
-        VSUB(&vec, &gCamColSphs[0].unk0C, &gCamColSphs[0].unk00);
+        VSUB(&vec, &gCamColSphs[0].prevPos, &gCamColSphs[0].pos);
         if (randInt(30) < 20) {
-            bulletSpawnScaled(&gCamColSphs[0].unk00, &vec, 6, 3.0f, 2.0f);
+            bulletSpawnScaled(&gCamColSphs[0].pos, &vec, 6, 3.0f, 2.0f);
         } else {
-            bulletSpawnScaled(&gCamColSphs[0].unk00, &vec, 0x11, 2.0f, 1.5f);
+            bulletSpawnScaled(&gCamColSphs[0].pos, &vec, 0x11, 2.0f, 1.5f);
         }
     }
     if (t >= 428.0f && t < 429.0f) {
-        pclRingScaled(&gCamColSphs[0].unk00, 4, 0.0f, 2.0f);
+        pclRingScaled(&gCamColSphs[0].pos, 4, 0.0f, 2.0f);
     }
     if (t > 450.0f && t < 500.0f) {
         if (gModeFrames & 1) {
-            vec = gCamColSphs[0].unk00;
+            vec = gCamColSphs[0].pos;
             vec.y -= 14.0f;
             vec.x += randInt(9) - 4;
             vec.z += randInt(9) - 4;
@@ -3857,8 +3857,8 @@ static void outroUpdate(void) {
     if (t >= sOutroThrowFrame && t < sOutroThrowFrame + 1) {
         screenFadeSet(0xFF, 0xFF, 0, 0xFF, -30);
         sOutroFireball = bulletNew(7);
-        sOutroFireball->act.pos = gCamColSphs[1].unk00;
-        VSUB(&sOutroFireball->act.vel, &gCamColSphs[0].unk00, &sOutroFireball->act.pos);
+        sOutroFireball->act.pos = gCamColSphs[1].pos;
+        VSUB(&sOutroFireball->act.vel, &gCamColSphs[0].pos, &sOutroFireball->act.pos);
         vec3Normalize(&sOutroFireball->act.vel);
         VSCALE(&sOutroFireball->act.vel, 7.0f);
         bulletSetup(sOutroFireball, 0, 0);
@@ -3872,7 +3872,7 @@ static void outroUpdate(void) {
         D_801F846C = sOutroFireball->act.pos;
     }
     if (sOutroFireball != NULL) {
-        VSUB(&turn.xyz, &gCamColSphs[0].unk00, &D_801F846C);
+        VSUB(&turn.xyz, &gCamColSphs[0].pos, &D_801F846C);
         if (VEC_LEN(&turn.xyz) < sOutroFireballSpeed) {
             pclSpawn(PCL_POPB, &sOutroFireball->act.pos, &gVec3Zero, 0, 0);
             pclBurst(&sOutroFireball->act.pos, 5, PCL_STAR);
@@ -3901,7 +3901,7 @@ static void outroUpdate(void) {
                 vec.y = 0.2f;
                 vec.z = (randInt(9) - 4) / 7.0f;
             }
-            pcl = pclSpawn(PCL_SMK, &gCamColSphs[1].unk00, &vec, 0, 0);
+            pcl = pclSpawn(PCL_SMK, &gCamColSphs[1].pos, &vec, 0, 0);
             if (pcl != NULL) {
                 pcl->act.pos.y += sOutroSmokeRise;
                 pcl->spr.pos.y += sOutroSmokeRise;
@@ -3921,9 +3921,9 @@ static void outroUpdate(void) {
     if (t < 200.0f) {
         for (i = 2; i < 9; i++) {
             if (gModeFrames & 1) {
-                vec.x = gCamColSphs[i].unk00.x + randInt(19) - 9.0f;
-                vec.y = gCamColSphs[i].unk00.y + randInt(19) - 9.0f;
-                vec.z = gCamColSphs[i].unk00.z + randInt(19) - 9.0f;
+                vec.x = gCamColSphs[i].pos.x + randInt(19) - 9.0f;
+                vec.y = gCamColSphs[i].pos.y + randInt(19) - 9.0f;
+                vec.z = gCamColSphs[i].pos.z + randInt(19) - 9.0f;
                 pclSpawn(PCL_FARDUS, &vec, &gVec3Zero, 0, 0);
             }
         }
@@ -4278,7 +4278,7 @@ static void introUpdate(void) {
             pos.x = 0.707f;
             pos.y = -0.707f;
             pos.z = 0.0f;
-            vec3AddScaled(&sIntroFireballs[0]->act.pos, &gCamColSphs[2].unk00, &pos, (0x36B - gModeFrames) * 4);
+            vec3AddScaled(&sIntroFireballs[0]->act.pos, &gCamColSphs[2].pos, &pos, (0x36B - gModeFrames) * 4);
         }
     }
     if (gModeFrames >= 0x152 && gModeFrames <= 0x1A4) {
@@ -4302,10 +4302,10 @@ static void introUpdate(void) {
         }
     }
     if (gModeFrames == 0x280) {
-        pclRing(&gCamColSphs[1].unk00, 5, 1.0f);
+        pclRing(&gCamColSphs[1].pos, 5, 1.0f);
     }
     if (gModeFrames == 0x284) {
-        pclRing(&gCamColSphs[1].unk00, 3, 1.0f);
+        pclRing(&gCamColSphs[1].pos, 3, 1.0f);
     }
     if (gModeFrames == 0x1BD) {
         screenFadeSet(0xFF, 0x80, 0, 0xC8, 0);
@@ -4352,8 +4352,8 @@ static void introUpdate(void) {
         sIntroFireballs[sIntroFireballCount] = bulletNew(0);
         sIntroFireballs[sIntroFireballCount]->effect = -1;
         sIntroFireballs[sIntroFireballCount]->unk163 = -1;
-        sIntroFireballs[sIntroFireballCount]->act.pos = gCamColSphs[0].unk00;
-        VSUB(&sIntroFireballs[sIntroFireballCount]->act.vel, &gCamColSphs[0].unk00, &gCamColSphs[1].unk00);
+        sIntroFireballs[sIntroFireballCount]->act.pos = gCamColSphs[0].pos;
+        VSUB(&sIntroFireballs[sIntroFireballCount]->act.vel, &gCamColSphs[0].pos, &gCamColSphs[1].pos);
         VADD(&sIntroFireballs[sIntroFireballCount]->act.pos, &sIntroFireballs[sIntroFireballCount]->act.pos, &sIntroFireballs[sIntroFireballCount]->act.vel);
         bulletFlash(&sIntroFireballs[sIntroFireballCount]->act.pos);
         bulletSetup(sIntroFireballs[sIntroFireballCount], 0, 0);
@@ -4365,9 +4365,9 @@ static void introUpdate(void) {
     }
     for (i = 3; i < 10; i++) {
         if (gModeFrames & 1) {
-            pos.x = gCamColSphs[i].unk00.x + randInt(19) - 9.0f;
-            pos.y = gCamColSphs[i].unk00.y + randInt(19) - 9.0f;
-            pos.z = gCamColSphs[i].unk00.z + randInt(19) - 9.0f;
+            pos.x = gCamColSphs[i].pos.x + randInt(19) - 9.0f;
+            pos.y = gCamColSphs[i].pos.y + randInt(19) - 9.0f;
+            pos.z = gCamColSphs[i].pos.z + randInt(19) - 9.0f;
             pcl = pclSpawn(PCL_FARDUS, &pos, &gVec3Zero, 0, 0);
             if (pcl != NULL) {
                 if (a->anim->frame > 373.0f && a->anim->frame < 424.0f) {

@@ -277,7 +277,7 @@ static __inline void releaseMeshNode(MdlNode *n) {
         for (i = 0; i < n->nSub; i++) {
             pp = &n->sub;
             pp += i;
-            jfree(&(*pp)->unk04);
+            jfree(&(*pp)->spr);
             jfree(pp);
         }
     }
@@ -401,8 +401,8 @@ void nmeLoadType(Nme *o, s32 type) {
     p->ai.unk1A8 = -0.8f;
     p->actor.damping = (p->actor.beh->damping < 0.0f) ? 0.0f : p->actor.beh->damping;
     p->actor.flags = p->actor.beh->flags & ~0x100;
-    p->actor.col->spheres[0].unk18 = p->actor.col->spheres[0].unk1C = p->actor.beh->sphereRadius;
-    p->actor.shadow->size = p->actor.col->spheres[0].unk18 * 0.8;
+    p->actor.col->spheres[0].radius = p->actor.col->spheres[0].targetRadius = p->actor.beh->sphereRadius;
+    p->actor.shadow->size = p->actor.col->spheres[0].radius * 0.8;
     p->actor.shadow->groundDist = -1.0f;
     if (p->ai.heading != -1.0f) {
         actorLink(&p->actor);
@@ -413,7 +413,7 @@ void nmeLoadType(Nme *o, s32 type) {
         p->actor.stats->unk08 = 0;
     }
     o->ai.unk1C8 = 1.0f;
-    o->ai.unk1C4 = p->actor.col->spheres[0].unk1C + 5.0f;
+    o->ai.unk1C4 = p->actor.col->spheres[0].targetRadius + 5.0f;
     o->ai.unk18C = 0.0f;
     o->ai.unk188 = 0;
     if (o->ai.flags & NME_FLAG_GARIB_DROPPED) {
@@ -432,28 +432,28 @@ void nmeLoadType(Nme *o, s32 type) {
 
     switch (type) {
         case NME_FUMBLE:
-            o->ai.unk1C4 = p->actor.col->spheres[0].unk1C + 11.0f;
+            o->ai.unk1C4 = p->actor.col->spheres[0].targetRadius + 11.0f;
             p->actor.shadow->size = 10.0f;
-            p->actor.col->spheres[0].unk00.y = -6.0f;
+            p->actor.col->spheres[0].pos.y = -6.0f;
             p->actor.col->spheres[0].flags &= ~HIT_CENTRED;
             p->actor.col->spheres[1].flags |= HIT_IGNORE_WORLD | HIT_SOFT | HIT_ABSOLUTE;
             p->actor.col->spheres[1].flags &= ~HIT_CENTRED;
-            p->actor.col->spheres[1].unk00 = p->actor.pos;
+            p->actor.col->spheres[1].pos = p->actor.pos;
             n = mdlFindNode(p->actor.model->root, crcString("ballheart"));
             n->hit = &p->actor.col->spheres[1];
             break;
         case NME_CHUCK:
             p->actor.col->spheres[0].flags &= ~HIT_CENTRED;
-            p->actor.col->spheres[0].unk00.y = -10.0f;
+            p->actor.col->spheres[0].pos.y = -10.0f;
             o->ai.unk1C4 += 10.0f;
             n = mdlFindNode(p->actor.model->root, crcString("egg1"));
-            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->spr, &D_801F02C0, 0);
             n = mdlFindNode(p->actor.model->root, crcString("egg2"));
-            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->spr, &D_801F02C0, 0);
             n = mdlFindNode(p->actor.model->root, crcString("egg3"));
-            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->spr, &D_801F02C0, 0);
             n = mdlFindNode(p->actor.model->root, crcString("egg4"));
-            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->spr, &D_801F02C0, 0);
             break;
         case NME_RAPTOR:
             p->actor.shadow->size = 10.0f;
@@ -478,46 +478,46 @@ void nmeLoadType(Nme *o, s32 type) {
             n = mdlFindNode(p->actor.model->root, crcString("swishblade"));
             n->hit = &p->actor.col->spheres[1];
             p->actor.col->spheres[1].flags = HIT_IGNORE_WORLD | HIT_ABSOLUTE;
-            p->actor.col->spheres[1].unk1C = p->actor.col->spheres[1].unk18 = 5.0f;
+            p->actor.col->spheres[1].targetRadius = p->actor.col->spheres[1].radius = 5.0f;
             p->actor.col->spheres[0].flags = HIT_SOFT | HIT_CENTRED;
             n = mdlFindNode(p->actor.model->root, crcString("swishboty"));
             n->hit = &p->actor.col->spheres[2];
             break;
         case NME_SAMTEX:
             animPlay(&o->actor, 5, 0, 0, 0.0f);
-            p->actor.col->spheres[0].unk00.y = -5.0f;
+            p->actor.col->spheres[0].pos.y = -5.0f;
             p->actor.col->spheres[0].flags &= ~HIT_CENTRED;
-            o->ai.unk1C4 = p->actor.col->spheres[0].unk1C + 10.0f;
-            p->actor.col->spheres[1].unk00.x = 0.0f;
-            p->actor.col->spheres[1].unk00.y = 10.0f;
-            p->actor.col->spheres[1].unk00.z = 0.0f;
-            p->actor.col->spheres[1].unk1C = p->actor.col->spheres[1].unk18 = 10.0f;
+            o->ai.unk1C4 = p->actor.col->spheres[0].targetRadius + 10.0f;
+            p->actor.col->spheres[1].pos.x = 0.0f;
+            p->actor.col->spheres[1].pos.y = 10.0f;
+            p->actor.col->spheres[1].pos.z = 0.0f;
+            p->actor.col->spheres[1].targetRadius = p->actor.col->spheres[1].radius = 10.0f;
             p->actor.col->spheres[1].flags &= ~HIT_CENTRED;
             p->actor.col->sphereCount = 2;
             break;
         case NME_SUCKER:
-            p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 1.0f;
+            p->actor.col->spheres[1].radius = p->actor.col->spheres[1].targetRadius = 1.0f;
             p->actor.col->spheres[1].flags |= HIT_IGNORE_PLAYER | HIT_IGNORE_BALL | HIT_IGNORE_WORLD | HIT_ABSOLUTE;
             p->actor.col->spheres[1].flags &= ~HIT_CENTRED;
-            p->actor.col->spheres[1].unk00 = p->actor.pos;
+            p->actor.col->spheres[1].pos = p->actor.pos;
             p->actor.col->sphereCount = 2;
             n = mdlFindNode(p->actor.model->root, crcString("SukFan"));
             n->hit = &p->actor.col->spheres[1];
             n = mdlFindNode(p->actor.model->root, crcString("SukWhist"));
             n->hit = &p->actor.col->spheres[2];
-            o->ai.unk1C4 = p->actor.col->spheres[0].unk1C + 20.0f;
+            o->ai.unk1C4 = p->actor.col->spheres[0].targetRadius + 20.0f;
             break;
         case NME_CYMON:
             o->ai.unk1A8 = -1.5f;
-            p->actor.col->spheres[0].unk00.y = -10.0f;
+            p->actor.col->spheres[0].pos.y = -10.0f;
             p->actor.col->spheres[0].flags &= ~HIT_CENTRED;
-            o->ai.unk1C4 = p->actor.col->spheres[0].unk1C + 15.0f;
-            p->actor.col->spheres[1].unk00.x = 0.0f;
-            p->actor.col->spheres[1].unk00.y = 25.0f;
-            p->actor.col->spheres[1].unk00.z = 0.0f;
-            p->actor.col->spheres[1].unk1C = p->actor.col->spheres[1].unk18 = 10.0f;
+            o->ai.unk1C4 = p->actor.col->spheres[0].targetRadius + 15.0f;
+            p->actor.col->spheres[1].pos.x = 0.0f;
+            p->actor.col->spheres[1].pos.y = 25.0f;
+            p->actor.col->spheres[1].pos.z = 0.0f;
+            p->actor.col->spheres[1].targetRadius = p->actor.col->spheres[1].radius = 10.0f;
             p->actor.col->spheres[1].flags &= ~HIT_CENTRED;
-            p->actor.col->spheres[2].unk1C = p->actor.col->spheres[1].unk18 = 1.0f;
+            p->actor.col->spheres[2].targetRadius = p->actor.col->spheres[1].radius = 1.0f;
             p->actor.col->spheres[2].flags &= ~HIT_CENTRED;
             p->actor.col->spheres[2].flags |= HIT_IGNORE_PLAYER | HIT_IGNORE_BALL | HIT_IGNORE_WORLD | HIT_ABSOLUTE;
             n = mdlFindNode(p->actor.model->root, crcString("CyHandR"));
@@ -550,8 +550,8 @@ void nmeLoadType(Nme *o, s32 type) {
         case NME_GENERALW:
             p->actor.col->spheres[0].flags |= HIT_SOFT;
             p->actor.col->sphereCount = 2;
-            p->actor.col->spheres[1].unk1C = 25.0f;
-            p->actor.col->spheres[1].unk18 = 25.0f;
+            p->actor.col->spheres[1].targetRadius = 25.0f;
+            p->actor.col->spheres[1].radius = 25.0f;
             p->actor.col->spheres[1].flags |= HIT_IGNORE_WORLD | HIT_SOFT | HIT_ABSOLUTE;
             p->actor.col->spheres[1].flags &= ~HIT_CENTRED;
             n = mdlFindNode(p->actor.model->root, crcString("SkHead"));
@@ -560,7 +560,7 @@ void nmeLoadType(Nme *o, s32 type) {
             break;
         case NME_MALLET:
             animPlay(&p->actor, 5, 1, 0, 0.0f);
-            o->ai.unk1C4 = p->actor.col->spheres[0].unk1C + 0.1;
+            o->ai.unk1C4 = p->actor.col->spheres[0].targetRadius + 0.1;
             break;
         case NME_BUGLE:
             actorRandomSpinAxis(&p->actor);
@@ -570,37 +570,37 @@ void nmeLoadType(Nme *o, s32 type) {
             break;
         case NME_REGGIE:
             p->actor.col->sphereCount = 2;
-            p->actor.col->spheres[0].unk18 = p->actor.col->spheres[0].unk1C = 5.0f;
+            p->actor.col->spheres[0].radius = p->actor.col->spheres[0].targetRadius = 5.0f;
             p->actor.col->spheres[0].flags = HIT_IGNORE_PLAYER | HIT_IGNORE_BALL | HIT_CENTRED;
-            p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 12.0f;
+            p->actor.col->spheres[1].radius = p->actor.col->spheres[1].targetRadius = 12.0f;
             p->actor.col->spheres[1].flags = HIT_IGNORE_WORLD | HIT_CENTRED;
             p->actor.shadow->size = 10.0f;
             break;
         case NME_THRICE:
             p->actor.col->sphereCount = 2;
             p->actor.col->spheres[0].flags = HIT_SOFT | HIT_CENTRED;
-            p->actor.col->spheres[0].unk18 = p->actor.col->spheres[0].unk1C = 8.0f;
-            p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 10.0f;
+            p->actor.col->spheres[0].radius = p->actor.col->spheres[0].targetRadius = 8.0f;
+            p->actor.col->spheres[1].radius = p->actor.col->spheres[1].targetRadius = 10.0f;
             p->actor.col->spheres[1].flags |= HIT_IGNORE_WORLD | HIT_ABSOLUTE;
             p->actor.col->spheres[1].flags &= ~HIT_CENTRED;
-            p->actor.col->spheres[1].unk00 = p->actor.pos;
+            p->actor.col->spheres[1].pos = p->actor.pos;
             n = mdlFindNode(p->actor.model->root, crcString("spikeybit"));
             n->hit = &p->actor.col->spheres[1];
             break;
         case NME_MIKE:
             p->actor.col->sphereCount = 3;
             p->actor.col->spheres[0].flags = HIT_IGNORE_PLAYER | HIT_IGNORE_BALL | HIT_SOFT | HIT_CENTRED;
-            p->actor.col->spheres[0].unk18 = p->actor.col->spheres[0].unk1C = 8.0f;
-            p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 10.0f;
+            p->actor.col->spheres[0].radius = p->actor.col->spheres[0].targetRadius = 8.0f;
+            p->actor.col->spheres[1].radius = p->actor.col->spheres[1].targetRadius = 10.0f;
             p->actor.col->spheres[1].flags |= HIT_IGNORE_WORLD | HIT_ABSOLUTE;
             p->actor.col->spheres[1].flags &= ~HIT_CENTRED;
-            p->actor.col->spheres[1].unk00 = p->actor.pos;
+            p->actor.col->spheres[1].pos = p->actor.pos;
             n = mdlFindNode(p->actor.model->root, crcString("bootleft"));
             n->hit = &p->actor.col->spheres[1];
-            p->actor.col->spheres[2].unk18 = p->actor.col->spheres[2].unk1C = 10.0f;
+            p->actor.col->spheres[2].radius = p->actor.col->spheres[2].targetRadius = 10.0f;
             p->actor.col->spheres[2].flags |= HIT_IGNORE_WORLD | HIT_ABSOLUTE;
             p->actor.col->spheres[2].flags &= ~HIT_CENTRED;
-            p->actor.col->spheres[2].unk00 = p->actor.pos;
+            p->actor.col->spheres[2].pos = p->actor.pos;
             n = mdlFindNode(p->actor.model->root, crcString("bootright"));
             n->hit = &p->actor.col->spheres[2];
             p->actor.shadow->size = 20.0f;
@@ -615,7 +615,7 @@ void nmeLoadType(Nme *o, s32 type) {
         case NME_SIDNEY:
         case NME_WEEVIL:
             o->ai.unk1C8 = -2.0f;
-            o->ai.unk1C4 = p->actor.col->spheres[0].unk1C + 15.0f;
+            o->ai.unk1C4 = p->actor.col->spheres[0].targetRadius + 15.0f;
             break;
         case NME_DRAGFLY:
             if (p->actor.unk22 == 1) {
@@ -636,7 +636,7 @@ void nmeLoadType(Nme *o, s32 type) {
         case NME_NMEFROG:
             p->actor.shadow->size = 8.0f;
             p->actor.col->sphereCount = 1;
-            VEC_ZERO(&p->actor.col->spheres[0].unk00);
+            VEC_ZERO(&p->actor.col->spheres[0].pos);
             p->actor.col->spheres[0].flags = HIT_CENTRED;
             break;
         case NME_ROBES:
@@ -646,18 +646,18 @@ void nmeLoadType(Nme *o, s32 type) {
         case NME_FRANKIE:
             p->actor.col->sphereCount = 4;
             p->actor.col->spheres[0].flags = HIT_IGNORE_BALL | HIT_SOFT;
-            p->actor.col->spheres[0].unk00.y = -30.0f;
+            p->actor.col->spheres[0].pos.y = -30.0f;
             n = mdlFindNode(p->actor.model->root, crcString("GrmHead"));
             n->hit = &p->actor.col->spheres[1];
-            p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 18.0f;
+            p->actor.col->spheres[1].radius = p->actor.col->spheres[1].targetRadius = 18.0f;
             p->actor.col->spheres[1].flags = HIT_SOFT | HIT_ABSOLUTE;
             n = mdlFindNode(p->actor.model->root, crcString("Ei_LegL2"));
             n->hit = &p->actor.col->spheres[2];
-            p->actor.col->spheres[2].unk18 = p->actor.col->spheres[2].unk1C = 20.0f;
+            p->actor.col->spheres[2].radius = p->actor.col->spheres[2].targetRadius = 20.0f;
             p->actor.col->spheres[2].flags = HIT_IGNORE_WORLD | HIT_ABSOLUTE;
             n = mdlFindNode(p->actor.model->root, crcString("Ei_LegR2"));
             n->hit = &p->actor.col->spheres[3];
-            p->actor.col->spheres[3].unk18 = p->actor.col->spheres[3].unk1C = 20.0f;
+            p->actor.col->spheres[3].radius = p->actor.col->spheres[3].targetRadius = 20.0f;
             p->actor.col->spheres[3].flags = HIT_IGNORE_WORLD | HIT_ABSOLUTE;
             break;
         case NME_HUBCHICKEN:
@@ -672,40 +672,40 @@ void nmeLoadType(Nme *o, s32 type) {
             p->actor.stats->health = 3;
             p->actor.col->sphereCount = 4;
             p->actor.col->spheres[0].flags = HIT_IGNORE_BALL | HIT_SOFT | HIT_CENTRED;
-            p->actor.col->spheres[0].unk18 = p->actor.col->spheres[0].unk1C = 40.0f;
+            p->actor.col->spheres[0].radius = p->actor.col->spheres[0].targetRadius = 40.0f;
             n = mdlFindNode(p->actor.model->root, crcString("KlosFingL"));
             n->hit = &p->actor.col->spheres[1];
-            p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 1.0f;
+            p->actor.col->spheres[1].radius = p->actor.col->spheres[1].targetRadius = 1.0f;
             p->actor.col->spheres[1].flags = HIT_SOFT | HIT_ABSOLUTE;
             n = mdlFindNode(p->actor.model->root, crcString("KloToeL"));
             n->hit = &p->actor.col->spheres[2];
-            p->actor.col->spheres[2].unk18 = p->actor.col->spheres[2].unk1C = 15.0f;
+            p->actor.col->spheres[2].radius = p->actor.col->spheres[2].targetRadius = 15.0f;
             p->actor.col->spheres[2].flags = HIT_IGNORE_WORLD | HIT_ABSOLUTE;
             n = mdlFindNode(p->actor.model->root, crcString("KloToeR"));
             n->hit = &p->actor.col->spheres[3];
-            p->actor.col->spheres[3].unk18 = p->actor.col->spheres[3].unk1C = 15.0f;
+            p->actor.col->spheres[3].radius = p->actor.col->spheres[3].targetRadius = 15.0f;
             p->actor.col->spheres[3].flags = HIT_IGNORE_WORLD | HIT_ABSOLUTE;
             break;
         case NME_WILLY:
             n = mdlFindNode(p->actor.model->root, crcString("RapFootR"));
             n->hit = &p->actor.col->spheres[1];
             p->actor.col->spheres[1].flags = HIT_IGNORE_WORLD | HIT_SOFT | HIT_ABSOLUTE;
-            p->actor.col->spheres[1].unk1C = 25.0f;
+            p->actor.col->spheres[1].targetRadius = 25.0f;
             n = mdlFindNode(p->actor.model->root, crcString("RapFootL"));
             n->hit = &p->actor.col->spheres[2];
             p->actor.col->spheres[2].flags = HIT_IGNORE_WORLD | HIT_SOFT | HIT_ABSOLUTE;
-            p->actor.col->spheres[2].unk1C = 25.0f;
+            p->actor.col->spheres[2].targetRadius = 25.0f;
             n = mdlFindNode(p->actor.model->root, crcString("RapHeart"));
             n->hit = &p->actor.col->spheres[3];
             p->actor.col->spheres[3].flags = HIT_IGNORE_WORLD | HIT_SOFT | HIT_ABSOLUTE;
-            p->actor.col->spheres[3].unk1C = 0.0f;
+            p->actor.col->spheres[3].targetRadius = 0.0f;
             o->actor.stats->health = 3;
             p->actor.col->sphereCount = 4;
             break;
         case NME_KIRK:
             o->actor.owner = &gNmes[1].actor;
             p->actor.col->sphereCount = 2;
-            p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 5.0f;
+            p->actor.col->spheres[1].radius = p->actor.col->spheres[1].targetRadius = 5.0f;
             p->actor.col->spheres[1].flags = HIT_IGNORE_PLAYER | HIT_IGNORE_BALL | HIT_SOFT | HIT_CENTRED;
             p->actor.col->spheres[0].flags = HIT_IGNORE_WORLD | HIT_CENTRED;
             break;
@@ -714,15 +714,15 @@ void nmeLoadType(Nme *o, s32 type) {
             o->actor.owner = &gNmes[0].actor;
             p->actor.col->sphereCount = 4;
             p->actor.col->spheres[0].flags = HIT_IGNORE_PLAYER | HIT_IGNORE_BALL | HIT_CENTRED;
-            p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 23.0f;
+            p->actor.col->spheres[1].radius = p->actor.col->spheres[1].targetRadius = 23.0f;
             p->actor.col->spheres[1].flags = HIT_IGNORE_WORLD | HIT_SOFT | HIT_CENTRED;
             n = mdlFindNode(p->actor.model->root, crcString("canlftlinkclaw"));
             n->hit = &p->actor.col->spheres[2];
-            p->actor.col->spheres[2].unk18 = p->actor.col->spheres[2].unk1C = 10.0f;
+            p->actor.col->spheres[2].radius = p->actor.col->spheres[2].targetRadius = 10.0f;
             p->actor.col->spheres[2].flags = HIT_IGNORE_WORLD | HIT_ABSOLUTE;
             n = mdlFindNode(p->actor.model->root, crcString("canrtlinkclaw"));
             n->hit = &p->actor.col->spheres[3];
-            p->actor.col->spheres[3].unk18 = p->actor.col->spheres[3].unk1C = 10.0f;
+            p->actor.col->spheres[3].radius = p->actor.col->spheres[3].targetRadius = 10.0f;
             p->actor.col->spheres[3].flags = HIT_IGNORE_WORLD | HIT_ABSOLUTE;
             p->actor.shadow->size = 15.0f;
             break;
@@ -747,7 +747,7 @@ void nmeLoadType(Nme *o, s32 type) {
             n = mdlFindNode(p->actor.model->root, crcString("SpkTorso"));
             n->hit = &p->actor.col->spheres[1];
             p->actor.col->spheres[1].flags = HIT_IGNORE_WORLD | HIT_ABSOLUTE;
-            p->actor.col->spheres[1].unk1C = 20.0f;
+            p->actor.col->spheres[1].targetRadius = 20.0f;
             break;
         case NME_BABYSPK:
             o->actor.shadow->sphere = 2;
@@ -756,7 +756,7 @@ void nmeLoadType(Nme *o, s32 type) {
             n = mdlFindNode(p->actor.model->root, crcString("SpJTorso"));
             n->hit = &p->actor.col->spheres[1];
             p->actor.col->spheres[1].flags = HIT_IGNORE_WORLD | HIT_ABSOLUTE;
-            p->actor.col->spheres[1].unk1C = 12.0f;
+            p->actor.col->spheres[1].targetRadius = 12.0f;
             n = mdlFindNode(p->actor.model->root, crcString("SpJBall"));
             n->hit = &p->actor.col->spheres[2];
             p->actor.col->spheres[2].flags = HIT_ABSOLUTE;
@@ -769,27 +769,27 @@ void nmeLoadType(Nme *o, s32 type) {
             n = mdlFindNode(p->actor.model->root, crcString("roblsho"));
             n->hit = &p->actor.col->spheres[1];
             p->actor.col->spheres[1].flags = HIT_IGNORE_PLAYER | HIT_IGNORE_BALL | HIT_IGNORE_WORLD | HIT_ABSOLUTE;
-            p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 0.0f;
-            p->actor.col->spheres[1].unk20 = p->actor.col->spheres[1].unk21 = 1;
+            p->actor.col->spheres[1].radius = p->actor.col->spheres[1].targetRadius = 0.0f;
+            p->actor.col->spheres[1].posPlat = p->actor.col->spheres[1].rotPlat = 1;
             n = mdlFindNode(p->actor.model->root, crcString("robrsho"));
             n->hit = &p->actor.col->spheres[2];
             p->actor.col->spheres[2].flags = HIT_IGNORE_PLAYER | HIT_IGNORE_BALL | HIT_IGNORE_WORLD | HIT_ABSOLUTE;
-            p->actor.col->spheres[2].unk18 = p->actor.col->spheres[2].unk1C = 0.0f;
-            p->actor.col->spheres[2].unk20 = p->actor.col->spheres[2].unk21 = 2;
+            p->actor.col->spheres[2].radius = p->actor.col->spheres[2].targetRadius = 0.0f;
+            p->actor.col->spheres[2].posPlat = p->actor.col->spheres[2].rotPlat = 2;
             n = mdlFindNode(p->actor.model->root, crcString("robface"));
             n->hit = &p->actor.col->spheres[3];
             p->actor.col->spheres[3].flags = HIT_IGNORE_PLAYER | HIT_IGNORE_BALL | HIT_IGNORE_WORLD | HIT_ABSOLUTE;
-            p->actor.col->spheres[3].unk18 = p->actor.col->spheres[3].unk1C = 0.0f;
+            p->actor.col->spheres[3].radius = p->actor.col->spheres[3].targetRadius = 0.0f;
             n = mdlFindNode(p->actor.model->root, crcString("roblgun"));
             n->hit = &p->actor.col->spheres[4];
             p->actor.col->spheres[4].flags = HIT_IGNORE_PLAYER | HIT_IGNORE_BALL | HIT_IGNORE_WORLD | HIT_ABSOLUTE;
-            p->actor.col->spheres[4].unk18 = p->actor.col->spheres[4].unk1C = 0.0f;
-            p->actor.col->spheres[4].unk20 = 4;
+            p->actor.col->spheres[4].radius = p->actor.col->spheres[4].targetRadius = 0.0f;
+            p->actor.col->spheres[4].posPlat = 4;
             n = mdlFindNode(p->actor.model->root, crcString("robrgun"));
             n->hit = &p->actor.col->spheres[5];
             p->actor.col->spheres[5].flags = HIT_IGNORE_PLAYER | HIT_IGNORE_BALL | HIT_IGNORE_WORLD | HIT_ABSOLUTE;
-            p->actor.col->spheres[5].unk18 = p->actor.col->spheres[5].unk1C = 0.0f;
-            p->actor.col->spheres[5].unk20 = 5;
+            p->actor.col->spheres[5].radius = p->actor.col->spheres[5].targetRadius = 0.0f;
+            p->actor.col->spheres[5].posPlat = 5;
             break;
         case NME_ROBOT:
             o->actor.col->sphereCount = 4;
@@ -836,7 +836,7 @@ void nmeLoadType(Nme *o, s32 type) {
     actorUpdateRadius(&p->actor);
     for (i = 0; i < p->actor.col->sphereCount; i++) {
         if (p->actor.col->spheres[i].flags & HIT_ABSOLUTE) {
-            p->actor.col->spheres[i].unk00 = p->actor.pos;
+            p->actor.col->spheres[i].pos = p->actor.pos;
         }
     }
     if (p->actor.beh->flags & 0x100) {
@@ -1579,8 +1579,8 @@ void nmeUpdateAll(void) {
             nmeUpdate(i);
         } else if (gNmes[i].actor.model->root->nSub > 0) {
             for (j = 0; j < gNmes[i].actor.model->root->nSub; j++) {
-                if (gNmes[i].actor.model->root->sub[j].unk04 != NULL) {
-                    gNmes[i].actor.model->root->sub[j].unk04->pos = gNmes[i].actor.pos;
+                if (gNmes[i].actor.model->root->sub[j].spr != NULL) {
+                    gNmes[i].actor.model->root->sub[j].spr->pos = gNmes[i].actor.pos;
                 }
             }
         }
@@ -1641,7 +1641,7 @@ static void nmeUpdate(s32 idx) {
                 vecXZCopy(&v, &gNmes[idx].actor.pos);
                 v.y = gNmes[idx].actor.pos.y + gNmes[idx].actor.radius;
                 if (gNmes[idx].actor.kind == NME_FRANKIE) {
-                    v = gNmes[idx].actor.col->spheres[1].unk00;
+                    v = gNmes[idx].actor.col->spheres[1].pos;
                     v.y += 20.0f;
                 }
                 nmeSpinParticles(&v);
@@ -1949,17 +1949,17 @@ static f32 nmeHitTop(Nme *o) {
     best = 0.0f;
     for (i = 0; i < o->actor.col->sphereCount; i++) {
         if (o->actor.col->spheres[i].flags & HIT_CENTRED) {
-            v = o->actor.col->spheres[i].unk1C;
+            v = o->actor.col->spheres[i].targetRadius;
             if (best < v) {
                 best = v;
             }
         } else if (o->actor.col->spheres[i].flags & HIT_ABSOLUTE) {
-            v = o->actor.pos.y - o->actor.col->spheres[i].unk00.y + o->actor.col->spheres[i].unk1C;
+            v = o->actor.pos.y - o->actor.col->spheres[i].pos.y + o->actor.col->spheres[i].targetRadius;
             if (best < v) {
                 best = v;
             }
         } else {
-            w = o->actor.col->spheres[i].unk1C - o->actor.col->spheres[i].unk00.y;
+            w = o->actor.col->spheres[i].targetRadius - o->actor.col->spheres[i].pos.y;
             if (best < w) {
                 best = w;
             }
@@ -2050,7 +2050,7 @@ static void nmeShrinkRibbons(Nme *o) {
         o->actor.shadow->size = o->actor.shadow->size * 0.94;
     }
     for (i = 0; i < o->actor.col->sphereCount; i++) {
-        o->actor.col->spheres[i].unk1C = o->actor.col->spheres[i].unk1C * 0.96;
+        o->actor.col->spheres[i].targetRadius = o->actor.col->spheres[i].targetRadius * 0.96;
     }
 
     p[0].x = 0.0f;

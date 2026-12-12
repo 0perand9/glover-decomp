@@ -315,7 +315,7 @@ Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, Spr *after, Pcl *reuse) {
     }
     if (p->act.flags & (ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD)) {
         actorAllocParts(&p->act, ACTOR_PART_COL);
-        p->act.col->spheres[0].unk18 = p->act.col->spheres[0].unk1C = p->act.radius;
+        p->act.col->spheres[0].radius = p->act.col->spheres[0].targetRadius = p->act.radius;
     }
     if (p->kind == PCL_TRAJ) {
         actorAllocParts(&p->act, ACTOR_PART_SHADOW | ACTOR_PART_STATS);

@@ -427,12 +427,12 @@ static void lookViewEnter(void) {
         playerSetState(PLAYER_STATE_IDLE);
     }
     gControlMode = CONTROL_MODE_LOOK;
-    D_8028FB98 = 0;
-    gCamera.unk1A4 = 0;
+    gLookLeaving = 0;
+    gCamera.tracking = 0;
     gCamEye.targetRot.y = gCamEye.rot.y;
     gCamEye.beh->steer[1] = STEER_HALF;
     gHitMarkScaleTarget = 0.002f;
-    gCamEye.col->spheres[0].unk18 = gCamEye.col->spheres[0].unk1C = 5.0f;
+    gCamEye.col->spheres[0].radius = gCamEye.col->spheres[0].targetRadius = 5.0f;
     gLookSavedYaw = gCamEye.rot.y;
 }
 
@@ -450,13 +450,13 @@ void lookViewExit(void) {
     gCamera.lookAt.pos.y = gCamEye.pos.y + dir.y;
     gCamera.lookAt.pos.z = gCamEye.pos.z + dir.z;
     gControlMode = CONTROL_MODE_NORMAL;
-    gCamera.unk1A4 = 1;
+    gCamera.tracking = 1;
     gCamEye.beh->steer[1] = STEER_OFF;
     gCamEye.beh->turnSpeed = 0.05f;
-    gCamera.unk17C = 0.0f;
-    gCamera.unk174 = 1.0f;
+    gCamera.sideLead = 0.0f;
+    gCamera.lookSpeed = 1.0f;
     gHitMarkScaleTarget = 0.003f;
-    gCamEye.col->spheres[0].unk18 = gCamEye.col->spheres[0].unk1C = 40.0f;
+    gCamEye.col->spheres[0].radius = gCamEye.col->spheres[0].targetRadius = 40.0f;
 }
 
 /* The player's controls for one frame:
@@ -503,7 +503,7 @@ void playerControls(void) {
     } else if (gCamEye.beh->steer[1] == STEER_FULL) {
         if (gPads[gPadPort].pressed[PAD_CDOWN] || gPads[gPadPort].pressed[PAD_CUP] || gPads[gPadPort].pressed[PAD_A] ||
             gPads[gPadPort].pressed[PAD_B] || gPads[gPadPort].pressed[PAD_Z]) {
-            D_8028FB98 = 1;
+            gLookLeaving = 1;
             gCamEye.beh->turnSpeed = 0.5f;
             if (gPads[gPadPort].pressed[PAD_CDOWN]) {
                 gPads[gPadPort].ignore[PAD_CDOWN] = 1;
@@ -546,12 +546,12 @@ void playerControls(void) {
         vec.z = vec2.z - gCamEye.pos.z;
         dist = VEC_LEN(&vec);
         if (gCamEye.beh->steer[1] == STEER_FULL) {
-            if (D_8028FB98 != 0) {
+            if (gLookLeaving != 0) {
                 gCamEye.targetRot.x = sLookExitPitch;
                 gCamEye.targetRot.y = gLookSavedYaw;
                 if (ABS(gCamEye.rot.x - gCamEye.targetRot.x) < 0.1 && ABS(gCamEye.rot.y - gCamEye.targetRot.y) < 0.1) {
                     lookViewExit();
-                    D_8028FB98 = 0;
+                    gLookLeaving = 0;
                 }
             } else {
                 speed = angleDiff(gCamEye.targetRot.y, gPlayerActor.rot.y);
@@ -565,7 +565,7 @@ void playerControls(void) {
                         gCamEye.targetRot.x = 4.962388981f;
                     }
                 }
-                if (D_8028FB98 == 0) {
+                if (gLookLeaving == 0) {
                     vec2.z = -20.0f;
                     vec2.x = 0.0f;
                     vec2.y = 15.0f;

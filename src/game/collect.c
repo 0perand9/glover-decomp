@@ -614,8 +614,8 @@ void powerUpStart(s32 kind, s32 time) {
         gPlayer.unk514 = 0;
         gPlayer.stateLock = 10;
         gPlayerActor.beh->mass = 18.0f;
-        playerScaleSize(&gPlayerActor.col->spheres[0].unk1C, 13.0f);
-        gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C;
+        playerScaleSize(&gPlayerActor.col->spheres[0].targetRadius, 13.0f);
+        gPlayerActor.col->spheres[0].radius = gPlayerActor.col->spheres[0].targetRadius;
         colourPuffRing(&gPlayerActor.pos);
         sfxPlayAt(SFX_POWERUP, &gPlayerActor.pos, 100, 200);
         break;
@@ -664,7 +664,7 @@ void powerUpStart(s32 kind, s32 time) {
         gBall.flags &= ~gBall.beh->flags;
         gBall.beh = &gActBeh[kind - 6];
         gBall.flags |= gBall.beh->flags;
-        gBall.col->spheres[0].unk1C = gBall.beh->sphereRadius;
+        gBall.col->spheres[0].targetRadius = gBall.beh->sphereRadius;
         gBall.shadow->alphaTo = 0xFF;
         ballSetKind(kind - 6);
         if (gGameState[0].level == LEVEL_PREHIST_BOSS) {
@@ -741,7 +741,7 @@ void powerUpEnd(s32 kind) {
         *D_8029FA5C = gBallTextures[gBallState.kind]->palette;
         *D_8029F968 = gBallTextures[gBallState.kind]->pixels;
         *D_8029F5D0 = gBallTextures[gBallState.kind]->palette;
-        gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = gActBeh[gBallState.kind].sphereRadius;
+        gBall.col->spheres[0].radius = gBall.col->spheres[0].targetRadius = gActBeh[gBallState.kind].sphereRadius;
         gBall.beh = &gActBeh[gBallState.kind];
         if (gBall.beh->squashMax == 0.0f) {
             gBall.stats->squash.f = 0.0f;
@@ -791,8 +791,8 @@ void powerUpEnd(s32 kind) {
             gPlayer.stateLock = 10;
             gPlayerActor.beh->mass = 10.0f;
             gPlayerActor.beh->accel = 5.0f;
-            playerScaleSize(&gPlayerActor.col->spheres[0].unk1C, 13.0f);
-            gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C;
+            playerScaleSize(&gPlayerActor.col->spheres[0].targetRadius, 13.0f);
+            gPlayerActor.col->spheres[0].radius = gPlayerActor.col->spheres[0].targetRadius;
             gPlayerActor.beh->moveSpeed = 7.0f;
             gPlayerActor.damping = 0.6f;
             D_8028FBCC = 0.6f;
@@ -822,8 +822,8 @@ void powerUpEnd(s32 kind) {
             gBall.flags |= ACTOR_FLAG_GRAVITY;
             gPlayerActor.col->spheres[0].flags |= HIT_CENTRED;
             col = gPlayerActor.col;
-            col->spheres[0].unk00.y = 0.0f;
-            gPlayerActor.rot.x = gPlayerActor.targetRot.x = col->spheres[0].unk00.y;
+            col->spheres[0].pos.y = 0.0f;
+            gPlayerActor.rot.x = gPlayerActor.targetRot.x = col->spheres[0].pos.y;
             eulerToQuat(&gPlayerActor.orient, &gPlayerActor.rot.x);
             pos = gPlayerActor.pos;
             pos.y += 10.0f;
@@ -850,7 +850,7 @@ void powerUpEnd(s32 kind) {
             gBall.flags &= ~gBall.beh->flags;
             gBall.beh = &gActBeh[0];
             gBall.flags |= gBall.beh->flags;
-            gBall.col->spheres[0].unk1C = 9.0f;
+            gBall.col->spheres[0].targetRadius = 9.0f;
             gBall.damping = gBall.beh->damping;
             for (i = 0; i < 4; i++) {
                 gBallHitMarks[i].alpha = 100;
@@ -874,7 +874,7 @@ void powerUpEnd(s32 kind) {
                 powerUpEnd(POWERUP_SNOW);
                 powerUpEnd(POWERUP_CBALL);
                 powerUpEnd(POWERUP_BEARING);
-                gBall.col->spheres[0].unk1C = 9.0f;
+                gBall.col->spheres[0].targetRadius = 9.0f;
                 gBall.vel = gVec3Zero;
                 gBall.prevVel = gVec3Zero;
                 if (gPlayerStats[5 + POWERUP_BLADES] != 0) {

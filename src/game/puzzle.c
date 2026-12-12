@@ -475,24 +475,24 @@ static void actionDo(Action *a) {
         gCamera.glideTo = v;
         break;
     case 27:
-        if (gCamera.unk1B0 != 1) {
+        if (gCamera.prevBearingHold != 1) {
             v.x = gCamera.follow->x - gCamEye.pos.x;
             v.y = gCamera.follow->y - gCamEye.pos.y;
             v.z = gCamera.follow->z - gCamEye.pos.z;
-            gCamera.unk158 = angleWrap(atan2Table(v.x, v.z));
-            gCamera.unk14C = 0;
+            gCamera.heldBearing = angleWrap(atan2Table(v.x, v.z));
+            gCamera.bearingTurn = 0;
         }
-        gCamera.unk1AC = 1;
+        gCamera.bearingHold = 1;
         break;
     case 29:
         if (a->cam->unk0C < 0.0f) {
-            gCamera.unk154 = -a->cam->unk0C;
-            gCamera.unk1B4 = 0;
+            gCamera.bearingSpeed = -a->cam->unk0C;
+            gCamera.sideLeadOn = 0;
         } else {
-            gCamera.unk154 = a->cam->unk0C;
+            gCamera.bearingSpeed = a->cam->unk0C;
         }
-        gCamera.unk14C = 1;
-        gCamera.unk150 = a->cam->unk00.x;
+        gCamera.bearingTurn = 1;
+        gCamera.bearing = a->cam->unk00.x;
         break;
     case ACTION_CAM_GLIDE:
         gCamera.mode = 1;
@@ -500,7 +500,7 @@ static void actionDo(Action *a) {
         gCamZoomLocked = 1;
         break;
     case 31:
-        gCamera.unk168 = 0;
+        gCamera.slopeRise = 0;
         gCamera.glideTo = a->cam->unk00;
         break;
     default:
