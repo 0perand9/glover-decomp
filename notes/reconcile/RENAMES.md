@@ -645,9 +645,8 @@ func_801B1498 was edited in place, so a branch that still spells
 `rename.py apply --merge` (which would otherwise read it as the new
 ballPushSpeed).
 
-Naming round 3, group C (feat/names-c, 2026-12-12): include/game.h,
-include/screen.h, include/levelcode.h and include/text.h's shared
-declarations renamed by notes/names/flow.tsv and frontend.tsv ("round 3"
+Naming round 3, group C (feat/names-c, 2026-12-12): include/game.h
+and include/screen.h's shared declarations renamed by notes/names/flow.tsv and frontend.tsv ("round 3"
 blocks): the HUD's ScreenSprs (gHudBossBars, gHudHealthFull/Empty,
 gHudLivesSpr, gHudGaribSpr, gHudTubeSprs), gModeTicks, gCanLocateGaribs,
 the sprite display-list buffers (gScreenSprDl0/1 and their limits),
