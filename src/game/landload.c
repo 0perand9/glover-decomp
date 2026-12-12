@@ -358,7 +358,7 @@ void landLoad(s32 level) {
     gLandRestCount = 0;
     gBallInactive = 0;
     gNmeGaribGroup = 0;
-    gPlayer.unk518 = 0;
+    gPlayer.ballCopy = 0;
     D_801F19BC = 0;
     D_801F19B8 = 0;
     if (level == LEVEL_WAYROOM && gSavedBallLevel >= LEVEL_WAYROOM) {
@@ -1658,7 +1658,7 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
 /* The opcodes that hang blocks and settings off the current platform:
  * "Buzzer", "Plat_Cat", "Plat_Tele", "Plat_Fan", "Plat_Magnet", "Plat_Rest",
  * "Plat_Crumb", "Plat_Push", "Plat_Conf", and flags. The store to
- * gPlayer.unk508 in LAND_OP_REST is a member store, which the ROM needs
+ * gPlayer.restPlat in LAND_OP_REST is a member store, which the ROM needs
  * (MEM_IN_STRUCT_P; the case, from three functions, is in
  * notes/matching/landload.md). */
 static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
@@ -1906,7 +1906,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
              * memory dependences sw D -> lw 0x54(s1) (needs D /s, see decl) and
              * sw 4(v0) -> lb 0x801E7531 (needs the array read below). With both, the
              * four insns form a dependence chain and sched1 cannot reorder them. */
-            gPlayer.unk508 = plat;
+            gPlayer.restPlat = plat;
             plat->rest->camPos.x = 0.0f;
             if (gGameState[0].level == LEVEL_SPACE_BONUS) {
                 plat->rest->camPos.y = 0.0f;

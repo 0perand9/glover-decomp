@@ -286,7 +286,7 @@ void nmeUpdateSwish(Nme *o) {
         gPlayer.unk16 = 4;
         gPlayerActor.owner = &o->actor;
         gPlayer.releaseTimer = 0;
-        gPlayer.unk23 = 0;
+        gPlayer.letGoFrames = 0;
         gPlayer.ridden = &o->actor;
         gPlayer.rideSphere = 2;
         animPlay(&o->actor, 0xF, 1, 0, o->actor.anim->segs[15].speed * gRideAnimScale);
@@ -477,7 +477,7 @@ void nmeUpdateSamtex(Nme *o) {
             o->ai.pause = 0x64;
         }
     }
-    if (o->actor.unk22 != 2 && o->actor.anim->seg == 0xC && o->actor.anim->ended != 0) {
+    if (o->actor.liveState != 2 && o->actor.anim->seg == 0xC && o->actor.anim->ended != 0) {
         screenFadeSet(0xFF, 0xC8, 0x32, 0xFF, -0x14);
         blastAt(&o->actor.pos, 60.0f, 180.0f, o, 30.0f, 0.5f);
         quakeStartAt(&o->actor.pos, 0xE, 2500.0f, 1250.0f, 1, 3);
@@ -569,7 +569,7 @@ void nmeUpdateSucker(Nme *o) {
         actorSquash(&gBall, &v, -t, 1.0f - t / 6.0f);
         if (o->actor.anim->segs[12].first + 10 <= o->actor.anim->frame) {
             gBall.flags &= ~(ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD);
-            if (gBall.owner == &gPlayerActor && gPlayer.unk23 == 0) {
+            if (gBall.owner == &gPlayerActor && gPlayer.letGoFrames == 0) {
                 playerSetState(9);
             }
             if (d <= 12.0f) {
@@ -620,7 +620,7 @@ void nmeUpdateOpec(Nme *o) {
     NmeAi *ai = &o->ai;
 
     if (o->actor.flags & ACTOR_FLAG_TOUCHED_BALL) {
-        if (gBall.owner != &gPlayerActor || gPlayer.unk23 != 0) {
+        if (gBall.owner != &gPlayerActor || gPlayer.letGoFrames != 0) {
             animPlay(&o->actor, 4, 0, 0, 0.0f);
             o->ai.pause = -1;
         }
@@ -860,7 +860,7 @@ void nmeUpdateRobes(Nme *o) {
         }
     } else if (o->ai.instr.op == NME_OP_PLAY_ANIM && o->ai.instr.unk1C.i == 0) {
         VSCALE(&o->actor.vel, 0.5);
-        if (gBallState.hitGrace == 0 && gBallState.kind != BALL_KIND_CBALL && gBallState.unk104 == 0) {
+        if (gBallState.hitGrace == 0 && gBallState.kind != BALL_KIND_CBALL && gBallState.extraSphereFrames == 0) {
             if (181.0f <= o->actor.anim->frame && o->actor.anim->frame <= 186.0f) {
                 v.x = 0.0f;
                 v.y = 45.0f;
@@ -1510,7 +1510,7 @@ void nmeUpdateJoff(Nme *o) {
     }
 
     if ((o->actor.flags & ACTOR_FLAG_TOUCHED_BALL) && o->ai.pause == 0 && gBall.col->onGround == 0 &&
-        gPlayer.deathTimer == 0 && (gBall.owner == NULL || gPlayer.unk23 != 0)) {
+        gPlayer.deathTimer == 0 && (gBall.owner == NULL || gPlayer.letGoFrames != 0)) {
         o->actor.stats->unk30 = 0x14;
         sfxPlayAt(0x75, &o->actor.pos, 0x64, 0x46);
         hp = (s8)--o->actor.stats->health;
@@ -1649,7 +1649,7 @@ void nmeUpdateCancer(Nme *o) {
     o->actor.rot.x = 0.0f;
     if ((o->ai.flags & NME_FLAG_HIT) ||
         ((o->actor.flags & ACTOR_FLAG_TOUCHED_BALL) && gBallState.kind == BALL_KIND_BOWLING && gBall.speed > 7.0f)) {
-        if ((gPlayer.unk55C & 1) || o->actor.anim->seg != 15) {
+        if ((gPlayer.bubbleFlags & 1) || o->actor.anim->seg != 15) {
             playerSetState(PLAYER_STATE_POUND_LAND);
         } else {
             o->ai.unk188 = 250;
@@ -1863,7 +1863,7 @@ void nmeRingPush(Footprint *p) {
     f32 d;
 
     if (p->alpha > 0x14) {
-        if (gPlayerActor.col->onGround != 0 && !(gPlayer.unk55C & 1) && gPlayerStats[PSTAT_HURT_FRAMES] == 0 && gPlayer.deathTimer == 0) {
+        if (gPlayerActor.col->onGround != 0 && !(gPlayer.bubbleFlags & 1) && gPlayerStats[PSTAT_HURT_FRAMES] == 0 && gPlayer.deathTimer == 0) {
             vecXZSub(&dir, &gPlayerActor.pos, &p->pos);
             d = sqrtf(dir.x * dir.x + dir.z * dir.z);
             if (d < p->size * 10.0f && p->size * 7.5 < d) {
@@ -2216,7 +2216,7 @@ void nmeUpdateSpank(Nme *o) {
         o->actor.col->planes[0] = NULL;
         if (o->ai.unk18C == 0.0f && (o->actor.flags & ACTOR_FLAG_TOUCHED_BALL)) {
             if (D_801F01E0 < sqrtf(gBall.vel.x * gBall.vel.x + gBall.vel.y * gBall.vel.y + gBall.vel.z * gBall.vel.z)) {
-                if (gBall.owner == NULL || gPlayer.unk23 != 0) {
+                if (gBall.owner == NULL || gPlayer.letGoFrames != 0) {
                     sfxPlayAt(0x75, &o->actor.pos, 0x64, 0x80);
                     o->ai.cooldown = -300;
                     o->actor.anim->loop = 0;
@@ -2559,7 +2559,7 @@ static void nmeTrailParticles(Nme *o, Vec3f *vel);
 
 /* NME_EVILGLOVE: the boss six levels share (0xD, 0xE, 0x12, 0x17, 0x21,
  * 0x26) and the set pieces of three more:
- *  - level 0x26 carries a second model on gPlayer.unk3C0, dropped when the
+ *  - level 0x26 carries a second model on gPlayer.bladesActor, dropped when the
  *    boss dies;
  *  - level 0x27 trails two particles a frame (nmeTrailParticles);
  *  - level 0x28 flies, leaves smoke from its last two positions
@@ -2593,14 +2593,14 @@ void nmeUpdateEvilGlove(Nme *o) {
         if (gGameState[0].level == LEVEL_SPACE_BOSS_1) {
             o->ai.bobPeriod = 5;
             o->ai.bobAmp = 0.2f;
-            powerUpLoadModel(&gPlayer.unk3C0, 0, 0.2f);
-            gPlayer.unk3C0.pos.x = gPlayer.unk3C0.pos.y = gPlayer.unk3C0.pos.z = 0.0f;
-            sfxSlotStart(&o->sfx[1], 0x138, 0x3C, &gPlayer.unk3C0.pos, 0xCD);
-            gPlayer.unk3C0.owner = &o->actor;
-            gPlayer.unk3C0.scale.x = 0.15f;
-            gPlayer.unk3C0.scale.y = 0.05f;
-            gPlayer.unk3C0.scale.z = 0.15f;
-            gPlayer.unk50C = gGravity;
+            powerUpLoadModel(&gPlayer.bladesActor, 0, 0.2f);
+            gPlayer.bladesActor.pos.x = gPlayer.bladesActor.pos.y = gPlayer.bladesActor.pos.z = 0.0f;
+            sfxSlotStart(&o->sfx[1], 0x138, 0x3C, &gPlayer.bladesActor.pos, 0xCD);
+            gPlayer.bladesActor.owner = &o->actor;
+            gPlayer.bladesActor.scale.x = 0.15f;
+            gPlayer.bladesActor.scale.y = 0.05f;
+            gPlayer.bladesActor.scale.z = 0.15f;
+            gPlayer.bladeSpin = gGravity;
         }
         if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             sEvilGloveTimer = 0;
@@ -2742,8 +2742,8 @@ void nmeUpdateEvilGlove(Nme *o) {
                 gBossWeapon.pos.y = -5000.0f;
             } else if (gGameState[0].level == LEVEL_SPACE_BOSS_1) {
                 sfxSlotStop(&o->sfx[1]);
-                gPlayer.unk3C0.model = NULL;
-                actorUnlink(&gPlayer.unk3C0);
+                gPlayer.bladesActor.model = NULL;
+                actorUnlink(&gPlayer.bladesActor);
             }
             return;
         }

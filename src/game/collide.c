@@ -315,7 +315,7 @@ void actorCollideActors(Actor *actor) {
                                     }
                                 }
                             }
-                            if (enemy != -1 && gNmes[enemy].actor.unk22 != 2) {
+                            if (enemy != -1 && gNmes[enemy].actor.liveState != 2) {
                                 gNmes[enemy].ai.flags |= NME_FLAG_HIT;
                                 if (!(gNmes[enemy].ai.flags & NME_FLAG_NO_HIT)) {
                                     nmeHit(&gNmes[enemy]);
@@ -1310,7 +1310,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
         }
         if (poly->surf == SURF_HURT) {
             if (actor == &gPlayerActor ||
-                (actor == &gBall && gBall.owner == &gPlayerActor && gPlayer.unk23 == 0)) {
+                (actor == &gBall && gBall.owner == &gPlayerActor && gPlayer.letGoFrames == 0)) {
                 playerDamage(0, 1);
                 break;
             }
@@ -1325,7 +1325,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
             }
         }
         if ((plat->flags & PLAT_FLAG_BOWLING_BREAKS) && actor == &gBall && gBallState.kind == BALL_KIND_BOWLING && actor->speed > 6.0f) {
-            if (actor->owner == NULL || (actor->owner == &gPlayerActor && gPlayer.unk23 != 0)) {
+            if (actor->owner == NULL || (actor->owner == &gPlayerActor && gPlayer.letGoFrames != 0)) {
                 plat->flags |= PLAT_FLAG_DESTROY;
             }
         }

@@ -99,7 +99,7 @@ static u16 sTongueDotScale = 28;
 static u16 sTongueTipScale = 48;
 /* [0] is a reach two functions compare against (here and in
  * src/game/bullet.c); [1..10] the squash-and-stretch steps the player's
- * frame reads by gPlayer.unk510 (1..10). This file also reads [10] by a
+ * frame reads by gPlayer.squashStep (1..10). This file also reads [10] by a
  * name of its own, D_801EEC3C (an offset in
  * linker_scripts/hardcoded_syms.txt). Eleven: the next variable, read by
  * four objects, follows. include/player.h declares both. */
@@ -173,7 +173,7 @@ static f32 sRideAnimScaleMax = 2.5f;
 static f32 D_801EF450 = 2.0f;
 static f32 D_801EF454 = 3.5f;
 static f32 D_801EF458 = 2.0f;
-/* The frames of a blend (gPlayer.unk504 counts them down). */
+/* The frames of a blend (gPlayer.blendTimer counts them down). */
 static s32 sBlendFrames = 20;
 static f32 sLungePush = 0.0f;
 /* The period of the hover bob (sineWave). */
@@ -335,7 +335,7 @@ static u8 playerStateAllowed(s32 from, s32 to) {
  * few cases act as well as answer: 9 drops the player to the ball's height
  * and plays a sound, 14 sets unk08, EDGE_HANG and LEDGE_GRAB turn the player
  * and record the plane and platform found, PUSH counts wallFrames, CAST
- * copies the potion on, LOCATE clears unk564.  BALL asks about ON_BALL by
+ * copies the potion on, LOCATE clears locateGaribs.  BALL asks about ON_BALL by
  * calling itself.  LEDGE_GRAB moves the probe actor 18 units ahead and
  * collides it with the collision scratch saved and restored around the
  * second call, and refuses if a plane the probe touched lies between it and
@@ -468,7 +468,7 @@ static s32 playerCanEnterState(s32 state) {
         if (gPlayerActor.stats->warpTimer > 0) {
             break;
         }
-        if (gPlayer.unk504 != 0) {
+        if (gPlayer.blendTimer != 0) {
             break;
         }
         if (gPlayerActor.stats->state == 0xF) {
@@ -910,7 +910,7 @@ static s32 playerCanEnterState(s32 state) {
         break;
     case PLAYER_STATE_TAKE_BALL:
         if (gPads[gPadPort].pressed[PAD_B] != 0 ||
-            (gPads[gPadPort].down[PAD_B] != 0 && gPlayerActor.stats->state == PLAYER_STATE_LOCATE && gPlayer.unk564 == 0)) {
+            (gPads[gPadPort].down[PAD_B] != 0 && gPlayerActor.stats->state == PLAYER_STATE_LOCATE && gPlayer.locateGaribs == 0)) {
             if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
@@ -970,7 +970,7 @@ static s32 playerCanEnterState(s32 state) {
                 break;
             }
             if (gPlayerActor.vel.y > -9.0f) {
-                gPlayer.unk564 = 0;
+                gPlayer.locateGaribs = 0;
                 return 1;
             }
         }
@@ -1127,7 +1127,7 @@ void playerSetState(s32 state) {
              * it is a Vec3f, and include/maths.h has it as one since this copy. */
             gBall.vel = gBall.prevVel;
             playerEaseToPushSpot();
-            if (gPlayerStats[PSTAT_POWERUP(POWERUP_BOOMER)] != 0 && gBallState.unk1A >= 0x32) {
+            if (gPlayerStats[PSTAT_POWERUP(POWERUP_BOOMER)] != 0 && gBallState.boomerFrames >= 0x32) {
                 VSCALE(&gBall.vel, 0.35);
             }
             gPlayerActor.vel = gBall.vel;
@@ -1139,16 +1139,16 @@ void playerSetState(s32 state) {
             /* Stored again below with nothing reading it between: the ROM has
              * both, `sb $zero` at 0x80167E74 and 0x80167EB4 (2707 words
              * without this one). */
-            gPlayer.unk23 = 0;
+            gPlayer.letGoFrames = 0;
             gBallState.ownerTimer = 0;
             gPlayerActor.shadow->alphaTo = 0;
             gPlayerActor.shadow->alphaStep = 0x14;
             gCamera.unk178 = 1;
             gCamera.unk174 = 0.0f;
         }
-        gPlayer.unk23 = 0;
+        gPlayer.letGoFrames = 0;
         gPlayerActor.col->spheres[0].unk1C = gBall.col->spheres[0].unk1C + 0.05;
-        gBallState.unk1A = 0;
+        gBallState.boomerFrames = 0;
         gBall.flags |= ACTOR_FLAG_GRAVITY;
         break;
     case PLAYER_STATE_AIM_LONG:
@@ -1286,7 +1286,7 @@ void playerSetState(s32 state) {
     case 14:
         gBall.owner = &gPlayerActor;
         gBallState.ownerTimer = 0;
-        gPlayer.unk23 = 0;
+        gPlayer.letGoFrames = 0;
         gPlayerActor.shadow->alphaTo = 0;
         gPlayerActor.shadow->alphaStep = 0x1E;
         animPlay(&gPlayerActor, 0x37, 0, 0, 0.0f);
@@ -1352,7 +1352,7 @@ void playerSetState(s32 state) {
         v = gPlayerActor.pos;
         v.y -= 10.0f;
         gPlayer.stateLock = 3;
-        if (gPlayer.unk55C & 1) {
+        if (gPlayer.bubbleFlags & 1) {
             gPlayerActor.vel.y = 0.0f;
             break;
         }
@@ -1378,7 +1378,7 @@ void playerSetState(s32 state) {
         }
         gBall.owner = &gPlayerActor;
         gBallState.ownerTimer = 0;
-        gPlayer.unk23 = 0;
+        gPlayer.letGoFrames = 0;
         gPlayer.gait = -1;
         if (gPlayerActor.stats->prevState != PLAYER_STATE_AIR) {
             gPlayer.stateLock = 0xF;
@@ -1481,7 +1481,7 @@ void playerSetState(s32 state) {
         gPlayerActor.col->spheres[0].unk18 = gPlayerActor.radius;
         gBall.owner = &gPlayerActor;
         gBallState.ownerTimer = 0;
-        gPlayer.unk23 = 0;
+        gPlayer.letGoFrames = 0;
         break;
     case PLAYER_STATE_CAST:
         switch (gPlayerStats[PSTAT_CAST]) {
@@ -1512,7 +1512,7 @@ void playerSetState(s32 state) {
                 return;
             }
             if (gGaribTotal > gPlayerStats[PSTAT_GARIBS]) {
-                gPlayer.unk564 = 1;
+                gPlayer.locateGaribs = 1;
                 playerSetState(PLAYER_STATE_LOCATE);
                 return;
             }
@@ -1562,7 +1562,7 @@ void playerSetState(s32 state) {
         gTakeBallTarget = gBall.pos;
         gCamera.follow = &gTakeBallFollow;
         gBallState.ownerTimer = 0;
-        gPlayer.unk23 = 0;
+        gPlayer.letGoFrames = 0;
         gCamera.lead = &gVec3Zero;
         if (gBall.radius > 9.0) {
             gTakeBallTarget.y += (gBall.radius - 9.0) * 2.0;
@@ -1589,7 +1589,7 @@ void playerSetState(s32 state) {
         if (gBall.owner == &gPlayerActor) {
             ballLetGo();
             actorAccelFacing(&gPlayerActor, -10.0f, gPlayerActor.beh->maxSpeed);
-            gPlayer.unk23 = 0;
+            gPlayer.letGoFrames = 0;
             gBall.owner = NULL;
             gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C = gPlayerActor.beh->sphereRadius;
         }
@@ -1623,7 +1623,7 @@ void playerSetState(s32 state) {
         animPlay(&gPlayerActor, 0x30, 0, 0, 0.0f);
         animPlay(&gPlayerActor, 0x31, 1, 1, 0.0f);
         gLocateOrient = gPlayerActor.orient;
-        if (gPlayer.unk564 == 0) {
+        if (gPlayer.locateGaribs == 0) {
             if (gBallState.lostTimer != 0) {
                 playerThoughtBubble(&gGaribSprites[1]);
             } else {
@@ -1834,7 +1834,7 @@ static void playerStateUpdate(void) {
             }
         }
     } else if (gPlayerStats[PSTAT_POWERUP(POWERUP_FAST)] == 1 || gModeFrames == 1 ||
-               (gPlayer.unk508 != NULL && gPlayer.unk508->rest->countdown != 0)) {
+               (gPlayer.restPlat != NULL && gPlayer.restPlat->rest->countdown != 0)) {
         if (sPlayerBlur != NULL) {
             blurRemove(sPlayerBlur);
             jfree(&sPlayerBlur);
@@ -1898,32 +1898,32 @@ static void playerStateUpdate(void) {
     } else {
         body = &gPlayerActor;
     }
-    if (gPlayer.unk504 != 0) {
-        gPlayer.unk504 = gPlayer.unk504 - 1;
+    if (gPlayer.blendTimer != 0) {
+        gPlayer.blendTimer = gPlayer.blendTimer - 1;
     }
     if (playerHoldsBall() == 0 && gPlayerActor.stats->state != 0x21 &&
         gPads[gPadPort].down[PAD_B] != 0) {
-        gPlayer.unk504 = gPlayer.unk504 + 1;
+        gPlayer.blendTimer = gPlayer.blendTimer + 1;
     }
     if (gPlayerActor.col->onGround == 1 && gPlayerActor.stats->state != 0x27) {
         gPlayer.hopCount = 0;
         gPlayer.airJumpUsed = 0;
     }
-    /* One store, no goto: hoisting the `unk23 != 0` test into both arms lets
+    /* One store, no goto: hoisting the `letGoFrames != 0` test into both arms lets
      * the final else be the single `= 0`, which is what the ROM has (it folds
      * that store at 0x8016A844 while using the $a1 base at 0x8016A7F8/0x820). */
-    if (gPlayer.unk23 != 0 && gBall.owner == &gPlayerActor) {
-        gPlayer.unk23 = gPlayer.unk23 - 1;
-        if (gPlayer.unk23 == 0) {
+    if (gPlayer.letGoFrames != 0 && gBall.owner == &gPlayerActor) {
+        gPlayer.letGoFrames = gPlayer.letGoFrames - 1;
+        if (gPlayer.letGoFrames == 0) {
             gBall.owner = NULL;
         }
-    } else if (gPlayer.unk23 != 0 && gPlayerActor.owner != 0) {
-        gPlayer.unk23 = gPlayer.unk23 - 1;
-        if (gPlayer.unk23 == 0) {
+    } else if (gPlayer.letGoFrames != 0 && gPlayerActor.owner != 0) {
+        gPlayer.letGoFrames = gPlayer.letGoFrames - 1;
+        if (gPlayer.letGoFrames == 0) {
             gPlayerActor.owner = 0;
         }
     } else {
-        gPlayer.unk23 = 0;
+        gPlayer.letGoFrames = 0;
     }
 
     switch (gPlayerActor.stats->state) {
@@ -1943,7 +1943,7 @@ static void playerStateUpdate(void) {
             playerSetState(0x2B);
             break;
         }
-        if ((gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL)) == 0 && gControlMode == CONTROL_MODE_NORMAL && gBallState.unk104 == 0 &&
+        if ((gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL)) == 0 && gControlMode == CONTROL_MODE_NORMAL && gBallState.extraSphereFrames == 0 &&
             gBallState.growth <= 0.9 &&
             gPads[gPadPort].down[PAD_R] != 0 && gBallState.unk160 == 0) {
             gBallState.unk160 = 0x1E;
@@ -1957,7 +1957,7 @@ static void playerStateUpdate(void) {
         gBall.beh->moveSpeed = ballPushSpeed();
         gPlayerActor.col->spheres[0].unk1C = gBall.col->spheres[0].unk1C + 0.05;
         if (gBallState.unk160 != 0 || gPlayer.stateFrames < 11 || gPlayerStats[PSTAT_POWERUP(POWERUP_VANISH)] != 0) { break; }
-        if (gPlayer.unk508 != NULL && gPlayer.unk508->rest->countdown != 0) { break; }
+        if (gPlayer.restPlat != NULL && gPlayer.restPlat->rest->countdown != 0) { break; }
         ballSize = gBall.col->spheres[0].unk18 - 9.0;
         reach = ballSize;
         if (reach > 0.0f) {
@@ -2060,7 +2060,7 @@ static void playerStateUpdate(void) {
         fv = sqrtf(lenSq);
         if (gPlayerStats[PSTAT_POWERUP(POWERUP_FAST)] != 0) { fv = (f32)(fv * 1.5); }
         /* One if / else-if chain, every arm storing gait itself. [M5] */
-        if ((gPlayer.unk55C & 1) != 0) {
+        if ((gPlayer.bubbleFlags & 1) != 0) {
             fv = 1.0f;
             gPlayer.gait = 2;
         } else if (fv == 0.0f) {
@@ -2215,7 +2215,7 @@ static void playerStateUpdate(void) {
             gPlayer.stateLock = 7;
             actorRoll(&gBall, gBall.vel.x, gBall.vel.z);
             gBallState.unk1D = 1;
-            if (gPlayerStats[PSTAT_POWERUP(POWERUP_BOOMER)] != 0) { gBallState.unk1A = 1; }
+            if (gPlayerStats[PSTAT_POWERUP(POWERUP_BOOMER)] != 0) { gBallState.boomerFrames = 1; }
         } else {
             if (gPlayerActor.anim->ended == 0x48) { playerToIdle(); }
         }
@@ -2230,11 +2230,11 @@ static void playerStateUpdate(void) {
         playerSnapToPushSpot();
         gPlayerActor.vel = gVec3Zero;
         if (gPlayer.stateFrames < 0x15) { break; }
-        if (gPlayer.unk518 != NULL) { break; }
+        if (gPlayer.ballCopy != NULL) { break; }
         if (gPlayer.unk51C != 0) { break; }
         playerMakeBallCopy();
-        if (gPlayer.unk518 == NULL) { break; }
-        playerThrowLong(&gPlayer.unk518->act);
+        if (gPlayer.ballCopy == NULL) { break; }
+        playerThrowLong(&gPlayer.ballCopy->act);
         break;
     case PLAYER_STATE_AIM_HIGH:    /* 0x8016BAD0 */
         gPlayerActor.vel.x = gPlayerActor.vel.x * 0.5;
@@ -2266,9 +2266,9 @@ static void playerStateUpdate(void) {
             animPlay(&gPlayerActor, 0x44, 0, 0, (-1.0f));
             break;
         }
-        if (gPlayer.stateFrames > 0x14 && gPlayer.unk518 == NULL && gPlayer.unk51C == 0) {
+        if (gPlayer.stateFrames > 0x14 && gPlayer.ballCopy == NULL && gPlayer.unk51C == 0) {
             playerMakeBallCopy();
-            if (gPlayer.unk518 != NULL) { playerThrowHigh(&gPlayer.unk518->act); }
+            if (gPlayer.ballCopy != NULL) { playerThrowHigh(&gPlayer.ballCopy->act); }
         }
         break;
     case PLAYER_STATE_THROW_HIGH:    /* 0x8016BD34 */
@@ -2290,13 +2290,13 @@ static void playerStateUpdate(void) {
         }
         /* 0x8016BE80..88: `beqz -> tail; li $v0,1; j 0x8016D894`, the store
          * case 30 makes under the same test: cross-jumping merges the two. */
-        if (gPlayerStats[PSTAT_POWERUP(POWERUP_BOOMER)] != 0) { gBallState.unk1A = 1; }
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_BOOMER)] != 0) { gBallState.boomerFrames = 1; }
         break;
     case PLAYER_STATE_SKID:    /* 0x8016BE90 */
         gPlayerActor.damping = 0.85f;
         vec = gPlayerActor.pos;
         vec.y = vec.y - 1.0e1f;
-        if ((gPlayer.unk55C & 1) == 0 && gPlayer.stateFrames < 4) {
+        if ((gPlayer.bubbleFlags & 1) == 0 && gPlayer.stateFrames < 4) {
             pclRing(&vec, 2, 0);
         }
         /* 0x8016BF0C is `bnez $v0 -> 0x8016CAA4`, case 20's `jal playerSetState`
@@ -2654,9 +2654,9 @@ static void playerStateUpdate(void) {
             gPlayerActor.vel = gVec3Zero;
             gPads[gPadPort].down[PAD_Z] = 0;
             gPads[gPadPort].sincePressed[PAD_Z] = 1000;
-            gPlayer.unk504 = 10;
+            gPlayer.blendTimer = 10;
             if (gPlayerStats[PSTAT_POWERUP(POWERUP_BOOMER)] != 0) {
-                gBallState.unk1A = 1;
+                gBallState.boomerFrames = 1;
             }
             break;
         }
@@ -2664,7 +2664,7 @@ static void playerStateUpdate(void) {
         if (playerCanEnterState(PLAYER_STATE_WALK) != 0) { playerSetState(PLAYER_STATE_WALK); }
         break;
     case 31:    /* 0x8016D8C4 */
-        if (gPlayerStats[PSTAT_POWERUP(POWERUP_VANISH)] != 0 || (gPlayerStats[PSTAT_POWERUP(POWERUP_BOOMER)] != 0 && gBallState.unk1A > 0x31)) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_VANISH)] != 0 || (gPlayerStats[PSTAT_POWERUP(POWERUP_BOOMER)] != 0 && gBallState.boomerFrames > 0x31)) {
             vecXZSub(&vec, &gBall.pos, &gPlayerActor.pos);
             if (1.0e1f < sqrtf(vec.x * vec.x + vec.z * vec.z)) {
                 gPlayerActor.targetRot.y = angleWrap(atan2Table(vec.x, vec.z));
@@ -2717,7 +2717,7 @@ static void playerStateUpdate(void) {
                 gPlayerActor.pos.x = gPlayerActor.pos.x - vec.x;
                 gPlayerActor.pos.y = gPlayerActor.pos.y - vec.y;
                 gPlayerActor.pos.z = gPlayerActor.pos.z - vec.z;
-                if (gPlayer.unk508->act.scale.x <= 0.001) {
+                if (gPlayer.restPlat->act.scale.x <= 0.001) {
                     /* Member stores: the six coordinates below are read again.
                      * [M13] */
                     gCamera.unk178 = 2;
@@ -2776,17 +2776,17 @@ static void playerStateUpdate(void) {
         break;
     case 33:    /* 0x8016DEE0 */
         /* No locals: one store per statement. [M15] */
-        gPlayer.sfx[1].level = MIN(gPlayer.unk50C * 60.0f + 60.0f, 220.0f);
-        gPlayer.sfx[1].pitch = MIN(MAX(10.0f, gPlayer.unk50C * 200.0f - 50.0f), 200.0f);
-        gPlayer.unk50C = gPlayer.unk50C * 0.95;
+        gPlayer.sfx[1].level = MIN(gPlayer.bladeSpin * 60.0f + 60.0f, 220.0f);
+        gPlayer.sfx[1].pitch = MIN(MAX(10.0f, gPlayer.bladeSpin * 200.0f - 50.0f), 200.0f);
+        gPlayer.bladeSpin = gPlayer.bladeSpin * 0.95;
         if (gPads[gPadPort].down[PAD_A] != 0 && gControlMode == CONTROL_MODE_NORMAL) {
-            dv = gPlayer.unk50C + gGravity * 0.06;
+            dv = gPlayer.bladeSpin + gGravity * 0.06;
             if (gGravity * 1.001 < dv) { dv = gGravity * 1.001; }
-            gPlayer.unk50C = dv;
+            gPlayer.bladeSpin = dv;
         }
-        g = gPlayer.unk50C;
+        g = gPlayer.bladeSpin;
         if (g < gGravity * 0.25) { g = gGravity * 0.25; }
-        gPlayer.unk50C = g;
+        gPlayer.bladeSpin = g;
         if (gControlMode == CONTROL_MODE_NORMAL) {
             if (gPads[gPadPort].down[PAD_B] != 0) {
                 gb = gPads[gPadPort].stickMag / 300.0f;
@@ -2797,7 +2797,7 @@ static void playerStateUpdate(void) {
                 gPlayerActor.beh->moveSpeed = 2.3333333f;
                 gPlayerActor.flags = gPlayerActor.flags & ~ACTOR_FLAG_GRAVITY;
                 gPlayerActor.vel.y = gPlayerActor.vel.y * 0.98;
-                gPlayer.unk50C = gPlayer.unk50C * 0.8 + gGravity * 0.8 * 0.2;
+                gPlayer.bladeSpin = gPlayer.bladeSpin * 0.8 + gGravity * 0.8 * 0.2;
             } else {
                 gc = gPads[gPadPort].stickMag / 90.0f;
                 gPlayerActor.targetRot.x =
@@ -2808,7 +2808,7 @@ static void playerStateUpdate(void) {
                 if (gPads[gPadPort].downPrev[PAD_B] == 0) {
                     g = angleWrap(gPlayerActor.rot.x - 3.141592654);
                     gPlayerActor.vel.y = gPlayerActor.vel.y +
-                        gPlayer.unk50C * (1.0 - g / 1.8);
+                        gPlayer.bladeSpin * (1.0 - g / 1.8);
                 }
             }
         } else {
@@ -2817,8 +2817,8 @@ static void playerStateUpdate(void) {
         if (gBallState.ownerTimer == 0 && gBall.owner == NULL &&
             (gBall.flags & ACTOR_FLAG_TOUCHED_PLAYER) != 0) {
             gBall.owner = &gPlayerActor;
-            gPlayer.unk23 = 0;
-            gPlayer.unk504 = sBlendFrames - 1;
+            gPlayer.letGoFrames = 0;
+            gPlayer.blendTimer = sBlendFrames - 1;
         }
         if (gBall.owner == &gPlayerActor && gBallState.ownerTimer == 0) {
             ballTurnWithPlayer();
@@ -2840,7 +2840,7 @@ static void playerStateUpdate(void) {
                               angleWrap(gPlayerActor.rot.x - 3.141592654), AXIS_X);
                 vec3RotateY(&vec, &vec, gPlayerActor.rot.y);
                 /* The two arms are separate copies down to the call. [M16] */
-                blend = (f32)gPlayer.unk504 / (f32)sBlendFrames;
+                blend = (f32)gPlayer.blendTimer / (f32)sBlendFrames;
                 vec2.x = gBall.pos.x + vec.x;
                 vec2.y = gBall.pos.y + vec.y;
                 vec2.z = gBall.pos.z + vec.z;
@@ -2853,7 +2853,7 @@ static void playerStateUpdate(void) {
                 vec3RotateAxis(&vec, &vec,
                               angleWrap(gPlayerActor.rot.x - 3.141592654), AXIS_X);
                 vec3RotateY(&vec, &vec, gPlayerActor.rot.y);
-                blendb = (f32)gPlayer.unk504 / (f32)sBlendFrames;
+                blendb = (f32)gPlayer.blendTimer / (f32)sBlendFrames;
                 vec2.x = gPlayerActor.pos.x + vec.x;
                 vec2.y = gPlayerActor.pos.y + vec.y;
                 vec2.z = gPlayerActor.pos.z + vec.z;
@@ -3063,12 +3063,12 @@ static void playerStateUpdate(void) {
         if (gTongue != NULL && gTongue->prev != 0) {
             /* The array is indexed, not walked by a pointer. [M22] */
             for (i = 0; i < gNmeCount; i++) {
-                if (gTongueCaught == 0 && gNmes[i].actor.unk22 == 1 &&
+                if (gTongueCaught == 0 && gNmes[i].actor.liveState == 1 &&
                     gNmes[i].actor.radius <= gPlayerSquash[0]) {
                     if (vec3DistSq(&gNmes[i].actor.pos, &gTongue->act.pos) <
                         (gNmes[i].actor.radius + 1.0e1f) *
                         (gNmes[i].actor.radius + 1.0e1f)) {
-                        gNmes[i].actor.unk22 = 10;
+                        gNmes[i].actor.liveState = 10;
                         gNmes[i].ai.flags = gNmes[i].ai.flags | NME_FLAG_CAPTURED;
                         gTongue->target = 0;
                         if (sTongueFrames >= (f32)gPlayer.stateFrames) {
@@ -3251,7 +3251,7 @@ static void playerStateUpdate(void) {
                 blurAddSeg(sRideBlur, &vec, &vec2);
             }
             for (i = 0; i < gNmeCount; i++) {
-                if (gNmes[i].actor.unk22 == 1 &&
+                if (gNmes[i].actor.liveState == 1 &&
                     &gNmes[i].actor != gPlayer.ridden) {
                     if (vec3Dist(&gNmes[i].actor.pos,
                                       &gPlayer.ridden->col->spheres[1].unk00) <=
@@ -3319,7 +3319,7 @@ static void playerStateUpdate(void) {
                     bubble->scaleX = sprScale;
                 }
             }
-            if (gPlayer.unk564 == 0 && gBallState.lostTimer != 0) {
+            if (gPlayer.locateGaribs == 0 && gBallState.lostTimer != 0) {
                 /* One chained assignment of the macro MAX. [M27] */
                 v = 1.0f;
                 gPlayer.thought[1]->scaleY = gPlayer.thought[1]->scaleX =
@@ -3327,24 +3327,24 @@ static void playerStateUpdate(void) {
                               sineWave(v, (f32)gModeFrames, 0) * 16.0f);
             }
             if (nmeAnimPassed(776.0f, &gPlayerActor) != 0) {
-                sfxPlayAt((s16)(0xB2 - gPlayer.unk564), &gPlayerActor.pos, 100, 0x80);
+                sfxPlayAt((s16)(0xB2 - gPlayer.locateGaribs), &gPlayerActor.pos, 100, 0x80);
             }
             if (gPlayerActor.stats->prevState == PLAYER_STATE_AIR || gPlayerActor.stats->prevState == PLAYER_STATE_CAST) {
                 gPlayerActor.vel.y = (f32)(gPlayerActor.vel.y * 0.5);
             }
             /* 0x801705BC..0x8017064C: .L80170650 is reached two ways -- either the
-             * first conjunction holds, or (at .L8017060C) gPlayer.unk564 == 1 with
+             * first conjunction holds, or (at .L8017060C) gPlayer.locateGaribs == 1 with
              * Pad.unk01A[5] == 0. The second arm was missing entirely. */
-            if ((gPlayer.unk564 == 0 && gPads[gPadPort].down[PAD_B] == 0 &&
+            if ((gPlayer.locateGaribs == 0 && gPads[gPadPort].down[PAD_B] == 0 &&
                  gBallState.state != BALL_STATE_DESTROYED) ||
-                (gPlayer.unk564 == 1 && gPads[gPadPort].down[PAD_R] == 0)) {
+                (gPlayer.locateGaribs == 1 && gPads[gPadPort].down[PAD_R] == 0)) {
                 if (gPlayerActor.anim->seg == 0x31) {
                     gPlayerActor.anim->loop = 0;
                     animPlay(&gPlayerActor, 0x32, 0, 1, 1.0f);
                     animPlay(&gPlayerActor, 0x2A, 1, 1, 0.0f);
                 }
             }
-            if (gPlayer.unk564 == 1) {
+            if (gPlayer.locateGaribs == 1) {
                 nearest = 1.0e7f;
                 for (group = gGaribGpList.sentinel.next; group != &gGaribGpList.sentinel; group = group->next) {
                     for (garib = group->list.sentinel.next; garib != &group->list.sentinel; garib = garib->next) {
@@ -3469,9 +3469,9 @@ static void playerStateUpdate(void) {
             }
             w = sqrtf(vec.x * vec.x + vec.z * vec.z);
             if (gPlayerActor.anim->seg == 0x31) {
-                if ((gPlayer.unk564 == 1 && gPads[gPadPort].down[PAD_R] != 0) ||
+                if ((gPlayer.locateGaribs == 1 && gPads[gPadPort].down[PAD_R] != 0) ||
                     ((gPads[gPadPort].down[PAD_B] != 0 || gBallState.state == BALL_STATE_DESTROYED) &&
-                     gPlayer.unk564 == 0)) {
+                     gPlayer.locateGaribs == 0)) {
                     rate = 3.0e2f / sqrtf(vec.x * vec.x + vec.y * vec.y +
                                            vec.z * vec.z);
                     /* The macro clamp, stored through the member. [M29] */
@@ -3630,7 +3630,7 @@ static void playerStateUpdate(void) {
             }
             vec = gPlayerActor.pos;
             vec.y = vec.y - 1.0e1f;
-            if ((gPlayer.unk55C & 1) == 0) {
+            if ((gPlayer.bubbleFlags & 1) == 0) {
                 pclRing(&vec, 4, 0);
             }
         }
@@ -3708,7 +3708,7 @@ void playerUpdate(void) {
         gPlayerActor.beh->steer[2] = 1;
         actorSteerAngle(&gPlayerActor, STEER_FULL);
         gPlayerActor.beh->steer[2] = 0;
-    } else if (gPlayer.unk508->rest->countdown < 0xB) {
+    } else if (gPlayer.restPlat->rest->countdown < 0xB) {
         gPlayerActor.rotVel[2] = gPlayerActor.rotVel[2] / 2.0f;
         gPlayerActor.targetRot.z = 0.0f;
         gPlayerActor.beh->steer[2] = 1;
@@ -3809,14 +3809,14 @@ void playerUpdate(void) {
     if (gPlayer.unk51C != 0) {
         gPlayer.unk51C--;
     }
-    if (gPlayer.unk510 != 0) {
+    if (gPlayer.squashStep != 0) {
         if (gPlayer.unk514 == 0) {
-            gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = gPlayerSquash[gPlayer.unk510++];
+            gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = gPlayerSquash[gPlayer.squashStep++];
         } else {
-            gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.12 - gPlayerSquash[gPlayer.unk510++];
+            gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.12 - gPlayerSquash[gPlayer.squashStep++];
         }
-        if (gPlayer.unk510 > 10) {
-            gPlayer.unk510 = 0;
+        if (gPlayer.squashStep > 10) {
+            gPlayer.squashStep = 0;
         }
         playerScaleSize(&gPlayerActor.col->spheres[0].unk1C, 13.0f);
         gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C;
@@ -3904,8 +3904,8 @@ void playerUpdate(void) {
     if (gPlayerStats[PSTAT_POWERUP(POWERUP_VANISH)] != 0) {
         gBall.owner = &gPlayerActor;
         gBallState.ownerTimer = 0;
-        gPlayer.unk23 = 0;
-        if (gBallState.unk1A == 0 && playerHoldsBall() != 0) {
+        gPlayer.letGoFrames = 0;
+        if (gBallState.boomerFrames == 0 && playerHoldsBall() != 0) {
             gBall.col->spheres[0].unk1C = 0.0f;
             ballLetGo();
             playerToIdle();
@@ -4027,7 +4027,7 @@ void playerUpdate(void) {
         }
     } else if (gPlayerActor.stats->state != 0x21 && gPlayer.otherGlove == 0 && gPlayerActor.stats->waterState == WATER_OUT &&
                playerHoldsBall() == 0 && playerCanEnterState(PLAYER_STATE_BALL) == 0 &&
-               (gBall.owner != &gPlayerActor || gPlayer.unk23 != 0) && gPlayerActor.col->planes[0] != NULL) {
+               (gBall.owner != &gPlayerActor || gPlayer.letGoFrames != 0) && gPlayerActor.col->planes[0] != NULL) {
         if (gPlayerActor.shadow->ground != NULL && gPlayerActor.shadow->ground->n.y > 0.0f) {
             found = 0;
             plane = gPlayerActor.shadow->ground;
@@ -4119,7 +4119,7 @@ void playerUpdate(void) {
     if (gPlayerActor.stats->state == PLAYER_STATE_SLIDE) {
         gPlayerActor.beh->moveSpeed = gPlayerActor.beh->moveSpeed * 3.0f;
     }
-    if (gPlayer.unk55C & 1) {
+    if (gPlayer.bubbleFlags & 1) {
         gPlayerActor.beh->accel = gPlayerActor.beh->accel * 2.5;
     }
     if (gPlayerActor.stats->state == PLAYER_STATE_CRAWL) {
@@ -4497,7 +4497,7 @@ void playerDamage(s32 kind, s16 amount) {
  * is refilled and the level left with EXIT_DONE_TO_WAYROOM; otherwise a life is
  * taken (the HUD call, then the decrement, unless gCheatsOn & CHEAT_BIT(CHEAT_INFINITE_LIVES)), at -1
  * lives gGameOverTick and gWorldFrozen are set, and the health is refilled.
- * Off level 0x28 a zero unk508->unk54->unk02 is set to 0x41.
+ * Off level 0x28 a zero restPlat->rest->countdown is set to 0x41.
  * Matching notes: notes/matching/player.md, playerLoseLife. */
 void playerLoseLife(void) {
     if (levelIsBonus() != 0) {
@@ -4516,8 +4516,8 @@ void playerLoseLife(void) {
     if (gPlayerStats[PSTAT_LIVES] != -1) {
         gPlayerStats[PSTAT_HEALTH] = 3;
     }
-    if (gGameState[0].level != LEVEL_SPACE_BOSS_2 && gPlayer.unk508 != NULL && gPlayer.unk508->rest->countdown == 0) {
-        gPlayer.unk508->rest->countdown = 0x41;
+    if (gGameState[0].level != LEVEL_SPACE_BOSS_2 && gPlayer.restPlat != NULL && gPlayer.restPlat->rest->countdown == 0) {
+        gPlayer.restPlat->rest->countdown = 0x41;
     }
     if (gControlMode == CONTROL_MODE_LOOK) {
         lookViewExit();
@@ -4574,7 +4574,7 @@ static void playerDrivePlats(void) {
  * else holds the ball, not while gBallState says the player is busy (unk00,
  * unk1E 1 or 5), not with flag 0x8000, and for a ball flagged 0x200000 only
  * while it is free and the player is not in position 3.  Then either the
- * two are within their radii plus 2.5 * a (after 0x32 frames of unk1A), or
+ * two are within their radii plus 2.5 * a (after 0x32 frames of gBallState.boomerFrames), or
  * the ball is in the air, falling, more than b above the player and within
  * a of it in plan.  a and b are 0x1E and 0 in state 0x1F, 0x14 and 0x14
  * otherwise.
@@ -4610,7 +4610,7 @@ static s32 playerBallInReach(void) {
         a = 0x14;
         b = 0x14;
     }
-    if (gBallState.unk1A >= 0x32) {
+    if (gBallState.boomerFrames >= 0x32) {
         if (vec3Dist(&gPlayerActor.pos, &gBall.pos) < gBall.radius + gPlayerActor.radius + a * 2.5) {
             return 1;
         }
@@ -4630,12 +4630,12 @@ static s32 playerBallInReach(void) {
 
 /* The three helpers that fly with the player, each an actor record inside
  * gPlayer and live while its model (unkC8) is set.
- * unk1F8 and unk2DC circle the player, 20 out, bobbing 3..8 above it on
+ * potionActor and fastActor circle the player, 20 out, bobbing 3..8 above it on
  * sineWave, turning 0.3 a frame in opposite senses; while their timer
  * D_8028F1FC[unk20] runs they shrink (the first clamped at zero, the second
  * not) and every other frame from 0x10 on they leave a particle of kind 6.
- * unk3C0 hangs 22 off whatever it is tied to (unk2C: the player, or
- * something carried differently), spinning by gPlayer.unk50C, its
+ * bladesActor hangs 22 off whatever it is tied to (unk2C: the player, or
+ * something carried differently), spinning by gPlayer.bladeSpin, its
  * orientation composed from that actor's turn and tilt.
  * Matching notes: notes/matching/player.md, playerCompanionsUpdate. */
 static void playerCompanionsUpdate(void) {
@@ -4645,46 +4645,46 @@ static void playerCompanionsUpdate(void) {
     Vec3f off;
     Actor *t;
 
-    if (gPlayer.unk1F8.model != NULL) {
+    if (gPlayer.potionActor.model != NULL) {
         off.x = 20.0f;
         off.y = sineWave(sBobPeriod, 0.0f, gModeFrames) * 5.0f + 3.0f;
         off.z = 0.0f;
-        vec3RotateY(&off, &off, -gPlayer.unk1F8.rot.y);
-        VADD(&gPlayer.unk1F8.pos, &gPlayerActor.pos, &off);
-        gPlayer.unk1F8.rot.y = angleWrap(gPlayer.unk1F8.rot.y + 0.3);
-        eulerToQuat(&gPlayer.unk1F8.orient, &gPlayer.unk1F8.rot.x);
-        if (D_8028F1FC[gPlayer.unk1F8.kind] < 0x19) {
-            gPlayer.unk1F8.scale.x = MAX(0.0, gPlayer.unk1F8.scale.x - 0.008);
-            gPlayer.unk1F8.scale.y = MAX(0.0, gPlayer.unk1F8.scale.y - 0.008);
-            gPlayer.unk1F8.scale.z = MAX(0.0, gPlayer.unk1F8.scale.z - 0.008);
+        vec3RotateY(&off, &off, -gPlayer.potionActor.rot.y);
+        VADD(&gPlayer.potionActor.pos, &gPlayerActor.pos, &off);
+        gPlayer.potionActor.rot.y = angleWrap(gPlayer.potionActor.rot.y + 0.3);
+        eulerToQuat(&gPlayer.potionActor.orient, &gPlayer.potionActor.rot.x);
+        if (D_8028F1FC[gPlayer.potionActor.kind] < 0x19) {
+            gPlayer.potionActor.scale.x = MAX(0.0, gPlayer.potionActor.scale.x - 0.008);
+            gPlayer.potionActor.scale.y = MAX(0.0, gPlayer.potionActor.scale.y - 0.008);
+            gPlayer.potionActor.scale.z = MAX(0.0, gPlayer.potionActor.scale.z - 0.008);
         }
-        if (D_8028F1FC[gPlayer.unk1F8.kind] >= 0x10 && !(gModeFrames & 1)) {
+        if (D_8028F1FC[gPlayer.potionActor.kind] >= 0x10 && !(gModeFrames & 1)) {
             off.x = off.z = 0.0f;
             off.y = 5.0f;
-            pclSpawnShort(PCL_GLOW, &gPlayer.unk1F8.pos, &off, gPlayer.unk1F8.kind - 0x3E8);
+            pclSpawnShort(PCL_GLOW, &gPlayer.potionActor.pos, &off, gPlayer.potionActor.kind - 0x3E8);
         }
     }
-    if (gPlayer.unk2DC.model != NULL) {
+    if (gPlayer.fastActor.model != NULL) {
         off.x = 20.0f;
         off.y = sineWave(sBobPeriod, 0.0f, gModeFrames) * 5.0f + 3.0f;
         off.z = 0.0f;
-        vec3RotateY(&off, &off, -gPlayer.unk2DC.rot.y);
-        VADD(&gPlayer.unk2DC.pos, &gPlayerActor.pos, &off);
-        gPlayer.unk2DC.rot.y = angleWrap(gPlayer.unk2DC.rot.y - 0.3);
-        eulerToQuat(&gPlayer.unk2DC.orient, &gPlayer.unk2DC.rot.x);
-        if (D_8028F1FC[gPlayer.unk2DC.kind] < 0x1E) {
-            gPlayer.unk2DC.scale.x = gPlayer.unk2DC.scale.x - 0.01;
-            gPlayer.unk2DC.scale.y = gPlayer.unk2DC.scale.y - 0.01;
-            gPlayer.unk2DC.scale.z = gPlayer.unk2DC.scale.z - 0.01;
+        vec3RotateY(&off, &off, -gPlayer.fastActor.rot.y);
+        VADD(&gPlayer.fastActor.pos, &gPlayerActor.pos, &off);
+        gPlayer.fastActor.rot.y = angleWrap(gPlayer.fastActor.rot.y - 0.3);
+        eulerToQuat(&gPlayer.fastActor.orient, &gPlayer.fastActor.rot.x);
+        if (D_8028F1FC[gPlayer.fastActor.kind] < 0x1E) {
+            gPlayer.fastActor.scale.x = gPlayer.fastActor.scale.x - 0.01;
+            gPlayer.fastActor.scale.y = gPlayer.fastActor.scale.y - 0.01;
+            gPlayer.fastActor.scale.z = gPlayer.fastActor.scale.z - 0.01;
         }
-        if (D_8028F1FC[gPlayer.unk2DC.kind] >= 0x10 && !(gModeFrames & 1)) {
+        if (D_8028F1FC[gPlayer.fastActor.kind] >= 0x10 && !(gModeFrames & 1)) {
             off.x = off.z = 0.0f;
             off.y = 5.0f;
-            pclSpawnShort(PCL_GLOW, &gPlayer.unk2DC.pos, &off, gPlayer.unk2DC.kind - 0x3E8);
+            pclSpawnShort(PCL_GLOW, &gPlayer.fastActor.pos, &off, gPlayer.fastActor.kind - 0x3E8);
         }
     }
-    if (gPlayer.unk3C0.model != NULL) {
-        t = gPlayer.unk3C0.owner;
+    if (gPlayer.bladesActor.model != NULL) {
+        t = gPlayer.bladesActor.owner;
         off.x = 0.0f;
         if (t == &gPlayerActor) {
             off.y = 1.0f;
@@ -4695,8 +4695,8 @@ static void playerCompanionsUpdate(void) {
         }
         vec3RotateAxis(&off, &off, t->rot.x, AXIS_X);
         vec3RotateY(&off, &off, t->rot.y);
-        vec3AddScaled(&gPlayer.unk3C0.pos, &t->pos, &off, -22.0f);
-        gPlayer.unk3C0.rot.y = angleWrap(gPlayer.unk3C0.rot.y - gPlayer.unk50C);
+        vec3AddScaled(&gPlayer.bladesActor.pos, &t->pos, &off, -22.0f);
+        gPlayer.bladesActor.rot.y = angleWrap(gPlayer.bladesActor.rot.y - gPlayer.bladeSpin);
         axis.xyz.x = 1.0f;
         axis.xyz.y = 0.0f;
         axis.xyz.z = 0.0f;
@@ -4717,9 +4717,9 @@ static void playerCompanionsUpdate(void) {
         axis.xyz.x = off.x;
         axis.xyz.y = off.y;
         axis.xyz.z = off.z;
-        axis.w = gPlayer.unk3C0.rot.y - t->rot.y;
+        axis.w = gPlayer.bladesActor.rot.y - t->rot.y;
         axisAngleToQuat(&turn, &axis);
-        quatMul(&gPlayer.unk3C0.orient, &turn, &base);
+        quatMul(&gPlayer.bladesActor.orient, &turn, &base);
     }
 }
 
@@ -4770,34 +4770,34 @@ static void playerThrowLong(Actor *a) {
 }
 
 /* Makes the ball's stand-in (particle kind 0xD at the ball) and keeps it in
- * gPlayer.unk518: the ball's ActBeh copied whole, its flags (plus 0x80
+ * gPlayer.ballCopy: the ball's ActBeh copied whole, its flags (plus 0x80
  * when sBallCopyOneHit is set, minus 8, plus 0x40000000), the player as owner,
  * the ball's radius pair and unk70, and one of two colours by the player's
  * state.
  * Matching notes: notes/matching/player.md, playerMakeBallCopy. */
 static void playerMakeBallCopy(void) {
-    gPlayer.unk518 = pclSpawn(PCL_TRAJ, &gBall.pos, &gVec3Zero, 0, 0);
-    if (gPlayer.unk518 != NULL) {
-        *gPlayer.unk518->act.beh = *gBall.beh;
+    gPlayer.ballCopy = pclSpawn(PCL_TRAJ, &gBall.pos, &gVec3Zero, 0, 0);
+    if (gPlayer.ballCopy != NULL) {
+        *gPlayer.ballCopy->act.beh = *gBall.beh;
         if (sBallCopyOneHit != 0) {
-            gPlayer.unk518->act.flags = gBall.flags | ACTOR_FLAG_ONE_HIT;
+            gPlayer.ballCopy->act.flags = gBall.flags | ACTOR_FLAG_ONE_HIT;
         } else {
-            gPlayer.unk518->act.flags = gBall.flags;
+            gPlayer.ballCopy->act.flags = gBall.flags;
         }
-        gPlayer.unk518->act.flags &= ~ACTOR_FLAG_HIT_ACTORS;
-        gPlayer.unk518->act.flags |= ACTOR_FLAG_TOUCHED_PLAYER;
-        gPlayer.unk518->act.owner = &gPlayerActor;
-        gPlayer.unk518->act.col->spheres[0].unk18 = gBall.col->spheres[0].unk18;
-        gPlayer.unk518->act.col->spheres[0].unk1C = gBall.col->spheres[0].unk1C;
-        gPlayer.unk518->act.damping = gBall.damping;
+        gPlayer.ballCopy->act.flags &= ~ACTOR_FLAG_HIT_ACTORS;
+        gPlayer.ballCopy->act.flags |= ACTOR_FLAG_TOUCHED_PLAYER;
+        gPlayer.ballCopy->act.owner = &gPlayerActor;
+        gPlayer.ballCopy->act.col->spheres[0].unk18 = gBall.col->spheres[0].unk18;
+        gPlayer.ballCopy->act.col->spheres[0].unk1C = gBall.col->spheres[0].unk1C;
+        gPlayer.ballCopy->act.damping = gBall.damping;
         if (gPlayerActor.stats->state == PLAYER_STATE_AIM_HIGH) {
-            gPlayer.unk518->spr.r = sAimHighR;
-            gPlayer.unk518->spr.g = sAimHighG;
-            gPlayer.unk518->spr.b = sAimHighB;
+            gPlayer.ballCopy->spr.r = sAimHighR;
+            gPlayer.ballCopy->spr.g = sAimHighG;
+            gPlayer.ballCopy->spr.b = sAimHighB;
         } else {
-            gPlayer.unk518->spr.r = sAimLongR;
-            gPlayer.unk518->spr.g = sAimLongG;
-            gPlayer.unk518->spr.b = sAimLongB;
+            gPlayer.ballCopy->spr.r = sAimLongR;
+            gPlayer.ballCopy->spr.g = sAimLongG;
+            gPlayer.ballCopy->spr.b = sAimLongB;
         }
     }
 }
@@ -4879,7 +4879,7 @@ void playerInit(s32 reset) {
     gPlayerActor.beh->damping = 0.8f;
     gPlayerActor.beh->minSpeed = 0.1f;
     gPlayerActor.beh->slopeLimit = 0.5f;
-    gPlayerActor.unk22 = 1;
+    gPlayerActor.liveState = 1;
     gPlayerActor.beh->mass = 10.0f;
     if (reset != 0) {
         gPlayer.thought[0] = NULL;
@@ -5074,7 +5074,7 @@ void playerLetGoRide(void) {
     } else if (gPlayer.ridden->kind == NME_DENNIS) {
         animPlay(gPlayer.ridden, 5, 1, 0, 0.0f);
     }
-    gPlayer.unk23 = 5;
+    gPlayer.letGoFrames = 5;
     gPlayer.ridden = NULL;
     gPlayer.unk16 = 0;
     playerSetState(PLAYER_STATE_AIR);
@@ -5178,8 +5178,8 @@ void playerRestoreGlove(void) {
     playerToIdle();
     for (i = 0; i < gNmeCount; i++) {
         gNmes[i].ai.flags &= ~NME_FLAG_CAPTURED;
-        if (gNmes[i].actor.unk22 == 10) {
-            gNmes[i].actor.unk22 = 1;
+        if (gNmes[i].actor.liveState == 10) {
+            gNmes[i].actor.liveState = 1;
         }
     }
     if (gTongue != NULL) {
@@ -5265,7 +5265,7 @@ static void playerFootprintUpdate(void) {
             }
         }
         for (i = 0; i < gNmeCount; i++) {
-            if (!(gNmes[i].ai.flags & NME_FLAG_NO_HIT) && gNmes[i].actor.unk22 == 1) {
+            if (!(gNmes[i].ai.flags & NME_FLAG_NO_HIT) && gNmes[i].actor.liveState == 1) {
                 if ((!(gNmes[i].actor.flags & 0x100) && gNmes[i].actor.pos.y > centre.y &&
                      ABS(gNmes[i].actor.pos.y - centre.y - gNmes[i].actor.radius) <= 25.0f) ||
                     ABS(gNmes[i].actor.pos.y - centre.y - gNmes[i].actor.shadow->groundDist) <= 10.0f) {

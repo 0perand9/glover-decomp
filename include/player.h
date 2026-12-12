@@ -82,7 +82,7 @@ struct Player {
     /* 0x020 */ s16    idleFrames;      /* case 0 opens by putting &it in $s1
                                     * (0x8016ACBC) and works off that base */
     /* 0x022 */ u8     hopCount;      /* case 39: la + lbu/sb 0($s2) */
-    /* 0x023 */ u8     unk23;      /* lbu/sb 0($a1) across 0x8016A7D0..0x8016A820 */
+    /* 0x023 */ u8     letGoFrames;      /* lbu/sb 0($a1) across 0x8016A7D0..0x8016A820 */
     /* 0x024 */ s16    bounceCount;      /* 80165340 (playerSetState): la + lh / sh 0($a0) at
                                     * 0x80167CD0..0x80167D18 (`slti 4`, then `addiu 1`),
                                     * `sh $zero` at 0x80168A64 */
@@ -92,9 +92,9 @@ struct Player {
     /* 0x02C */ s32    airJumpUsed;
     /* 0x030 */ Actor  unk030;
     /* 0x114 */ Actor  probe;
-    /* 0x1F8 */ Actor  unk1F8;     /* three more actor records: playerCompanionsUpdate works on each by */
-    /* 0x2DC */ Actor  unk2DC;     /* its members (their unkC8, unk78, unk9C, unkBC ...) off one */
-    /* 0x3C0 */ Actor  unk3C0;     /* base register each */
+    /* 0x1F8 */ Actor  potionActor;     /* three more actor records: playerCompanionsUpdate works on each by */
+    /* 0x2DC */ Actor  fastActor;     /* its members (their unkC8, unk78, unk9C, unkBC ...) off one */
+    /* 0x3C0 */ Actor  bladesActor;     /* base register each */
     /* 0x4A4 */ f32    ledgeDepth;
     /* 0x4A8 */ Vec3f   unk4A8;
     /* 0x4B4 */ s16    wallFrames;     /* 80165340 (playerCanEnterState): lhu / addiu 1 / sh 0($a1) at
@@ -131,13 +131,13 @@ struct Player {
     /* 0x500 */ s16    rideSphere;
     /* 0x502 */ s16    releaseTimer;     /* 80191120, 8019A990, 80165340 (playerRelease); sh at 0x8012BAE4,
                                     * 0x8017401C, 0x80194F5C */
-    /* 0x504 */ s16    unk504;     /* head: la $s0 + lh/sh 0($s0), 0x8016A708 */
+    /* 0x504 */ s16    blendTimer;     /* head: la $s0 + lh/sh 0($s0), 0x8016A708 */
     /* 0x506 */ u8     unk506[2];
-    /* 0x508 */ struct Plat *unk508;
-    /* 0x50C */ f32    unk50C;     /* la + lwc1 0($reg) at 0x8016DF74, 0x8016E048 */
-    /* 0x510 */ s32    unk510;     /* 80179810; lw at 0x80172024, sw at 0x80172044 */
+    /* 0x508 */ struct Plat *restPlat;
+    /* 0x50C */ f32    bladeSpin;     /* la + lwc1 0($reg) at 0x8016DF74, 0x8016E048 */
+    /* 0x510 */ s32    squashStep;     /* 80179810; lw at 0x80172024, sw at 0x80172044 */
     /* 0x514 */ s32    unk514;     /* 80165340 (playerUpdate): lw at 0x80172034, tested for zero */
-    /* 0x518 */ Pcl   *unk518;     /* playerMakeBallCopy stores pclSpawn's result here; 801B4010
+    /* 0x518 */ Pcl   *ballCopy;     /* playerMakeBallCopy stores pclSpawn's result here; 801B4010
                                     * reads it as an actor, which a Pcl opens with */
     /* 0x51C */ s16    unk51C;
     /* 0x51E */ u8     unk51E[2];
@@ -170,10 +170,10 @@ struct Player {
     /* 0x558 */ Footprint  *footprint;     /* playerMakeFootprint: sw at 0x80176E00; lw at 0x80176EE8,
                                     * 0x8017A030. 80179810 compares it with the nodes of the
                                     * list at 0x8029F170 as it walks them */
-    /* 0x55C */ s32    unk55C;
+    /* 0x55C */ s32    bubbleFlags;
     /* 0x560 */ s32    unk560;     /* 80165340 (playerUpdate): lw / addiu -1 / sw 0($v1) at
                                     * 0x80171E54..0x80171E60 */
-    /* 0x564 */ s32    unk564;
+    /* 0x564 */ s32    locateGaribs;
     /* 0x568 */ Spr   *thought[2]; /* the two sprites of the thought bubble (playerThoughtBubble) */
     /* 0x570 */ s16    unk570;     /* 80133E60 (lh at 0x80137F4C); playerCheckSlide: sh at 0x80175870 */
     /* 0x572 */ s16    unk572;     /* 80165340 (playerUpdate): sh at 0x80171DA8; lh / sh 0($a0) at

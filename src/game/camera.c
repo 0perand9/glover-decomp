@@ -145,7 +145,7 @@ static void camReset(void) {
     }
     gCamEye.beh->turnSpeed = 0.05f;
     gCamEye.beh->steer[0] = 1;
-    gCamEye.unk22 = 1;
+    gCamEye.liveState = 1;
     gCamera.dist = 250.0f;
     gCamera.height = 0.0f;
     gCamera.unk1AC = 0;

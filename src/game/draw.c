@@ -279,7 +279,7 @@ void actorAllocParts(Actor *actor, s32 flags) {
         actor->stats->stretchXZ = 1.0f;
         actor->stats->stretchY = 1.0f;
     }
-    actor->unk22 = 1;
+    actor->liveState = 1;
     actor->alpha = 0x64;
 }
 

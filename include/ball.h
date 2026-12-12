@@ -25,16 +25,16 @@ struct BallState {
                                      * 0x80194EB4 */
     /* 0x016 */ s16     ownerTimer; /* gBall.owner is cleared when it runs out */
     /* 0x018 */ s16     unk18;
-    /* 0x01A */ s16     unk1A;
+    /* 0x01A */ s16     boomerFrames;
     /* 0x01C */ s8      unk1C;
     /* 0x01D */ u8      unk1D;
     /* 0x01E */ s8      state;      /* 0 free, 1 held, 2 destroyed, 5 inside its holder */
     /* 0x01F */ s8      kind;       /* 0..6, the look (gBallTextures) */
-    /* 0x020 */ Actor   unk020;     /* see above */
-    /* 0x104 */ s32     unk104;
-    /* 0x108 */ f32     unk108;     /* 801AE510: lwc1 at 0x801AFFA0 and 0x801AFFE8 (as +4 off a
-                                     * register holding &unk104), swc1 at 0x801AFFD8; ballUpdate
-                                     * eases it between 0 and 1 while unk104 counts down */
+    /* 0x020 */ Actor   powerUpActor;     /* see above */
+    /* 0x104 */ s32     extraSphereFrames;
+    /* 0x108 */ f32     extraSphereScale;     /* 801AE510: lwc1 at 0x801AFFA0 and 0x801AFFE8 (as +4 off a
+                                     * register holding &extraSphereFrames), swc1 at 0x801AFFD8; ballUpdate
+                                     * eases it between 0 and 1 while extraSphereFrames counts down */
     /* 0x10C */ s32     unk10C;     /* 80179810, 8019A990; lw/sw at 0x8013F924/34, sw at 0x8017E5F0 */
     /* 0x110 */ Vec3f   holderRot;  /* 80191120: the holder's rot copied here whole (0x80194EF8) */
     /* 0x11C */ s32     lookFrames; /* 801AE510: a frame count; lwc1 / cvt.s.w at 0x801AF6CC, lw /

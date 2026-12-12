@@ -384,7 +384,7 @@ static void actionDo(Action *a) {
         }
         break;
     case ACTION_CAM_MARK:
-        if (gPlayerActor.stats->warp == NULL && gControlMode != CONTROL_MODE_LOOK && gPlayer.unk508->rest->countdown == 0) {
+        if (gPlayerActor.stats->warp == NULL && gControlMode != CONTROL_MODE_LOOK && gPlayer.restPlat->rest->countdown == 0) {
             gPuzzleCamPos = a->args.vec;
             gCamZoomLocked = 1;
             gPuzzleCamFrame = gModeFrames;
@@ -392,7 +392,7 @@ static void actionDo(Action *a) {
         break;
     case ACTION_CAM_SHOT:
         if (gCamera.shotTimer == 0 && gPlayerActor.stats->warp == NULL && gControlMode != CONTROL_MODE_LOOK &&
-            gPlayer.unk508->rest->countdown == 0) {
+            gPlayer.restPlat->rest->countdown == 0) {
             if (gModeFrames == gPuzzleCamFrame) {
                 camFixedShot(gPuzzleCamPos.x, gPuzzleCamPos.y, gPuzzleCamPos.z, &a->args.vec, &gVec3Zero, a->value,
                               a->flags);
@@ -412,8 +412,8 @@ static void actionDo(Action *a) {
         break;
     case ACTION_NME_APPEAR:
         for (i = 0; i < gNmeCount; i++) {
-            if (gNmes[i].ai.unk19C == a->target && gNmes[i].actor.unk22 == 0) {
-                gNmes[i].actor.unk22 = 1;
+            if (gNmes[i].ai.unk19C == a->target && gNmes[i].actor.liveState == 0) {
+                gNmes[i].actor.liveState = 1;
                 nmeLoadType(&gNmes[i], gNmes[i].actor.kind);
                 gNmes[i].actor.pos = a->args.vec;
                 gNmes[i].actor.scale.x = gNmes[i].actor.scale.y = gNmes[i].actor.scale.z =
@@ -774,14 +774,14 @@ static s32 conditionTest(Condition *c) {
     case COND_NMES_DEAD:
         if (c->value != 0) {
             for (i = 0; i < gNmeCount; i++) {
-                if (gNmes[i].ai.unk19C == c->subject && gNmes[i].actor.unk22 != 0) {
+                if (gNmes[i].ai.unk19C == c->subject && gNmes[i].actor.liveState != 0) {
                     return 0;
                 }
             }
             return 1;
         }
         for (i = 0; i < gNmeCount; i++) {
-            if (gNmes[i].ai.unk19C == c->subject && gNmes[i].actor.unk22 != 0) {
+            if (gNmes[i].ai.unk19C == c->subject && gNmes[i].actor.liveState != 0) {
                 return 1;
             }
         }

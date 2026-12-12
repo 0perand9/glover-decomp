@@ -826,7 +826,7 @@ Bullet *bulletNew(s16 kind) {
     b->act.beh->damping = k->unkAC;
     b->act.beh->bounce = 1.0f;
     b->act.stats->enemyIndex = -1;
-    b->act.unk22 = 1;
+    b->act.liveState = 1;
     return b;
 }
 
@@ -1189,7 +1189,7 @@ static s32 bulletSnowballUpdate(Bullet *o) {
         gPlayerActor.owner = &o->act;
         gPlayer.unk16 = 3;
         gPlayer.releaseTimer = 0;
-        gPlayer.unk23 = 0;
+        gPlayer.letGoFrames = 0;
         gPlayer.rideSphere = -1;
         gPlayer.ridden = &o->act;
         animPlay(&gPlayerActor, 0x2C, 0, 0, 0);
@@ -1383,7 +1383,7 @@ static s32 bulletBubble1Update(Bullet *b) {
 }
 
 /* BULLET_BUBBLE2's onUpdate: a drifting bubble bigger than Glover that takes
- * him in. While one holds him (bit 0 of gPlayer.unk55C) it rises and wanders
+ * him in. While one holds him (bit 0 of gPlayer.bubbleFlags) it rises and wanders
  * as bulletBubble1Update's does; otherwise it homes on him, and when his
  * centre is well inside it takes him, unless he knocks it down (state 0x13).
  * Merely touching, the two are drawn together. Above y = 320 it is done
@@ -1395,7 +1395,7 @@ static s32 bulletBubble2Update(Bullet *b) {
     f32 dist;
 
     b->act.alpha = 100;
-    if (gPlayer.unk55C & 1) {
+    if (gPlayer.bubbleFlags & 1) {
         b->target = NULL;
         bob = sineWave(12.0f, 0.0f, gModeFrames) / 10.0f;
         if (bob > 0.0f) {
@@ -1422,15 +1422,15 @@ static s32 bulletBubble2Update(Bullet *b) {
     if (b->act.stats->squash.f < sBubble2MinSquash) {
         b->act.stats->squash.f = sBubble2MinSquash;
     }
-    if (b->act.radius > gPlayerActor.radius && !(gPlayer.unk55C & 1)) {
+    if (b->act.radius > gPlayerActor.radius && !(gPlayer.bubbleFlags & 1)) {
         dist = vec3Dist(&b->act.pos, &gPlayerActor.pos);
         if (dist < b->act.radius - gPlayerActor.radius / 2.0f) {
             b->target = NULL;
             if (b->act.col->contactFlags != 0) {
                 b->act.vel.y = b->act.pos.y - b->act.prevPos.y;
             }
-            gPlayer.unk504 = 2;
-            gPlayer.unk55C |= 1;
+            gPlayer.blendTimer = 2;
+            gPlayer.bubbleFlags |= 1;
             if (b->homing & 2) {
                 b->homing &= ~2;
                 b->act.vel.y = 0.0f;
@@ -1462,9 +1462,9 @@ static s32 bulletBubble2Update(Bullet *b) {
             }
         } else if (dist < b->act.radius + gPlayerActor.radius) {
             if (gPlayerActor.stats->state == PLAYER_STATE_POUND || gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND) {
-                gPlayer.unk55C |= 1;
+                gPlayer.bubbleFlags |= 1;
             }
-            if (gBall.owner == &gPlayerActor && gPlayer.unk23 == 0) {
+            if (gBall.owner == &gPlayerActor && gPlayer.letGoFrames == 0) {
                 playerSetState(9);
             }
             d.x = gPlayerActor.pos.x - b->act.pos.x;
@@ -1624,7 +1624,7 @@ void bulletUpdateAll(void) {
         for (i = 0; i < gBulletKinds[b->kind].count; i++) {
             b->sub[i].pos = b->act.pos;
         }
-        if (b->act.unk22 == 0) {
+        if (b->act.liveState == 0) {
             bulletFree(b);
             continue;
         }
@@ -1825,7 +1825,7 @@ static void bulletFindTarget(Bullet *b, Vec3f *pos) {
         for (i = 0; i < gNmeCount; i++) {
             if ((gNmes[i].actor.kind < NME_BRUNDLE && b->kind != 0x1D) ||
                 (b->kind == 0x1D && gNmes[i].actor.radius <= gPlayerSquash[0])) {
-                if (gNmes[i].actor.unk22 != 0 && gNmes[i].actor.unk22 != 2 &&
+                if (gNmes[i].actor.liveState != 0 && gNmes[i].actor.liveState != 2 &&
                     gNmes[i].ai.effectTime[NME_EFFECT_STUN] == 0 && gNmes[i].ai.effectTime[NME_EFFECT_FROG] == 0) {
                     d = vec3DistSq(&gNmes[i].actor.pos, &gPlayerActor.pos);
                     if (d < best) {
@@ -1910,7 +1910,7 @@ void gloverAddEffectTime(s16 effect) {
     if (effect == 2) {
         if (gBall.owner == &gPlayerActor) {
             playerSetState(9);
-            gPlayer.unk23 = 0;
+            gPlayer.letGoFrames = 0;
             gBall.owner = NULL;
         }
         for (i = 0; i < 15; i++) {
@@ -1920,7 +1920,7 @@ void gloverAddEffectTime(s16 effect) {
                         gPlayerStats[i + 5] = 40;
                     } else {
                         powerUpEnd(POWERUP_HERCULES);
-                        gPlayer.unk510 = 0;
+                        gPlayer.squashStep = 0;
                     }
                 }
             }

@@ -190,3 +190,14 @@ static	D_801EF468	sBallCopyOneHit	src/game/player.c	playerMakeBallCopy: when set
 static	D_801EF478	sFootprintBlastScale	src/game/player.c	playerFootprintUpdate: the footprint's size and sizeTo times it are the blast's two radii
 var	D_8028FBB0	gShinTexWords	-	s32 *[2]: where the "GShinL"/"GShinR" materials keep their texture image word (objReloc records it at the G_SETTIMG ahead of a 0xF5 settile); powerUpStart/End store gGloveTex[]->pixels through it
 var	D_802902D0	gShinPalWords	-	s32 *[2]: the same materials' palette image word (G_SETTIMG ahead of 0xE8, the TLUT load); powerUpStart/End store gGloveTex[]->palette through it
+member	unk23	letGoFrames	Player	the frames a let-go takes: ballLetGo sets 7, playerLetGoRide 5; playerStateUpdate's head counts it down while the ball (or the player's owner) is still attached and drops the owner link at 0; while it runs the ball, though owned, is no longer held (playerHoldsBall, collide.c's hurt and bowling tests)
+member	unk508	restPlat	Player	the ObjRest platform the ball last reached (platRestUpdate stores it, LAND_OP_REST sets the level's first): the restart sequence (platRestSequence) puts the player there, ballUpdate reads its countdown
+member	unk518	ballCopy	Player	the ball's stand-in playerMakeBallCopy spawns (PCL_TRAJ) for the aim states; playerThrowLong/High launch it, particle.c clears it when the particle goes, landLoad zeroes it
+member	unk564	locateGaribs	Player	LOCATE's target: 0 the ball (B), 1 the garibs (the locator through R and the cast); picks the thought bubble's sprite, the sound (0xB2 - it) and which button holds the state
+member	unk504	blendTimer	Player	the blend's countdown: set to sBlendFrames - 1, 10 or by ball.c, bullet.c and a teleporter's shrink+grow; playerStateUpdate blends by it / sBlendFrames
+member	unk510	squashStep	Player	the step of gPlayerSquash the frame applies (1..10, then 0); powerUpStart and collect.c start it at 1
+member	unk55C	bubbleFlags	Player	bit 0: a BULLET_BUBBLE2 holds Glover (bulletBubble2Update sets it, main.c clears it); player.c, nmetype.c test it
+member	unk1F8	potionActor	Player	the actor of the potion Glover carries: powerUpStart loads the model of kinds 0..2 (not RBLADES) into it, powerUpEnd unlinks it; one of playerCompanionsUpdate's circling helpers
+member	unk2DC	fastActor	Player	the actor powerUpStart loads POWERUP_FAST's model into: the second circling helper of playerCompanionsUpdate
+member	unk3C0	bladesActor	Player	POWERUP_BLADES's actor (powerUpLoadModel kind 0, scale 0.15/0.05/0.15, owner the player): spun by bladeSpin over its owner; the evil glove carries one on level 0x26, cameo.c re-owns it
+member	unk50C	bladeSpin	Player	state 0x21 (the blades): the rotor's spin, wound up by A toward gGravity and decaying by 0.95, the lift and the sound's level and pitch; bladesActor turns by it, input.c scales the stick by it / gGravity

@@ -532,7 +532,7 @@ static s32 nmeConditionsMet(Nme *o, Instr *in) {
     f32 t;
 
     if (o->actor.kind == NME_ROBES && in->op == NME_OP_START_ATTACK &&
-        (gBallState.kind == BALL_KIND_CBALL || gBallState.unk104 != 0)) {
+        (gBallState.kind == BALL_KIND_CBALL || gBallState.extraSphereFrames != 0)) {
         return 0;
     }
     if (in->op == NME_OP_GRAB && gBallState.holder == o && (in->flags & INSTR_FLAG_AT_BALL)) {
@@ -735,7 +735,7 @@ void nmeRunAi(Nme *o) {
             }
             nmeExecInstruction(o);
         }
-        if (o->actor.unk22 == 1) {
+        if (o->actor.liveState == 1) {
             switch (o->actor.kind) {
         case NME_HUBCHICKEN:
             nmeUpdateHubChicken(o);

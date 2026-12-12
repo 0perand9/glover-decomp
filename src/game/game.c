@@ -2907,7 +2907,7 @@ static void caveUpdate(void) {
                         playerSetState(9);
                     }
                     gBall.owner = &gPlayerActor;
-                    gPlayer.unk23 = 0;
+                    gPlayer.letGoFrames = 0;
                     gBallState.ownerTimer = 0;
                 } else {
                     playerLockInput(2000);
@@ -3139,14 +3139,14 @@ void pauseMenuUpdate(void) {
         D_801E7660 = 0.5f;
         for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
             if (p->rest != NULL && (p->rest->armed == 0 || (gCheatsOn & CHEAT_BIT(CHEAT_CHECKPOINTS)))) {
-                if (gPlayer.unk508 == p) {
+                if (gPlayer.restPlat == p) {
                     sPauseCheckpoint = sPauseCheckpointCount;
                 }
                 sPauseCheckpointCount++;
             }
         }
         sPauseRepeat = 0;
-        sPauseCheckpointPlat = gPlayer.unk508;
+        sPauseCheckpointPlat = gPlayer.restPlat;
     }
     if (sPauseTick > 6 && sPauseTick < 1000 && levelIsBonus() == 0 && gGameState[0].level != LEVEL_SPACE_BOSS_2 &&
         cheatEnterUpdate() != 0) {
@@ -3312,8 +3312,8 @@ void pauseMenuUpdate(void) {
                     sPausePrompt = PAUSE_PROMPT_YES;
                 }
             } else {
-                gPlayer.unk508 = sPauseCheckpointPlat;
-                gPlayer.unk508->rest->countdown = 0x41;
+                gPlayer.restPlat = sPauseCheckpointPlat;
+                gPlayer.restPlat->rest->countdown = 0x41;
                 if (sPauseCheckpointPlat->rest->armed != 0) {
                     sPauseCheckpointPlat->rest->camPos = sPauseCheckpointPlat->act.pos;
                     sPauseCheckpointPlat->rest->camPos.z += 100.0f;

@@ -822,7 +822,7 @@ void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 maxSpeed, f
     Vec3f *v;
 
     for (i = 0; i < gNmeCount; i++) {
-        if (gNmes[i].actor.unk22 != 0 && &gNmes[i] != skip) {
+        if (gNmes[i].actor.liveState != 0 && &gNmes[i] != skip) {
             if (actorWithin(&gNmes[i].actor, pos, pushRange, &d, &dist)) {
                 nmeKill(&gNmes[i]);
             }

@@ -323,7 +323,7 @@ __inline void eulerToQuat(Quat *q, f32 *angles) {
 __inline s32 playerHoldsBall(void) {
     s16 state;
 
-    if (gPlayer.unk23 == 0 && gBall.owner == &gPlayerActor) {
+    if (gPlayer.letGoFrames == 0 && gBall.owner == &gPlayerActor) {
         state = gPlayerActor.stats->state;
         if (state == PLAYER_STATE_BALL || state == PLAYER_STATE_AIM_LONG) {
             return 1;
@@ -601,7 +601,7 @@ void platVelocityAt(Vec3f *out, Plat *plat, Vec3f *at, s32 store) {
     }
 }
 
-/* One frame of an actor: unlink it when unk22 is 2 (re-arming an enemy);
+/* One frame of an actor: unlink it when liveState is 2 (re-arming an enemy);
  * otherwise the squash pulse, the speed caps, the collision spheres eased to
  * their target radius, the ride on a platform (platCarry), warp triggers,
  * the move, gravity and collision (actorCollideAndFall), the slide down a
@@ -620,8 +620,8 @@ void actorUpdate(Actor *actor) {
     if (actor->pos.y < -10000.0f) {
         actor->pos.y = -10000.0f;
     }
-    if (actor->unk22 == 2) {
-        actor->unk22 = 0;
+    if (actor->liveState == 2) {
+        actor->liveState = 0;
         actorUnlink(actor);
         if (actor->stats != NULL && actor->stats->enemyIndex != -1 &&
             gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_FROG] != 0) {
@@ -632,7 +632,7 @@ void actorUpdate(Actor *actor) {
             nmeChangeType(&gNmes[actor->stats->enemyIndex], actor->kind);
             nmeSetStep(&gNmes[actor->stats->enemyIndex], 0, 1);
             actor->anim->frame = 1.0f;
-            actor->unk22 = 0;
+            actor->liveState = 0;
             actorUnlink(actor);
             gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_FROG] = 0;
         }
@@ -1672,7 +1672,7 @@ void physicsLateUpdate(void) {
     if (gPlayerActor.stats->state == 0xE) {
         vecXZCopy(&gPlayerActor.pos, &gBall.pos);
         vecXZCopy(&gPlayerActor.vel, &gBall.vel);
-        if (gBallState.unk104 == 0 && gPads[gPadPort].stickMag < 5.0f) {
+        if (gBallState.extraSphereFrames == 0 && gPads[gPadPort].stickMag < 5.0f) {
             VEC_SCALE_XZ(&gBall.vel, 0.7);
         }
         d = gBall.pos.y - 6.0 + gBall.col->spheres[0].unk18;
@@ -1825,7 +1825,7 @@ s32 actorTouchWarp(Actor *actor, Plat *plat) {
                 gBall.stats->warpTimer = trig->shrinkFrames;
             } else {
                 if (trig->flags & TRIG_SWAP) {
-                    gPlayer.unk504 = trig->shrinkFrames + trig->growFrames;
+                    gPlayer.blendTimer = trig->shrinkFrames + trig->growFrames;
                     if (actor == &gPlayerActor) {
                         gBall.stats->warp = trig;
                         gBall.stats->warpTimer = trig->shrinkFrames + 1;

@@ -685,8 +685,8 @@ void playerControls(void) {
             vecXZSubFrom(&vec, &vec2);
         }
         if (gPlayerActor.stats->state == 0x21) {
-            vec.x *= gPlayer.unk50C / gGravity;
-            vec.z *= gPlayer.unk50C / gGravity;
+            vec.x *= gPlayer.bladeSpin / gGravity;
+            vec.z *= gPlayer.bladeSpin / gGravity;
             if (gBall.owner == &gPlayerActor) {
                 vec.x *= gPlayerActor.beh->mass / (gPlayerActor.beh->mass + gBall.beh->mass / 2.0f);
                 vec.z *= gPlayerActor.beh->mass / (gPlayerActor.beh->mass + gBall.beh->mass / 2.0f);

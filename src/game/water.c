@@ -364,8 +364,8 @@ void waterUpdate(void) {
             a->stats->waterState = WATER_OUT;
         }
     }
-    if (gPlayer.unk518 != NULL) {
-        gPlayer.unk518->act.stats->waterState = WATER_OUT;
+    if (gPlayer.ballCopy != NULL) {
+        gPlayer.ballCopy->act.stats->waterState = WATER_OUT;
     }
     for (w = gWaters.sentinel.prev; w != &gWaters.sentinel; w = w->prev) {
         if (w->level != w->levelTo) {
