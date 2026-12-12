@@ -94,7 +94,7 @@ void __osDevMgrMain(void *args) {
     ret = 0;
     dm = (OSDevMgr *)args;
     while (1) {
-        osRecvMesg(dm->cmdQueue, &mb, OS_MESG_BLOCK);
+        osRecvMesg(dm->cmdQueue, (OSMesg *)&mb, OS_MESG_BLOCK);
         if (mb->piHandle != NULL && mb->piHandle->type == DEVICE_TYPE_64DD &&
             (mb->piHandle->transferInfo.cmdType == LEO_CMD_TYPE_0 ||
              mb->piHandle->transferInfo.cmdType == LEO_CMD_TYPE_1)) {
