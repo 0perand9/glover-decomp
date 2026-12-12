@@ -214,7 +214,7 @@ void actorCollideActors(Actor *actor) {
             if (other->stats != NULL && other->stats->warp != NULL) {
                 if ((actor == &gPlayerActor && other == &gBall) || (actor == &gBall && other == &gPlayerActor)) {
                     if (vec3Dist(&gPlayerActor.pos, &gBall.pos) <=
-                        gPlayerActor.radius + gBall.col->spheres[0].unk18) {
+                        gPlayerActor.radius + gBall.col->spheres[0].radius) {
                         gPlayer.unk532 = 1;
                     }
                 }
@@ -255,7 +255,7 @@ void actorCollideActors(Actor *actor) {
                         soft = 1;
                     }
                     if (other->col->spheres[j].flags & HIT_ABSOLUTE) {
-                        posB = other->col->spheres[j].unk00;
+                        posB = other->col->spheres[j].pos;
                         offsetB.x = posB.x - other->pos.x;
                         offsetB.y = posB.y - other->pos.y;
                         offsetB.z = posB.z - other->pos.z;
@@ -263,13 +263,13 @@ void actorCollideActors(Actor *actor) {
                         offsetB.x = offsetB.y = offsetB.z = 0.0f;
                         posB = other->pos;
                     } else {
-                        vec3RotateQuat(&offsetB, &other->col->spheres[j].unk00, &other->orient);
+                        vec3RotateQuat(&offsetB, &other->col->spheres[j].pos, &other->orient);
                         posB.x = other->pos.x + offsetB.x;
                         posB.y = other->pos.y + offsetB.y;
                         posB.z = other->pos.z + offsetB.z;
                     }
-                    rsum = actor->col->spheres[i].unk18;
-                    rsum += other->col->spheres[j].unk18;
+                    rsum = actor->col->spheres[i].radius;
+                    rsum += other->col->spheres[j].radius;
                     delta.x = posA.x - posB.x;
                     delta.y = posA.y - posB.y;
                     delta.z = posA.z - posB.z;
@@ -867,7 +867,7 @@ done:
                 for (i = 0; i <= sSweepSteps; i++) {
                     vec3Combine(&v, &actor->pos, i / sSweepSteps, &actor->prevPos, 1.0 - i / sSweepSteps);
                     VADD(&v, &v, &gSphereOffset[sEdgeSphere]);
-                    if (polyEdgeDist(&v, sEntryEdgePoly, actor->col->spheres[sEdgeSphere].unk18, &hit) != 0.0f) {
+                    if (polyEdgeDist(&v, sEntryEdgePoly, actor->col->spheres[sEdgeSphere].radius, &hit) != 0.0f) {
                         skip = 0;
                         sEdgeHit = hit;
                         actor->pos = v;
@@ -909,7 +909,7 @@ done:
             }
             VADD(&away, &away, &gSphereOffset[sEdgeSphere]);
             vec3Normalize(&away);
-            vec3AddScaled(&actor->pos, &sEdgeHit, &away, actor->col->spheres[sEdgeSphere].unk18);
+            vec3AddScaled(&actor->pos, &sEdgeHit, &away, actor->col->spheres[sEdgeSphere].radius);
             VSUB(&actor->pos, &actor->pos, &gSphereOffset[sEdgeSphere]);
             if (sEntryEdgePoly != NULL) {
                 actor->vel.x = v.x - sEdgeHit.x;
@@ -961,8 +961,8 @@ done:
         len = (&gSpherePos[actor->col->sphereIdx[i]])->x * actor->col->planes[i]->n.x +
               (&gSpherePos[actor->col->sphereIdx[i]])->y * actor->col->planes[i]->n.y +
               (&gSpherePos[actor->col->sphereIdx[i]])->z * actor->col->planes[i]->n.z + actor->col->planes[i]->d;
-        if (len < actor->col->spheres[actor->col->sphereIdx[i]].unk18 - 0.1) {
-            len = actor->col->spheres[actor->col->sphereIdx[i]].unk18 - len - 0.1 + 1.0;
+        if (len < actor->col->spheres[actor->col->sphereIdx[i]].radius - 0.1) {
+            len = actor->col->spheres[actor->col->sphereIdx[i]].radius - len - 0.1 + 1.0;
             skip = 0;
             break;
         }
@@ -1089,7 +1089,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
         }
         pos = gSpherePos[i];
         depth = -(pos.x * normal->x + pos.y * normal->y + pos.z * normal->z + poly->d);
-        radius = actor->col->spheres[i].unk18;
+        radius = actor->col->spheres[i].radius;
         if (depth > 0.0f) {
             if (!(-(actor->prevPos.x * normal->x + actor->prevPos.y * normal->y + actor->prevPos.z * normal->z + poly->d) <= 0.0f)) {
                 continue;
@@ -1748,12 +1748,12 @@ void actorPlaceSpheres(Actor *actor) {
             pos[i] = actor->pos;
             offset[i].x = offset[i].y = offset[i].z = 0.0f;
         } else if (actor->col->spheres[i].flags & HIT_ABSOLUTE) {
-            pos[i] = actor->col->spheres[i].unk00;
+            pos[i] = actor->col->spheres[i].pos;
             offset[i].x = pos[i].x - actor->pos.x;
             offset[i].y = pos[i].y - actor->pos.y;
             offset[i].z = pos[i].z - actor->pos.z;
         } else {
-            vec3RotateQuat(&offset[i], &actor->col->spheres[i].unk00, &actor->orient);
+            vec3RotateQuat(&offset[i], &actor->col->spheres[i].pos, &actor->orient);
             pos[i].x = offset[i].x + actor->pos.x;
             pos[i].y = offset[i].y + actor->pos.y;
             pos[i].z = offset[i].z + actor->pos.z;

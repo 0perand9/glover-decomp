@@ -987,8 +987,8 @@ static void nmeUpdateThrice(Nme *o) {
         fire = 1;
     }
     if (fire) {
-        pos = o->actor.col->spheres[1].unk00;
-        pos.y -= o->actor.col->spheres[1].unk18 - 2.0f;
+        pos = o->actor.col->spheres[1].pos;
+        pos.y -= o->actor.col->spheres[1].radius - 2.0f;
         pclRingScaled(&pos, 6, 0.0f, 0.5f);
         vel.x = 5.0f;
         vel.y = randInt(5) + 10;
@@ -1186,8 +1186,8 @@ static void nmeUpdateGeneralw(Nme *o) {
         }
         if (o->actor.anim->frame >= 24.0f && o->actor.anim->frame < o->actor.anim->speed + 24.0f) {
             sfxPlayAt(0xB, &o->actor.pos, 0x64, 0x80);
-            pos = o->actor.col->spheres[1].unk00;
-            pos.y -= o->actor.col->spheres[1].unk18;
+            pos = o->actor.col->spheres[1].pos;
+            pos.y -= o->actor.col->spheres[1].radius;
             pclRingScaled(&pos, 4, 2.0f, 2.0f);
             vel.x = 5.0f;
             vel.y = randInt(5) + 10;

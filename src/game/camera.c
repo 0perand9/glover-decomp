@@ -46,7 +46,7 @@
  * reads (notes/matching/camera.md). */
 Actor gCamEye;
 Camera gCamera;
-s32 D_8028FB98;
+s32 gLookLeaving;
 
 /* A surface an actor touches; it opens with the plane's normal. */
 typedef struct ObjPlane {
@@ -86,8 +86,8 @@ static f32 gCamRunTurn = 0.0f;
 static f32 gCamSlopeRise = 0.0f;
 /* camSwing's hold-offs of the two shoulder buttons: this object's last two
  * .data bytes, and two globals, not an array (notes/matching/camera.md). */
-u8 D_801EEBC8 = 0;
-u8 D_801EEBC9 = 0;
+u8 gCamSwingHoldLeft = 0;
+u8 gCamSwingHoldRight = 0;
 
 f32  sqrtf(f32);
 f32  sinf(f32);
@@ -125,12 +125,12 @@ void camInit(void) {
 /* The defaults of the scene's eye and of the camera's state. (4.0f / 15.0f
  * is a spelling of the ROM's value: notes/matching/camera.md.) */
 static void camReset(void) {
-    gCamEye.col->spheres[0].unk18 = 40.0f;
-    gCamEye.col->spheres[0].unk1C = 40.0f;
+    gCamEye.col->spheres[0].radius = 40.0f;
+    gCamEye.col->spheres[0].targetRadius = 40.0f;
     gCamHeight = -30;
     gCamDist = 100;
     gCamEye.flags = ACTOR_FLAG_HIT_WORLD;
-    gCamera.unk1B4 = 1;
+    gCamera.sideLeadOn = 1;
     gCamera.unk1B8 = 0;
     gCamera.mode = 0;
     gCamEye.col->sphereCount = 1;
@@ -148,9 +148,9 @@ static void camReset(void) {
     gCamEye.unk22 = 1;
     gCamera.dist = 250.0f;
     gCamera.height = 0.0f;
-    gCamera.unk1AC = 0;
-    gCamera.unk174 = 2.0f;
-    gCamera.unk1A4 = 1;
+    gCamera.bearingHold = 0;
+    gCamera.lookSpeed = 2.0f;
+    gCamera.tracking = 1;
     lookViewExit();
     gCamera.lead = &gPlayerActor.vel;
 }
@@ -158,7 +158,7 @@ static void camReset(void) {
 /* Sends the camera to a fixed shot for `frames` frames: the scene's eye goes
  * to (x, y, z), stopped, looking at *follow, led by *lead. What it replaces
  * is saved for camUpdate to put back. Outside level 0x2B the player's input
- * is locked meanwhile and unk1CC set to `arg6`. (The order of the saves is
+ * is locked meanwhile and shotFreeze set to `arg6`. (The order of the saves is
  * the ROM's: notes/matching/camera.md.) */
 void camFixedShot(f32 x, f32 y, f32 z, Vec3f *follow, Vec3f *lead, s32 frames, s32 arg6) {
     gCamera.shotTimer = frames;
@@ -172,12 +172,12 @@ void camFixedShot(f32 x, f32 y, f32 z, Vec3f *follow, Vec3f *lead, s32 frames, s
     gCamEye.vel.x = gCamEye.vel.y = gCamEye.vel.z = 0.0f;
     gCamera.follow = follow;
     gCamera.lead = lead;
-    gCamera.unk0F0 = gCamera.unk0EC;
+    gCamera.savedLookY = gCamera.lookY;
     gCamera.savedLookAt = gCamera.lookAt.pos;
     gCamera.lookAt.pos = *follow;
     if (gGameState[0].level != LEVEL_PRESENT) {
         playerLockInput(frames + 10);
-        gCamera.unk1CC = arg6;
+        gCamera.shotFreeze = arg6;
     }
 }
 
@@ -186,21 +186,21 @@ void camFixedShot(f32 x, f32 y, f32 z, Vec3f *follow, Vec3f *lead, s32 frames, s
 static s32 camPushOffWalls(void);
 
 /* The camera's update, once a frame: the scene's eye (gCamEye) follows
- * the look-at point at the distance unk000 and the height unk0F8.
+ * the look-at point at the distance dist and the height height.
  *  - a fixed shot (camFixedShot) counts down and what it replaced is put
  *    back;
  *  - button 13 steps the zoom (gCamZoom, three steps, into gCamZoomScale),
  *    or only makes a sound while gCamZoomLocked is set;
- *  - unk16C turns the eye sideways until its bearing is unk170;
+ *  - turnTimer turns the eye sideways until its bearing is turnTo;
  *  - the height follows the ground under the player (or under the ball, when
  *    the player's state is 3, 5 or 0x14): the eye's distance to a point one
  *    unit above the actor is compared with its distance to the point one
  *    ground normal away, so a slope facing the eye raises it (gCamSlopeRise);
- *  - mode 1 (unk130) glides the eye to unk134; otherwise it is pushed along
- *    its bearing to keep the distance, turned towards unk150 on request
- *    (unk14C), turned behind the player while he runs, and levelled.
- *  - while unk1C8 counts, unk160 (the height) grows towards 500, and with
- *    no ground under the player (unkCC->unk00 == -1) unk15C (the distance)
+ *  - mode 1 (mode) glides the eye to glideTo; otherwise it is pushed along
+ *    its bearing to keep the distance, turned towards bearing on request
+ *    (bearingTurn), turned behind the player while he runs, and levelled.
+ *  - while riseFrames counts, baseHeight (the height) grows towards 500, and with
+ *    no ground under the player (shadow->groundDist == -1) wantDist (the distance)
  *    halves down to 10; otherwise both come from the zoom step.
  *
  *
@@ -224,19 +224,19 @@ void camUpdate(void) {
     if (gGameState[0].level >= LEVEL_INTRO) {
         return;
     }
-    if (gCamera.unk1A4 != 1) {
+    if (gCamera.tracking != 1) {
         return;
     }
     if (gCamera.shotTimer != 0) {
         gCamera.shotTimer--;
         if (gCamera.shotTimer == 0) {
-            gCamera.unk1CC = 0;
+            gCamera.shotFreeze = 0;
             gCamera.follow = gCamera.savedFollow;
             gCamera.lead = gCamera.savedLead;
             gCamera.mode = gCamera.savedMode;
             gCamEye.pos = gCamera.savedEye;
             gCamera.lookAt.pos = gCamera.savedLookAt;
-            gCamera.lookAt.pos.y = gCamera.unk0F0;
+            gCamera.lookAt.pos.y = gCamera.savedLookY;
             if (gCamera.mode == 1) {
                 gCamera.glideTo = gCamera.savedGlideTo;
             }
@@ -276,7 +276,7 @@ void camUpdate(void) {
         who = &gBall;
     }
     if (gCamera.mode == 0 && gCamera.shotTimer == 0 && gCamera.wallStop == 0) {
-        if (gCamera.unk168 != 0 && gPlayerStats[8] == 0) {
+        if (gCamera.slopeRise != 0 && gPlayerStats[8] == 0) {
             if (who->col->planes[0] != NULL && who->shadow->ground != NULL) {
                 if (who->col->contactFrames[0] >= 2) {
                     p = who->shadow->ground;
@@ -333,20 +333,20 @@ void camUpdate(void) {
         }
         VSUB(&gCamEye.pos, &gCamEye.pos, &sp10);
     } else if (gCamera.shotTimer == 0) {
-        if (gCamera.unk14C == 1) {
-            gCamera.unk158 = gCamera.unk150;
+        if (gCamera.bearingTurn == 1) {
+            gCamera.heldBearing = gCamera.bearing;
             VSUB(&sp20, &gPlayerActor.pos, &gCamEye.pos);
-            b = angleDiff(angleWrap(atan2Table(sp20.x, sp20.z)), gCamera.unk150);
+            b = angleDiff(angleWrap(atan2Table(sp20.x, sp20.z)), gCamera.bearing);
             if (b > 0.01) {
                 sp20.x = sp20.y = sp20.z = 0.0f;
-                sp20.z = MIN(gCamera.unk154, b * 3.0f) * 10.0f;
+                sp20.z = MIN(gCamera.bearingSpeed, b * 3.0f) * 10.0f;
                 vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y + 1.570796327));
                 gCamEye.vel.x += sp20.x;
                 gCamEye.vel.y += sp20.y;
                 gCamEye.vel.z += sp20.z;
             } else if (b < -0.01) {
                 sp20.x = sp20.y = sp20.z = 0.0f;
-                sp20.z = MIN(gCamera.unk154, -b * 3.0f) * 10.0f;
+                sp20.z = MIN(gCamera.bearingSpeed, -b * 3.0f) * 10.0f;
                 vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y - 1.570796327));
                 gCamEye.vel.x += sp20.x;
                 gCamEye.vel.y += sp20.y;
@@ -366,12 +366,12 @@ void camUpdate(void) {
             actorAccelForward(&gCamEye, -MIN((gCamera.dist - gPlayerSizeScale * 10.0f / 0.05 - dist) / 2.0, spd), gCamEye.beh->maxSpeed);
         }
         gCamera.wallStop = camPushOffWalls();
-        if (gCamera.unk1AC == 0) {
+        if (gCamera.bearingHold == 0) {
             sp20.x = gCamera.follow->x - gCamEye.pos.x;
             sp20.y = gCamera.follow->y - gCamEye.pos.y;
             sp20.z = gCamera.follow->z - gCamEye.pos.z;
-            gCamera.unk158 = angleWrap(atan2Table(sp20.x, sp20.z));
-            if (gCamera.unk14C == 0) {
+            gCamera.heldBearing = angleWrap(atan2Table(sp20.x, sp20.z));
+            if (gCamera.bearingTurn == 0) {
                 if (gCamera.wallStop == 0 && gWorldFrozen == 0 &&
                     sqrtf(gPlayerActor.vel.x * gPlayerActor.vel.x + gPlayerActor.vel.z * gPlayerActor.vel.z) > gCamRunTurnSpeed &&
                     gPlayerActor.stats->state != PLAYER_STATE_PUSH) {
@@ -402,7 +402,7 @@ void camUpdate(void) {
                         }
                     }
                 }
-                if (gCamera.unk14C == 0 && gCamera.unk164 != 0 && gCamera.wallStop == 0 &&
+                if (gCamera.bearingTurn == 0 && gCamera.unk164 != 0 && gCamera.wallStop == 0 &&
                     gPads[gPadPort].stickMag == 0.0f) {
                     a = angleDiff(gCamEye.rot.y, angleWrap(gPlayerActor.rot.y));
                     if (a > 0.0f) {
@@ -436,7 +436,7 @@ void camUpdate(void) {
         sp10.y -= gCamera.dist / 3.0f + gCamera.height;
         gCamEye.vel.y -= sp10.y / 8.0f;
     }
-    if (gCamera.unk1C8 != 0) {
+    if (gCamera.riseFrames != 0) {
         if (gPlayerActor.shadow->groundDist == -1.0f) {
             gCamera.wantDist = MAX(10.0, gCamera.wantDist / 2.0);
             if (gCamera.baseHeight < 100.0f) {
@@ -454,19 +454,19 @@ void camUpdate(void) {
                 gCamera.baseHeight = MIN(gCamera.baseHeight * 1.05, 500.0);
             }
         }
-        gCamera.unk1C8++;
+        gCamera.riseFrames++;
     } else {
         gCamera.baseHeight = (f32)gCamHeight;
         gCamera.wantDist = (f32)gCamDist * gCamZoomScale[gCamZoom];
     }
     if (gCamera.turnTimer == 0) {
-        gCamera.unk1B0 = gCamera.unk1AC;
-        gCamera.unk1AC = 0;
-        gCamera.unk14C = 0;
+        gCamera.prevBearingHold = gCamera.bearingHold;
+        gCamera.bearingHold = 0;
+        gCamera.bearingTurn = 0;
         gCamera.mode = 0;
-        gCamera.unk168 = 1;
+        gCamera.slopeRise = 1;
     }
-    gCamera.unk168 = 1;
+    gCamera.slopeRise = 1;
 }
 
 /* Pushes the scene's eye off the walls it touches: the up to four contact
@@ -490,10 +490,10 @@ static s32 camPushOffWalls(void) {
 
     ret = 0;
     near = 0;
-    gCamera.unk198 += (gCamera.unk19C - gCamera.unk198) / 8.0f;
+    gCamera.wallNear += (gCamera.wallNearTarget - gCamera.wallNear) / 8.0f;
     sp20.x = sp20.y = sp20.z = 0.0f;
-    r = gCamEye.col->spheres[0].unk18 / 2.0f;
-    m = gCamEye.col->spheres[0].unk18 - r;
+    r = gCamEye.col->spheres[0].radius / 2.0f;
+    m = gCamEye.col->spheres[0].radius - r;
     for (i = 0; i < 4; i++) {
         p = gCamEye.col->planes[i];
         if (p == NULL) {
@@ -510,7 +510,7 @@ static s32 camPushOffWalls(void) {
             near = 1;
         }
     }
-    gCamera.unk19C = 0.0f;
+    gCamera.wallNearTarget = 0.0f;
     if (i != 0) {
         a = angleWrap(atan2Table(gCamEye.vel.z, gCamEye.vel.x));
         b = angleWrap(atan2Table(sp20.z, sp20.x));
@@ -521,9 +521,9 @@ static s32 camPushOffWalls(void) {
                 sp10.z = gCamEye.pos.z - gPlayerActor.pos.z;
                 gCamEye.vel.x = gCamEye.vel.y = gCamEye.vel.z = 0.0f;
                 d = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
-                gCamera.unk19C = MIN(gCamera.dist - d, 120.0f);
-                if (gCamera.unk19C < 0.0f) {
-                    gCamera.unk19C = 0.0f;
+                gCamera.wallNearTarget = MIN(gCamera.dist - d, 120.0f);
+                if (gCamera.wallNearTarget < 0.0f) {
+                    gCamera.wallNearTarget = 0.0f;
                 }
                 ret = 1;
             }
@@ -531,7 +531,7 @@ static s32 camPushOffWalls(void) {
             sp20.x *= 1.0f / i;
             sp20.y *= 1.0f / i;
             sp20.z *= 1.0f / i;
-            gCamera.unk19C = 0.0f;
+            gCamera.wallNearTarget = 0.0f;
             gCamEye.vel.x += sp20.x;
             gCamEye.vel.y += sp20.y;
             gCamEye.vel.z += sp20.z;
@@ -542,7 +542,7 @@ static s32 camPushOffWalls(void) {
             sp20.x *= 6.0f;
             sp20.y *= 6.0f;
             sp20.z *= 6.0f;
-            gCamera.unk19C = 0.0f;
+            gCamera.wallNearTarget = 0.0f;
             gCamEye.vel.x += sp20.x;
             gCamEye.vel.y += sp20.y;
             gCamEye.vel.z += sp20.z;
@@ -552,11 +552,11 @@ static s32 camPushOffWalls(void) {
 }
 
 /* Lets the player swing the scene's eye round the look-at point with the two
- * shoulder buttons: a sideways push of 16 units, plus, while unk1AC is set, a
- * push that takes the eye's bearing from the look-at point back to unk158.
+ * shoulder buttons: a sideways push of 16 units, plus, while bearingHold is set, a
+ * push that takes the eye's bearing from the look-at point back to heldBearing.
  * The push is turned along the walls the eye touches (the sum of its contact
  * planes' normals) or dropped if it runs straight into them, in which case
- * the button is held off for 20 calls (D_801EEBC8/9 count them down).
+ * the button is held off for 20 calls (gCamSwingHoldLeft/9 count them down).
  *
  *
  * sp50 is read on one path where nothing assigned it, and sp30 is declared
@@ -578,11 +578,11 @@ void camSwing(void) {
     f32 h;
 
     n = 0;
-    if (gCamera.shotTimer != 0 && (gCamera.unk1CC & 1)) {
+    if (gCamera.shotTimer != 0 && (gCamera.shotFreeze & 1)) {
         gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
         gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
     }
-    if (gCamera.unk14C == 1) {
+    if (gCamera.bearingTurn == 1) {
         return;
     }
     if (gCamera.mode == 1) {
@@ -596,26 +596,26 @@ void camSwing(void) {
     }
     sp40.x = sp40.y = sp40.z = 0.0f;
     sp60.x = sp60.y = sp60.z = 0.0f;
-    if (D_801EEBC8 != 0) {
-        D_801EEBC8--;
+    if (gCamSwingHoldLeft != 0) {
+        gCamSwingHoldLeft--;
         gPads[gPadPort].ignore[PAD_CLEFT] = 1;
     }
-    if (D_801EEBC9 != 0) {
-        D_801EEBC9--;
+    if (gCamSwingHoldRight != 0) {
+        gCamSwingHoldRight--;
         gPads[gPadPort].ignore[PAD_CRIGHT] = 1;
     }
-    if (gCamera.unk1AC == 1) {
+    if (gCamera.bearingHold == 1) {
         if (gPads[gPadPort].down[PAD_CRIGHT] != 0 || gPads[gPadPort].down[PAD_CLEFT] != 0) {
             sp60.x = gCamera.follow->x - gCamEye.pos.x;
             sp60.y = gCamera.follow->y - gCamEye.pos.y;
             sp60.z = gCamera.follow->z - gCamEye.pos.z;
-            gCamera.unk158 = angleWrap(atan2Table(sp60.x, sp60.z));
+            gCamera.heldBearing = angleWrap(atan2Table(sp60.x, sp60.z));
         }
-        if (gCamera.unk14C == 0) {
+        if (gCamera.bearingTurn == 0) {
             sp60.x = gCamera.follow->x - gCamEye.pos.x;
             sp60.y = gCamera.follow->y - gCamEye.pos.y;
             sp60.z = gCamera.follow->z - gCamEye.pos.z;
-            d = angleDiff(angleWrap(atan2Table(sp60.x, sp60.z)), gCamera.unk158);
+            d = angleDiff(angleWrap(atan2Table(sp60.x, sp60.z)), gCamera.heldBearing);
             sp60.x = sp60.y = sp60.z = 0.0f;
             if (d > 0.0f) {
                 sp60.z = d * 10.0f * 4.0f;
@@ -627,7 +627,7 @@ void camSwing(void) {
             sp50 = sp60;        /* 0x80164C04..18, the only stores to sp50 */
         }
     }
-    if (gCamera.unk1C8 == 0) {
+    if (gCamera.riseFrames == 0) {
         if (gPads[gPadPort].down[PAD_CRIGHT] != 0) {
             sp10.x = sinf(gCamEye.rot.y - 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
@@ -640,8 +640,8 @@ void camSwing(void) {
             sp40 = sp10;
         }
     }
-    if (gCamera.unk1AC == 1) {
-        /* 0x80164D5C tests unk1AC alone; unk14C is not looked at again */
+    if (gCamera.bearingHold == 1) {
+        /* 0x80164D5C tests bearingHold alone; bearingTurn is not looked at again */
         sp40.x += sp50.x;
         sp40.y += sp50.y;
         sp40.z += sp50.z;
@@ -678,11 +678,11 @@ void camSwing(void) {
             gCamEye.vel.x = gCamEye.vel.y = gCamEye.vel.z = 0.0f;
             if (a > 0.0f) {
                 if (gPads[gPadPort].down[PAD_CLEFT] != 0) {
-                    D_801EEBC8 = 20;
+                    gCamSwingHoldLeft = 20;
                     gPads[gPadPort].ignore[PAD_CLEFT] = 1;
                 }
                 if (gPads[gPadPort].down[PAD_CRIGHT] != 0) {
-                    D_801EEBC9 = 20;
+                    gCamSwingHoldRight = 20;
                     gPads[gPadPort].ignore[PAD_CRIGHT] = 1;
                 }
                 return;

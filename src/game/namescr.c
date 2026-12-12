@@ -160,9 +160,9 @@ __inline void actStNg(void) {
     killTitle();
     stopDrawing("actstng");
     gameInitNew();
-    gSaveSlots[gSaveSlotIndex].unk00 = gInitials[0] = sNameBuf[0];
-    gSaveSlots[gSaveSlotIndex].unk01 = gInitials[1] = sNameBuf[1];
-    gSaveSlots[gSaveSlotIndex].unk02 = gInitials[2] = sNameBuf[2];
+    gSaveSlots[gSaveSlotIndex].name[0] = gInitials[0] = sNameBuf[0];
+    gSaveSlots[gSaveSlotIndex].name[1] = gInitials[1] = sNameBuf[1];
+    gSaveSlots[gSaveSlotIndex].name[2] = gInitials[2] = sNameBuf[2];
     saveRecordSlot(0);
     stNewLevel(LEVEL_INTRO);
 }
@@ -222,13 +222,13 @@ s32 difficultyUpdate(MenuInput *input, State *state) {
         switch (state->cur) {
         case DIFFICULTY_EASY:
             memZero(&gSaveSlots[gSaveSlotIndex], sizeof(SaveSlot));
-            gSaveSlots[gSaveSlotIndex].unk11 = DIFFICULTY_EASY;
+            gSaveSlots[gSaveSlotIndex].difficulty = DIFFICULTY_EASY;
             sDifficultyChosen = 1;
             gMenuExitFade = 1;
             break;
         case DIFFICULTY_NORMAL:
             memZero(&gSaveSlots[gSaveSlotIndex], sizeof(SaveSlot));
-            gSaveSlots[gSaveSlotIndex].unk11 = DIFFICULTY_NORMAL;
+            gSaveSlots[gSaveSlotIndex].difficulty = DIFFICULTY_NORMAL;
             sDifficultyChosen = 1;
             gMenuExitFade = 1;
             break;
@@ -259,7 +259,7 @@ s32 nameScrUpdate(MenuInput *input, State *state) {
     fgSwingArrive(2);
     textSetFont(TEXT_FONT_HELP);
     n = 0;
-    if (gSaveSlots[gSaveSlotIndex].unk11 != DIFFICULTY_TIME_TRIAL) {
+    if (gSaveSlots[gSaveSlotIndex].difficulty != DIFFICULTY_TIME_TRIAL) {
         textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
     }
     textSetFont(TEXT_FONT_BIG);
@@ -323,7 +323,7 @@ s32 nameScrUpdate(MenuInput *input, State *state) {
         }
     }
     textPrint(sNameTextX, sNameTextY + gFgSwingAmp[0], 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, sNameBuf, TEXT_ALIGN_LEFT);
-    if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) {
+    if (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_TIME_TRIAL) {
         textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_NEW_BEST_TIME][gGameState[0].language], TEXT_ALIGN_CENTER);
     } else {
         textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_ENTER_NAME][gGameState[0].language], TEXT_ALIGN_CENTER);
@@ -430,7 +430,7 @@ s32 nameScrExit(MenuInput *input, State *state) {
         return 0;
     }
     fgObjsFree();
-    if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) {
+    if (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_TIME_TRIAL) {
         gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[0] = sNameBuf[0];
         gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[1] = sNameBuf[1];
         gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[2] = sNameBuf[2];
@@ -441,14 +441,14 @@ s32 nameScrExit(MenuInput *input, State *state) {
     return 1;
 }
 
-/* As timeTrialStart (menu.c), clearing D_801EC7A7 first and going
+/* As timeTrialStart (menu.c), clearing gDrawBackdropsOnly first and going
  * on through actContGame. */
 s32 contGameStart(MenuInput *input, State *state) {
     if (gMenuFadeDone == 0) {
         menuFadeWait();
         return 0;
     }
-    D_801EC7A7 = 0;
+    gDrawBackdropsOnly = 0;
     fadeSetRgb(0, 0, 0);
     gGameState[0].fade = 300;
     gGameState[0].fadeTarget = 300;

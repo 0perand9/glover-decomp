@@ -57,15 +57,22 @@
 #define PRENMI_COUNTDOWN  0x14  /* retraces from pre-NMI to stopping the threads */
 
 
-typedef struct { u8 unk00[0x50]; } ModeEntry;
-
+/* A VI mode's per-field registers (the SDK's OSViFieldRegs). */
 typedef struct {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
+    /* 0x00 */ s32 origin;
+    /* 0x04 */ s32 yScale;
     /* 0x08 */ s32 vStart;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ s32 unk10;
+    /* 0x0C */ s32 vBurst;
+    /* 0x10 */ s32 vIntr;
 } ModeInfo;
+
+/* One record of osViModeTable, laid out as the SDK's OSViMode (which is
+ * private to libultra here): the PAL patch reaches its first field record. */
+typedef struct {
+    /* 0x00 */ u8 type;
+    /* 0x04 */ u32 comRegs[9];
+    /* 0x28 */ ModeInfo fldRegs[2];
+} ModeEntry;
 
 /* A scheduler client, the SDK's OSScClient: schedAddClient is osScAddClient
  * (mask interrupts, store the client's queue, push it on the list) and
@@ -118,17 +125,16 @@ typedef struct Sched {
 
 extern Sched gSched;
 
-/* .bss, in definition order (sched.h declares none of them). D_80292C10 is
- * also the top of the third thread's stack, which lies below it; D_80292C18
+/* .bss, in definition order (sched.h declares none of them). sPalViMode is
+ * also the top of the third thread's stack, which lies below it; gPalViField
  * is the VI field record schedCreate saves and the pre-NMI restores; then the
- * audio and event threads' stacks. D_80292C18 and gSchedAudioStack are
+ * audio and event threads' stacks. gPalViField and gSchedAudioStack are
  * global because the ROM places them as globals: notes/matching/sched.md. */
-static u8 D_80292C10;
-u8  D_80292C18[0x14];
+static u8 sPalViMode;
+u8  gPalViField[0x14];
 u64 gSchedAudioStack[SCHED_STACK_SIZE / sizeof(u64)];
 static u64 sSchedEventStack[SCHED_STACK_SIZE / sizeof(u64)];
 extern ModeEntry osViModeTable[];
-extern ModeEntry D_801F47B8[];
 extern void osViSetMode(void *arg0);
 /* Not <string.h>'s: a conflicting prototype keeps the call out of line
  * (notes/matching/sched.md). */
@@ -201,12 +207,12 @@ void schedCreate(Sched *sc, u8 viMode, u8 retraceCount) {
     osViBlack(1);
 
     if (D_80000300 == OS_TV_PAL) {
-        memcpy(&fld, &D_801F47B8[viMode], sizeof(ModeInfo));
-        memcpy(D_80292C18, &D_801F47B8[viMode], 0x14);
+        memcpy(&fld, &osViModeTable[viMode].fldRegs[0], sizeof(ModeInfo));
+        memcpy(gPalViField, &osViModeTable[viMode].fldRegs[0], 0x14);
         fld.vStart = (firstLine << 16) + lastLine;
-        memcpy(&D_801F47B8[viMode], &fld, 0x14);
+        memcpy(&osViModeTable[viMode].fldRegs[0], &fld, 0x14);
         osViSetYScale(yScale);
-        D_80292C10 = viMode;
+        sPalViMode = viMode;
     }
 
     osViSetEvent(&sc->eventQ, (OSMesg)VIDEO_MSG, retraceCount);
@@ -218,17 +224,17 @@ void schedCreate(Sched *sc, u8 viMode, u8 retraceCount) {
     osStartThread(&sc->eventThread);
     osCreateThread(&sc->audioThread, 0x12, schedAudioThread, sc, gSchedAudioStack + SCHED_STACK_SIZE / sizeof(u64), 0x6E);
     osStartThread(&sc->audioThread);
-    osCreateThread(&sc->gfxThread, 0x11, schedGfxThread, sc, &D_80292C10, 0x64);
+    osCreateThread(&sc->gfxThread, 0x11, schedGfxThread, sc, &sPalViMode, 0x64);
     osStartThread(&sc->gfxThread);
 }
 
-void *schedGetAudioTaskQ(void *arg0) {
-    return (void *)((u8 *)arg0 + 4);
+void *schedGetAudioTaskQ(void *sc) {
+    return (void *)((u8 *)sc + 4);
 }
 
 
-void *schedGetGfxTaskQ(void *arg0) {
-    return (void *)((u8 *)arg0 + 0x3C);
+void *schedGetGfxTaskQ(void *sc) {
+    return (void *)((u8 *)sc + 0x3C);
 }
 
 
@@ -264,7 +270,7 @@ static void schedEventThread(Sched *sc) {
                     osStopThread(&gControllerThread);
                     osStopThread(&D_80200168);
                     if (D_80000300 == OS_TV_PAL) {
-                        memcpy(&D_801F47B8[D_80292C10], D_80292C18, 0x14);
+                        memcpy(&osViModeTable[sPalViMode].fldRegs[0], gPalViField, 0x14);
                         osViSetYScale(1.0f);
                     }
                 }

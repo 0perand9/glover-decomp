@@ -164,8 +164,8 @@ void carnivalBonusUpdate(void) {
         sCarnivalExitTimer = 0;
     }
     if (gGameState[0].cameoActive != 0) {
-        gCamera.unk174 = 0.0f;
-        gCamera.unk178 = 5;
+        gCamera.lookSpeed = 0.0f;
+        gCamera.lookSpeedDelay = 5;
     }
     gPlayerActor.flags = 0;
     gPlayerActor.stats->state = PLAYER_STATE_SCRIPTED;
@@ -283,7 +283,7 @@ void carnivalBonusUpdate(void) {
                               D_801F0118[0], 1);
                 col = bullet->act.col;
                 bullet->act.radius = D_801EE1F8;
-                col->spheres[0].unk18 = D_801EE1F8;
+                col->spheres[0].radius = D_801EE1F8;
                 bullet->act.spin.w = 0.6f;
                 sfxPlayAt(0x19, &bullet->act.pos, 0x50,
                               (s16)(randInt(0x18) + 0x74));
@@ -293,7 +293,7 @@ void carnivalBonusUpdate(void) {
                               D_801F0118[1], 1);
                 col = bullet->act.col;
                 bullet->act.radius = D_801EE248;
-                col->spheres[0].unk18 = D_801EE248;
+                col->spheres[0].radius = D_801EE248;
                 sfxPlayAt(0x13, &bullet->act.pos, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
@@ -302,7 +302,7 @@ void carnivalBonusUpdate(void) {
                               D_801F0118[2], 1);
                 col = bullet->act.col;
                 bullet->act.radius = D_801EE298;
-                col->spheres[0].unk18 = D_801EE298;
+                col->spheres[0].radius = D_801EE298;
                 sfxPlayAt(0x15, &bullet->act.pos, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
@@ -373,7 +373,7 @@ void carnivalBonusUpdate(void) {
 }
 
 void fearBonusUpdate(void) {
-    gCamera.unk1B4 = 0;
+    gCamera.sideLeadOn = 0;
     ballCamModeEnter();
     if (gBallState.lostTimer != 0) {
         if (gCamera.mode == 0) {
@@ -465,13 +465,13 @@ void atBonus(void) {
     }
     if (gCamera.lookAt.pos.z >= (f32)sAtBonusLookMaxZ) {
         gCamera.lookAt.pos.z = (f32)sAtBonusLookMaxZ;
-        gCamera.unk174 = 0.0f;
-        gCamera.unk178 = 2;
+        gCamera.lookSpeed = 0.0f;
+        gCamera.lookSpeedDelay = 2;
     }
     if (gCamera.lookAt.pos.z <= (f32)sAtBonusLookMinZ) {
         gCamera.lookAt.pos.z = (f32)sAtBonusLookMinZ;
-        gCamera.unk174 = 0.0f;
-        gCamera.unk178 = 2;
+        gCamera.lookSpeed = 0.0f;
+        gCamera.lookSpeedDelay = 2;
     }
     if (gPlayerActor.pos.z > (f32)sAtBonusPlayerMaxZ ||
         gPlayerActor.pos.z < (f32)sAtBonusPlayerMinZ) {
@@ -480,7 +480,7 @@ void atBonus(void) {
     if (gPlayer.otherGlove != 0) {
         gPlayer.unk540[2] = gPlayer.unk540[2] + 1;
     }
-    gCamera.unk1B4 = 0;
+    gCamera.sideLeadOn = 0;
     if (gPlayerActor.col->planes[0] != 0 && gPlayerActor.vel.y < 0.0f) {
         gPlayerActor.vel.x = gPlayerActor.vel.x * 0.6;
         gPlayerActor.vel.z = gPlayerActor.vel.z * 0.6;

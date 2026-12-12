@@ -351,15 +351,15 @@ void modelAllocSprites(MdlNode *node) {
     if (node->nSub > 0) {
         for (i = 0; i < node->nSub; i++) {
             spr = (Spr *)jalloc(sizeof(Spr), 1, "Obj_Sprite");
-            spr->pic = node->sub[i].unk00;
+            spr->pic = node->sub[i].pic;
             spr->pos = gVec3Zero;
-            if ((node->sub[i].unk16 & 8) == 0) {
-                node->sub[i].unk16 |= 8;
+            if ((node->sub[i].flags & 8) == 0) {
+                node->sub[i].flags |= 8;
                 if (spr->pic->width == 0x10) {
-                    node->sub[i].unk0E = node->sub[i].unk0E * 2;
+                    node->sub[i].width = node->sub[i].width * 2;
                 }
                 if (spr->pic->height == 0x10) {
-                    node->sub[i].unk10 = node->sub[i].unk10 * 2;
+                    node->sub[i].height = node->sub[i].height * 2;
                 }
             }
             spr->b = 0xFF;
@@ -374,7 +374,7 @@ void modelAllocSprites(MdlNode *node) {
             spr->offsetX = -spr->pic->width / 2;
             spr->offsetY = -spr->pic->height / 2;
             sprLink(spr, 0);
-            node->sub[i].unk04 = spr;
+            node->sub[i].spr = spr;
         }
     }
     if (node->child != 0) {
@@ -459,14 +459,14 @@ void actorUpdateRadius(Actor *actor) {
     max = 0.0f;
     for (i = 0; i < actor->col->sphereCount; i++) {
         if (actor->col->spheres[i].flags & HIT_ABSOLUTE) {
-            VSUB(&offset, &actor->pos, &actor->col->spheres[i].unk00);
+            VSUB(&offset, &actor->pos, &actor->col->spheres[i].pos);
             reach = sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
         } else {
-            reach = sqrtf(actor->col->spheres[i].unk00.x * actor->col->spheres[i].unk00.x +
-                      actor->col->spheres[i].unk00.y * actor->col->spheres[i].unk00.y +
-                      actor->col->spheres[i].unk00.z * actor->col->spheres[i].unk00.z);
+            reach = sqrtf(actor->col->spheres[i].pos.x * actor->col->spheres[i].pos.x +
+                      actor->col->spheres[i].pos.y * actor->col->spheres[i].pos.y +
+                      actor->col->spheres[i].pos.z * actor->col->spheres[i].pos.z);
         }
-        reach += actor->col->spheres[i].unk18;
+        reach += actor->col->spheres[i].radius;
         if (max < reach) {
             max = reach;
         }
@@ -483,11 +483,11 @@ __inline void modelUnlinkSprites(MdlNode *node, s32 release) {
 
     if (node->sub != 0) {
         for (i = 0; i < node->nSub; i++) {
-            if (node->sub[i].unk04 != 0) {
-                sprUnlink(node->sub[i].unk04);
+            if (node->sub[i].spr != 0) {
+                sprUnlink(node->sub[i].spr);
             }
             if (release != 0) {
-                jfree(&node->sub[i].unk04);
+                jfree(&node->sub[i].spr);
             }
         }
     }
@@ -688,9 +688,9 @@ void actorUpdate(Actor *actor) {
     }
     if (actor->col != NULL) {
         for (j = 0; j < actor->col->sphereCount; j++) {
-            if (actor->col->spheres[j].unk1C != actor->col->spheres[j].unk18) {
-                actor->col->spheres[j].unk18 +=
-                    MIN(MAX(-actor->beh->sphereRate, (actor->col->spheres[j].unk1C - actor->col->spheres[j].unk18) / 4.0f),
+            if (actor->col->spheres[j].targetRadius != actor->col->spheres[j].radius) {
+                actor->col->spheres[j].radius +=
+                    MIN(MAX(-actor->beh->sphereRate, (actor->col->spheres[j].targetRadius - actor->col->spheres[j].radius) / 4.0f),
                         actor->beh->sphereRate);
             }
         }
@@ -1097,7 +1097,7 @@ static s32 actorWarpUpdate(Actor *actor) {
             if (actor->stats->warpTimer == 0) {
                 if (actor == &gBall) {
                     gBall.scale.x = gBall.scale.y = gBall.scale.z =
-                        gBall.col->spheres[0].unk18 * 0.05 / 9.0;
+                        gBall.col->spheres[0].radius * 0.05 / 9.0;
                 } else {
                     actor->scale.x = actor->scale.y = actor->scale.z = 0.05f;
                 }
@@ -1136,7 +1136,7 @@ static s32 actorWarpUpdate(Actor *actor) {
                     gPlayerActor.pos = pos;
                     gBall.stats->warpTimer = -trig->growFrames;
                     gBall.stats->warp = trig;
-                    gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = 0.0f;
+                    gBall.col->spheres[0].radius = gBall.col->spheres[0].targetRadius = 0.0f;
                 } else if (actor == &gBall) {
                     pos = gBall.pos;
                     gBall.pos = gPlayerActor.pos;
@@ -1177,7 +1177,7 @@ static s32 actorWarpUpdate(Actor *actor) {
             actor->stats->warpTimer--;
             if (actor == &gBall) {
                 gBall.scale.x = gBall.scale.y = gBall.scale.z =
-                    (f32)(gBall.stats->warpTimer * 0.05 * gBall.col->spheres[0].unk18) /
+                    (f32)(gBall.stats->warpTimer * 0.05 * gBall.col->spheres[0].radius) /
                     (gBall.stats->warp->shrinkFrames * 9.0);
             } else {
                 actor->scale.x = actor->scale.y = actor->scale.z =
@@ -1189,7 +1189,7 @@ static s32 actorWarpUpdate(Actor *actor) {
         if (actor == &gBall) {
             gBall.scale.x = gBall.scale.y = gBall.scale.z =
                 (f32)((gBall.stats->warp->growFrames + gBall.stats->warpTimer) * 0.05 *
-                      gBall.col->spheres[0].unk18) /
+                      gBall.col->spheres[0].radius) /
                 (gBall.stats->warp->growFrames * 9.0);
         } else {
             actor->scale.x = actor->scale.y = actor->scale.z =
@@ -1198,7 +1198,7 @@ static s32 actorWarpUpdate(Actor *actor) {
         if (actor->stats->warpTimer == 0) {
             if (actor == &gBall) {
                 gBall.scale.x = gBall.scale.y = gBall.scale.z =
-                    gBall.col->spheres[0].unk18 * 0.05 / 9.0;
+                    gBall.col->spheres[0].radius * 0.05 / 9.0;
             } else {
                 actor->scale.x = actor->scale.y = actor->scale.z = 0.05f;
             }
@@ -1588,7 +1588,7 @@ void physicsLateUpdate(void) {
     }
     if (gPlayerActor.stats->state == PLAYER_STATE_ON_BALL) {
         vecXZCopy(&gPlayerActor.pos, &gBall.pos);
-        f = gBall.col->spheres[0].unk18 + gPlayerActor.col->spheres[0].unk18 + 2.0;
+        f = gBall.col->spheres[0].radius + gPlayerActor.col->spheres[0].radius + 2.0;
         if (gPlayerActor.pos.y - gBall.pos.y < f) {
             gPlayerActor.pos.y = gBall.pos.y + f - 5.0;
             if (gBall.vel.y > 0.0f) {
@@ -1606,8 +1606,8 @@ void physicsLateUpdate(void) {
                 vecXZCopy(&gBall.vel, &gBallState.holder->actor.vel);
                 gBallState.holder->actor.vel.y = gBall.vel.y;
                 gBallState.holder->actor.pos.y =
-                    gBall.pos.y + gBall.col->spheres[0].unk18 +
-                    gBallState.holder->actor.col->spheres[0].unk18 - gBallState.holder->actor.col->spheres[0].unk00.y - 5.0f;
+                    gBall.pos.y + gBall.col->spheres[0].radius +
+                    gBallState.holder->actor.col->spheres[0].radius - gBallState.holder->actor.col->spheres[0].pos.y - 5.0f;
             } else {
                 vec3RotateY(&w, &gBallState.holdOffset, gBallState.holder->actor.rot.y);
                 VADD(&v, &gBallState.holder->actor.pos, &w);
@@ -1616,7 +1616,7 @@ void physicsLateUpdate(void) {
                 VSUB(&gBall.pos, &gBall.pos, &w);
             }
         } else {
-            VCOPY(&gBall.pos, &gBallState.holder->actor.col->spheres[gBallState.holdSphere].unk00);
+            VCOPY(&gBall.pos, &gBallState.holder->actor.col->spheres[gBallState.holdSphere].pos);
             vec3RotateQuat(&v, &gBallState.holdOffset, &gBallState.holder->actor.orient);
             VADD(&gBall.pos, &gBall.pos, &v);
             VADD(&gBall.pos, &gBall.pos, &gBallState.holder->actor.vel);
@@ -1656,7 +1656,7 @@ void physicsLateUpdate(void) {
             }
             VSUB(&gPlayerActor.pos, &gPlayerActor.pos, &w);
         } else {
-            VCOPY(&gPlayerActor.pos, &gPlayer.ridden->col->spheres[gPlayer.rideSphere].unk00);
+            VCOPY(&gPlayerActor.pos, &gPlayer.ridden->col->spheres[gPlayer.rideSphere].pos);
             vec3RotateQuat(&v, &gPlayer.rideOffset, &gPlayer.ridden->orient);
             VADD(&gPlayerActor.pos, &gPlayerActor.pos, &v);
         }
@@ -1675,14 +1675,14 @@ void physicsLateUpdate(void) {
         if (gBallState.unk104 == 0 && gPads[gPadPort].stickMag < 5.0f) {
             VEC_SCALE_XZ(&gBall.vel, 0.7);
         }
-        d = gBall.pos.y - 6.0 + gBall.col->spheres[0].unk18;
+        d = gBall.pos.y - 6.0 + gBall.col->spheres[0].radius;
         if (gPlayerActor.pos.y < d) {
             gPlayerActor.pos.y = d;
             if (gPlayerActor.vel.y < 0.0f) {
                 gPlayerActor.vel.y = 0.0f;
             }
         }
-    } else if (gCamera.unk1A4 != 0 &&
+    } else if (gCamera.tracking != 0 &&
                (gCamera.follow != &gPlayerActor.pos || gPlayerActor.stats->state != PLAYER_STATE_AIM_HIGH)) {
         vec3AccScaled(&gCamera.lookAt.pos, gCamera.lead, 0.4f);
     }
@@ -1693,7 +1693,7 @@ void physicsLateUpdate(void) {
         d /= gBall.speed;
         VEC_SCALE_XZ(&gBall.vel, MIN(1.6 - d, 0.9));
     }
-    if (gCamera.unk1A4 != 0) {
+    if (gCamera.tracking != 0) {
         camFaceLookAt();
         if (gCamera.shotTimer == 0 && gCamera.unk1B8 == 0) {
             if (gCamera.follow == &gPlayerActor.pos && ballCameraWanted()) {
@@ -1706,25 +1706,25 @@ void physicsLateUpdate(void) {
             }
             if ((gCamera.follow == &gPlayerActor.pos || gCamera.follow == &gBall.pos) &&
                 gPlayerActor.stats->state == 0xE) {
-                gCamera.unk0EC = gBall.pos.y + (gPlayerActor.pos.y - gBall.pos.y) / 2.0f;
+                gCamera.lookY = gBall.pos.y + (gPlayerActor.pos.y - gBall.pos.y) / 2.0f;
             } else {
-                gCamera.unk0EC = gCamera.follow->y + gCamera.unk0E8;
+                gCamera.lookY = gCamera.follow->y + gCamera.lookHeight;
             }
-            gCamera.unk0E8 = gCamera.dist / 11.0f;
-            if (gCamera.lookAt.pos.y < gCamera.unk0EC) {
+            gCamera.lookHeight = gCamera.dist / 11.0f;
+            if (gCamera.lookAt.pos.y < gCamera.lookY) {
                 gCamera.lookAt.pos.y +=
-                    (gCamera.unk174 / 2.0f > (gCamera.unk0EC - gCamera.lookAt.pos.y) / 3.0f)
-                        ? (gCamera.unk0EC - gCamera.lookAt.pos.y) / 3.0f
-                        : gCamera.unk174 / 2.0f;
+                    (gCamera.lookSpeed / 2.0f > (gCamera.lookY - gCamera.lookAt.pos.y) / 3.0f)
+                        ? (gCamera.lookY - gCamera.lookAt.pos.y) / 3.0f
+                        : gCamera.lookSpeed / 2.0f;
             }
-            if (gCamera.lookAt.pos.y > gCamera.unk0EC) {
+            if (gCamera.lookAt.pos.y > gCamera.lookY) {
                 gCamera.lookAt.pos.y -=
-                    (gCamera.unk174 / 2.0f > (gCamera.lookAt.pos.y - gCamera.unk0EC) / 3.0f)
-                        ? (gCamera.lookAt.pos.y - gCamera.unk0EC) / 3.0f
-                        : gCamera.unk174 / 2.0f;
+                    (gCamera.lookSpeed / 2.0f > (gCamera.lookAt.pos.y - gCamera.lookY) / 3.0f)
+                        ? (gCamera.lookAt.pos.y - gCamera.lookY) / 3.0f
+                        : gCamera.lookSpeed / 2.0f;
             }
             gCamEye.vel.y *= 0.8;
-            if (gCamera.unk1B4 != 0 && gGameState[0].cameoActive == 0) {
+            if (gCamera.sideLeadOn != 0 && gGameState[0].cameoActive == 0) {
                 if (gPlayerActor.stats->state != PLAYER_STATE_ON_BALL) {
                     d = angleDiff(gCamEye.rot.y, angleWrap(gPlayerActor.rot.y + 3.141592654));
                 } else {
@@ -1732,23 +1732,23 @@ void physicsLateUpdate(void) {
                 }
                 f = ABS(3.141592654 - ABS(d));
                 if (f < 0.4 || f > 2.741592654) {
-                    gCamera.unk180 = 0.0f;
+                    gCamera.sideLeadTarget = 0.0f;
                 } else if ((f > 0.5 && f < 2.641592654) || (f < 2.641592654 && f > 0.5)) {
                     if (d > 0.0f) {
-                        gCamera.unk180 = MIN(gCamera.dist / 10.0f, 40.0f);
+                        gCamera.sideLeadTarget = MIN(gCamera.dist / 10.0f, 40.0f);
                     } else {
-                        gCamera.unk180 = MAX(-40.0f, -gCamera.dist / 10.0f);
+                        gCamera.sideLeadTarget = MAX(-40.0f, -gCamera.dist / 10.0f);
                     }
                 }
-                d = (gCamera.unk180 - gCamera.unk17C) / 10.0f;
+                d = (gCamera.sideLeadTarget - gCamera.sideLead) / 10.0f;
                 if (d > 0.0f) {
                     d = MIN(d, 0.5);
                 } else {
                     d = MAX(-0.5, d);
                 }
-                gCamera.unk184 = (gCamera.unk184 + d) * 0.6;
-                gCamera.unk17C += gCamera.unk184;
-                v.x = gCamera.unk17C;
+                gCamera.sideLeadVel = (gCamera.sideLeadVel + d) * 0.6;
+                gCamera.sideLead += gCamera.sideLeadVel;
+                v.x = gCamera.sideLead;
                 v.y = 0.0f;
                 v.z = 0.0f;
                 vec3RotateY(&v, &v, gCamEye.rot.y);
@@ -1761,12 +1761,12 @@ void physicsLateUpdate(void) {
         if (gCamera.unk1B8 == 0) {
             vecXZSub(&w, gCamera.follow, &gCamera.lookAt.pos);
             vecXZAddTo(&w, &v);
-            if (gCamera.unk178 != 0) {
-                gCamera.unk178--;
-            } else if (gCamera.unk174 < 20.0f) {
-                gCamera.unk174 += MIN((20.0f - gCamera.unk174) / 8.0f, 1.0f);
+            if (gCamera.lookSpeedDelay != 0) {
+                gCamera.lookSpeedDelay--;
+            } else if (gCamera.lookSpeed < 20.0f) {
+                gCamera.lookSpeed += MIN((20.0f - gCamera.lookSpeed) / 8.0f, 1.0f);
             }
-            max = gCamera.unk174;
+            max = gCamera.lookSpeed;
             len = sqrtf(w.x * w.x + w.z * w.z);
             if (max < len) {
                 vecXZAccScaled(&gCamera.lookAt.pos, &w, max / len);
@@ -1774,7 +1774,7 @@ void physicsLateUpdate(void) {
                 vecXZAddTo(&gCamera.lookAt.pos, &w);
             }
         }
-        gCamera.unk1B4 = 1;
+        gCamera.sideLeadOn = 1;
     }
 }
 
@@ -1885,7 +1885,7 @@ static __inline void modelFreeSprites(MdlNode *node) {
 
     if (node->sub != 0) {
         for (i = 0; i < node->nSub; i++) {
-            jfree(&node->sub[i].unk04);
+            jfree(&node->sub[i].spr);
             debugPrint(sprintf(gDebugBuf, "Freeing sprite %d from %s\n", i, node->name));
         }
     }

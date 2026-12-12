@@ -90,7 +90,7 @@ reason (unk11), the fade pair (unk0C/unk0E) and the message line (unk14).
 |---|---|---|---|
 | 1 | doMenu | the front end: title, save slots, options, records, name entry. Its own state machine: the table D_801E58BC (36 handler pointers, 0xEC per state) run by func_8010F9C0 through `jalr` | "domenu" |
 | 2 | levelSelect | level select | "levelselect", "SELECT LEVEL" |
-| 4 | levelUpdate, func_80180A80, levelTransition, func_80125294 | in a level | profiled as "Main" |
+| 4 | levelUpdate, levelLateUpdate, levelTransition, func_80125294 | in a level | profiled as "Main" |
 | 5 | as 4, after testing a button that requests exit reason 14 (levelExitRequest(0xE)) | in a level, quit allowed | |
 | 7 | eolScn | end-of-level screen | "eolscn" |
 | 8 | func_80121FCC -> stNewLevel(level) | start the next level; stNewLevel sets 4 or 5 | "stnewlevel" |

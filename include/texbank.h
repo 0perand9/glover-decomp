@@ -74,12 +74,6 @@ typedef struct {
     /* 0x8 */ s32 count;
 } TexBank;
 
-/* menu.c's and game.c's view of gTexBanks from +4 (D_8028F7DC, hardcoded_syms.txt). */
-struct Unk8028F7DC {
-    /* 0x00 */ void *unk00;
-    /* 0x04 */ u8    pad04[8];
-}; /* 0xC */
-
 void texBankLoad(s32 bank);
 void texFind(Texture **out, s32 key, s32 verbose);
 void texAnimatePalettes(void);
@@ -88,7 +82,6 @@ void texAnimatePalettes(void);
 extern TexPalAnim *gPalAnimTex[PAL_ANIM_MAX];
 extern u8 D_8028F7D0[4];
 extern TexBank gTexBanks[TEX_BANK_SLOTS];
-extern Unk8028F7DC D_8028F7DC[];
 extern s32 gPalAnimTexCount;
 
 #endif /* TEXBANK_H */

@@ -253,7 +253,7 @@ void levelCodeUpdate(void) {
         } else {
             sClockFrames = 20;
         }
-        if (gClock == -1 && gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL && gGameState[0].world != WORLD_HUB && gGameState[0].level < LEVEL_INTRO && gGameState[0].level != LEVEL_WAYROOM && gDemoMode == 0) {
+        if (gClock == -1 && gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_TIME_TRIAL && gGameState[0].world != WORLD_HUB && gGameState[0].level < LEVEL_INTRO && gGameState[0].level != LEVEL_WAYROOM && gDemoMode == 0) {
             gClock = gClockDelay = 4;
         } else if (gClock != -1) {
             gClockDelay = 0;
@@ -261,7 +261,7 @@ void levelCodeUpdate(void) {
     }
     if (gModeFrames == gClockDelay * sClockFrames) {
         gClock = gLevels[gGameState[0].level].timeLimit;
-        if (gClock == -1 && gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL && gGameState[0].world != WORLD_HUB && gGameState[0].level < LEVEL_INTRO && gGameState[0].level != LEVEL_WAYROOM && gDemoMode == 0) {
+        if (gClock == -1 && gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_TIME_TRIAL && gGameState[0].world != WORLD_HUB && gGameState[0].level < LEVEL_INTRO && gGameState[0].level != LEVEL_WAYROOM && gDemoMode == 0) {
             gClock = gBestTimes[gLevels[gGameState[0].level].progressIndex].score;
         }
         if (gClock == -1) {
@@ -324,7 +324,7 @@ void levelCodeUpdate(void) {
     if (gTimeUpTimer != 0) {
         gTimeUpTimer--;
         if (gTimeUpTimer == 0) {
-            if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) {
+            if (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_TIME_TRIAL) {
                 levelExitRequest(EXIT_TIME_TRIAL_UP, 0, 0);
             } else {
                 levelExitRequest(EXIT_DONE_TO_WAYROOM, 0, 0);
@@ -435,7 +435,7 @@ static void carnivalBossUpdate(void) {
         gBossWeapon.beh->damping = 0.9f;
         gBossWeapon.beh->maxSpeed = 28.0f;
         gBossWeapon.beh->moveSpeed = 28.0f;
-        gBossWeapon.col->spheres[0].unk18 = 20.0f;
+        gBossWeapon.col->spheres[0].radius = 20.0f;
         gBossWeapon.beh->bounce = 0.5f;
         gBossWeapon.damping = 0.9f;
         gBossWeapon.rot.x = 1.5707964f;
@@ -461,16 +461,16 @@ static void carnivalBossUpdate(void) {
         gCamera.follow = &sBossCamFollow;
         gCamera.baseHeight = 100.0f - VEC_LEN_XZ(&gPlayerActor.pos) / 3.0f;
         gCamera.wantDist = VEC_LEN_XZ(&gPlayerActor.pos) * 0.9 + 100.0;
-        gCamera.unk14C = 1;
-        gCamera.unk150 = atan2Table(gPlayerActor.pos.x, gPlayerActor.pos.z);
-        gCamera.unk154 = 1.3f;
+        gCamera.bearingTurn = 1;
+        gCamera.bearing = atan2Table(gPlayerActor.pos.x, gPlayerActor.pos.z);
+        gCamera.bearingSpeed = 1.3f;
     }
     if (o->ai.instr.op == NME_OP_PLAY_ANIM && o->ai.instr.unk1C.i == 0 && a->anim->seg == 0xF) {
         actorAccelForward(a, a->beh->accel, a->beh->moveSpeed);
     }
     if (a->anim->seg == 0) {
         if (a->anim->frame >= 41.0f && a->anim->frame < 51.0f) {
-            sBossProp.pos = a->col->spheres[1].unk00;
+            sBossProp.pos = a->col->spheres[1].pos;
         } else {
             sBossProp.pos.y = -200.0f;
         }
@@ -488,7 +488,7 @@ static void carnivalBossUpdate(void) {
             VSCALE(&dir, VEC_LEN_XZ(&push) / 12.0f);
             dir.y = 8.0f;
             c->act.vel = dir;
-            VSUB(&push, &gPlayerActor.pos, &D_8025D678);
+            VSUB(&push, &gPlayerActor.pos, &gPlayerPrevPos);
             VSCALE(&push, 1.5);
             VADD(&c->act.vel, &c->act.vel, &push);
             sfxPlayAt(0xA7, &c->act.pos, 0x64, 0x64);
@@ -543,7 +543,7 @@ static void carnivalBossUpdate(void) {
                 gBossWeapon.col->sphereCount = 2;
                 mdlFindNode(gBossWeapon.model->root, crcString("bglvh"))->hit = &gBossWeapon.col->spheres[1];
                 gBossWeapon.col->spheres[1].flags = HIT_IGNORE_WORLD | HIT_ABSOLUTE;
-                gBossWeapon.col->spheres[1].unk1C = gBossWeapon.col->spheres[1].unk18 = 20.0f;
+                gBossWeapon.col->spheres[1].targetRadius = gBossWeapon.col->spheres[1].radius = 20.0f;
                 gBossWeapon.pos = gBall.col->plats[2]->act.pos;
                 VSCALE(&gBossWeapon.pos, 1.4);
                 gBossWeapon.pos.y += 70.0f;
@@ -561,7 +561,7 @@ static void carnivalBossUpdate(void) {
                 vecXZCopy(&gBossWeapon.pos, &a->pos);
                 gBossWeapon.scale.x = gBossWeapon.scale.y = gBossWeapon.scale.z = 0.0001f;
                 gBossWeapon.pos.y = 500.0f;
-                gBossWeapon.col->spheres[0].unk18 = 90.0f;
+                gBossWeapon.col->spheres[0].radius = 90.0f;
                 gBossWeapon.col->sphereCount = 1;
                 gBossWeapon.beh->sphereRadius = 90.0f;
                 gBossWeapon.damping = 1.0f;
@@ -575,7 +575,7 @@ static void carnivalBossUpdate(void) {
         if (animAtFrame(&gBossWeapon, 10.0f)) {
             sfxPlayAt(0x13, &gBossWeapon.pos, 0xAA, 0x80);
         }
-        if (vec3Dist(&gBossWeapon.col->spheres[1].unk00, &a->pos) < 50.0f) {
+        if (vec3Dist(&gBossWeapon.col->spheres[1].pos, &a->pos) < 50.0f) {
             animPlay(a, 4, 0, 0, 0.0f);
             pclBurst(&a->pos, 5, PCL_STAR);
             o->ai.pause = -1;
@@ -796,9 +796,9 @@ static void fearBossUpdate(void) {
     if (gPlayerActor.pos.y > -100.0f) {
         sBossCamFollow.y += (gPlayerActor.pos.y - -100.0f) * 2.0f;
     }
-    gCamera.unk14C = 1;
-    gCamera.unk150 = atan2Table(gPlayerActor.pos.x, gPlayerActor.pos.z);
-    gCamera.unk154 = 0.7f;
+    gCamera.bearingTurn = 1;
+    gCamera.bearing = atan2Table(gPlayerActor.pos.x, gPlayerActor.pos.z);
+    gCamera.bearingSpeed = 0.7f;
     if (p != NULL && gPlayerActor.col->wasOnGround == 0 && gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND && gPlayer.stateFrames == 1 && p->path->reached < 4 && p->id > 0) {
         if (p->id < 5) {
             p->path->wait = 1;
@@ -835,7 +835,7 @@ static void fearBossUpdate(void) {
             VEC_SCALE_XZ(&at, 0.1);
             vecXZCopy(&point, &sFearBoltTo);
             for (k = 0; k < 10; k++) {
-                if (vecXZDist(&point, &a->pos) < a->col->spheres[0].unk18 * 2.0f) {
+                if (vecXZDist(&point, &a->pos) < a->col->spheres[0].radius * 2.0f) {
                     a->vel.x = a->vel.y = a->vel.z = 0.0f;
                     a->targetRot.y = a->rot.y;
                     nmeHit(o);
@@ -960,8 +960,8 @@ static void fearBossUpdate(void) {
             }
         }
         a->flags |= ACTOR_FLAG_BURSTS_BALL;
-        a->col->spheres[2].unk1C = 35.0f;
-        a->col->spheres[3].unk1C = 35.0f;
+        a->col->spheres[2].targetRadius = 35.0f;
+        a->col->spheres[3].targetRadius = 35.0f;
         if (gBall.col->plats[0] == NULL) {
             d = 35.0f;
             if (vecXZDist(&a->pos, &gPlayerActor.pos) < d) {
@@ -991,8 +991,8 @@ static void fearBossUpdate(void) {
         }
     } else {
         a->flags &= ~ACTOR_FLAG_BURSTS_BALL;
-        a->col->spheres[2].unk1C = 17.0f;
-        a->col->spheres[3].unk1C = 17.0f;
+        a->col->spheres[2].targetRadius = 17.0f;
+        a->col->spheres[3].targetRadius = 17.0f;
     }
     if (a->anim->seg == 1 && nmeAnimPassed(229.0f, a) != 0) {
         quakeStartAt(&a->pos, 0xF, 2000.0f, 1000.0f, 1, 3);
@@ -1025,7 +1025,7 @@ static void fearBossUpdate(void) {
                 if (k != 0) {
                     r = randInt(35) - 36;
                     if (k == 1) {
-                        ribbonQueue(&at, &gNmes[0].actor.col->spheres[1].unk00, 0x96, 0x96, r, 5, 1, 6, 1.4f, 2.0f);
+                        ribbonQueue(&at, &gNmes[0].actor.col->spheres[1].pos, 0x96, 0x96, r, 5, 1, 6, 1.4f, 2.0f);
                     }
                     if (k == 2) {
                         ribbonQueue(&at, &gFearHands[0]->pos, 0x96, 0x96, r, 5, 1, 6, 1.4f, 2.0f);
@@ -1159,7 +1159,7 @@ static void wayroomUpdate(void) {
     if (gModeFrames == 0) {
         for (i = 0; i < 5; i++) {
             if (i == 3) {
-                if ((gSaveSlots[gSaveSlotIndex].unk04 >> ((gGameState[0].world - 1) * 5 + 3)) & 1) {
+                if ((gSaveSlots[gSaveSlotIndex].levelsDone >> ((gGameState[0].world - 1) * 5 + 3)) & 1) {
                     a = platFind(0xE);
                     b = platFind(0x18);
                     tmp = a->act.pos;
@@ -1167,7 +1167,7 @@ static void wayroomUpdate(void) {
                     b->act.pos = tmp;
                 }
             } else {
-                if ((gSaveSlots[gSaveSlotIndex].unk08 >> ((gGameState[0].world - 1) * 5 + i)) & 1) {
+                if ((gSaveSlots[gSaveSlotIndex].levelsAllGaribs >> ((gGameState[0].world - 1) * 5 + i)) & 1) {
                     a = platFind(i + 0xB);
                     b = platFind(i + 0x15);
                     tmp = a->act.pos;
@@ -1241,7 +1241,7 @@ static void prehistBossUpdate(void) {
             nmeSetStep(o, o->ai.step, 0);
         }
         if (o->actor.flags & ACTOR_FLAG_TOUCHED_BALL) {
-            if (o->actor.anim->seg != 12 && o->actor.anim->seg != 3 && VEC_LEN_XZ(&gBall.vel) > 3.0f && gBall.col->spheres[0].unk18 > 9.0) {
+            if (o->actor.anim->seg != 12 && o->actor.anim->seg != 3 && VEC_LEN_XZ(&gBall.vel) > 3.0f && gBall.col->spheres[0].radius > 9.0) {
                 sfxPlayAt(0x75, &o->actor.pos, 0x64, 0x46);
                 o->ai.instr.op = NME_OP_ANIM_DUST;
                 animPlay(&o->actor, 0xC, 0, 0, 0.0f);
@@ -1285,7 +1285,7 @@ static void prehistBossUpdate(void) {
             for (i = 0; i < 2; i++) {
                 if (randInt(2) != 0) {
                     c = bulletNew(0x11);
-                    c->act.pos = (&o->actor.col->spheres[1])[i].unk00;
+                    c->act.pos = (&o->actor.col->spheres[1])[i].pos;
                     c->act.pos.y += 10.0f;
                     c->act.vel.x = randInt(4) - 2;
                     c->act.vel.z = randInt(4) - 2;
@@ -1303,7 +1303,7 @@ static void prehistBossUpdate(void) {
                 continue;
             }
             c = bulletNew(0x11);
-            c->act.pos = o->actor.col->spheres[3].unk00;
+            c->act.pos = o->actor.col->spheres[3].pos;
             c->act.pos.y += 10.0f;
             c->act.pos.x += i * 10;
             c->act.vel.x = randInt(4) - 2;
@@ -1319,7 +1319,7 @@ static void prehistBossUpdate(void) {
             sfxSlotStart(&o->sfx[0], 0x24, 0x46, &gVec3Zero, 0x46);
         }
         c = bulletNew(4);
-        c->act.pos = o->actor.col->spheres[3].unk00;
+        c->act.pos = o->actor.col->spheres[3].pos;
         c->act.pos.y += 10.0f;
         c->act.pos.x += i * 10;
         c->act.vel.x = randInt(8) - 2;
@@ -1341,7 +1341,7 @@ static void prehistBossUpdate(void) {
             p->path->wait = 5;
             for (i = 0; i < 20; i++) {
                 c = bulletNew(4);
-                c->act.pos = o->actor.col->spheres[3].unk00;
+                c->act.pos = o->actor.col->spheres[3].pos;
                 c->act.vel.x = randInt(0x28) - 0x14;
                 c->act.vel.y = randInt(0x28) - 0x14;
                 c->act.vel.z = randInt(0x28) - 0x14;
@@ -1519,7 +1519,7 @@ static void flythru2Update(void) {
         for (i = 0; i < 6; i++) {
             sCheatShowOff = 0;
             mask = 1 << (i * 5 + 4);
-            if ((gSaveSlots[gSaveSlotIndex].unk08 & mask) == 0) {
+            if ((gSaveSlots[gSaveSlotIndex].levelsAllGaribs & mask) == 0) {
                 sCheatShowOff = 1;
             }
         }

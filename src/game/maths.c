@@ -859,8 +859,8 @@ void mtxStackPop(void) {
 }
 
 /* Copy the top-of-stack matrix out to the "current" matrix:
- * s.cur = s.stack[s.top]. (D_80284D74, s.cur, is what the still-asm
- * renderers in draw.c hand on.)
+ * s.cur = s.stack[s.top]. (gMtxStack.cur is what the renderers in
+ * draw.c hand on.)
  * More: notes/matching/maths.md. */
 void mtxStackCopyTop(void) {
     Vec3f unused;
@@ -1006,7 +1006,7 @@ void quatFromYawAndNormal(Actor *a, Quat *out, Vec3f *n) {
  * `depth`, scales 0x400 (= 1.0), then run screenSprBuild's setup and set the
  * alpha byte to 0xFF and the sprite's attr.
  * More: notes/matching/maths.md. */
-void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
+void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 attr) {
     texFind(&o->pic, crcString(name), 0);
     o->frames = 0;
     o->scaleY = 0x400;
@@ -1016,13 +1016,13 @@ void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) 
     o->depth = depth;
     screenSprBuild(o);
     o->a = 0xFF;
-    o->sprite.attr = arg5;
+    o->sprite.attr = attr;
 }
 
 /* screenObjInit followed by screenSprLink(o), which links the object into
  * screen.c's depth-sorted list.
  * More: notes/matching/maths.md. */
-void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
+void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 attr) {
     texFind(&o->pic, crcString(name), 0);
     o->frames = 0;
     o->scaleY = 0x400;
@@ -1032,6 +1032,6 @@ void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
     o->depth = depth;
     screenSprBuild(o);
     o->a = 0xFF;
-    o->sprite.attr = arg5;
+    o->sprite.attr = attr;
     screenSprLink(o);
 }

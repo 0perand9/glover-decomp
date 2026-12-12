@@ -1763,7 +1763,7 @@ gAtanTable = 0x801DDE20; // size:0x7A18
 // multiple of four, which splat would otherwise write as numbers.
 gDrawRequest = 0x801EC7A5; // defined:True
 gDrawActive = 0x801EC7A6; // defined:True
-D_801EC7A7 = 0x801EC7A7; // defined:True
+gDrawBackdropsOnly = 0x801EC7A7; // defined:True
 gIdleThreadPri = 0x801EC7AA; // defined:True
 gAudioThreadPri = 0x801EC7AB; // defined:True
 gGraphicsThreadPri = 0x801EC7AD; // defined:True
@@ -1771,7 +1771,7 @@ gControllerThreadPri = 0x801EC7AE; // defined:True
 gMicrocodeDefault = 0x801EC7D1; // defined:True
 gWorldFrozen = 0x801EC7D2; // defined:True
 gPaused = 0x801EC7D3; // defined:True
-D_801EC7D9 = 0x801EC7D9; // defined:True
+gDrawScreenSprs = 0x801EC7D9; // defined:True
 gViewFar = 0x801EC7DA; // defined:True
 gViewFov = 0x801EC7DE; // defined:True
 gRenderTexEdge = 0x801EC7E2; // defined:True
@@ -1784,8 +1784,8 @@ D_801EC7EA = 0x801EC7EA; // defined:True
 gMicrocode = 0x801EC7EB; // defined:True
 gControllerBusy = 0x801EC7F6; // defined:True
 // src/game/draw.c's .data: two odd-address variables, and the s16
-// gDrawAlpha given its size so that its low byte (D_801EC879, which
-// hardcoded_syms.txt names as an offset) is not written as a number.
+// gDrawAlpha given its size so that its low byte (objbank.c's lbu of
+// gDrawAlpha + 1) is not written as a number.
 D_801EC866 = 0x801EC866; // defined:True
 gDrawActorAlpha = 0x801EC87A; // defined:True
 gDrawAlpha = 0x801EC878; // size:0x2
@@ -1804,8 +1804,8 @@ aspMainDataStart = 0x801F3E00; // type:u64 size:0x2C0 defined:True
 // libsn.c reads it too) and the top of the debugger's stack. Both
 // in main_bss; listed so the .bss blob keeps a label for them now that no
 // disassembled code references them.
-D_801F5690 = 0x801F5690;
-D_801F6010 = 0x801F6010;
+gSnSaveArea = 0x801F5690;
+gSnStackTop = 0x801F6010;
 // Three routines of lib/libsn/src/exception.s that libsn.c calls. The
 // object defines them; listed so splat names the C's calls to them rather
 // than emitting func_ assignments for the addresses.
@@ -1961,3 +1961,17 @@ gScreenSprDl1Limit = 0x80289218; // defined:True
 gScreenSprDl0Limit = 0x8028D718; // defined:True
 gTextBitmaps = 0x8026A230; // defined:True
 gTextDl = 0x8026DE30; // defined:True
+gHeap = 0x802B0D10; // absolute:True
+gLookUpX = 0x80202260; // defined:True
+gLookUpY = 0x80202264; // defined:True
+gLookUpZ = 0x80202268; // defined:True
+gDmaMesgBuf = 0x802586EC; // defined:True
+gDramStack = 0x802004F7; // defined:True
+gCountsPerSecond = 0x80201000; // defined:True
+gPlayerPrevPos = 0x8025D678; // defined:True
+gSnStopCode = 0x801F59B0; // defined:True
+gSnRunState = 0x801F59B2; // defined:True
+gSnSavedStatus = 0x801F5808; // defined:True
+gRelocBase = 0x80269F68; // defined:True
+gRelocNode = 0x8026A140; // defined:True
+gExplosionModel = 0x8029F0F0; // defined:True

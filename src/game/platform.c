@@ -1601,7 +1601,7 @@ void platRestSequence(void) {
             sfxSlotStop(&gPlayer.sfx[0]);
         }
         playerSetState(PLAYER_STATE_IDLE);
-        gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C = 13.0f;
+        gPlayerActor.col->spheres[0].radius = gPlayerActor.col->spheres[0].targetRadius = 13.0f;
         gCamera.follow = &gPlayer.unk508->act.pos;
         gCamera.lookAt.pos = *gCamera.follow;
         gCamera.lead = &gPlayerActor.vel;
@@ -1619,7 +1619,7 @@ void platRestSequence(void) {
             }
         }
         gPlayerStats[PSTAT_CAST] = gPlayerStats[24] = POWERUP_NONE;
-        gCamera.unk1C8 = 0;
+        gCamera.riseFrames = 0;
         if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             gPlayerActor.pos = gPlayer.unk508->act.pos;
             rest->countdown = 0;
@@ -1657,7 +1657,7 @@ void platRestSequence(void) {
         gBallState.state = BALL_STATE_FREE;
         gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.0f;
         if (D_801EFCF8 != 0) {
-            gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = 0.0f;
+            gBall.col->spheres[0].radius = gBall.col->spheres[0].targetRadius = 0.0f;
             gBall.radius = 0.0f;
             gBall.pos = gPlayer.unk508->act.pos;
             gBall.pos.y += 100.0f;
@@ -1674,7 +1674,7 @@ void platRestSequence(void) {
         gCamera.lookAt.pos = gPlayerActor.pos;
         gCamera.lookAt.pos.y += gCamera.dist / 11.0f;
         gCamEye.vel.x = gCamEye.vel.y = gCamEye.vel.z = 0.0f;
-        gCamera.unk17C = gCamera.unk184 = 0.0f;
+        gCamera.sideLead = gCamera.sideLeadVel = 0.0f;
         rest->sizeTarget = gPlayerSizeScale / 0.05 * 0.8;
         gPlayerActor.rot.y = gPlayerActor.targetRot.y = rest->facing;
         for (i = 0; i < 0x14; i++) {
@@ -1714,7 +1714,7 @@ void platRestSequence(void) {
         if (D_801EFCF8 == 0 && (gGameState[0].cameoActive == 0 || gGameState[0].level == LEVEL_ATLANTIS_BONUS)) {
             gCamera.follow = &gPlayerActor.pos;
             gCamera.lead = &gPlayerActor.vel;
-            gCamera.unk174 = 5.0f;
+            gCamera.lookSpeed = 5.0f;
         }
         playerSetState(PLAYER_STATE_AIR);
         gPlayerActor.vel.y = gGravity * 5.0f + 3.0f;
@@ -1743,11 +1743,11 @@ void platRestSequence(void) {
                 if (gGameState[0].cameoActive == 0) {
                     gCamera.follow = &gBall.pos;
                     gCamera.lead = &gBall.vel;
-                    gCamera.unk174 = 5.0f;
+                    gCamera.lookSpeed = 5.0f;
                 }
             }
             if (rest->countdown < 0xB) {
-                gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = k * gPlayerSizeScale / 0.05;
+                gBall.col->spheres[0].radius = gBall.col->spheres[0].targetRadius = k * gPlayerSizeScale / 0.05;
             } else {
                 gBall.pos = gPlayer.unk508->act.pos;
                 gBall.pos.y += 100.0f;
@@ -1759,7 +1759,7 @@ void platRestSequence(void) {
     } else {
         gPlayer.stateLock = 2;
         if (D_801EFCF8 != 0) {
-            gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = 0.0f;
+            gBall.col->spheres[0].radius = gBall.col->spheres[0].targetRadius = 0.0f;
             gBall.pos = gPlayer.unk508->act.pos;
             gBall.pos.y += 100.0f;
             gBall.pos.x += 100.0f;
@@ -1774,7 +1774,7 @@ void platRestSequence(void) {
             gCamera.follow = &gPlayerActor.pos;
         }
         if (D_801EFCF8 != 0) {
-            gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = gPlayerSizeScale * 9.0 / 0.05;
+            gBall.col->spheres[0].radius = gBall.col->spheres[0].targetRadius = gPlayerSizeScale * 9.0 / 0.05;
         }
         rest->sizeTarget = 0.0f;
         rest->armed = 0;
@@ -1782,8 +1782,8 @@ void platRestSequence(void) {
         gPlayerActor.scale.x *= gPlayerSizeScale / 0.05;
         gPlayerActor.scale.y *= gPlayerSizeScale / 0.05;
         gPlayerActor.scale.z *= gPlayerSizeScale / 0.05;
-        gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C = 13.0f;
-        gPlayerActor.shadow->size = gPlayerActor.col->spheres[0].unk18 * 0.6;
+        gPlayerActor.col->spheres[0].radius = gPlayerActor.col->spheres[0].targetRadius = 13.0f;
+        gPlayerActor.shadow->size = gPlayerActor.col->spheres[0].radius * 0.6;
         playerInit(0);
     }
     if (rest->countdown == 0xA) {

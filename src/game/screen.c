@@ -500,7 +500,7 @@ void hudDraw(void) {
     gSPDisplayList(gDisplayListHead++, sDlScreenSprGeom);
     gSPDisplayList(gDisplayListHead++, sDlScreenSprMode);
 
-    if (gScreenSprs.count != 0 && D_801EC7D9 != 0) {
+    if (gScreenSprs.count != 0 && gDrawScreenSprs != 0) {
         p = gScreenSprs.sentinel.next;
         while (p != &gScreenSprs.sentinel) {
             if (p->belowText != 0) {
@@ -540,7 +540,7 @@ void screenSprDrawOver(void) {
     gSPDisplayList(gDisplayListHead++, sDlScreenSprGeom);
     gSPDisplayList(gDisplayListHead++, sDlScreenSprMode);
 
-    if (gScreenSprs.count != 0 && D_801EC7D9 != 0) {
+    if (gScreenSprs.count != 0 && gDrawScreenSprs != 0) {
         p = gScreenSprs.sentinel.next;
         while (p != &gScreenSprs.sentinel) {
             if (p->belowText == 0) {

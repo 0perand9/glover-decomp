@@ -11,7 +11,7 @@
 #include "maths.h"
 
 void debugPrint(s32 arg0);
-void debugCrash(char *arg0);
+void debugCrash(char *label);
 void gfxLoadModelIdentity(void);
 void gfxSetupView(void);
 void gfxSetupViewOrigin(void);
@@ -27,7 +27,7 @@ extern f32 gViewFarSq;
 extern u8 gStatMtxBuilt;
 extern u8 gDrawRequest;
 extern u8 gDrawActive;
-extern u8 D_801EC7A7;
+extern u8 gDrawBackdropsOnly;
 extern u8 gGfxFreeze;
 extern Vec3f gViewUpRest;
 extern Vec3f gViewUp;
@@ -41,7 +41,7 @@ extern s32 gGfxFrameCount;
 extern u8 gWorldFrozen;
 extern u8 gPaused;
 extern u8 gDrawStopped;
-extern u8 D_801EC7D9;
+extern u8 gDrawScreenSprs;
 extern s16 gViewFar;
 extern s16 gViewNear;
 extern s16 gViewFov;
@@ -51,7 +51,7 @@ extern u8 gRenderXlu;
 extern u8 gRenderZBuffer;
 extern u8 D_801EC7EA;
 extern u8 gMicrocode;
-extern u8 D_801EC7EC;
+extern u8 gTexMirror;
 extern s32 gDemoMode;
 extern u8 gFrameIndex;
 

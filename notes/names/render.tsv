@@ -343,3 +343,93 @@ member	unk188	onGround	ActCol	actorUpdate (actor.c) sets it 0/1 each frame from 
 member	unk189	wasOnGround	ActCol	actorUpdate copies onGround into it before recomputing (actor->col->unk189 = actor->col->unk188)
 member	unk18A	contactFlags	ActCol	the frame's contact bits: collide.c ORs 1 (a plane), 2 / 4 (an edge), 8 (another actor); actorUpdate clears it
 member	unk18B	sphereCount	ActCol	the number of spheres[] in use: every loop over spheres[] stops at it; ball.c sets it 1 or 4
+#
+# --- round 3, group A (draw, camera) ---
+static	D_801EC866	sDrawNoCull	src/game/draw.c	drawScene clears it before the actor passes and sets it after them; actorDraw skips its actorInRange cull while it is set
+static	D_801EC87C	sDrawNoStatMtx	src/game/draw.c	actorDraw uses an actor's static matrix (statMtx) only while it is 0; at 1 every actor gets its own translate / orientation / scale push; 0 in .data, nothing writes it
+static	D_801EC8F0	sMeshWaveAbsolute	src/game/draw.c	meshWaveUv: 0 takes the additive pass (each UV pair += a wave), non-zero the absolute one (each pair rebased off uvsSaved); 0 in .data, nothing writes it
+static	D_801EC8E8	sMeshWaveUDiv	src/game/draw.c	meshWaveUv's absolute pass divides the vertex's x + z by it for the u wave's phase (1.0)
+static	D_801EC8EC	sMeshWaveVDiv	src/game/draw.c	the same for the v wave (0.5)
+static	func_801425D0	mdlNodeReloc	src/game/draw.c	fixes up one freshly loaded node chunk (RelocNode): adds the staging base D_80269F68 to its mesh / track offsets and the mesh's vertex and triangle offsets, advances the base past it and recurses into its child and sibling; marks it relocated
+func	func_80145298	playerOrientFromNode	-	samples a node's position and rotation tracks at t + dt (wrapping to lo past hi), builds the node's matrix turned 180 degrees about y, and mtxToQuat's it into gPlayerActor.orient; player.c calls it with the ridden actor's model in ride state 40
+var	D_8028FB98	gLookLeaving	-	input.c: set when a button is pressed in the look-around view; while it is set the eye turns back to sLookExitPitch / gLookSavedYaw and lookViewExit runs when it gets there, clearing it
+var	D_801EEBC8	gCamSwingHoldLeft	-	camSwing: set to 20 when C-left runs the eye into a wall; while non-zero it counts down and gPads[].ignore[PAD_CLEFT] is set
+var	D_801EEBC9	gCamSwingHoldRight	-	the same for C-right (PAD_CRIGHT)
+member	unk0E8	lookHeight	Camera	how far above the followed position the look-at point is aimed: physicsLateUpdate (actor.c) and cameo.c add it to follow->y; it is dist / 11
+member	unk0EC	lookY	Camera	the height the look-at point's y eases toward (follow->y + lookHeight, or half-way to the ball), at most lookSpeed / 2 a frame (actor.c)
+member	unk0F0	savedLookY	Camera	camFixedShot saves lookY into it; camUpdate puts the look-at point's y back to it when the shot ends
+member	unk14C	bearingTurn	Camera	camUpdate: at 1 the eye is pushed sideways until its bearing to the player is bearing (levelcode.c, puzzle.c set it with bearing and bearingSpeed); camSwing does nothing meanwhile; cleared when turnTimer is 0
+member	unk150	bearing	Camera	the bearing bearingTurn turns the eye to (levelcode.c: atan2 of the player's position; puzzle.c: the action's camera record)
+member	unk154	bearingSpeed	Camera	the most the bearingTurn push is per frame (MIN(it, diff * 3) * 10); levelcode.c 0.7 / 1.3
+member	unk158	heldBearing	Camera	camSwing pushes the eye back to this bearing from the followed point while bearingHold is set; camUpdate sets it to the current bearing (or to bearing) otherwise
+member	unk168	slopeRise	Camera	camUpdate computes gCamSlopeRise only while it is set (else 0); set to 1 at the end of every camUpdate; puzzle.c clears it
+member	unk174	lookSpeed	Camera	the most the look-at point moves toward the followed point per frame (lookY by half of it); physicsLateUpdate grows it back toward 20; levplat.c, player.c, platform.c set it 0 / 5
+member	unk178	lookSpeedDelay	Camera	frames lookSpeed stays where it was set before growing again (physicsLateUpdate counts it down); player.c and levplat.c set it 1, 2, 5
+member	unk17C	sideLead	Camera	the sideways offset (rotated by the eye's yaw) added to the look-at point's chase; eased toward sideLeadTarget through sideLeadVel (actor.c)
+member	unk180	sideLeadTarget	Camera	physicsLateUpdate: 0 when the eye is behind or facing the player, else +/- dist / 10 (at most 40) by which side
+member	unk184	sideLeadVel	Camera	physicsLateUpdate: (it + step) * 0.6, added to sideLead every frame; platform.c clears both
+member	unk198	wallNear	Camera	camPushOffWalls eases it toward wallNearTarget by an eighth a frame
+member	unk19C	wallNearTarget	Camera	camPushOffWalls: when the eye stops against a wall close to it, how much nearer than dist the eye is to the player (at most 120); otherwise 0
+member	unk1A4	tracking	Camera	0 in the look-around view (lookViewEnter): levelLateUpdate then places the look-at point 100 units ahead of the eye; non-zero, the look-at point chases follow (physicsLateUpdate); camUpdate runs only at 1 (cameo.c sets 2)
+member	unk1AC	bearingHold	Camera	camSwing holds the eye at heldBearing while it is 1 (puzzle.c sets it); camUpdate copies it to prevBearingHold and clears it when turnTimer is 0
+member	unk1B0	prevBearingHold	Camera	bearingHold as it was before camUpdate cleared it; puzzle.c tests it
+member	unk1B4	sideLeadOn	Camera	physicsLateUpdate applies the sideways lead only while it is set and sets it at the end of every call; cameo.c, levplat.c, nmetype.c, puzzle.c clear it for a frame
+member	unk1C8	riseFrames	Camera	player.c starts it (1) when the player falls; while non-zero camUpdate counts it up and raises baseHeight toward 500 (halving wantDist with nothing below the player); cleared when the fall ends
+member	unk1CC	shotFreeze	Camera	camFixedShot's last argument, cleared when the shot ends; during a shot bit 1 stops the player and the ball (camSwing), bit 2 bullets (main.c), bit 4 enemies (main.c)
+member	unk00	pos	Hit	the sphere's position: an offset from the actor that its orientation rotates, or a world position with HIT_ABSOLUTE (actor.c, collide.c); a model node's point gets the node's world position each draw (draw.c)
+member	unk0C	prevPos	Hit	draw.c copies pos into it before writing the new one; game.c takes prevPos - pos of the camera spheres; shadow.c draws at it
+member	unk18	radius	Hit	the sphere's radius: collide.c tests with it; actor.c eases it toward targetRadius at beh->sphereRate
+member	unk1C	targetRadius	Hit	the radius actorUpdate eases radius toward (actor.c); ball.c grows and shrinks the ball through it
+member	unk20	posPlat	Hit	a platform number: mdlDrawNode (draw.c) moves platFind(it) to the node's point
+member	unk21	rotPlat	Hit	a platform number: mdlDrawNode composes platFind(it)'s orientation into the node's
+member	unk00	pic	MdlSpr	the entry's picture: modelAllocSprites (actor.c) gives it to the sprite it allocates; objbank.c binds it with texFind
+member	unk04	spr	MdlSpr	the Spr modelAllocSprites allocates ("Obj_Sprite") for the entry; actor.c unlinks and frees it
+member	unk08	x	MdlSpr	the sprite's offset from the node: mdlDrawNode transforms (x, y, z) by the node's matrix (guMtxXFMF)
+member	unk0A	y	MdlSpr	see x
+member	unk0C	z	MdlSpr	see x
+member	unk0E	width	MdlSpr	doubled by modelAllocSprites when the picture is 16 texels wide (flag 8 marks it done)
+member	unk10	height	MdlSpr	doubled when the picture is 16 texels high
+member	unk16	flags	MdlSpr	modelAllocSprites sets bit 8 once it has doubled width / height
+member	unk0C	relocated	RelocNode	mdlNodeReloc returns at once when it is set and sets it when done: the ninth byte of MdlNode.name
+member	unk14	mesh	RelocNode	MdlNode.mesh as an offset, fixed up by mdlNodeReloc
+member	unk1C	scale	RelocNode	MdlNode.scale as an offset
+member	unk20	pos	RelocNode	MdlNode.pos as an offset
+member	unk24	rot	RelocNode	MdlNode.rot as an offset
+member	unk32	flags	RelocNode	MdlNode.flags.h.h32: mdlNodeReloc stores its argument in it
+member	unk34	child	RelocNode	MdlNode.child as an offset; mdlNodeReloc recurses into it
+member	unk38	next	RelocNode	MdlNode.next as an offset; mdlNodeReloc recurses into it
+member	unk04	verts	RelocNodeSub	MdlMesh.verts as an offset, fixed up by mdlNodeReloc
+member	unk08	tris	RelocNodeSub	MdlMesh.tris as an offset
+member	unk00	x	Vec3fG	gDrawScale / gMdlScale: actorDraw stores the actor's scale.x into it
+member	unk04	y	Vec3fG	scale.y
+member	unk08	z	Vec3fG	scale.z
+# objbank.c's relocation views (all-s32 views of MdlNode / MdlMesh / Texture / ActSkel) and other render records
+member	unk0C	colours	MdlMesh	a colour per vertex: meshDraw (draw.c) draws with it where meshDrawColour2 uses colours2; mdlRelocate (objbank.c) relocates it
+member	unk00	count	S1	MdlMesh.count as mdlRelocate sees it: the triangle count (uvsSaved is count * 12 bytes; a texture per triangle)
+member	unk02	numVerts	S1	MdlMesh.numVerts
+member	unk04	verts	S1	MdlMesh.verts as an offset, relocated by mdlRelocate
+member	unk08	tris	S1	MdlMesh.tris as an offset, relocated when count is non-zero
+member	unk0C	colours	S1	MdlMesh.colours as an offset
+member	unk10	uvs	S1	MdlMesh.uvs as an offset; mdlRelocate copies count * 12 bytes of it into a fresh "OFTC%d" allocation, uvsSaved
+member	unk14	uvsSaved	S1	MdlMesh.uvsSaved: the copy of uvs mdlRelocate allocates
+member	unk18	colours2	S1	MdlMesh.colours2 as an offset
+member	unk20	textures	S1	MdlMesh.textures as an offset: mdlRelocate binds each of its count keys with texFind
+member	unk1C	pixels	S3	Texture.pixels: dlRelocate writes it over a G_SETTIMG operand ahead of a G_SETTILE
+member	unk20	palette	S3	Texture.palette: dlRelocate writes it over a G_SETTIMG operand ahead of the TLUT load
+member	unk14	mesh	Obj	MdlNode.mesh as an offset (an S1), relocated by mdlRelocate
+member	unk18	dl	Obj	MdlNode.dl as an offset: relocated, then dlRelocate fixes up the display list itself
+member	unk1C	scale	Obj	MdlNode.scale as an offset
+member	unk20	pos	Obj	MdlNode.pos as an offset
+member	unk24	rot	Obj	MdlNode.rot as an offset
+member	unk28	nSub	Obj	MdlNode.nSub: mdlRelocate binds that many sub entries' pictures
+member	unk2C	sub	Obj	MdlNode.sub as an offset
+member	unk34	child	Obj	MdlNode.child as an offset; mdlRelocate recurses into it
+member	unk38	next	Obj	MdlNode.next as an offset; mdlRelocate recurses into it
+member	unk0C	root	Unk80150EA4Obj	ActSkel.root as objBankLoad sees a bank entry: relocated and handed to mdlRelocate
+member	unk18	anim	Unk80150EA4Obj	ActSkel.anim as an offset, relocated when non-zero
+member	unk48	segs	Unk80150EA4Obj	ActAnim.segs, read through the relocated anim with the same view: relocated when non-zero
+member	unk00	key	Unk80152220	mdlFindNode returns the node whose first word equals its key
+member	unk08	actor	Pool	Water.actor, as shadow.c reaches it: shadowsDraw takes the water's height from its pos.y
+var	D_80269F68	gRelocBase	-	mdlNodeReloc's bump pointer into the staging buffer and the base every stored offset is fixed up by; advanced past each chunk
+var	D_8026A140	gRelocNode	-	mdlNodeReloc stores the node it is relocating into it
+var	D_8029F0F0	gExplosionModel	-	loadCommonModels (draw.c) objFind's "explosion.ndo" into it; bullet.c gives it to a bullet as its model

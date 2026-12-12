@@ -288,7 +288,7 @@ static void levelSetup(s32 level) {
     gViewFar = 1000;
     landLoad(level);
     if (level == LEVEL_CAVE) {
-        for (i = gSaveSlots[gSaveSlotIndex].unk13 + 1; i < 8; i++) {
+        for (i = gSaveSlots[gSaveSlotIndex].hubLevel + 1; i < 8; i++) {
             p = platFind(i);
             p->act.alpha = 0;
             p->act.pos.y = -5000.0f;
@@ -332,7 +332,7 @@ static void freeScn(void) {
         gObjBanks[i].count = 0;
     }
     for (i = 0; i < 5; i++) {
-        jfree(&D_8028F7DC[i].unk00);
+        jfree(&gTexBanks[i].data);
     }
     for (i = 0; i < 38; i++) {
         jfree(&gPclTex[i].frames);
@@ -346,7 +346,7 @@ static void freeScn(void) {
     textLoadFonts();
     actorFree(&gCamEye);
     actorFree(&gCamera.lookAt);
-    jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
+    jallocInit(&gHeap, 0x80400000 - (s32)&gHeap);
     objBankLoad(OBJ_BANK_SYSTEM);
     camInit();
 }
@@ -509,7 +509,7 @@ static void freeLevel2(s32 all) {
     }
     if (all != 0) {
         for (i = 0; i < 5; i++) {
-            jfree(&D_8028F7DC[i].unk00);
+            jfree(&gTexBanks[i].data);
         }
     }
     for (i = 0; i < 38; i++) {
@@ -663,7 +663,7 @@ static void freeLevel2(s32 all) {
     } else {
         initLevelSystemsKeepBackdrops();
     }
-    jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
+    jallocInit(&gHeap, 0x80400000 - (s32)&gHeap);
     objBankLoad(OBJ_BANK_SYSTEM);
     camInit();
 }
@@ -924,7 +924,7 @@ void levelSelect(void) {
 
     gSaveSlotIndex = 6;
     memZero(&gSaveSlots[6], sizeof(SaveSlot));
-    gSaveSlots[gSaveSlotIndex].unk11 = DIFFICULTY_NORMAL;
+    gSaveSlots[gSaveSlotIndex].difficulty = DIFFICULTY_NORMAL;
     if (gScreenTick == 0) {
         stopDrawing("levelselect");
         screenFadeIn();
@@ -1033,7 +1033,7 @@ void timeTrial(void) {
 
     gSaveSlotIndex = 6;
     memZero(&gSaveSlots[6], sizeof(SaveSlot));
-    gSaveSlots[gSaveSlotIndex].unk11 = DIFFICULTY_TIME_TRIAL;
+    gSaveSlots[gSaveSlotIndex].difficulty = DIFFICULTY_TIME_TRIAL;
     pauseMenuUpdate();
     gGameState[0].exitFlags = 0;
     if (gScreenTick == 0) {
@@ -1228,20 +1228,20 @@ void gameInitNew(void) {
     gSavedBallLevel = -1;
     gGaribTotal = 0;
     gSavedBallPos.x = gSavedBallPos.y = gSavedBallPos.z = 0.0f;
-    gSaveSlots[gSaveSlotIndex].unk18 = gSfxVolume;
-    gSaveSlots[gSaveSlotIndex].unk1A = gMusicVolume;
+    gSaveSlots[gSaveSlotIndex].sfxVolume = gSfxVolume;
+    gSaveSlots[gSaveSlotIndex].musicVolume = gMusicVolume;
     for (i = 6, p = &gGameState[0].worldDone[6]; i >= 0; i--) {
         *p-- = 0;
     }
-    gSaveSlots[gSaveSlotIndex].unk04 = gSaveSlots[gSaveSlotIndex].unk12 = 0;
-    gSaveSlots[gSaveSlotIndex].unk13 = 0;
+    gSaveSlots[gSaveSlotIndex].levelsDone = gSaveSlots[gSaveSlotIndex].hubLevelEarned = 0;
+    gSaveSlots[gSaveSlotIndex].hubLevel = 0;
     gGameState[0].prevWorld = WORLD_HUB;
     gGameState[0].world = WORLD_HUB;
     gGameState[0].exitFlags = 0;
     gPlayer.idleFrames = 0;
     memZero(gPlayerStats, 100);
-    gSaveSlots[gSaveSlotIndex].unk10 = gPlayerStats[PSTAT_LIVES] =
-        gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].lives;
+    gSaveSlots[gSaveSlotIndex].lives = gPlayerStats[PSTAT_LIVES] =
+        gDifficulties[gSaveSlots[gSaveSlotIndex].difficulty].lives;
     gPlayerStats[PSTAT_HEALTH] = 3;
     gPlayerStats[PSTAT_POTION] = POWERUP_NONE;
     gCamera.follow = &gPlayerActor.pos;
@@ -1255,10 +1255,10 @@ void gameInitFromSlot(void) {
     s32 i;
 
     gGaribTotal = 0;
-    gSfxVolume = gSaveSlots[gSaveSlotIndex].unk18;
-    gMusicVolume = gSaveSlots[gSaveSlotIndex].unk1A;
+    gSfxVolume = gSaveSlots[gSaveSlotIndex].sfxVolume;
+    gMusicVolume = gSaveSlots[gSaveSlotIndex].musicVolume;
     for (i = 1; i < 7; i++) {
-        if ((gSaveSlots[gSaveSlotIndex].unk04 >> ((i - 1) * 5 + 3)) & 1) {
+        if ((gSaveSlots[gSaveSlotIndex].levelsDone >> ((i - 1) * 5 + 3)) & 1) {
             gGameState[0].worldDone[i] = 1;
         } else {
             gGameState[0].worldDone[i] = 0;
@@ -1266,22 +1266,22 @@ void gameInitFromSlot(void) {
     }
     gGameState[0].prevWorld = WORLD_HUB;
     gGameState[0].world = WORLD_HUB;
-    gGameState[0].level = gSaveSlots[gSaveSlotIndex].unk13;
+    gGameState[0].level = gSaveSlots[gSaveSlotIndex].hubLevel;
     gGameState[0].exitFlags = 0;
     gSavedBallLevel = -1;
     gPlayer.idleFrames = 0;
     memZero(gPlayerStats, 100);
-    gPlayerStats[PSTAT_LIVES] = (gSaveSlots[gSaveSlotIndex].unk10 < 3)
+    gPlayerStats[PSTAT_LIVES] = (gSaveSlots[gSaveSlotIndex].lives < 3)
                         ? 3
-                        : gSaveSlots[gSaveSlotIndex].unk10;
+                        : gSaveSlots[gSaveSlotIndex].lives;
     gPlayerStats[PSTAT_HEALTH] = 3;
     gPlayerStats[PSTAT_POTION] = POWERUP_NONE;
-    gPlayerStats[PSTAT_SCORE] = gSaveSlots[gSaveSlotIndex].unk0C;
+    gPlayerStats[PSTAT_SCORE] = gSaveSlots[gSaveSlotIndex].score;
     gCamera.follow = &gPlayerActor.pos;
     gCamera.wantDist = 180.0f;
-    gInitials[0] = gSaveSlots[gSaveSlotIndex].unk00;
-    gInitials[1] = gSaveSlots[gSaveSlotIndex].unk01;
-    gInitials[2] = gSaveSlots[gSaveSlotIndex].unk02;
+    gInitials[0] = gSaveSlots[gSaveSlotIndex].name[0];
+    gInitials[1] = gSaveSlots[gSaveSlotIndex].name[1];
+    gInitials[2] = gSaveSlots[gSaveSlotIndex].name[2];
 }
 
 /* Resets two per-level counters. `__inline`, not static: out of line here
@@ -1376,10 +1376,10 @@ void stNewLevel(s32 level) {
         gDemoMode = 2;
     }
     gOftcCount = 0;
-    if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_EASY) {
+    if (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_EASY) {
         gCheatsOn |= CHEAT_BIT(CHEAT_LOCATE_GARIBS);
     }
-    if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_EASY || gSaveSlots[gSaveSlotIndex].unk13 == 7) {
+    if (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_EASY || gSaveSlots[gSaveSlotIndex].hubLevel == 7) {
         gCanLocateGaribs = 1;
     } else {
         gCanLocateGaribs = 0;
@@ -1414,8 +1414,8 @@ void stNewLevel(s32 level) {
     if (level == LEVEL_WAYROOM) {
         for (i = 1; i < 4; i++) {
             if ((gCheatsOn & CHEAT_BIT(CHEAT_OPEN_LEVELS)) ||
-                ((gSaveSlots[gSaveSlotIndex].unk04 >> ((gGameState[0].world - 1) * 5 + i - 1)) & 1) ||
-                ((gSaveSlots[gSaveSlotIndex].unk04 >> ((gGameState[0].world - 1) * 5 + i)) & 1)) {
+                ((gSaveSlots[gSaveSlotIndex].levelsDone >> ((gGameState[0].world - 1) * 5 + i - 1)) & 1) ||
+                ((gSaveSlots[gSaveSlotIndex].levelsDone >> ((gGameState[0].world - 1) * 5 + i)) & 1)) {
                 platFind(i)->act.pos.y = -5000.0f;
             }
         }
@@ -1518,7 +1518,7 @@ void stNewLevel(s32 level) {
         weatherSet(2, 0x40, 5, 0x78, 0x50, 0x3C, -8, -0x1E, 7, -1);
         ambSndAdd(0xF6, 0x46, 0x80);
     }
-    gSaveSlots[gSaveSlotIndex].unk14 |= 1 << gLevels[level].progressIndex;
+    gSaveSlots[gSaveSlotIndex].levelsEntered |= 1 << gLevels[level].progressIndex;
     screenFadeIn();
 }
 
@@ -2147,7 +2147,7 @@ static void outroSummary(void) {
     }
     for (i = 0; i < 6; i++) {
         mask = 1 << (i * 5 + 4);
-        if ((gSaveSlots[gSaveSlotIndex].unk04 & mask) == 0) {
+        if ((gSaveSlots[gSaveSlotIndex].levelsDone & mask) == 0) {
             n++;
         }
     }
@@ -2263,7 +2263,7 @@ void levelTransition(void) {
     }
     if (screenFadeIsOut() != 0 && (gGameState[0].exitFlags & EXIT_FLAG_PENDING)) {
         if (gDemoMode == 1) {
-            PCclose(D_801FAA18);
+            PCclose(gDemoFile);
         }
         if (D_80000300 == OS_TV_PAL) {
             sLevelTime = (f32)gPlayerStats[PSTAT_LEVEL_TIME] / 16.666666666666668;
@@ -2332,8 +2332,8 @@ void levelTransition(void) {
             gGameState[0].level++;
             break;
         case EXIT_WORLD_DONE:
-            if (((gSaveSlots[gSaveSlotIndex].unk04 >> gLevels[gGameState[0].level].progressIndex) & 1) == 0) {
-                gSaveSlots[gSaveSlotIndex].unk12++;
+            if (((gSaveSlots[gSaveSlotIndex].levelsDone >> gLevels[gGameState[0].level].progressIndex) & 1) == 0) {
+                gSaveSlots[gSaveSlotIndex].hubLevelEarned++;
             }
             gGameState[0].worldDone[gGameState[0].world] = 1;
             gSavedBallLevel = -1;
@@ -2345,7 +2345,7 @@ void levelTransition(void) {
                 if (gCheatsOn & CHEAT_BIT(CHEAT_OPEN_PORTALS)) {
                     gGameState[0].level = LEVEL_HUB_8;
                 } else {
-                    gGameState[0].level = gSaveSlots[gSaveSlotIndex].unk13;
+                    gGameState[0].level = gSaveSlots[gSaveSlotIndex].hubLevel;
                 }
                 gGameState[0].world = WORLD_HUB;
             }
@@ -2368,8 +2368,8 @@ void levelTransition(void) {
             gGameState[0].prevLevel = gGameState[0].level;
             gGameState[0].level = LEVEL_CAVE;
             gGameState[0].prevWorld = WORLD_HUB;
-            if (gSaveSlots[gSaveSlotIndex].unk12 == 0) {
-                gSaveSlots[gSaveSlotIndex].unk12 = 1;
+            if (gSaveSlots[gSaveSlotIndex].hubLevelEarned == 0) {
+                gSaveSlots[gSaveSlotIndex].hubLevelEarned = 1;
             }
             if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
                 gSavedBallPos = gBall.pos;
@@ -2395,7 +2395,7 @@ void levelTransition(void) {
             if (gCheatsOn & CHEAT_BIT(CHEAT_OPEN_PORTALS)) {
                 gGameState[0].level = LEVEL_HUB_8;
             } else {
-                gGameState[0].level = gSaveSlots[gSaveSlotIndex].unk13;
+                gGameState[0].level = gSaveSlots[gSaveSlotIndex].hubLevel;
             }
             gGameState[0].prevWorld = gGameState[0].world;
             gGameState[0].world = WORLD_HUB;
@@ -2493,7 +2493,7 @@ void levelTransition(void) {
             gGameState[0].mode = GAME_MODE_LANGUAGE;
             gModeFrames = 0;
         }
-        if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL && gGameState[0].exitReason != EXIT_QUIT && gGameState[0].exitReason != EXIT_RESTART) {
+        if (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_TIME_TRIAL && gGameState[0].exitReason != EXIT_QUIT && gGameState[0].exitReason != EXIT_RESTART) {
             gScreenTick = 0;
             gModeFrames = 0;
             if ((gGameState[0].exitFlags & EXIT_FLAG_COUNTS) &&
@@ -2552,7 +2552,7 @@ void levelExitObjUpdate(Plat *o) {
         }
     }
     if (D_801EFCFC == 0 && gGameState[0].world == WORLD_HUB && gGameState[0].level != LEVEL_CAVE && gGameState[0].level != LEVEL_ASSAULT_COURSE &&
-        gSaveSlots[gSaveSlotIndex].unk12 != gSaveSlots[gSaveSlotIndex].unk13 && o->exitKind != EXIT_TO_CAVE && o->exitKind != EXIT_TO_ASSAULT_COURSE &&
+        gSaveSlots[gSaveSlotIndex].hubLevelEarned != gSaveSlots[gSaveSlotIndex].hubLevel && o->exitKind != EXIT_TO_CAVE && o->exitKind != EXIT_TO_ASSAULT_COURSE &&
         gGameState[0].worldDone[o->exitKind - 5] == 0) {
         return;
     }
@@ -2599,7 +2599,7 @@ void levelExitObjUpdate(Plat *o) {
     } else if (gExitWalkTimer == 0 && (gGameState[0].exitFlags & EXIT_FLAG_PENDING) == 0 &&
                vec3Dist(pos, &o->act.pos) < o->act.radius) {
         if (o->exitKind == EXIT_TO_ASSAULT_COURSE || gGameState[0].level == LEVEL_WAYROOM || gGameState[0].level == LEVEL_ATLANTIS_BONUS ||
-            (o->exitKind == EXIT_TO_HUB && (gSaveSlots[gSaveSlotIndex].unk13 == gSaveSlots[gSaveSlotIndex].unk12 || D_801EFCFC != 0)) ||
+            (o->exitKind == EXIT_TO_HUB && (gSaveSlots[gSaveSlotIndex].hubLevel == gSaveSlots[gSaveSlotIndex].hubLevelEarned || D_801EFCFC != 0)) ||
             (o->exitKind != EXIT_TO_HUB && (playerHoldsBall() != 0 || gBall.owner == &gPlayerActor))) {
             if ((o->exitKind == EXIT_LEVEL_DONE || gGameState[0].level == LEVEL_ASSAULT_COURSE) && gGameState[0].level != LEVEL_SPACE_BOSS_1 &&
                 gGameState[0].level != LEVEL_ATLANTIS_3 && gGameState[0].level != LEVEL_CARNIVAL_1) {
@@ -2845,7 +2845,7 @@ static void caveUpdate(void) {
         actorSteerAngle(&gPlayerActor, STEER_HALF);
         eulerToQuat(&gPlayerActor.orient, &gPlayerActor.rot.x);
     }
-    if (gSaveSlots[gSaveSlotIndex].unk13 == 7) {
+    if (gSaveSlots[gSaveSlotIndex].hubLevel == 7) {
         if (sEndingTick == 0) {
             cameoStart(0);
             gCamDist = 150;
@@ -2889,14 +2889,14 @@ static void caveUpdate(void) {
         sfxSlotUpdate(&sCaveBoltSfx);
     }
     if (gModeFrames == 1) {
-        sCavePlatsUp = gSaveSlots[gSaveSlotIndex].unk13;
+        sCavePlatsUp = gSaveSlots[gSaveSlotIndex].hubLevel;
         sCaveBoltSfx.handle = 0;
         gGameState[0].caveStep = 0;
     }
     for (i = 0; i < sCavePlatsUp; i++) {
         platFind(i + 1)->act.alpha = sineWave(5.0f, i * 10, gModeFrames) * 30.0f + 110.0f;
     }
-    if (gSaveSlots[gSaveSlotIndex].unk13 < gSaveSlots[gSaveSlotIndex].unk12) {
+    if (gSaveSlots[gSaveSlotIndex].hubLevel < gSaveSlots[gSaveSlotIndex].hubLevelEarned) {
         if (gBall.pos.z < 500.0f || gModeFrames >= 0x47) {
             if (D_801EFCFC == 0) {
                 if (gGameState[0].caveStep == 0) {
@@ -2912,7 +2912,7 @@ static void caveUpdate(void) {
                     gBallState.ownerTimer = 0;
                 } else {
                     playerLockInput(2000);
-                    if (gSaveSlots[gSaveSlotIndex].unk13 != gSaveSlots[gSaveSlotIndex].unk12 && randInt(10) < 8) {
+                    if (gSaveSlots[gSaveSlotIndex].hubLevel != gSaveSlots[gSaveSlotIndex].hubLevelEarned && randInt(10) < 8) {
                         dir.x = 25.0f;
                         dir.y = 0.0f;
                         dir.z = 0.0f;
@@ -2948,7 +2948,7 @@ static void caveUpdate(void) {
                             sfxSlotStop(&sCaveBoltSfx);
                         }
                     }
-                    vecXZCopy(&dir, &platFind(gSaveSlots[gSaveSlotIndex].unk12)->act.pos);
+                    vecXZCopy(&dir, &platFind(gSaveSlots[gSaveSlotIndex].hubLevelEarned)->act.pos);
                     if (gGameState[0].caveStep == 1) {
                         dir.y = 50.0f;
                     } else {
@@ -2975,15 +2975,15 @@ static void caveUpdate(void) {
                         } else {
                             gBall.pos = dir;
                             gGameState[0].caveStep = 0;
-                            gSaveSlots[gSaveSlotIndex].unk13++;
+                            gSaveSlots[gSaveSlotIndex].hubLevel++;
                             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
-                            gBall.col->spheres[0].unk1C *= 2.0f;
+                            gBall.col->spheres[0].targetRadius *= 2.0f;
                             D_801EFCF8 = 0;
                             gBall.pos.x = 0.0f;
                             gBall.pos.y = -5000.0f;
                             gBall.pos.z = 300.0f;
                             gBall.owner = NULL;
-                            p = platFind(gSaveSlots[gSaveSlotIndex].unk13);
+                            p = platFind(gSaveSlots[gSaveSlotIndex].hubLevel);
                             p->act.pos.y = -30.0f;
                             gBallStart = gBall.pos;
                             D_801EFCFC = 2;
@@ -3059,7 +3059,7 @@ void pauseMenuUpdate(void) {
 
     if (gWorldFrozen != 0 || (gGameState[0].exitFlags & EXIT_FLAG_PENDING)) {
         if (gTimeUpTimer == 0 && gTipOpen == 0 && gGameOverTick == 0 &&
-            (gSaveSlots[gSaveSlotIndex].unk11 != DIFFICULTY_TIME_TRIAL || gClock != 0)) {
+            (gSaveSlots[gSaveSlotIndex].difficulty != DIFFICULTY_TIME_TRIAL || gClock != 0)) {
             gMusicVolumeNow *= 0.9;
         }
         gSfxVolumeNow *= 0.9;
@@ -3090,7 +3090,7 @@ void pauseMenuUpdate(void) {
         sPausePromptL = NULL;
         sPauseLineCount = 1;
         sPauseLines[0] = PAUSE_LINE_CONTINUE;
-        if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL ||
+        if (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_TIME_TRIAL ||
             (gGameState[0].level != LEVEL_ATLANTIS_BOSS && gGameState[0].level != LEVEL_CARNIVAL_BOSS && gGameState[0].level != LEVEL_PIRATES_BOSS &&
              gGameState[0].level != LEVEL_PREHIST_BOSS && gGameState[0].level != LEVEL_FEAR_BOSS && gGameState[0].cameoActive == 0 &&
              gGameState[0].level != LEVEL_ATLANTIS_BONUS && gGameState[0].level != LEVEL_CARNIVAL_BONUS && gGameState[0].level != LEVEL_PIRATES_BONUS &&
@@ -3161,7 +3161,7 @@ void pauseMenuUpdate(void) {
         sPausePrompt = PAUSE_PROMPT_NONE;
     }
     if (sPauseRepeat == 0) {
-        if (sPauseCursor == 1 && sPauseCheckpointCount >= 2 && gSaveSlots[gSaveSlotIndex].unk11 != DIFFICULTY_TIME_TRIAL) {
+        if (sPauseCursor == 1 && sPauseCheckpointCount >= 2 && gSaveSlots[gSaveSlotIndex].difficulty != DIFFICULTY_TIME_TRIAL) {
             if (gPads[gPadPort].stickX >= 40) {
                 sfxPlay(0xB4, 100, 0x80, 0x80);
                 sPauseCheckpoint = (sPauseCheckpoint + 1) % sPauseCheckpointCount;
@@ -3234,7 +3234,7 @@ void pauseMenuUpdate(void) {
         } else {
             alpha = sPauseAlpha;
         }
-        row = (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) ? MSG_PAUSE_RESTART : MSG_PAUSE_CHECKPOINT;
+        row = (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_TIME_TRIAL) ? MSG_PAUSE_RESTART : MSG_PAUSE_CHECKPOINT;
         if (sPauseCheckpointCount >= 2 && row == MSG_PAUSE_CHECKPOINT) {
             sprintf(buf, "%s %d/%d", gMsgPauseMenu[MSG_PAUSE_CHECKPOINT][gGameState[0].language], sPauseCheckpoint + 1, sPauseCheckpointCount);
         } else {
@@ -3250,7 +3250,7 @@ void pauseMenuUpdate(void) {
         } else {
             alpha = sPauseAlpha;
         }
-        if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) {
+        if (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_TIME_TRIAL) {
             textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == PAUSE_LINE_CASTLE) ? 1.0f : 0.8f,
                           (sPauseLines[sPauseCursor] == PAUSE_LINE_CASTLE) ? 1.0f : 0.8f, TEXT_STATE_NEW, gMsgDifficulty[MSG_DIFF_TIME_TRIAL][gGameState[0].language],
                           TEXT_ALIGN_CENTER);
@@ -3288,11 +3288,11 @@ void pauseMenuUpdate(void) {
             sPauseTick = 1000;
             break;
         case PAUSE_LINE_CHECKPOINT:
-            if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) {
+            if (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_TIME_TRIAL) {
                 if (sPausePrompt != PAUSE_PROMPT_NONE) {
                     if (sPausePrompt == PAUSE_PROMPT_YES) {
                         sPauseTick = 1000;
-                        gPlayerStats[PSTAT_LIVES] = gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].lives;
+                        gPlayerStats[PSTAT_LIVES] = gDifficulties[gSaveSlots[gSaveSlotIndex].difficulty].lives;
                         gPlayerStats[PSTAT_HEALTH] = 3;
                         levelExitRequest(EXIT_RESTART, 1, 0);
                         gGaribTotal = 0;
@@ -3488,15 +3488,15 @@ static s32 levelEndSave(void) {
         }
     }
     if (gGameState[0].exitFlags & EXIT_FLAG_COUNTS) {
-        gSaveSlots[gSaveSlotIndex].unk04 |= 1 << gLevels[gGameState[0].prevLevel].progressIndex;
+        gSaveSlots[gSaveSlotIndex].levelsDone |= 1 << gLevels[gGameState[0].prevLevel].progressIndex;
         if (gPlayerStats[PSTAT_GARIBS] >= gLastGaribTotal[1] && gLastGaribTotal[1] > 0) {
-            gSaveSlots[gSaveSlotIndex].unk08 |= 1 << gLevels[gGameState[0].prevLevel].progressIndex;
+            gSaveSlots[gSaveSlotIndex].levelsAllGaribs |= 1 << gLevels[gGameState[0].prevLevel].progressIndex;
             ret = 1;
         }
     }
     gLastGaribTotal[0] = gLastGaribTotal[1];
     gLastGaribTotal[1] = 0;
-    gSaveSlots[gSaveSlotIndex].unk0C = gPlayerStats[PSTAT_SCORE] + gPlayerStats[PSTAT_GARIBS] * 10;
+    gSaveSlots[gSaveSlotIndex].score = gPlayerStats[PSTAT_SCORE] + gPlayerStats[PSTAT_GARIBS] * 10;
     saveRecordSlot(ret);
     saveStoreTimes();
     saveStoreScores();
@@ -3710,13 +3710,13 @@ static s32 bonusLevelOpen(void) {
     ret = 0;
     if (gCheatsOn & CHEAT_BIT(CHEAT_OPEN_LEVELS)) {
         ret = 1;
-    } else if (gSaveSlots[gSaveSlotIndex].unk11 != DIFFICULTY_EASY) {
+    } else if (gSaveSlots[gSaveSlotIndex].difficulty != DIFFICULTY_EASY) {
         shift = (gGameState[0].world - 1) * 5;
-        if ((gSaveSlots[gSaveSlotIndex].unk04 >> (shift + 4)) & 1) {
+        if ((gSaveSlots[gSaveSlotIndex].levelsDone >> (shift + 4)) & 1) {
             ret = 1;
-        } else if (((gSaveSlots[gSaveSlotIndex].unk08 >> shift) & 1) &&
-                   ((gSaveSlots[gSaveSlotIndex].unk08 >> (shift + 1)) & 1) &&
-                   ((gSaveSlots[gSaveSlotIndex].unk08 >> (shift + 2)) & 1)) {
+        } else if (((gSaveSlots[gSaveSlotIndex].levelsAllGaribs >> shift) & 1) &&
+                   ((gSaveSlots[gSaveSlotIndex].levelsAllGaribs >> (shift + 1)) & 1) &&
+                   ((gSaveSlots[gSaveSlotIndex].levelsAllGaribs >> (shift + 2)) & 1)) {
             ret = 1;
         }
     }
@@ -3836,19 +3836,19 @@ static void outroUpdate(void) {
     }
     t = gActors.sentinel.next->anim->frame;
     if (t > 200.0f && t < 260.0f) {
-        VSUB(&vec, &gCamColSphs[0].unk0C, &gCamColSphs[0].unk00);
+        VSUB(&vec, &gCamColSphs[0].prevPos, &gCamColSphs[0].pos);
         if (randInt(30) < 20) {
-            bulletSpawnScaled(&gCamColSphs[0].unk00, &vec, 6, 3.0f, 2.0f);
+            bulletSpawnScaled(&gCamColSphs[0].pos, &vec, 6, 3.0f, 2.0f);
         } else {
-            bulletSpawnScaled(&gCamColSphs[0].unk00, &vec, 0x11, 2.0f, 1.5f);
+            bulletSpawnScaled(&gCamColSphs[0].pos, &vec, 0x11, 2.0f, 1.5f);
         }
     }
     if (t >= 428.0f && t < 429.0f) {
-        pclRingScaled(&gCamColSphs[0].unk00, 4, 0.0f, 2.0f);
+        pclRingScaled(&gCamColSphs[0].pos, 4, 0.0f, 2.0f);
     }
     if (t > 450.0f && t < 500.0f) {
         if (gModeFrames & 1) {
-            vec = gCamColSphs[0].unk00;
+            vec = gCamColSphs[0].pos;
             vec.y -= 14.0f;
             vec.x += randInt(9) - 4;
             vec.z += randInt(9) - 4;
@@ -3858,8 +3858,8 @@ static void outroUpdate(void) {
     if (t >= sOutroThrowFrame && t < sOutroThrowFrame + 1) {
         screenFadeSet(0xFF, 0xFF, 0, 0xFF, -30);
         sOutroFireball = bulletNew(7);
-        sOutroFireball->act.pos = gCamColSphs[1].unk00;
-        VSUB(&sOutroFireball->act.vel, &gCamColSphs[0].unk00, &sOutroFireball->act.pos);
+        sOutroFireball->act.pos = gCamColSphs[1].pos;
+        VSUB(&sOutroFireball->act.vel, &gCamColSphs[0].pos, &sOutroFireball->act.pos);
         vec3Normalize(&sOutroFireball->act.vel);
         VSCALE(&sOutroFireball->act.vel, 7.0f);
         bulletSetup(sOutroFireball, 0, 0);
@@ -3873,7 +3873,7 @@ static void outroUpdate(void) {
         sOutroFireballCentre = sOutroFireball->act.pos;
     }
     if (sOutroFireball != NULL) {
-        VSUB(&turn.xyz, &gCamColSphs[0].unk00, &sOutroFireballCentre);
+        VSUB(&turn.xyz, &gCamColSphs[0].pos, &sOutroFireballCentre);
         if (VEC_LEN(&turn.xyz) < sOutroFireballSpeed) {
             pclSpawn(PCL_POPB, &sOutroFireball->act.pos, &gVec3Zero, 0, 0);
             pclBurst(&sOutroFireball->act.pos, 5, PCL_STAR);
@@ -3902,7 +3902,7 @@ static void outroUpdate(void) {
                 vec.y = 0.2f;
                 vec.z = (randInt(9) - 4) / 7.0f;
             }
-            pcl = pclSpawn(PCL_SMK, &gCamColSphs[1].unk00, &vec, 0, 0);
+            pcl = pclSpawn(PCL_SMK, &gCamColSphs[1].pos, &vec, 0, 0);
             if (pcl != NULL) {
                 pcl->act.pos.y += sOutroSmokeRise;
                 pcl->spr.pos.y += sOutroSmokeRise;
@@ -3922,9 +3922,9 @@ static void outroUpdate(void) {
     if (t < 200.0f) {
         for (i = 2; i < 9; i++) {
             if (gModeFrames & 1) {
-                vec.x = gCamColSphs[i].unk00.x + randInt(19) - 9.0f;
-                vec.y = gCamColSphs[i].unk00.y + randInt(19) - 9.0f;
-                vec.z = gCamColSphs[i].unk00.z + randInt(19) - 9.0f;
+                vec.x = gCamColSphs[i].pos.x + randInt(19) - 9.0f;
+                vec.y = gCamColSphs[i].pos.y + randInt(19) - 9.0f;
+                vec.z = gCamColSphs[i].pos.z + randInt(19) - 9.0f;
                 pclSpawn(PCL_FARDUS, &vec, &gVec3Zero, 0, 0);
             }
         }
@@ -4279,7 +4279,7 @@ static void introUpdate(void) {
             pos.x = 0.707f;
             pos.y = -0.707f;
             pos.z = 0.0f;
-            vec3AddScaled(&sIntroFireballs[0]->act.pos, &gCamColSphs[2].unk00, &pos, (0x36B - gModeFrames) * 4);
+            vec3AddScaled(&sIntroFireballs[0]->act.pos, &gCamColSphs[2].pos, &pos, (0x36B - gModeFrames) * 4);
         }
     }
     if (gModeFrames >= 0x152 && gModeFrames <= 0x1A4) {
@@ -4303,10 +4303,10 @@ static void introUpdate(void) {
         }
     }
     if (gModeFrames == 0x280) {
-        pclRing(&gCamColSphs[1].unk00, 5, 1.0f);
+        pclRing(&gCamColSphs[1].pos, 5, 1.0f);
     }
     if (gModeFrames == 0x284) {
-        pclRing(&gCamColSphs[1].unk00, 3, 1.0f);
+        pclRing(&gCamColSphs[1].pos, 3, 1.0f);
     }
     if (gModeFrames == 0x1BD) {
         screenFadeSet(0xFF, 0x80, 0, 0xC8, 0);
@@ -4353,8 +4353,8 @@ static void introUpdate(void) {
         sIntroFireballs[sIntroFireballCount] = bulletNew(0);
         sIntroFireballs[sIntroFireballCount]->effect = -1;
         sIntroFireballs[sIntroFireballCount]->unk163 = -1;
-        sIntroFireballs[sIntroFireballCount]->act.pos = gCamColSphs[0].unk00;
-        VSUB(&sIntroFireballs[sIntroFireballCount]->act.vel, &gCamColSphs[0].unk00, &gCamColSphs[1].unk00);
+        sIntroFireballs[sIntroFireballCount]->act.pos = gCamColSphs[0].pos;
+        VSUB(&sIntroFireballs[sIntroFireballCount]->act.vel, &gCamColSphs[0].pos, &gCamColSphs[1].pos);
         VADD(&sIntroFireballs[sIntroFireballCount]->act.pos, &sIntroFireballs[sIntroFireballCount]->act.pos, &sIntroFireballs[sIntroFireballCount]->act.vel);
         bulletFlash(&sIntroFireballs[sIntroFireballCount]->act.pos);
         bulletSetup(sIntroFireballs[sIntroFireballCount], 0, 0);
@@ -4366,9 +4366,9 @@ static void introUpdate(void) {
     }
     for (i = 3; i < 10; i++) {
         if (gModeFrames & 1) {
-            pos.x = gCamColSphs[i].unk00.x + randInt(19) - 9.0f;
-            pos.y = gCamColSphs[i].unk00.y + randInt(19) - 9.0f;
-            pos.z = gCamColSphs[i].unk00.z + randInt(19) - 9.0f;
+            pos.x = gCamColSphs[i].pos.x + randInt(19) - 9.0f;
+            pos.y = gCamColSphs[i].pos.y + randInt(19) - 9.0f;
+            pos.z = gCamColSphs[i].pos.z + randInt(19) - 9.0f;
             pcl = pclSpawn(PCL_FARDUS, &pos, &gVec3Zero, 0, 0);
             if (pcl != NULL) {
                 if (a->anim->frame > 373.0f && a->anim->frame < 424.0f) {
@@ -4491,7 +4491,7 @@ s32 levelDoneAnySlot(s32 level) {
         if (level == LEVEL_ATLANTIS_1) {
             return 1;
         }
-        if ((gSaveSlots[i].unk04 >> gLevels[level].progressIndex) & 1) {
+        if ((gSaveSlots[i].levelsDone >> gLevels[level].progressIndex) & 1) {
             return 1;
         }
     }

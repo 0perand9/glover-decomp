@@ -232,7 +232,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
         }
         break;
     case CAMEO_OP_CAMERA:
-        gCamera.unk1B4 = 0;
+        gCamera.sideLeadOn = 0;
         switch (step->target) {
         case CAMEO_TARGET_SELF:
             gCameoSavedCamFollow = gCamera.follow;
@@ -319,7 +319,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             pclBurst(pos, 5, PCL_STAR);
             break;
         case CAMEO_TARGET_CAMERA:
-            gCamera.unk1B4 = 0;
+            gCamera.sideLeadOn = 0;
             if (step->frame == 1) {
                 gCameoCamPos = *gCamera.follow;
                 gCamera.lead = &gVec3Zero;
@@ -329,7 +329,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             break;
         case CAMEO_TARGET_SELF:
             pos = &gCamEye.pos;
-            gCamera.unk1A4 = 2;
+            gCamera.tracking = 2;
             break;
         case CAMEO_TARGET_PLAYER:
             pos = &gPlayerActor.pos;
@@ -356,7 +356,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             if (step->length == -1) {
                 step->done = 1;
                 if (step->target == CAMEO_TARGET_SELF) {
-                    gCamera.unk1A4 = 1;
+                    gCamera.tracking = 1;
                 }
             }
         } else {
@@ -364,7 +364,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
         }
         if (step->target == CAMEO_TARGET_CAMERA) {
             vecXZCopy(&gCamera.lookAt.pos, &gCameoCamPos);
-            gCamera.lookAt.pos.y = gCamera.unk0EC = gCamera.follow->y + gCamera.unk0E8;
+            gCamera.lookAt.pos.y = gCamera.lookY = gCamera.follow->y + gCamera.lookHeight;
             if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
                 gCamera.lookAt.pos = gCameoCamPos;
             }
@@ -394,7 +394,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             break;
         case CAMEO_TARGET_SELF:
             pos = &gCamEye.pos;
-            gCamera.unk1A4 = 2;
+            gCamera.tracking = 2;
             break;
         case CAMEO_TARGET_PLAYER:
             pos = &gPlayerActor.pos;
@@ -406,7 +406,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             gNmes[step->target - 1].actor.owner = actor;
             break;
         }
-        VCOPY(pos, &actor->col->spheres[step->arg.s.unk02].unk00);
+        VCOPY(pos, &actor->col->spheres[step->arg.s.unk02].pos);
         break;
     }
     if (step->frame == step->length || (step->length < -1 && seq->insts[-step->length]->done != 0)) {
@@ -416,11 +416,11 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
                 gCamera.follow = gCameoSavedCamFollow;
                 gCamera.lead = gCameoSavedCamFollowVel;
             }
-            gCamera.unk1B4 = 1;
+            gCamera.sideLeadOn = 1;
         } else if (step->op == CAMEO_OP_MOVE && step->target == CAMEO_TARGET_SELF) {
-            gCamera.unk1A4 = 1;
+            gCamera.tracking = 1;
         } else if (step->op == CAMEO_OP_MOVE && step->target == CAMEO_TARGET_CAMERA) {
-            gCamera.unk1B4 = 1;
+            gCamera.sideLeadOn = 1;
         } else if (step->op == CAMEO_OP_ATTACH) {
         } else if (step->op == CAMEO_OP_FLAG_ENEMY) {
             gNmes[step->target - 1].ai.flags &= ~NME_FLAG_HELD;
@@ -453,7 +453,7 @@ s32 setPresent(MenuInput *input, State *state) {
     musicPlay(0x3B);
     screenFadeIn();
     gPauseBlocked = 1;
-    gCamera.unk1B4 = 0;
+    gCamera.sideLeadOn = 0;
     return 1;
 }
 
@@ -461,7 +461,7 @@ s32 setPresent(MenuInput *input, State *state) {
  * 0x14 the ball appears at the player and is powered up; frame 100 starts
  * power-up 7, frame 199 moves the player under the eye. */
 void presentUpdate(void) {
-    gCamera.unk1B4 = 0;
+    gCamera.sideLeadOn = 0;
     if (gPlayerActor.stats != NULL) {
         if (gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND && gPlayer.stateFrames == 8) {
             D_801EFCFC = 0;
@@ -474,14 +474,14 @@ void presentUpdate(void) {
             pclBurst(&gBall.pos, 8, PCL_PUFF);
         } else if (gPlayerActor.stats->state == PLAYER_STATE_ON_BALL && gPlayer.stateFrames == 10) {
             powerUpStart(-1, -1);
-            gBall.col->spheres[0].unk1C = 15.0f;
+            gBall.col->spheres[0].targetRadius = 15.0f;
         }
     }
     if (gModeFrames == 199) {
         vecXZCopy(&gPlayerActor.pos, &gCamEye.pos);
     } else if (gModeFrames == 100) {
         powerUpStart(POWERUP_BOWLING, -1);
-        gBall.col->spheres[0].unk1C = 15.0f;
+        gBall.col->spheres[0].targetRadius = 15.0f;
     }
 }
 

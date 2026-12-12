@@ -403,7 +403,7 @@ s32 titleDemoStart(MenuInput *input, State *state) {
     stopDrawing("dkr");
     gMenuExitFade = 1;
     gSaveSlotIndex = 6;
-    gSaveSlots[gSaveSlotIndex].unk11 = DIFFICULTY_NORMAL;
+    gSaveSlots[gSaveSlotIndex].difficulty = DIFFICULTY_NORMAL;
     cheatThrow(CHEAT_ALL_CHEATS_OFF, 0);
     gCheatTextTick = 1;
     gameInitNew();

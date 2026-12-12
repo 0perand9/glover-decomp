@@ -11,9 +11,9 @@
 #include "camera.h"
 #include "texbank.h"
 
-void func_80180A80(void);
+void levelLateUpdate(void);
 void texBlur(u8 *buf, u32 count, u32 stride);
-void func_80181DC8(u8 *red, u8 *green, u8 *blue);
+void colourTintGreen(u8 *red, u8 *green, u8 *blue);
 
 /* debug.c's .bss, in its order: the title camera, the pictures, a
  * picture record, a picture, three actors, the cheat switches, a picture. */
@@ -34,7 +34,7 @@ extern Texture *gTexAiWake;
 extern Texture *gTexBlastRing;   /* "blastring.bmp" (likewise) */
 extern Texture gFadeTex[1];
 extern Texture *gTexGlovePrint;  /* "gloveprnt.bmp" (likewise) */
-extern Actor D_80297940[3];
+extern Actor gBallSphereActors[3];
 /* The cheat switches that are on, bit n for cheat n (cheat.c).
  * UNSIGNED, and the ROM decides it: cheatThrow tests
  * `gCheatsOn & (1 << n)` by building the mask (`sllv` / `and`, 0x801BBA20

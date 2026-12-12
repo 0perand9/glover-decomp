@@ -653,3 +653,27 @@ the sprite display-list buffers (gScreenSprDl0/1 and their limits),
 ListB.unk78 -> dlNext, and Backdrop's members (parent, offsetX/Y, sprite,
 spriteWrap, x, y, scaleX/Y, flipX/Y, visible, scroll, anchorX, r, g, b).
 Re-run `rename.py apply --merge` on both tables after a merge.
+
+Naming round 3, group A (feat/names-a, 2026-12-12): the rows under "round 3,
+group A" in notes/names/core.tsv, render.tsv and audio.tsv. Shared
+declarations renamed in include/ (main.h, draw.h, debug.h, input.h, game.h,
+savegame.h's SaveSlot members, camera.h, ...); a branch that still spells an
+old name: `rename.py apply --merge notes/names/*.tsv`. Offset lines retired
+from hardcoded_syms.txt in the same branch (the users spell the member or
+element now): D_801EAA48 and D_801EAA55 (gSaveSlots), D_801EEB80/84/98/9C
+(gCamZoomScale / gCamZoomScaleBase, now declared in camera.h).
+Not a table row: SaveSlot's first three u8 (unk00..unk02) and pad03 are
+`u8 name[4]` (the initials, zero-terminated; slotsel.c prints it as a
+string), so `.unk00`/`.unk01`/`.unk02` on a SaveSlot are `.name[0..2]`; a
+branch that still spells them needs that by hand. Also retired:
+D_8029999C, D_8028F914, D_80290374 (draw.c spells gNmes[].ai.effectTime[0],
+gCamEye.pos, gPlayerActor.orient) and D_8028F7DC with its Unk8028F7DC view
+(game.c and menu.c spell gTexBanks[i].data).
+Also retired on feat/names-a: D_801EC879 (objbank.c stores gDrawAlpha
+into the u8 colour; cc1 still loads the low byte, lbu 0x801EC879) and the
+unreferenced D_801060DC line. The draw.c's `extern MtxF D_80284D74` is
+`gMtxStack.cur`, and main.c's second graphics-task tables are the upper
+halves of `gGfxTaskPtrs[2 * GFX_TASKS]` / `gGfxTaskRecords[2 * GFX_TASKS]`;
+their interior labels stay in src/bss_unowned.s (symcheck keeps every
+object-defined name).
+sched.c: D_801F47B8 retired (osViModeTable[i].fldRegs[0] through a file-local ModeEntry laid out as OSViMode; ModeInfo's members take OSViFieldRegs' names).

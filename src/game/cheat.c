@@ -285,16 +285,16 @@ void cheatThrow(u8 id, u8 show) {
             objFind(&gBall.model, crcString(gNmeModelNames[gCheatEnemyBall]), gNmeModelNames[gCheatEnemyBall], 1);
             modelAllocSprites(gBall.model->root);
             gBall.scale.x = gBall.scale.y = gBall.scale.z =
-                gBall.col->spheres[0].unk18 * D_801EFDE8[gCheatEnemyBall].x / gActBehFlags[gCheatEnemyBall].radius;
-            gBall.col->spheres[0].unk1C = gActBehFlags[gCheatEnemyBall].radius;
+                gBall.col->spheres[0].radius * D_801EFDE8[gCheatEnemyBall].x / gActBehFlags[gCheatEnemyBall].radius;
+            gBall.col->spheres[0].targetRadius = gActBehFlags[gCheatEnemyBall].radius;
             for (i = 0; i < 4; i++) {
                 gBallHitMarks[i].alpha = 0;
             }
         } else {
             modelUnlinkSprites(gBall.model->root, 1);
             objFind(&gBall.model, crcString("gball.ndo"), "gball.ndo", 1);
-            gBall.scale.x = gBall.scale.y = gBall.scale.z = gBall.col->spheres[0].unk18 * 0.05 / 9.0;
-            gBall.col->spheres[0].unk1C = gActBehFlags[gBallState.kind].radius;
+            gBall.scale.x = gBall.scale.y = gBall.scale.z = gBall.col->spheres[0].radius * 0.05 / 9.0;
+            gBall.col->spheres[0].targetRadius = gActBehFlags[gBallState.kind].radius;
             for (i = 0; i < 4; i++) {
                 gBallHitMarks[i].alpha = 100;
             }
@@ -310,9 +310,9 @@ void cheatThrow(u8 id, u8 show) {
     case CHEAT_BIG_BALL:
         if (!(gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL))) {
             if (on) {
-                gBall.col->spheres[0].unk1C = 20.0f;
+                gBall.col->spheres[0].targetRadius = 20.0f;
             } else {
-                gBall.col->spheres[0].unk1C = gActBehFlags[gBallState.kind].radius;
+                gBall.col->spheres[0].targetRadius = gActBehFlags[gBallState.kind].radius;
             }
         }
         break;

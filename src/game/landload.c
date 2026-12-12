@@ -285,7 +285,6 @@ static s32 landOpGarib(s16 op, u8 **pp);
 static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat);
 static s32 landOpPlatRow(s16 op, u8 **pp);
 
-extern u8      D_801EAA55[];
 extern void    buzzerAdd(Buzzer *arg0);
 
 /* The "$Revision:" pair every game object puts at the head of its .rodata
@@ -882,7 +881,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         tip = jalloc(sizeof(Tip), 1, "tip");
         tip->state = 0;
         tip->hint = shorts[0];
-        if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_EASY && tip->hint == 0xE) {
+        if (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_EASY && tip->hint == 0xE) {
             tip->hint = 0x20;
         }
         tip->pos.x = x;
@@ -891,7 +890,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         tip->unkB0 = randInt(100);
         tip->spr.flags |= SPR_FLAG_LATE;
         tip->unk2C = 0xFF;
-        if (gSaveSlots[gSaveSlotIndex].unk11 != DIFFICULTY_EASY || tip->hint != 0x1F) {
+        if (gSaveSlots[gSaveSlotIndex].difficulty != DIFFICULTY_EASY || tip->hint != 0x1F) {
             tipAdd(tip);
             tip->spr.pic = gTipSprites[0];
             tip->spr.pos = tip->pos;
@@ -937,7 +936,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
     if (op == LAND_OP_BALL_START) {
         landReadS16(&shorts[0], pp);
         if (gSavedBallLevel != gGameState[0].level) {
-            if (shorts[0] != 2 || gSaveSlots[gSaveSlotIndex].unk12 == gSaveSlots[gSaveSlotIndex].unk13) {
+            if (shorts[0] != 2 || gSaveSlots[gSaveSlotIndex].hubLevelEarned == gSaveSlots[gSaveSlotIndex].hubLevel) {
                 landReadVec3f(&gBallStart, pp);
                 if (shorts[0] == 3 || (gSavedBallLevel != -1 && gSavedBallLevel != gGameState[0].level)) {
                     D_801EFCFC = 2;
@@ -967,7 +966,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         landReadU8(&gFog.b, pp);
         landReadS16(&gFog.min, pp);
         landReadS16(&gViewFar, pp);
-        func_80181DC8(&gFog.r, &gFog.g, &gFog.b);
+        colourTintGreen(&gFog.r, &gFog.g, &gFog.b);
         D_8028D7E0 = gFog;
         return 1;
     }
@@ -979,20 +978,20 @@ static s32 landOpScenery(s16 op, u8 **pp) {
             gCamColSphs = jalloc(10 * sizeof(Hit), 1, "CamColSph");
             gCamColSphCount = 0;
             mesh->hit = &gCamColSphEye;
-            gCamColSphEye.unk00.x = gCamColSphEye.unk00.y = gCamColSphEye.unk00.z = 0.0f;
+            gCamColSphEye.pos.x = gCamColSphEye.pos.y = gCamColSphEye.pos.z = 0.0f;
         } else if (shorts[0] == 1) {
             mesh->hit = &gCamColSphLook;
-            mesh->hit->unk00.x = 0.0f;
-            mesh->hit->unk00.y = 0.0f;
-            mesh->hit->unk00.z = 100.0f;
+            mesh->hit->pos.x = 0.0f;
+            mesh->hit->pos.y = 0.0f;
+            mesh->hit->pos.z = 100.0f;
         } else {
             mesh->hit = &gCamColSphs[gCamColSphCount++];
-            mesh->hit->unk00.x = 0.0f;
-            mesh->hit->unk00.y = 0.0f;
-            mesh->hit->unk00.z = 0.0f;
+            mesh->hit->pos.x = 0.0f;
+            mesh->hit->pos.y = 0.0f;
+            mesh->hit->pos.z = 0.0f;
         }
         mesh->hit->flags = HIT_ABSOLUTE;
-        mesh->hit->unk18 = 0;
+        mesh->hit->radius = 0;
     }
     if (op == LAND_OP_BKG_ACTOR || op == LAND_OP_LAND_ACTOR || op == LAND_OP_BKG_ACTOR_ANIM) {
         if (op == LAND_OP_BKG_ACTOR || op == LAND_OP_BKG_ACTOR_ANIM) {
@@ -1857,7 +1856,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
         landReadS16(&shorts[0], pp);
         plat->rest->unk17 = shorts[0];
         landReadF32(&plat->rest->facing, pp);
-        if (gLandRestCount == 0 || D_801EAA55[gSaveSlotIndex * 0x1C] != 2) {
+        if (gLandRestCount == 0 || gSaveSlots[gSaveSlotIndex].difficulty != DIFFICULTY_TIME_TRIAL) {
             plat->rest->armed = 1;
             plat->rest->sizeTarget = 1.0f;
         }

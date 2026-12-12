@@ -13,13 +13,6 @@
  * splat never saw a reference to its base address, only to interior fields. */
 D_80269F70 = 0x80269F70;
 
-/* 0x801060D8 is float 1.0 and 0x801060DC is a double 0.1 -- 4-byte aligned,
- * so it is an assembler pool entry, not a cc1 constant (cc1 always 8-aligns a
- * double). spimdisasm sees eight bytes at an 8-aligned address and emits one
- * bogus ".double 0.0078125...", leaving the real second constant unlabelled.
- * func_80145298 cannot be decompiled without a name for it. */
-D_801060DC = 0x801060DC;
-
 /* "Plat_Plane" -- pooled by landLoad (now C, so the string is an
  * anonymous literal in its .rdata chunk) but also referenced by the still-asm
  * landOpPlatRow. The C emits the bytes at this address; the asm needs the
@@ -46,11 +39,6 @@ func_801C5E70 = guNormalize;
  * Written as the name, not as a number, so it follows the definition if the
  * data moves. */
 D_801F43DC = __osShutdown;
-
-/* io/vitbl.c's osViModeTable: D_801F47B8 is its first record's field array
- * (+0x28), which sched.c indexes by record with a 0x50-byte stride of its
- * own. An offset from the definition, not a number. */
-D_801F47B8 = osViModeTable + 0x28;
 
 /* The f64 0.7 in rcsid run 46 (ball.c's pool), at 0x8010BAAC, 4 mod 8.
  * Its bytes are carried by the existing D_8010BAA8 (.double) and D_8010BAB0
@@ -134,14 +122,6 @@ D_801F1760 = gBulletKinds + 0x1430; /* bullet.c: gBulletKinds[26].unkB0 */
 D_801F18CE = gBulletKinds + 0x159E; /* bullet.c: gBulletKinds[28].unk9E */
 D_801F1998 = gBulletKinds + 0x1668; /* bullet.c: gBulletKinds[29].unkA8 */
 
-/* Names for elements of src/game/camera.c's zoom tables (its .data), which
- * main.c and input.c declare as globals of their own.
- * Offsets, not numbers; each is a debt of the file named. */
-D_801EEB80 = gCamZoomScale + 0x4; /* main.c: gCamZoomScale[1] */
-D_801EEB84 = gCamZoomScale + 0x8; /* input.c, main.c: gCamZoomScale[2] */
-D_801EEB98 = gCamZoomScaleBase + 0x4; /* main.c: gCamZoomScaleBase[1] */
-D_801EEB9C = gCamZoomScaleBase + 0x8; /* main.c: gCamZoomScaleBase[2] */
-
 /* src/game/player.c reads the last element of its own squash table
  * D_801EEC14[11] (its .data) by a name of its own. An offset; a debt of that
  * file. */
@@ -167,7 +147,6 @@ D_80299244 = gWindList + 0x34;
  * named, gone when it spells the element and member. */
 D_802997BC = gNmes + 0x0D4; /* screen.c: &gNmes[0] + 0xD4 */
 D_80299960 = gNmes + 0x278; /* game.c: gNmes[0] + 0x278 */
-D_8029999C = gNmes + 0x2B4; /* draw.c: gNmes[0] + 0x2B4 */
 D_802999E8 = gNmes + 0x300; /* &gNmes[1]; levplat.c spells it so since 2026-12-12 */
 D_80299A40 = gNmes + 0x358; /* levplat.c: gNmes[1] + 0x58 */
 
@@ -185,24 +164,16 @@ D_801EE8E4 = gActBeh + 0xFF4;  /* [51].unk04 as a Vec3f */
 D_801EEB10 = gActBeh + 0x1220; /* [58] */
 D_801EEB58 = gActBeh + 0x1268; /* [58].unk48 */
 
-/* D_8028F7DC: menu.c's and game.c's view of the table
- * texbank.c defines at 0x8028F7D8 (its .bss), four bytes in: their
- * Unk8028F7DC's unk00 is the table's unk04. An offset; their debt. */
-D_8028F7DC = gTexBanks + 0x4;
-
 /* The platform list's sentinel, gPlatList + 4 (platform.c's .bss),
  * which player.c names as a global of its own
  * (notes/reconcile/BLOCKERS.md). An offset; that file's debt. */
 D_802904D4 = gPlatList + 0x4;
 
-/* Names for members of the camera's and the player's records, which
- * src/game/camera.c and src/game/player.c define (their .bss), declared
- * by other files as globals of their own. Offsets, not numbers; each is a
- * debt of the file named. D_80290300 is the Blk view of the player actor
- * from +0x28 (include/player.h; bullet.c, ball.c). */
-D_8028F914 = gCamEye + 0x34;  /* draw.c: the eye actor's unk34 */
+/* A name for part of the player's actor, which src/game/player.c defines
+ * (its .bss), declared by other files as a global of its own: the Blk view
+ * of the player actor from +0x28 (include/player.h; bullet.c, ball.c). An
+ * offset, not a number; a debt of those files. */
 D_80290300 = gPlayerActor + 0x28;  /* the player actor from +0x28, as Blk */
-D_80290374 = gPlayerActor + 0x9C;  /* draw.c: the player actor's unk9C */
 
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (nameScrUpdate's `char buf[20] = "M";`, jal at 0x80119CA4).
@@ -210,22 +181,6 @@ D_80290374 = gPlayerActor + 0x9C;  /* draw.c: the player actor's unk9C */
  * (dst, c, n) fill routine: the same routine under the name the compiler
  * chose, as for sqrtf above -- a second name, not a second definition. */
 memset = memFill;
-
-/* A MEMBER OF gSaveSlots (src/game/savegame.c defines it: SaveSlot[7]).
- * src/game/debug.c declares 0x801EAA48, the slot's unk04, as an array of
- * its own (`Rec D_801EAA48[]`, stride 0x1C). An offset from the object, not a
- * number, so it moves with the definition. The line is that file's debt and
- * goes when it spells gSaveSlots[i].unk04. */
-D_801EAA48 = gSaveSlots + 0x4;
-/* The same for src/game/landload.c's `u8 D_801EAA55[]`, read as
- * D_801EAA55[slot * 0x1C]: the slot's unk11. */
-D_801EAA55 = gSaveSlots + 0x11;
-
-/* A BYTE OF gDrawAlpha (src/game/draw.c defines it: an s16, which
- * main.c reads with lhu). texbank.c and objbank.c read its low
- * byte as `u8 D_801EC879` (include/objbank.h). An offset from the
- * definition; it goes when those files read the halfword. */
-D_801EC879 = gDrawAlpha + 1;
 
 /* A BYTE OF gFog (src/game/screen.c defines it: a Fog), its enable.
  * screen.c reads it as `u8 D_801ED403` (include/game.h): spelled
@@ -268,10 +223,10 @@ gFramebuffer1 = 0x800B7830;   /*   0x25800 bytes each, back to back */
 gFontTexBank = 0x800DD030; /* texbank.c: the font texture bank, right
                             * behind the second framebuffer */
 
-/* The heap above .bss. jallocInit(&D_802B0D10, 0x80400000 - &D_802B0D10)
+/* The heap above .bss. jallocInit(&gHeap, 0x80400000 - &gHeap)
  * hands everything from the end of .bss to the top of the 4 MiB RAM to the
  * allocator, so the name is the layout's end of .bss, not a number: it
  * follows .bss if .bss changes size. func_8013F2E4 (main.c) clears
  * the megabyte from 0x30 bytes above it. */
-D_802B0D10 = main_BSS_END;
+gHeap = main_BSS_END;
 D_802B0D40 = main_BSS_END + 0x30;

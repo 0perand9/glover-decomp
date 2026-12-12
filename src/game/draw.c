@@ -61,7 +61,7 @@ s32 gFgObjCount = 0;
 /* UNKNOWN: two zero bytes; the u8 behind them would otherwise sit at
  * 0x801EC864. */
 static s16 D_801EC864 = 0;
-static u8 D_801EC866 = 0;
+static u8 sDrawNoCull = 0;
 static s32 gMdlDepth = 0;
 s32 gFrameMtxCount = 0;
 static s32 gMtxLoadDepth = 0;
@@ -69,7 +69,7 @@ static s32 gMtxLoadDepth = 0;
 static s32 D_801EC874 = 0;
 s16 gDrawAlpha = 0x8F;
 static s16 gDrawActorAlpha = 0;
-static u8 D_801EC87C = 0;
+static u8 sDrawNoStatMtx = 0;
 /* UNKNOWN: two display lists nothing references by name, the first for a
  * fogged and the second for a plain shaded opaque surface. */
 static Gfx D_801EC880[6] = {
@@ -91,9 +91,9 @@ static Gfx D_801EC8B0[6] = {
 /* UNKNOWN: a zero word. */
 static s32 D_801EC8E0 = 0;
 static u8 gDrawStateDirty = 1;
-static f32 D_801EC8E8 = 1.0f;
-static f32 D_801EC8EC = 0.5f;
-static s32 D_801EC8F0 = 0;
+static f32 sMeshWaveUDiv = 1.0f;
+static f32 sMeshWaveVDiv = 0.5f;
+static s32 sMeshWaveAbsolute = 0;
 
 /* run 20 opens with this pair; this object owns the run, so its float
  * constants are plain literals (notes/matching/draw.md) */
@@ -112,34 +112,29 @@ typedef struct Anim {
     /* 0x24 */ MdlKey *rot;
 } Anim;
 
-typedef struct Elem {
-    /* 0x000 */ s16 unk00;
-    /* 0x002 */ u8  pad02[0x2FE];
-} Elem;
-
-/* The relocatable object the loader walks in func_801425D0: an s32 byte size
+/* The relocatable object the loader walks in mdlNodeReloc: an s32 byte size
  * followed by the node itself, so the next object starts `size` bytes on.
  * RelocNode is MdlNode (include/draw.h) as the loader sees it before its pointers
  * are fixed up: every pointer an offset, a u32. */
 typedef struct RelocNode {
     /* 0x00 */ u8   pad00[0x0C];
-    /* 0x0C */ u8   unk0C;
+    /* 0x0C */ u8   relocated;
     /* 0x0D */ u8   pad0D[0x7];
-    /* 0x14 */ u32  unk14;
+    /* 0x14 */ u32  mesh;
     /* 0x18 */ u32  pad18;
-    /* 0x1C */ u32  unk1C;
-    /* 0x20 */ u32  unk20;
-    /* 0x24 */ u32  unk24;
+    /* 0x1C */ u32  scale;
+    /* 0x20 */ u32  pos;
+    /* 0x24 */ u32  rot;
     /* 0x28 */ u8   pad28[0xA];
-    /* 0x32 */ s16  unk32;
-    /* 0x34 */ struct RelocNode *unk34;
-    /* 0x38 */ struct RelocNode *unk38;
+    /* 0x32 */ s16  flags;
+    /* 0x34 */ struct RelocNode *child;
+    /* 0x38 */ struct RelocNode *next;
 } RelocNode;
 
 typedef struct RelocNodeSub {
     /* 0x00 */ u32 unk00;
-    /* 0x04 */ u32 unk04;
-    /* 0x08 */ u32 unk08;
+    /* 0x04 */ u32 verts;
+    /* 0x08 */ u32 tris;
 } RelocNodeSub;
 
 typedef struct Chunk {
@@ -152,29 +147,26 @@ typedef struct Chunk {
  * stores and hoists them; as struct members MEM_IN_STRUCT_P pins them where
  * the ROM has them. The same rule applies to the fog block below. */
 typedef struct Vec3fG {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ f32 unk08;
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
 } Vec3fG;
 
-extern Chunk  *D_80269F68;
-extern RelocNode   *D_8026A140;
+extern Chunk  *gRelocBase;
+extern RelocNode   *gRelocNode;
 
-extern Vec3f   D_8028F914;
 /* D_80269F80, D_80269F84 and D_8026A054 are this object's fields at +0x10,
  * +0x14 and +0xE4. The target's `addiu $v0,$v0,-0xE4` is cc1's related-value
  * CSE, which only fires when the addresses share one symbol. */
 extern u8      gMicrocodeDefault;
-extern u8      D_801EC7E4;
+extern u8      gDrawPass3;
 extern u8      gVtxBufs[];
 extern u8     *gVtxHead;
 extern Gfx    *gDisplayListHead;
 extern s32     D_80289310;
-extern Elem    D_8029999C[];
 extern Vec3fG  gDrawScale;
 extern Mtx    *gDrawStatMtx;
 extern u8      gDrawUseStatMtx;
-extern u8      D_80290374[];
 extern Vec3fG  gMdlScale[];
 extern Actor  *gDrawActor;
 
@@ -188,48 +180,48 @@ extern void guMtxCatF(f32 *d, f32 *a, f32 *b);
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void quatSlerp(MdlKey *a, MdlKey *b, f32 t, Quat *out);
 extern void guRotateF(f32 *m, f32 a, f32 x, f32 y, f32 z);
-extern void mtxToQuat(f32 *m, u8 *name);
+extern void mtxToQuat(f32 *m, Quat *q);
 extern int  abs(int x);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-static s32 func_801425D0(RelocNode **pp, s16 arg);
+static s32 mdlNodeReloc(RelocNode **pp, s16 arg);
 static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d);
-void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt);
+void playerOrientFromNode(Anim *o, f32 t, s16 lo, s16 hi, f32 dt);
 static s32 actorInRange(Actor *a);
 
 /* Relocation pass over one freshly DMA'd object and its two children.
- * D_80269F68 is the bump pointer into the staging buffer and the base every
+ * gRelocBase is the bump pointer into the staging buffer and the base every
  * stored offset is fixed up by; it advances past this object before the
  * recursion. Nothing calls it. (The spellings: notes/matching/draw.md.) */
-static s32 func_801425D0(RelocNode **pp, s16 arg) {
+static s32 mdlNodeReloc(RelocNode **pp, s16 arg) {
     Chunk *c;
     s32 size;
     u32 base;
 
-    c = D_80269F68;
+    c = gRelocBase;
     size = c->size;
-    D_8026A140 = &c->node;
+    gRelocNode = &c->node;
     *pp = &c->node;
-    if (c->node.unk0C != 0) {
+    if (c->node.relocated != 0) {
         return 0;
     }
-    c->node.unk32 = arg;
-    base = (u32)D_80269F68;
-    (*pp)->unk14 = base + (*pp)->unk14;
-    (*pp)->unk1C = base + (*pp)->unk1C;
-    (*pp)->unk20 = base + (*pp)->unk20;
-    (*pp)->unk24 = base + (*pp)->unk24;
-    ((RelocNodeSub *)(*pp)->unk14)->unk04 = base + ((RelocNodeSub *)(*pp)->unk14)->unk04;
-    ((RelocNodeSub *)(*pp)->unk14)->unk08 = base + ((RelocNodeSub *)(*pp)->unk14)->unk08;
-    D_80269F68 = (Chunk *)(base + size);
-    if ((*pp)->unk34 != NULL) {
-        func_801425D0(&(*pp)->unk34, arg);
+    c->node.flags = arg;
+    base = (u32)gRelocBase;
+    (*pp)->mesh = base + (*pp)->mesh;
+    (*pp)->scale = base + (*pp)->scale;
+    (*pp)->pos = base + (*pp)->pos;
+    (*pp)->rot = base + (*pp)->rot;
+    ((RelocNodeSub *)(*pp)->mesh)->verts = base + ((RelocNodeSub *)(*pp)->mesh)->verts;
+    ((RelocNodeSub *)(*pp)->mesh)->tris = base + ((RelocNodeSub *)(*pp)->mesh)->tris;
+    gRelocBase = (Chunk *)(base + size);
+    if ((*pp)->child != NULL) {
+        mdlNodeReloc(&(*pp)->child, arg);
     }
-    if ((*pp)->unk38 != NULL) {
-        func_801425D0(&(*pp)->unk38, arg);
+    if ((*pp)->next != NULL) {
+        mdlNodeReloc(&(*pp)->next, arg);
     }
-    (*pp)->unk0C = 1;
+    (*pp)->relocated = 1;
     return size;
 }
 
@@ -286,10 +278,10 @@ void actorAllocParts(Actor *actor, s32 flags) {
 /* Load a model by name into an actor and place it. The chained assignment on
  * unkBC/unkC0/unkC4 is required: it emits the stores in C4, C0, BC order off
  * one register, which three separate statements do not. */
-void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
+void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 parts) {
     objFind(&actor->model, crcString(name), name, 1);
     if (actor->model != NULL) {
-        actorAllocParts(actor, arg5);
+        actorAllocParts(actor, parts);
         actor->pos.x = x;
         actor->pos.y = y;
         actor->pos.z = z;
@@ -396,13 +388,13 @@ void loadCommonModels(void) {
     objFind(&D_8029F970, handle, buf, 0);
     sprintf(buf, "explosion.ndo");
     handle = crcString(buf);
-    objFind(&D_8029F0F0, handle, buf, 0);
+    objFind(&gExplosionModel, handle, buf, 0);
     sprintf(buf, "nmefrog.ndo");
     handle = crcString(buf);
     objFind(&gNmeFrogModel, handle, buf, 0);
 
     for (i = 0; i < 3; i++) {
-        p = &D_80297940[i];
+        p = &gBallSphereActors[i];
         p->next = 0;
         p->flags |= ACTOR_FLAG_NO_PLANES;
         loadModel(p, "gball.ndo");
@@ -444,9 +436,8 @@ void loadCommonModels(void) {
     }
 }
 
-/* The matrix stack of src/game/maths.c (its MtxStack, private to that
- * file; the layout is argued there). This file needs the current matrix,
- * the member at +0x504, which the disassembly labels D_80284D74. */
+/* The current matrix this file hands on is the matrix stack's (gMtxStack,
+ * src/game/maths.c): gMtxStack.cur, which mtxStackCopyTop fills. */
 
 
 extern void mtxStackCopyTop(void);
@@ -456,7 +447,7 @@ extern void guMtxF2L(f32 mf[4][4], void *m);
  * statMtx is (re)allocated as a "statMtx" Mtx and filled with
  * translate * rotate * scale, built on the matrix stack and converted to
  * fixed point. Every other actor's statMtx is cleared. actorDraw builds
- * no transform for an actor that has one (while D_801EC87C is 0).
+ * no transform for an actor that has one (while sDrawNoStatMtx is 0).
  *
  * (The `continue` in the else arm is the ROM's: notes/matching/draw.md.) */
 void buildStatMtx(void) {
@@ -518,13 +509,13 @@ void drawScene(void) {
     D_80269F70.sentinel.sortNext = &D_80269F70.sentinel;
     l2 = &gActors;
     for (p = l2->sentinel.next; p != &gActors.sentinel; p = p->next) {
-        p->eyeDistSq = vec3DistSq(&p->pos, &D_8028F914);
+        p->eyeDistSq = vec3DistSq(&p->pos, &gCamEye.pos);
         actorSortInsert(p);
     }
     profStop(PROF_NEAR);
     gFrameMtxCount = 0;
     gRenderZBuffer = 1;
-    D_801EC866 = 0;
+    sDrawNoCull = 0;
     gVtxHead = gVtxBufs + gFrameIndex * 12800;
     profStart(PROF_NEAR, "NEAR");
     gMicrocode = gMicrocodeDefault;
@@ -588,7 +579,7 @@ void drawScene(void) {
     }
     if (gGameState[0].mode >= GAME_MODE_LEVEL && gGameState[0].mode <= GAME_MODE_CUTSCENE) {
         drawResetState();
-        D_801EC7E4 = 1;
+        gDrawPass3 = 1;
         for (q = D_80269F70.sentinel.sortNext; q != &D_80269F70.sentinel; q = q->sortNext) {
             fl = q->model->root->flags.h.h32;
             if ((fl & MDL_FLAG_PASS3) != 0) {
@@ -599,16 +590,16 @@ void drawScene(void) {
                 actorDraw(q);
             }
         }
-        D_801EC7E4 = 0;
-        D_801EC7EC = 1;
+        gDrawPass3 = 0;
+        gTexMirror = 1;
         shadowsDraw();
         footprintsDraw();
         ribbonsDraw();
         blursDraw();
-        D_801EC7EC = 0;
+        gTexMirror = 0;
     }
     gfxSetupViewOrigin();
-    D_801EC866 = 1;
+    sDrawNoCull = 1;
     gfxSetRenderMode();
     for (i = 0; i < gFgObjCount; i++) {
         gFgObjs[i]->eyeDistSq = 0;
@@ -639,7 +630,7 @@ void actorDraw(Actor *a) {
     val = 0.0f;
     t = a->statMtx;
     gDrawStatMtx = t;
-    if (t != NULL && D_801EC87C == 0) {
+    if (t != NULL && sDrawNoStatMtx == 0) {
         gDrawUseStatMtx = 1;
     } else {
         gDrawUseStatMtx = 0;
@@ -647,10 +638,10 @@ void actorDraw(Actor *a) {
     /* one test, not nested ifs: tools/asm_processor.py would take the call
      * in a lone `if` line for actorInRange's definition
      * (notes/matching/draw.md) */
-    if (D_801EC866 == 0 && actorInRange(a) == 0) return;
+    if (sDrawNoCull == 0 && actorInRange(a) == 0) return;
     if (gWorldFrozen == 0 && gUpdatedSinceDraw != 0) {
         p = a->stats;
-        if (p == NULL || p->enemyIndex == -1 || D_8029999C[p->enemyIndex].unk00 == 0) {
+        if (p == NULL || p->enemyIndex == -1 || gNmes[p->enemyIndex].ai.effectTime[0] == 0) {
             animStep(a);
         }
     }
@@ -658,7 +649,7 @@ void actorDraw(Actor *a) {
         return;
     }
     gMtxLoadDepth = 0;
-    if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
+    if (sDrawNoStatMtx == 1 || gDrawUseStatMtx == 0) {
         guTranslateF(m2, a->pos.x, a->pos.y, a->pos.z);
         mtxStackPush(m2);
         p = a->stats;
@@ -674,10 +665,10 @@ void actorDraw(Actor *a) {
         }
         quatToMtx(&a->orient, m0);
         mtxStackPush(m0);
-        gDrawScale.unk00 = a->scale.x;
-        gDrawScale.unk04 = a->scale.y;
-        gDrawScale.unk08 = a->scale.z;
-        gMdlScale[0].unk00 = gMdlScale[0].unk04 = gMdlScale[0].unk08 = 1.0f;
+        gDrawScale.x = a->scale.x;
+        gDrawScale.y = a->scale.y;
+        gDrawScale.z = a->scale.z;
+        gMdlScale[0].x = gMdlScale[0].y = gMdlScale[0].z = 1.0f;
         gMdlDepth = 0;
         val = 0.0f;
         if (a->anim != NULL && a->anim->segs != 0) {
@@ -689,7 +680,7 @@ void actorDraw(Actor *a) {
     if (a->model->root != NULL) {
         mdlDrawNode(a->model->root, val, 0, 0);
     }
-    if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
+    if (sDrawNoStatMtx == 1 || gDrawUseStatMtx == 0) {
         mtxStackPop();
         mtxStackPop();
         if (a->stats != NULL && a->stats->squash.f != 0.0f) {
@@ -701,20 +692,19 @@ void actorDraw(Actor *a) {
 
 /* The matrix stack's current matrix: `cur` of the MtxStack that
  * src/game/maths.c declares at gMtxStack. */
-extern MtxF    D_80284D74;
 
 extern void mtxStackCopyTop(void);
 extern void meshDrawColour2(MdlNode *m);
 extern void meshDraw(MdlNode *m);
 extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
 
-/* Draws one node of an actor's model and recurses into its child (unk34) and
- * its sibling (unk38). The three key tracks are sampled at `t` -- position,
+/* Draws one node of an actor's model and recurses into its child (child) and
+ * its sibling (next). The three key tracks are sampled at `t` -- position,
  * scale, rotation, each a binary search for the key followed by the linear
- * scan func_80145298 has on its own -- and composed into
+ * scan playerOrientFromNode has on its own -- and composed into
  * translate * rotate * scale on the matrix stack. Then the render state the
  * node's flags ask for is brought up to date (or, in the reflection pass
- * D_801EC7E4, just the node's alpha set as the primitive colour), the matrix
+ * gDrawPass3, just the node's alpha set as the primitive colour), the matrix
  * is converted and loaded, and the node's display list or its deform mesh is
  * drawn. After that the points riding the node (Sub, unk3C) are given their
  * size, alpha and world position, and the matrix is popped again. With
@@ -743,7 +733,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
     sx = 1.0f;
     sy = 1.0f;
     sz = 1.0f;
-    if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
+    if (sDrawNoStatMtx == 1 || gDrawUseStatMtx == 0) {
         i1 = -1;
         if (m->nPos >= 2) {
             lo = 0;
@@ -877,30 +867,30 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
             }
             quatSlerp(&m->rot[i1], &m->rot[i0], frac, &q);
             quatToMtx(&q, m0);
-            if (m->hit != NULL && m->hit->unk21 != 0) {
-                quatMul(&platFind(m->hit->unk21)->act.orient, &gDrawActor->orient, &q);
+            if (m->hit != NULL && m->hit->rotPlat != 0) {
+                quatMul(&platFind(m->hit->rotPlat)->act.orient, &gDrawActor->orient, &q);
             }
         } else {
             quatToMtx((Quat *)m->rot, m0);
-            if (m->hit != NULL && m->hit->unk21 != 0) {
-                quatMul(&platFind(m->hit->unk21)->act.orient, &gDrawActor->orient, (Quat *)m->rot);
+            if (m->hit != NULL && m->hit->rotPlat != 0) {
+                quatMul(&platFind(m->hit->rotPlat)->act.orient, &gDrawActor->orient, (Quat *)m->rot);
             }
         }
 
-        guTranslateF(m2, px * gDrawScale.unk00 * gMdlScale[gMdlDepth].unk00,
-                          py * gDrawScale.unk04 * gMdlScale[gMdlDepth].unk04,
-                          pz * gDrawScale.unk08 * gMdlScale[gMdlDepth].unk08);
+        guTranslateF(m2, px * gDrawScale.x * gMdlScale[gMdlDepth].x,
+                          py * gDrawScale.y * gMdlScale[gMdlDepth].y,
+                          pz * gDrawScale.z * gMdlScale[gMdlDepth].z);
         m0[12] = m2[12];
         m0[13] = m2[13];
         m0[14] = m2[14];
         m0[15] = m2[15];
         mtxStackPush(m0);
-        guScaleF(m1, sx * gDrawScale.unk00, sy * gDrawScale.unk04, sz * gDrawScale.unk08);
+        guScaleF(m1, sx * gDrawScale.x, sy * gDrawScale.y, sz * gDrawScale.z);
         mtxStackPush(m1);
     }
 
     gDrawStateDirty = 0;
-    if (D_801EC7E4 == 0) {
+    if (gDrawPass3 == 0) {
         if (m->flags.h.h32 & MDL_FLAG_TOGGLE4) {
             if (gRenderTexEdge == 0) {
                 gRenderTexEdge = 1;
@@ -943,11 +933,11 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         gDPSetPrimColor(gDisplayListHead++, 0, 0, 0xFF, 0xFF, 0xFF, m->alpha);
     }
 
-    if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
+    if (sDrawNoStatMtx == 1 || gDrawUseStatMtx == 0) {
         mtxStackCopyTop();
-        guMtxF2L(D_80284D74.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);
-        if (D_801EC87C == 1 && gDrawStatMtx != NULL) {
-            guMtxF2L(D_80284D74.m, gDrawStatMtx);
+        guMtxF2L(gMtxStack.cur.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);
+        if (sDrawNoStatMtx == 1 && gDrawStatMtx != NULL) {
+            guMtxF2L(gMtxStack.cur.m, gDrawStatMtx);
         }
         gSPMatrix(gDisplayListHead++, OS_K0_TO_PHYSICAL((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++),
                   G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
@@ -981,18 +971,18 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
 
     if (m->nSub > 0) {
         for (k = 0; k < m->nSub; k++) {
-            part = m->sub[k].unk04;
+            part = m->sub[k].spr;
             if (part != NULL) {
-                part->scaleX = (s32)((f32)m->sub[k].unk0E * gDrawScale.unk00 * sx);
-                m->sub[k].unk04->scaleY = (s32)((f32)m->sub[k].unk10 * gDrawScale.unk04 * sy);
+                part->scaleX = (s32)((f32)m->sub[k].width * gDrawScale.x * sx);
+                m->sub[k].spr->scaleY = (s32)((f32)m->sub[k].height * gDrawScale.y * sy);
                 sa = m->alpha * gDrawActor->alpha / 100;
-                m->sub[k].unk04->a = (sa < 0x100) ? sa : 0xFF;
+                m->sub[k].spr->a = (sa < 0x100) ? sa : 0xFF;
                 if (sa >= 0xFF) {
-                    m->sub[k].unk04->flags = m->sub[k].unk04->flags & ~SPR_FLAG_LATE;
+                    m->sub[k].spr->flags = m->sub[k].spr->flags & ~SPR_FLAG_LATE;
                 } else {
-                    m->sub[k].unk04->flags = m->sub[k].unk04->flags | SPR_FLAG_LATE;
+                    m->sub[k].spr->flags = m->sub[k].spr->flags | SPR_FLAG_LATE;
                 }
-                guMtxXFMF(D_80284D74.m, (f32)m->sub->unk08, (f32)m->sub->unk0A, (f32)m->sub->unk0C,
+                guMtxXFMF(gMtxStack.cur.m, (f32)m->sub->x, (f32)m->sub->y, (f32)m->sub->z,
                           &pos.x, &pos.y, &pos.z);
                 part->pos = pos;
             }
@@ -1000,24 +990,24 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
     }
 
     if (m->hit != NULL) {
-        guMtxXFMF(D_80284D74.m, 0.0f, 0.0f, 0.0f, &pos.x, &pos.y, &pos.z);
-        m->hit->unk0C = m->hit->unk00;
-        m->hit->unk00 = pos;
-        if (m->hit->unk20 != 0) {
-            plat = platFind(m->hit->unk20);
+        guMtxXFMF(gMtxStack.cur.m, 0.0f, 0.0f, 0.0f, &pos.x, &pos.y, &pos.z);
+        m->hit->prevPos = m->hit->pos;
+        m->hit->pos = pos;
+        if (m->hit->posPlat != 0) {
+            plat = platFind(m->hit->posPlat);
             plat->act.pos = pos;
         }
     }
 
     gSPPopMatrix(gDisplayListHead++, G_MTX_MODELVIEW);
     gMtxLoadDepth--;
-    if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
+    if (sDrawNoStatMtx == 1 || gDrawUseStatMtx == 0) {
         mtxStackPop();
         if (m->child != NULL) {
             gMdlDepth++;
-            gMdlScale[gMdlDepth].unk00 = sx;
-            gMdlScale[gMdlDepth].unk04 = sy;
-            gMdlScale[gMdlDepth].unk08 = sz;
+            gMdlScale[gMdlDepth].x = sx;
+            gMdlScale[gMdlDepth].y = sy;
+            gMdlScale[gMdlDepth].z = sz;
             mdlDrawNode(m->child, t, c, d);
             gMdlDepth--;
         }
@@ -1141,7 +1131,7 @@ void meshScrollUv(Actor *a, f32 sx, f32 sz) {
 
 /* Animates a deform mesh: for each triangle and each of its three vertices,
  * feeds the vertex through the wave table and accumulates the result into
- * that vertex's u16 pair. D_801EC8F0 selects between the additive "ripple"
+ * that vertex's u16 pair. sMeshWaveAbsolute selects between the additive "ripple"
  * pass and the absolute "flow" pass, which rebases each pair off the stored
  * base pair instead of adding to it. */
 void meshWaveUv(MdlNode *m) {
@@ -1154,7 +1144,7 @@ void meshWaveUv(MdlNode *m) {
 
     wave = m->mesh->uvs;
     base = m->mesh->uvsSaved;
-    if (D_801EC8F0 == 0) {
+    if (sMeshWaveAbsolute == 0) {
         for (i = 0; i < m->mesh->count; i++) {
             for (j = 0; j < 3; j++) {
                 v = &m->mesh->verts[m->mesh->tris[i].v[j]];
@@ -1169,8 +1159,8 @@ void meshWaveUv(MdlNode *m) {
         for (i = 0; i < m->mesh->count; i++) {
             for (j = 0; j < 3; j++) {
                 v = &m->mesh->verts[m->mesh->tris[i].v[j]];
-                wave->u = (u32)((f32)base->u + sineWave(20.0f, (v->x + v->z) / D_801EC8E8, gModeFrames) * 300.0f);
-                wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, gModeFrames) * 300.0f);
+                wave->u = (u32)((f32)base->u + sineWave(20.0f, (v->x + v->z) / sMeshWaveUDiv, gModeFrames) * 300.0f);
+                wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / sMeshWaveVDiv + 37.699111848, gModeFrames) * 300.0f);
                 wave++;
                 base++;
             }
@@ -1197,7 +1187,7 @@ static s32 actorInRange(Actor *a) {
  * for position, through quatSlerp for the quaternion) and the result is
  * composed into the matrix mtxToQuat publishes. A track with fewer than
  * two keys just uses its first key. */
-void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt) {
+void playerOrientFromNode(Anim *o, f32 t, s16 lo, s16 hi, f32 dt) {
     Quat q;
     f32 m0[16];
     f32 m1[16];
@@ -1274,5 +1264,5 @@ void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt) {
     guRotateF(m1, 180.0f, 0.0f, 1.0f, 0.0f);
     guMtxCatF(m0, m1, m0);
     guMtxCatF(m1, m0, m0);
-    mtxToQuat(m0, D_80290374);
+    mtxToQuat(m0, &gPlayerActor.orient);
 }

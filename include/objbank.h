@@ -77,10 +77,10 @@ typedef struct {
     s32 unk00;
     s32 unk04;
     s32 unk08;
-    s32 unk0C;
+    s32 root;
     s32 unk10;
     s32 unk14;
-    s32 unk18;
+    s32 anim;
     s32 unk1C;
     s32 unk20;
     s32 unk24;
@@ -92,7 +92,7 @@ typedef struct {
     s32 unk3C;
     s32 unk40;
     s32 unk44;
-    s32 unk48;
+    s32 segs;
 } Unk80150EA4Obj;
 
 /* DmaWord: one definition for 2 files (8014F400, 80150110). The text is src/game/objbank.c's. */
@@ -103,16 +103,16 @@ typedef struct { u8 r, g, b, a; } RGBA;
 
 /* S1: one definition for 2 files (8014F400, 80150110). The text is src/game/objbank.c's. */
 struct S1 {
-    s16 unk00;
-    s16 unk02;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0C;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
+    s16 count;
+    s16 numVerts;
+    s32 verts;
+    s32 tris;
+    s32 colours;
+    s32 uvs;
+    s32 uvsSaved;
+    s32 colours2;
     s32 unk1C;
-    Texture **unk20;
+    Texture **textures;
 };
 
 /* Unk80151EC0: one definition for 2 files (8014F400, 80150110). The text is src/game/objbank.c's. */
@@ -124,7 +124,7 @@ typedef struct {
 
 /* Unk80152220: one definition for 2 files (8014F400, 80150110). The text is src/game/objbank.c's. */
 struct Unk80152220 {
-    s32 unk00;
+    s32 key;
     s8 pad04[0x30];
     struct Unk80152220 *child;
     struct Unk80152220 *next;
@@ -170,7 +170,6 @@ void texLoad(Texture *tex);
 void stopDrawing(char *requester);
 void startDrawing(char *requester);
 
-extern u8 D_801EC879;
 extern s32 gOftcCount;
 extern ObjBank gObjBanks[OBJ_BANK_SLOTS];
 

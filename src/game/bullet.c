@@ -479,7 +479,7 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 flash) {
             off.y = 0.0f;
             off.z = k->offset[i].z;
             vec3RotateQuat(&off, &off, &src->orient);
-            b->act.pos = (src->col->spheres + (s32)k->offset[i].x)->unk00;
+            b->act.pos = (src->col->spheres + (s32)k->offset[i].x)->pos;
             b->act.pos.x += off.x;
             b->act.pos.y += off.y;
             b->act.pos.z += off.z;
@@ -624,7 +624,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
         case BULLET_GBALL2:
             sfxPlayAt(0x1B, &b->act.pos, 0x50, randInt(0x18) + 0x74);
         case BULLET_GBALL:
-            s = b->act.col->spheres[0].unk18 * 0.05 / 9.0;
+            s = b->act.col->spheres[0].radius * 0.05 / 9.0;
             b->act.scale.x = s;
             b->act.scale.y = s;
             b->act.scale.z = s;
@@ -700,7 +700,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.scale.z *= 0.3;
             b->act.orient = gQuatIdentity;
             actorSquash(&b->act, &gUpAxisAngle.xyz, 0.1f, b->act.beh->squashMax);
-            b->act.col->spheres[0].unk18 = b->act.col->spheres[0].unk1C / 8.0f;
+            b->act.col->spheres[0].radius = b->act.col->spheres[0].targetRadius / 8.0f;
             b->act.beh->sphereRate = 0.5f;
             b->act.shadow->alpha = 0;
             b->act.shadow->alphaTo = 0xB4;
@@ -728,7 +728,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             d.z = randInt(11) - 5;
             vec3Normalize(&d);
             actorSquash(&b->act, &d, 0.07f, b->act.beh->squashMax);
-            b->act.col->spheres[0].unk18 = b->act.col->spheres[0].unk1C / 6.0f;
+            b->act.col->spheres[0].radius = b->act.col->spheres[0].targetRadius / 6.0f;
             b->act.beh->sphereRate = 0.2f;
             b->act.shadow->alpha = 0;
             b->act.shadow->alphaTo = 0xB4;
@@ -823,7 +823,7 @@ Bullet *bulletNew(s16 kind) {
     b->homing = k->homing;
     b->act.beh->maxSpeed = k->unkA8;
     if (b->act.col != NULL) {
-        b->act.col->spheres[0].unk18 = b->act.col->spheres[0].unk1C = b->act.radius = k->radius;
+        b->act.col->spheres[0].radius = b->act.col->spheres[0].targetRadius = b->act.radius = k->radius;
     }
     b->act.damping = k->unkAC;
     b->act.beh->damping = k->unkAC;
@@ -1178,8 +1178,8 @@ static s32 bulletSnowballUpdate(Bullet *o) {
                 gBallState.kind != BALL_KIND_CBALL) {
                 powerUpStart(POWERUP_SNOW, 1);
             }
-            gBall.col->spheres[0].unk1C = (gBall.col->spheres[0].unk1C + 3.0f < 18.0f)
-                                           ? gBall.col->spheres[0].unk1C + 3.0f : 18.0f;
+            gBall.col->spheres[0].targetRadius = (gBall.col->spheres[0].targetRadius + 3.0f < 18.0f)
+                                           ? gBall.col->spheres[0].targetRadius + 3.0f : 18.0f;
             gBall.prevVel.x = gBall.prevVel.y = gBall.prevVel.z =
                 gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
             return 1;
@@ -1286,7 +1286,7 @@ static s32 bulletBombUpdate(Bullet *b) {
             sfxPlayAt(0x63, &b->act.pos, 0xFF, 0x80);
             quakeStartAt(&b->act.pos, 0x32, 3000.0f, 0.0f, 1, 6);
             b->act.scale.x = b->act.scale.y = b->act.scale.z = 0.0f;
-            b->act.model = D_8029F0F0;
+            b->act.model = gExplosionModel;
             b->act.flags &= ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD);
         }
         if (D_801F1A6C / 2.0f < b->act.timer) {
@@ -1378,7 +1378,7 @@ static s32 bulletBubble1Update(Bullet *b) {
     b->act.vel.x *= gBulletKinds[b->kind].accel + 1.0f;
     b->act.vel.z *= gBulletKinds[b->kind].accel + 1.0f;
     if (b->act.scale.x != D_801F1A7C) {
-        s = b->act.col->spheres[0].unk18 * D_801F1A7C / b->act.col->spheres[0].unk1C;
+        s = b->act.col->spheres[0].radius * D_801F1A7C / b->act.col->spheres[0].targetRadius;
         b->act.scale.x = b->act.scale.y = b->act.scale.z = s;
         b->act.shadow->size = b->act.radius * 0.85;
     }
@@ -1418,7 +1418,7 @@ static s32 bulletBubble2Update(Bullet *b) {
         return 1;
     }
     if (b->act.scale.x != D_801F1A84) {
-        s = b->act.col->spheres[0].unk18 * D_801F1A84 / b->act.col->spheres[0].unk1C;
+        s = b->act.col->spheres[0].radius * D_801F1A84 / b->act.col->spheres[0].targetRadius;
         b->act.scale.x = b->act.scale.y = b->act.scale.z = s;
         b->act.shadow->size = b->act.radius * 0.85;
     }
@@ -1875,16 +1875,16 @@ void nmeAddEffectTime(Actor *t, s16 effect, s16 delta) {
         case NME_EFFECT_FROG:
             if (gGameState[0].level == LEVEL_PIRATES_BOSS) {
                 if (t->kind == NME_SPANK) {
-                    t->col->spheres[7].unk1C = t->beh->sphereRadius;
+                    t->col->spheres[7].targetRadius = t->beh->sphereRadius;
                     gNmes[t->stats->enemyIndex].ai.effectTime[effect] = 0;
                 } else if (gNmes[1].ai.effectTime[NME_EFFECT_FROG] == 0 && gNmes[2].ai.effectTime[NME_EFFECT_FROG] == 0) {
-                    gNmes[0].actor.col->spheres[7].unk1C = gNmes[0].actor.beh->sphereRadius;
+                    gNmes[0].actor.col->spheres[7].targetRadius = gNmes[0].actor.beh->sphereRadius;
                     gNmes[0].ai.effectTime[NME_EFFECT_FROG] = 0;
                 } else {
                     gNmes[t->stats->enemyIndex].ai.effectTime[effect] = 50;
                 }
             } else if (t->kind == NME_KLOSET || t->kind == NME_ROBOT) {
-                t->col->spheres[0].unk1C = t->beh->sphereRadius;
+                t->col->spheres[0].targetRadius = t->beh->sphereRadius;
                 gNmes[t->stats->enemyIndex].ai.effectTime[effect] = 0;
             }
             break;

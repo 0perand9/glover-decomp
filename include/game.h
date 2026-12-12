@@ -284,6 +284,6 @@ extern Gfx gScreenSprDl0[];
 extern Fog D_8028D7E0;
 extern Actor gFadePlane;
 extern Actor gFadeStar;
-extern u8 D_802B0D10;
+extern u8 gHeap;
 
 #endif /* GAME_H */

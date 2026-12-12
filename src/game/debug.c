@@ -46,19 +46,13 @@ Texture *gTexAiWake;
 Texture *gTexBlastRing;
 Texture gFadeTex[1];
 Texture *gTexGlovePrint;
-Actor D_80297940[3];
+Actor gBallSphereActors[3];
 u32 gCheatsOn;
 Texture *gTexAiRipple;
 
 
-typedef struct Rec {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ u8 pad08[0x14];
-} Rec;
-
 typedef struct Slot {
-    /* 0x00 */ s32 unk00;
+    /* 0x00 */ s32 flags;
     /* 0x04 */ u8 pad04[0x4C];
 } Slot;
 
@@ -75,7 +69,6 @@ static Plat *sDebugWarpPlat = NULL;
 static s32 sBlurBias = 2;
 static s32 sScreenShotCount = 0;
 
-extern Rec D_801EAA48[];
 extern Slot gActBehFlags[];
 extern char D_802846F8[];
 extern Level gLevels[];
@@ -86,8 +79,8 @@ extern s32 sprintf(void *buf, void *fmt, ...);
 
 static void debugControls(void);
 static void takeScreenShot(void);
-static void func_80181FC4(MdlNode *node);
-static void func_80182018(Actor *actor);
+static void mdlSetTranslucent(MdlNode *node);
+static void actorSetTranslucent(Actor *actor);
 
 /* The rcsid pair stays ahead of everything that emits rodata. */
 #ident "$Revision: 1.17 $"
@@ -96,7 +89,7 @@ static void func_80182018(Actor *actor);
 /* Once a frame, from the in-level modes: the debug keys, the pause menu and
  * the cheat-code display, then (unless frozen) the look-at point 100 units
  * ahead of the eye along its pitch and yaw. */
-void func_80180A80(void) {
+void levelLateUpdate(void) {
     Vec3f dir;
 
     debugControls();
@@ -105,7 +98,7 @@ void func_80180A80(void) {
     if (gCheatsOn & CHEAT_BIT(CHEAT_CONTROL_BALL)) {
         ballCamModeEnter();
     }
-    if (gCamera.unk1A4 == 0 && gWorldFrozen == 0) {
+    if (gCamera.tracking == 0 && gWorldFrozen == 0) {
         dir.x = 0.0f;
         dir.y = 0.0f;
         dir.z = 100.0f;
@@ -230,7 +223,7 @@ static void debugControls(void) {
         gCamera.lookAt.pos.z += gPlayerActor.pos.z;
     }
     if (gPads[4].pressed[PAD_L]) {
-        D_801EAA48[gSaveSlotIndex].unk00 = D_801EAA48[gSaveSlotIndex].unk04 = -1;
+        gSaveSlots[gSaveSlotIndex].levelsDone = gSaveSlots[gSaveSlotIndex].levelsAllGaribs = -1;
     }
     if (gPads[4].pressed[PAD_Z]) {
         gProfDisplay = (gProfDisplay + 1) % 3;
@@ -306,7 +299,7 @@ static void debugControls(void) {
                     act->vel.x = act->vel.y = act->vel.z = 0.0f;
                     act->prevPos = act->pos;
                     D_801EFCFC = 0;
-                    gBall.flags = gActBehFlags[gBallState.kind].unk00;
+                    gBall.flags = gActBehFlags[gBallState.kind].flags;
                 }
             }
         }
@@ -334,7 +327,7 @@ static void debugControls(void) {
                         D_802846F8[i] = '_';
                     }
                 }
-                D_801FAA18 = PCopen(D_802846F8, 0);
+                gDemoFile = PCopen(D_802846F8, 0);
                 /* `i` again, as the ROM requires: notes/matching/debug.md. */
                 i = (u8 *)gDemoCursor - (u8 *)gDemoRecord;
                 if (i & 0xF) {
@@ -342,8 +335,8 @@ static void debugControls(void) {
                     i += 0x10 - i % 0x10;
                 }
                 *(s32 *)gDemoRecord = i;
-                PCwrite(D_801FAA18, gDemoRecord, i);
-                PCclose(D_801FAA18);
+                PCwrite(gDemoFile, gDemoRecord, i);
+                PCclose(gDemoFile);
                 jfree(&gDemoRecord);
                 gDemoMode = 0;
             }
@@ -451,7 +444,7 @@ static void takeScreenShot(void) {
  * the fog colour): the first and third darken, t / (k * (1 - t/255) + 1),
  * the second brightens, t + k * (1 - t/255) * t; each is clamped to 255.
  * The variables are the ROM's: notes/matching/debug.md. */
-void func_80181DC8(u8 *red, u8 *green, u8 *blue) {
+void colourTintGreen(u8 *red, u8 *green, u8 *blue) {
     u8 r;
     u8 g;
     u8 b;
@@ -504,20 +497,20 @@ void func_80181DC8(u8 *red, u8 *green, u8 *blue) {
 }
 
 /* `inline`, as the ROM shows: notes/matching/debug.md. */
-static inline void func_80181FC4(MdlNode *node) {
+static inline void mdlSetTranslucent(MdlNode *node) {
     node->flags.h.h32 |= 2;
     if (node->child != NULL) {
-        func_80181FC4(node->child);
+        mdlSetTranslucent(node->child);
     }
     if (node->next != NULL) {
-        func_80181FC4(node->next);
+        mdlSetTranslucent(node->next);
     }
 }
 
-static void func_80182018(Actor *actor) {
+static void actorSetTranslucent(Actor *actor) {
     actorUnlink(actor);
     if (actor->model != NULL) {
-        func_80181FC4(actor->model->root);
+        mdlSetTranslucent(actor->model->root);
     }
     actorLink(actor);
 }

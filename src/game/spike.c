@@ -59,7 +59,7 @@ void spikesUpdate(void) {
             if (a == &gPlayerActor) {
                 if (VEC_LEN_XZ(&gPlayerActor.vel) > 1.6
                     || gPlayerActor.col->onGround == 0) {
-                    if (vec3Dist(&a->pos, &pos) < gPlayerActor.col->spheres[0].unk18 + 1.0 + gSpikeReach) {
+                    if (vec3Dist(&a->pos, &pos) < gPlayerActor.col->spheres[0].radius + 1.0 + gSpikeReach) {
                         playerDamage(0, 1);
                     }
                 }
@@ -70,7 +70,7 @@ void spikesUpdate(void) {
                     }
                 }
             } else if (a->kind == NME_BUGLE) {
-                if (vec3Dist(&a->pos, &pos) < a->col->spheres[0].unk18 + 4.0 + gSpikeReach) {
+                if (vec3Dist(&a->pos, &pos) < a->col->spheres[0].radius + 4.0 + gSpikeReach) {
                     nmeKill(&gNmes[a->stats->enemyIndex]);
                 }
             }

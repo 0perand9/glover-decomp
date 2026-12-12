@@ -18,7 +18,7 @@ s32 DMAGetSize(u8 *start, u8 *end);
 void DMAMemory(void *dst, u8 *start, u8 *end);
 
 /* The queue the game's PI reads wait on: osCreateMesgQueue(&gDmaMesgQ,
- * &D_802586EC, 1) in src/game/main.c. Five files; four had it as bytes. */
+ * &gDmaMesgBuf, 1) in src/game/main.c. Five files; four had it as bytes. */
 extern OSMesgQueue gDmaMesgQ;
 extern u8 gDmaIoMesg[];
 

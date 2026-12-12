@@ -68,18 +68,18 @@ struct ActShad {
  *
  * The camera's collision spheres are the same record: jalloc(10 *
  * 0x24, 1, "CamColSph") (landload.c) for gCamColSphs, gCamColSphEye and
- * gCamColSphLook, and what a model node's unk3C points to. Two files had them as
+ * gCamColSphLook, and what a model node's hit points to. Two files had them as
  * Joint (Vec3f at +0x0C, an s32 at +0x18 the loader only zeroes, an s16 at
  * +0x22); every object is byte-identical on Hit. */
 struct Hit {
-    /* 0x00 */ Vec3f unk00;          /* swc1 at 0x80191BB4; lwc1 at 0x8019B3F4 ([1]: 0x8019BACC) */
-    /* 0x0C */ Vec3f unk0C;          /* a second point: shadow.c passes an actor sphere's;
-                                      * game.c subtracts the camera spheres' unk00 from it;
-                                      * draw.c copies unk00 into a model node's */
-    /* 0x18 */ f32   unk18;          /* lwc1 at 0x8019AC4C, 0x80166328 */
-    /* 0x1C */ f32   unk1C;          /* lwc1 at 0x80167EB8; swc1 at 0x80191A78 */
-    /* 0x20 */ u8    unk20;          /* sb at 0x801A5138; [1]: sb at 0x80192C30. Stored only, as is */
-    /* 0x21 */ u8    unk21;          /* this one (sb at 0x801A5134): the sign is the files' */
+    /* 0x00 */ Vec3f pos;          /* swc1 at 0x80191BB4; lwc1 at 0x8019B3F4 ([1]: 0x8019BACC) */
+    /* 0x0C */ Vec3f prevPos;          /* a second point: shadow.c passes an actor sphere's;
+                                      * game.c subtracts the camera spheres' pos from it;
+                                      * draw.c copies pos into a model node's */
+    /* 0x18 */ f32   radius;          /* lwc1 at 0x8019AC4C, 0x80166328 */
+    /* 0x1C */ f32   targetRadius;          /* lwc1 at 0x80167EB8; swc1 at 0x80191A78 */
+    /* 0x20 */ u8    posPlat;          /* sb at 0x801A5138; [1]: sb at 0x80192C30. Stored only, as is */
+    /* 0x21 */ u8    rotPlat;          /* this one (sb at 0x801A5134): the sign is the files' */
     /* 0x22 */ s16   flags;          /* sh at 0x80191C18; lhu/sh at 0x8016981C, 0x80130F2C.
                                       * `unk22` in 80165340 (HIT_*) */
 }; /* 0x24 */
@@ -91,7 +91,7 @@ struct Hit {
 #define HIT_IGNORE_WORLD  0x04 /* skipped by the polygon (world) test */
 #define HIT_SOFT          0x08 /* a touch counts (damage, contact bit 8) but
                                 * neither pushes apart nor kills */
-#define HIT_ABSOLUTE      0x10 /* unk00 is a world position, not an offset the
+#define HIT_ABSOLUTE      0x10 /* pos is a world position, not an offset the
                                 * actor's orientation rotates */
 #define HIT_CENTRED       0x20 /* centred on the actor's position */
 
@@ -116,15 +116,15 @@ struct MdlKey {
  * actor.c), S2 (texbank.c, objbank.c), and
  * nme.c's Prim. */
 struct MdlSpr {
-    /* 0x00 */ Texture  *unk00;
-    /* 0x04 */ Spr  *unk04;
-    /* 0x08 */ s16   unk08;
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ s16   unk0E;
-    /* 0x10 */ s16   unk10;
+    /* 0x00 */ Texture  *pic;
+    /* 0x04 */ Spr  *spr;
+    /* 0x08 */ s16   x;
+    /* 0x0A */ s16   y;
+    /* 0x0C */ s16   z;
+    /* 0x0E */ s16   width;
+    /* 0x10 */ s16   height;
     /* 0x12 */ u8    pad12[4];
-    /* 0x16 */ u16   unk16;
+    /* 0x16 */ u16   flags;
 }; /* 0x18 */
 
 /* Uv: one definition for 2 files (8014F400, 80150110). The text is src/game/objbank.c's. */
@@ -153,7 +153,7 @@ struct MdlMesh {
     /* 0x02 */ s16    numVerts;
     /* 0x04 */ Vec3f *verts;
     /* 0x08 */ Tri   *tris;
-    /* 0x0C */ RGBA  *unk0C;
+    /* 0x0C */ RGBA  *colours;
     /* 0x10 */ Uv    *uvs;
     /* 0x14 */ Uv    *uvsSaved;
     /* 0x18 */ RGBA  *colours2;
@@ -185,7 +185,7 @@ struct MdlMesh {
 #define MDL_FLAG_UNLIT       0x08 /* G_LIGHTING cleared, no lightsEmit */
 #define MDL_FLAG_UV_ANIM     0x20 /* its mesh's UVs animate (meshWaveUv) */
 #define MDL_FLAG_SPIN        0x40 /* rotation track driven by the frame counter */
-#define MDL_FLAG_PASS3       0x80 /* drawn in the third pass, D_801EC7E4 set */
+#define MDL_FLAG_PASS3       0x80 /* drawn in the third pass, gDrawPass3 set */
 
 struct MdlNode {
     /* 0x00 */ s32      unk00;       /* the frame meshAnimateAll last deformed it on */
@@ -204,7 +204,7 @@ struct MdlNode {
     /* 0x30 */ union { u32 w; struct { u16 h30; u16 h32; } h; } flags;
     /* 0x34 */ struct MdlNode *child;  /* first child */
     /* 0x38 */ struct MdlNode *next;  /* next sibling */
-    /* 0x3C */ struct Hit *hit;      /* a point that rides the node; unk20/unk21 platform
+    /* 0x3C */ struct Hit *hit;      /* a point that rides the node; posPlat/rotPlat platform
                                         * numbers platFind looks up */
 }; /* 0x40 */
 
@@ -266,7 +266,7 @@ struct ActCol {
 #define ACTOR_PART_STATS  0x10
 
 void actorAllocParts(Actor *actor, s32 flags);
-void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
+void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 parts);
 void loadCommonModels(void);
 void buildStatMtx(void);
 void drawScene(void);
@@ -286,9 +286,9 @@ extern s32 gFrameMtxCount;
  * that each is one object with its count): chained through unk10/unk14,
  * unk08/unk0C and unk00/unk04 in that order. They are NOT contiguous: the
  * second ends at 0x8026A140 and the third starts at 0x8026A148, with two
- * symbols of their own, D_8026A140 and gDrawUseStatMtx, between. */
+ * symbols of their own, gRelocNode and gDrawUseStatMtx, between. */
 extern ActorList D_80269F70;
 
-extern struct ActSkel *D_8029F0F0;
+extern struct ActSkel *gExplosionModel;
 
 #endif /* DRAW_H */

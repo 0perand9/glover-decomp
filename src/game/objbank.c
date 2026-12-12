@@ -55,48 +55,48 @@ ObjBank gObjBanks[OBJ_BANK_SLOTS];
 typedef struct Obj {
     s32 unk00;
     u8  name[0x10];
-    S1 *unk14;
-    s32 unk18;
-    s32 unk1C;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    MdlSpr *unk2C;
+    S1 *mesh;
+    s32 dl;
+    s32 scale;
+    s32 pos;
+    s32 rot;
+    s32 nSub;
+    MdlSpr *sub;
     s32 unk30;
-    struct Obj *unk34;
-    struct Obj *unk38;
+    struct Obj *child;
+    struct Obj *next;
 } Obj;
 
 extern u8 D_802846F8[];
 
 #define EMIT_80153588(vi, fld)                              \
-    sp2C = sp28 + sp34->fld;                       \
-    sp4C = sp50 + sp34->fld;                       \
-    gVtxHead[vi].v.ob[0] = sp2C->x;              \
-    gVtxHead[vi].v.ob[1] = sp2C->y;              \
-    gVtxHead[vi].v.ob[2] = sp2C->z;              \
+    vert = verts + t->fld;                       \
+    col = cols + t->fld;                       \
+    gVtxHead[vi].v.ob[0] = vert->x;              \
+    gVtxHead[vi].v.ob[1] = vert->y;              \
+    gVtxHead[vi].v.ob[2] = vert->z;              \
     gVtxHead[vi].v.flag = 0;                     \
-    gVtxHead[vi].v.tc[0] = sp24->u;              \
-    gVtxHead[vi].v.tc[1] = (sp24++)->v;          \
-    gVtxHead[vi].v.cn[0] = sp4C->r;              \
-    gVtxHead[vi].v.cn[1] = sp4C->g;              \
-    gVtxHead[vi].v.cn[2] = sp4C->b;              \
-    gVtxHead[vi].v.cn[3] = D_801EC879;
+    gVtxHead[vi].v.tc[0] = uv->u;              \
+    gVtxHead[vi].v.tc[1] = (uv++)->v;          \
+    gVtxHead[vi].v.cn[0] = col->r;              \
+    gVtxHead[vi].v.cn[1] = col->g;              \
+    gVtxHead[vi].v.cn[2] = col->b;              \
+    gVtxHead[vi].v.cn[3] = gDrawAlpha;
 
 #define GVTXW0(n) ((((((n) * 3) << 10) | ((((n) * 3) << 4) - 1)) & 0xFFFF) | (G_VTX << 24))
 #define TRI1(v0, v1, v2) (((((v0) * 2) & 0xFF) << 16) | ((((v1) * 2) & 0xFF) << 8) | (((v2) * 2) & 0xFF))
 #define EMIT(vi, fld)                              \
-    sp2C = sp28 + sp34->fld;                       \
-    gVtxHead[vi].v.ob[0] = sp2C->x;              \
-    gVtxHead[vi].v.ob[1] = sp2C->y;              \
-    gVtxHead[vi].v.ob[2] = sp2C->z;              \
+    vert = verts + t->fld;                       \
+    gVtxHead[vi].v.ob[0] = vert->x;              \
+    gVtxHead[vi].v.ob[1] = vert->y;              \
+    gVtxHead[vi].v.ob[2] = vert->z;              \
     gVtxHead[vi].v.flag = 0;                     \
-    gVtxHead[vi].v.tc[0] = sp24->u;              \
-    gVtxHead[vi].v.tc[1] = (sp24++)->v;          \
-    gVtxHead[vi].v.cn[0] = sp4C->r;              \
-    gVtxHead[vi].v.cn[1] = sp4C->g;              \
-    gVtxHead[vi].v.cn[2] = sp4C->b;              \
-    gVtxHead[vi].v.cn[3] = D_801EC879;
+    gVtxHead[vi].v.tc[0] = uv->u;              \
+    gVtxHead[vi].v.tc[1] = (uv++)->v;          \
+    gVtxHead[vi].v.cn[0] = col->r;              \
+    gVtxHead[vi].v.cn[1] = col->g;              \
+    gVtxHead[vi].v.cn[2] = col->b;              \
+    gVtxHead[vi].v.cn[3] = gDrawAlpha;
 
 extern Vtx *gVtxHead;
 
@@ -211,369 +211,369 @@ static void mdlRelocate(Obj *node, s32 base) {
     s32 i;
     u8 buf[16];
 
-    sp = (s32) node->unk14;
+    sp = (s32) node->mesh;
     if (sp != 0) {
-        node->unk14 = (S1 *) objReloc((s32) node->unk14, base);
-        node->unk14->unk04 = objReloc(node->unk14->unk04, base);
-        if (node->unk14->unk00 != 0) {
-            node->unk14->unk08 = objReloc(node->unk14->unk08, base);
-            if (node->unk14->unk0C != 0) {
-                node->unk14->unk0C = objReloc(node->unk14->unk0C, base);
+        node->mesh = (S1 *) objReloc((s32) node->mesh, base);
+        node->mesh->verts = objReloc(node->mesh->verts, base);
+        if (node->mesh->count != 0) {
+            node->mesh->tris = objReloc(node->mesh->tris, base);
+            if (node->mesh->colours != 0) {
+                node->mesh->colours = objReloc(node->mesh->colours, base);
             }
-            if (node->unk14->unk10 != 0) {
-                node->unk14->unk10 = objReloc(node->unk14->unk10, base);
+            if (node->mesh->uvs != 0) {
+                node->mesh->uvs = objReloc(node->mesh->uvs, base);
                 sprintf(buf, "OFTC%d", gOftcCount++);
-                node->unk14->unk14 = jalloc(node->unk14->unk00 * 12, 1, buf);
-                memcpy((void *) node->unk14->unk14, (void *) node->unk14->unk10, node->unk14->unk00 * 12);
+                node->mesh->uvsSaved = jalloc(node->mesh->count * 12, 1, buf);
+                memcpy((void *) node->mesh->uvsSaved, (void *) node->mesh->uvs, node->mesh->count * 12);
             }
-            if (node->unk14->unk1C != 0) {
-                node->unk14->unk1C = objReloc(node->unk14->unk1C, base);
+            if (node->mesh->unk1C != 0) {
+                node->mesh->unk1C = objReloc(node->mesh->unk1C, base);
             }
-            if (node->unk14->unk20 != 0) {
-                node->unk14->unk20 = (Texture **) objReloc((s32) node->unk14->unk20, base);
-                for (i = 0; i < node->unk14->unk00; i++) {
-                    texFind(&node->unk14->unk20[i], (s32) node->unk14->unk20[i], 1);
+            if (node->mesh->textures != 0) {
+                node->mesh->textures = (Texture **) objReloc((s32) node->mesh->textures, base);
+                for (i = 0; i < node->mesh->count; i++) {
+                    texFind(&node->mesh->textures[i], (s32) node->mesh->textures[i], 1);
                 }
             }
         }
-        if (node->unk14->unk18 != 0) {
-            node->unk14->unk18 = objReloc(node->unk14->unk18, base);
+        if (node->mesh->colours2 != 0) {
+            node->mesh->colours2 = objReloc(node->mesh->colours2, base);
         }
     }
-    sp = (s32) node->unk2C;
+    sp = (s32) node->sub;
     if (sp != 0) {
-        node->unk2C = (MdlSpr *) objReloc((s32) node->unk2C, base);
-        for (i = 0; i < node->unk28; i++) {
-            texFind(&node->unk2C[i].unk00, (s32) node->unk2C[i].unk00, 1);
+        node->sub = (MdlSpr *) objReloc((s32) node->sub, base);
+        for (i = 0; i < node->nSub; i++) {
+            texFind(&node->sub[i].pic, (s32) node->sub[i].pic, 1);
         }
     }
-    sp = node->unk18;
+    sp = node->dl;
     if (sp != 0) {
-        node->unk18 = objReloc(node->unk18, base);
+        node->dl = objReloc(node->dl, base);
     }
-    sp = node->unk1C;
+    sp = node->scale;
     if (sp != 0) {
-        node->unk1C = objReloc(node->unk1C, base);
+        node->scale = objReloc(node->scale, base);
     }
-    sp = node->unk20;
+    sp = node->pos;
     if (sp != 0) {
-        node->unk20 = objReloc(node->unk20, base);
+        node->pos = objReloc(node->pos, base);
     }
-    sp = node->unk24;
+    sp = node->rot;
     if (sp != 0) {
-        node->unk24 = objReloc(node->unk24, base);
+        node->rot = objReloc(node->rot, base);
     }
-    sp = (s32) node->unk34;
+    sp = (s32) node->child;
     if (sp != 0) {
-        node->unk34 = (Obj *) objReloc((s32) node->unk34, base);
+        node->child = (Obj *) objReloc((s32) node->child, base);
     }
-    sp = (s32) node->unk38;
+    sp = (s32) node->next;
     if (sp != 0) {
-        node->unk38 = (Obj *) objReloc((s32) node->unk38, base);
+        node->next = (Obj *) objReloc((s32) node->next, base);
     }
-    if (node->unk18 != 0) {
-        dlRelocate(node->unk18, base, node);
+    if (node->dl != 0) {
+        dlRelocate(node->dl, base, node);
     }
-    if (node->unk34 != 0) {
-        mdlRelocate(node->unk34, base);
+    if (node->child != 0) {
+        mdlRelocate(node->child, base);
     }
-    if (node->unk38 != 0) {
-        mdlRelocate(node->unk38, base);
+    if (node->next != 0) {
+        mdlRelocate(node->next, base);
     }
 }
 
 /* DMA object bank `bank` into a free slot and relocate its models. */
 void objBankLoad(s32 bank) {
-    s32 sp10;
-    u8 *sp14;
-    u8 *sp18;
-    s32 sp1C;
+    s32 data;
+    u8 *romStart;
+    u8 *romEnd;
+    s32 size;
     s16 i;
     s16 j;
-    s32 sp24;
-    Unk80150EA4Obj *sp28;
+    s32 obj;
+    Unk80150EA4Obj *entry;
 
     i = -1;
     j = 0;
     switch (bank) {
     case OBJ_BANK_TWEEN:
-        sp14 = D_B03CB680;
-        sp18 = D_B03CFB40;
+        romStart = D_B03CB680;
+        romEnd = D_B03CFB40;
         sprintf(D_802846F8, "TWEEN");
         break;
     case OBJ_BANK_SYSTEM:
-        sp14 = D_B047D680;
-        sp18 = D_B047DA80;
+        romStart = D_B047D680;
+        romEnd = D_B047DA80;
         sprintf(D_802846F8, "SYSTEM");
         break;
     case OBJ_BANK_WAYROOM:
-        sp14 = D_B0402540;
-        sp18 = D_B040A540;
+        romStart = D_B0402540;
+        romEnd = D_B040A540;
         sprintf(D_802846F8, "WAYROOM");
         break;
     case OBJ_BANK_OUTRO:
-        sp14 = D_B046B180;
-        sp18 = D_B047D680;
+        romStart = D_B046B180;
+        romEnd = D_B047D680;
         sprintf(D_802846F8, "OUTRO");
         break;
     case OBJ_BANK_PRESENTATION:
-        sp14 = D_B047DA80;
-        sp18 = D_B0485880;
+        romStart = D_B047DA80;
+        romEnd = D_B0485880;
         sprintf(D_802846F8, "PRESENTATION");
         break;
     case OBJ_BANK_FLYTHRU:
-        sp14 = D_B0485880;
-        sp18 = D_B0492500;
+        romStart = D_B0485880;
+        romEnd = D_B0492500;
         sprintf(D_802846F8, "FLYTHRU");
         break;
     case OBJ_BANK_INTRO:
-        sp14 = D_B03E15C0;
-        sp18 = D_B0402540;
+        romStart = D_B03E15C0;
+        romEnd = D_B0402540;
         sprintf(D_802846F8, "INTRO");
         break;
     case OBJ_BANK_HUB_SHARED:
-        sp14 = D_B037A100;
-        sp18 = D_B037EF00;
+        romStart = D_B037A100;
+        romEnd = D_B037EF00;
         sprintf(D_802846F8, "HUB_SHARED");
         break;
     case OBJ_BANK_HUB_PART1:
-        sp14 = D_B037EF00;
-        sp18 = D_B038BC40;
+        romStart = D_B037EF00;
+        romEnd = D_B038BC40;
         sprintf(D_802846F8, "HUB_PART1");
         break;
     case OBJ_BANK_HUB_PART2:
-        sp14 = D_B040A540;
-        sp18 = D_B0417340;
+        romStart = D_B040A540;
+        romEnd = D_B0417340;
         sprintf(D_802846F8, "HUB_PART2");
         break;
     case OBJ_BANK_HUB_PART3:
-        sp14 = D_B0417340;
-        sp18 = D_B04239C0;
+        romStart = D_B0417340;
+        romEnd = D_B04239C0;
         sprintf(D_802846F8, "HUB_PART3");
         break;
     case OBJ_BANK_HUB_PART4:
-        sp14 = D_B04239C0;
-        sp18 = D_B0430040;
+        romStart = D_B04239C0;
+        romEnd = D_B0430040;
         sprintf(D_802846F8, "HUB_PART4");
         break;
     case OBJ_BANK_HUB_PART5:
-        sp14 = D_B0430040;
-        sp18 = D_B043C6C0;
+        romStart = D_B0430040;
+        romEnd = D_B043C6C0;
         sprintf(D_802846F8, "HUB_PART5");
         break;
     case OBJ_BANK_HUB_PART6:
-        sp14 = D_B043C6C0;
-        sp18 = D_B0448D00;
+        romStart = D_B043C6C0;
+        romEnd = D_B0448D00;
         sprintf(D_802846F8, "HUB_PART6");
         break;
     case OBJ_BANK_HUB_PART7:
-        sp14 = D_B0448D00;
-        sp18 = D_B0455640;
+        romStart = D_B0448D00;
+        romEnd = D_B0455640;
         sprintf(D_802846F8, "HUB_PART7");
         break;
     case OBJ_BANK_HUB_PART8:
-        sp14 = D_B0455640;
-        sp18 = D_B0462040;
+        romStart = D_B0455640;
+        romEnd = D_B0462040;
         sprintf(D_802846F8, "HUB_PART8");
         break;
     case OBJ_BANK_CAVE:
-        sp14 = D_B03DB380;
-        sp18 = D_B03E15C0;
+        romStart = D_B03DB380;
+        romEnd = D_B03E15C0;
         sprintf(D_802846F8, "CAVE");
         break;
     case OBJ_BANK_ASSAULT_COURSE:
-        sp14 = D_B0462040;
-        sp18 = D_B0465DC0;
+        romStart = D_B0462040;
+        romEnd = D_B0465DC0;
         sprintf(D_802846F8, "ASSAULT COURSE");
         break;
     case OBJ_BANK_GENERIC:
-        sp14 = D_B02607C0;
-        sp18 = D_B0282600;
+        romStart = D_B02607C0;
+        romEnd = D_B0282600;
         sprintf(D_802846F8, "GENERIC");
         break;
     case OBJ_BANK_ATLANTIS_SHARED:
-        sp14 = D_B0282600;
-        sp18 = D_B0287700;
+        romStart = D_B0282600;
+        romEnd = D_B0287700;
         sprintf(D_802846F8, "ATLANTIS_SHARED");
         break;
     case OBJ_BANK_ATLANTIS_L1:
-        sp14 = D_B0287700;
-        sp18 = D_B028C700;
+        romStart = D_B0287700;
+        romEnd = D_B028C700;
         sprintf(D_802846F8, "ATLANTIS_L1");
         break;
     case OBJ_BANK_ATLANTIS_L2:
-        sp14 = D_B028C700;
-        sp18 = D_B0293680;
+        romStart = D_B028C700;
+        romEnd = D_B0293680;
         sprintf(D_802846F8, "ATLANTIS_L2");
         break;
     case OBJ_BANK_ATLANTIS_L3A:
-        sp14 = D_B0293680;
-        sp18 = D_B02A0200;
+        romStart = D_B0293680;
+        romEnd = D_B02A0200;
         sprintf(D_802846F8, "ATLANTIS_L3A");
         break;
     case OBJ_BANK_ATLANTIS_BOSS:
-        sp14 = D_B02A0200;
-        sp18 = D_B02B0440;
+        romStart = D_B02A0200;
+        romEnd = D_B02B0440;
         sprintf(D_802846F8, "ATLANTIS_BOSS");
         break;
     case OBJ_BANK_ATLANTIS_BONUS:
-        sp14 = D_B02B0440;
-        sp18 = D_B02B1B40;
+        romStart = D_B02B0440;
+        romEnd = D_B02B1B40;
         sprintf(D_802846F8, "ATLANTIS_BONUS");
         break;
     case OBJ_BANK_CARNIVAL_SHARED:
-        sp14 = D_B02B1B40;
-        sp18 = D_B02B92C0;
+        romStart = D_B02B1B40;
+        romEnd = D_B02B92C0;
         sprintf(D_802846F8, "CARNIVAL_SHARED");
         break;
     case OBJ_BANK_CARNIVAL_L1:
-        sp14 = D_B02B92C0;
-        sp18 = D_B02C5980;
+        romStart = D_B02B92C0;
+        romEnd = D_B02C5980;
         sprintf(D_802846F8, "CARNIVAL_L1");
         break;
     case OBJ_BANK_CARNIVAL_L2A:
-        sp14 = D_B02C5980;
-        sp18 = D_B02CCA00;
+        romStart = D_B02C5980;
+        romEnd = D_B02CCA00;
         sprintf(D_802846F8, "CARNIVAL_L2A");
         break;
     case OBJ_BANK_CARNIVAL_L3A:
-        sp14 = D_B02CCA00;
-        sp18 = D_B02D6980;
+        romStart = D_B02CCA00;
+        romEnd = D_B02D6980;
         sprintf(D_802846F8, "CARNIVAL_L3A");
         break;
     case OBJ_BANK_CARNIVAL_BOSS:
-        sp14 = D_B02D6980;
-        sp18 = D_B02E6540;
+        romStart = D_B02D6980;
+        romEnd = D_B02E6540;
         sprintf(D_802846F8, "CARNIVAL_BOSS");
         break;
     case OBJ_BANK_CARNIVAL_BONUS:
-        sp14 = D_B02E6540;
-        sp18 = D_B02E8BC0;
+        romStart = D_B02E6540;
+        romEnd = D_B02E8BC0;
         sprintf(D_802846F8, "CARNIVAL_BONUS");
         break;
     case OBJ_BANK_PIRATES_SHARED:
-        sp14 = D_B02E8BC0;
-        sp18 = D_B02EE880;
+        romStart = D_B02E8BC0;
+        romEnd = D_B02EE880;
         sprintf(D_802846F8, "PIRATES_SHARED");
         break;
     case OBJ_BANK_PIRATES_L1:
-        sp14 = D_B02EE880;
-        sp18 = D_B02F8580;
+        romStart = D_B02EE880;
+        romEnd = D_B02F8580;
         sprintf(D_802846F8, "PIRATES_L1");
         break;
     case OBJ_BANK_PIRATES_L2A:
-        sp14 = D_B02F8580;
-        sp18 = D_B0304800;
+        romStart = D_B02F8580;
+        romEnd = D_B0304800;
         sprintf(D_802846F8, "PIRATES_L2A");
         break;
     case OBJ_BANK_PIRATES_L3B:
-        sp14 = D_B038BC40;
-        sp18 = D_B0396D80;
+        romStart = D_B038BC40;
+        romEnd = D_B0396D80;
         sprintf(D_802846F8, "PIRATES_L3B");
         break;
     case OBJ_BANK_PIRATES_BOSS:
-        sp14 = D_B0304800;
-        sp18 = D_B0314A40;
+        romStart = D_B0304800;
+        romEnd = D_B0314A40;
         sprintf(D_802846F8, "PIRATES_BOSS");
         break;
     case OBJ_BANK_PIRATES_BONUS:
-        sp14 = D_B0314A40;
-        sp18 = D_B0316400;
+        romStart = D_B0314A40;
+        romEnd = D_B0316400;
         sprintf(D_802846F8, "PIRATES_BONUS");
         break;
     case OBJ_BANK_PREHISTORIC_SHARED:
-        sp14 = D_B0316400;
-        sp18 = D_B0320C80;
+        romStart = D_B0316400;
+        romEnd = D_B0320C80;
         sprintf(D_802846F8, "PREHISTORIC_SHARED");
         break;
     case OBJ_BANK_PREHISTORIC_L1A:
-        sp14 = D_B0320C80;
-        sp18 = D_B0327DC0;
+        romStart = D_B0320C80;
+        romEnd = D_B0327DC0;
         sprintf(D_802846F8, "PREHISTORIC_L1A");
         break;
     case OBJ_BANK_PREHISTORIC_L2A:
-        sp14 = D_B0327DC0;
-        sp18 = D_B0330840;
+        romStart = D_B0327DC0;
+        romEnd = D_B0330840;
         sprintf(D_802846F8, "PREHISTORIC_L2A");
         break;
     case OBJ_BANK_PREHISTORIC_L3B:
-        sp14 = D_B0396D80;
-        sp18 = D_B039E280;
+        romStart = D_B0396D80;
+        romEnd = D_B039E280;
         sprintf(D_802846F8, "PREHISTORIC_L3B");
         break;
     case OBJ_BANK_PREHISTORIC_BOSS:
-        sp14 = D_B0330840;
-        sp18 = D_B0337D80;
+        romStart = D_B0330840;
+        romEnd = D_B0337D80;
         sprintf(D_802846F8, "PREHISTORIC_BOSS");
         break;
     case OBJ_BANK_PREHISTORIC_BONUS:
-        sp14 = D_B0337D80;
-        sp18 = D_B033C5C0;
+        romStart = D_B0337D80;
+        romEnd = D_B033C5C0;
         sprintf(D_802846F8, "PREHISTORIC_BONUS");
         break;
     case OBJ_BANK_FORTRESS_SHARED:
-        sp14 = D_B033C5C0;
-        sp18 = D_B03458C0;
+        romStart = D_B033C5C0;
+        romEnd = D_B03458C0;
         sprintf(D_802846F8, "FORTRESS_SHARED");
         break;
     case OBJ_BANK_FORTRESS_L1A:
-        sp14 = D_B03458C0;
-        sp18 = D_B0351400;
+        romStart = D_B03458C0;
+        romEnd = D_B0351400;
         sprintf(D_802846F8, "FORTRESS_L1A");
         break;
     case OBJ_BANK_FORTRESS_L2A:
-        sp14 = D_B0351400;
-        sp18 = D_B035DDC0;
+        romStart = D_B0351400;
+        romEnd = D_B035DDC0;
         sprintf(D_802846F8, "FORTRESS_L2A");
         break;
     case OBJ_BANK_FORTRESS_L3B:
-        sp14 = D_B035DDC0;
-        sp18 = D_B0369000;
+        romStart = D_B035DDC0;
+        romEnd = D_B0369000;
         sprintf(D_802846F8, "FORTRESS_L3B");
         break;
     case OBJ_BANK_FORTRESS_BONUS:
-        sp14 = D_B0369000;
-        sp18 = D_B036CBC0;
+        romStart = D_B0369000;
+        romEnd = D_B036CBC0;
         sprintf(D_802846F8, "FORTRESS_BONUS");
         break;
     case OBJ_BANK_FORTRESS_BOSS:
-        sp14 = D_B036CBC0;
-        sp18 = D_B037A100;
+        romStart = D_B036CBC0;
+        romEnd = D_B037A100;
         sprintf(D_802846F8, "FORTRESS_BOSS");
         break;
     case OBJ_BANK_OOTW_SHARED:
-        sp14 = D_B03D3D80;
-        sp18 = D_B03DB380;
+        romStart = D_B03D3D80;
+        romEnd = D_B03DB380;
         sprintf(D_802846F8, "OOTW_SHARED");
         break;
     case OBJ_BANK_OOTW_L2A:
-        sp14 = D_B039E280;
-        sp18 = D_B03AB800;
+        romStart = D_B039E280;
+        romEnd = D_B03AB800;
         sprintf(D_802846F8, "OOTW_L2A");
         break;
     case OBJ_BANK_OOTW_L2B:
-        sp14 = D_B03AB800;
-        sp18 = D_B03B4540;
+        romStart = D_B03AB800;
+        romEnd = D_B03B4540;
         sprintf(D_802846F8, "OOTW_L2B");
         break;
     case OBJ_BANK_OOTW_L3:
-        sp14 = D_B03B4540;
-        sp18 = D_B03BF440;
+        romStart = D_B03B4540;
+        romEnd = D_B03BF440;
         sprintf(D_802846F8, "OOTW_L3");
         break;
     case OBJ_BANK_OOTW_BOSS1:
-        sp14 = D_B03BF440;
-        sp18 = D_B03CB680;
+        romStart = D_B03BF440;
+        romEnd = D_B03CB680;
         sprintf(D_802846F8, "OOTW_BOSS1");
         break;
     case OBJ_BANK_OOTW_BONUS:
-        sp14 = D_B03CFB40;
-        sp18 = D_B03D3D80;
+        romStart = D_B03CFB40;
+        romEnd = D_B03D3D80;
         sprintf(D_802846F8, "OOTW_BONUS");
         break;
     case OBJ_BANK_TITLE:
-        sp14 = D_B0465DC0;
-        sp18 = D_B046B180;
+        romStart = D_B0465DC0;
+        romEnd = D_B046B180;
         sprintf(D_802846F8, "TITLE_BANK");
         break;
     default:
@@ -582,11 +582,11 @@ void objBankLoad(s32 bank) {
         }
         break;
     }
-    sp1C = sp18 - sp14;
-    sp10 = jalloc(DMAGetSize(sp14, sp18), 0, "ObjBank");
-    DMAMemory(sp10, sp14, sp18);
-    if (sp10 != 0) {
-        debugPrint(sprintf(gDebugBuf, "Loaded object bank %s (size %d)\n", D_802846F8, sp1C));
+    size = romEnd - romStart;
+    data = jalloc(DMAGetSize(romStart, romEnd), 0, "ObjBank");
+    DMAMemory(data, romStart, romEnd);
+    if (data != 0) {
+        debugPrint(sprintf(gDebugBuf, "Loaded object bank %s (size %d)\n", D_802846F8, size));
     } else {
         debugPrint(sprintf(gDebugBuf, "Unable to load object bank %s\n", D_802846F8));
         return;
@@ -600,24 +600,24 @@ void objBankLoad(s32 bank) {
         debugPrint(sprintf(gDebugBuf, "ERROR:too many object banks\n"));
         return;
     }
-    gObjBanks[i].data = (void *)sp10;
-    gObjBanks[i].entries = (ObjBankEntry *) sp10;
+    gObjBanks[i].data = (void *)data;
+    gObjBanks[i].entries = (ObjBankEntry *) data;
     j = 0;
     for (;;) {
         if (gObjBanks[i].entries[j].obj == 0) {
             break;
         }
-        sp24 = (s32) gObjBanks[i].entries[j].obj;
-        gObjBanks[i].entries[j].obj = (ActSkel *) objReloc(sp24, sp10);
-        sp28 = (Unk80150EA4Obj *) gObjBanks[i].entries[j].obj;
-        sp28->unk0C = objReloc(sp28->unk0C, sp10);
-        if (sp28->unk18 != 0) {
-            sp28->unk18 = objReloc(sp28->unk18, sp10);
-            if (((Unk80150EA4Obj *) sp28->unk18)->unk48 != 0) {
-                ((Unk80150EA4Obj *) sp28->unk18)->unk48 = objReloc(((Unk80150EA4Obj *) sp28->unk18)->unk48, sp10);
+        obj = (s32) gObjBanks[i].entries[j].obj;
+        gObjBanks[i].entries[j].obj = (ActSkel *) objReloc(obj, data);
+        entry = (Unk80150EA4Obj *) gObjBanks[i].entries[j].obj;
+        entry->root = objReloc(entry->root, data);
+        if (entry->anim != 0) {
+            entry->anim = objReloc(entry->anim, data);
+            if (((Unk80150EA4Obj *) entry->anim)->segs != 0) {
+                ((Unk80150EA4Obj *) entry->anim)->segs = objReloc(((Unk80150EA4Obj *) entry->anim)->segs, data);
             }
         }
-        mdlRelocate(sp28->unk0C, sp10);
+        mdlRelocate(entry->root, data);
         j++;
     }
     gObjBanks[i].count = j;
@@ -686,18 +686,18 @@ Unk80152220 *mdlFindNode(Unk80152220 *tree, s32 key) {
     Unk80152220 *node = NULL;
 
     node = tree;
-    if (node->unk00 == key) {
+    if (node->key == key) {
         return node;
     }
     if (tree->child != NULL) {
         node = mdlFindNode(tree->child, key);
-        if ((node != NULL) && (node->unk00 == key)) {
+        if ((node != NULL) && (node->key == key)) {
             return node;
         }
     }
     if (tree->next != NULL) {
         node = mdlFindNode(tree->next, key);
-        if ((node != NULL) && (node->unk00 == key)) {
+        if ((node != NULL) && (node->key == key)) {
             return node;
         }
     }
@@ -789,120 +789,120 @@ u8 *loadRecord(s32 count) {
 
 /* Draw a node's mesh: its vertices in batches, a texture per triangle. */
 void meshDraw(MdlNode *node) {
-    s32 sp10;
-    s32 sp14;
-    s32 sp18;
-    s32 sp1C;
-    MdlMesh *sp20;
-    Uv *sp24;
-    Vec3f *sp28;
-    Vec3f *sp2C;
-    Tri *sp30;
-    Tri *sp34;
-    Vtx *sp38;
-    s32 sp3C;
-    s32 sp40;
-    s32 sp44;
-    Texture *sp48;
-    RGBA *sp4C;
-    RGBA *sp50;
-    Gfx *sp54;
+    s32 batch;
+    s32 j;
+    s32 tri;
+    s32 k;
+    MdlMesh *mesh;
+    Uv *uv;
+    Vec3f *verts;
+    Vec3f *vert;
+    Tri *tris;
+    Tri *t;
+    Vtx *vtx;
+    s32 batches;
+    s32 rest;
+    s32 idx;
+    Texture *tex;
+    RGBA *col;
+    RGBA *cols;
+    Gfx *gfx;
 
-    sp18 = 0;
-    sp20 = node->mesh;
-    sp24 = sp20->uvs;
-    sp28 = sp20->verts;
-    sp30 = sp20->tris;
-    sp3C = sp20->count / 10;
-    sp40 = sp20->count % 10;
-    sp48 = 0;
-    sp50 = sp20->unk0C;
-    sp54 = gDisplayListHead++;
-    sp54->w0 = G_RDPPIPESYNC << 24;
-    sp54->w1 = 0;
+    tri = 0;
+    mesh = node->mesh;
+    uv = mesh->uvs;
+    verts = mesh->verts;
+    tris = mesh->tris;
+    batches = mesh->count / 10;
+    rest = mesh->count % 10;
+    tex = 0;
+    cols = mesh->colours;
+    gfx = gDisplayListHead++;
+    gfx->w0 = G_RDPPIPESYNC << 24;
+    gfx->w1 = 0;
 
-    sp10 = 0;
+    batch = 0;
     for (;;) {
-        if (sp10 >= sp3C) {
+        if (batch >= batches) {
             break;
         }
-        sp38 = gVtxHead;
-        sp14 = 0;
+        vtx = gVtxHead;
+        j = 0;
         for (;;) {
-            if (sp14 >= 10) {
+            if (j >= 10) {
                 break;
             }
-            sp34 = sp30 + sp18;
-            sp4C = sp50 + sp18;
+            t = tris + tri;
+            col = cols + tri;
             EMIT(0, v[0])
             EMIT(1, v[1])
             EMIT(2, v[2])
-            sp18++;
+            tri++;
             gVtxHead = gVtxHead + 3;
-            sp14++;
+            j++;
         }
-        sp54 = gDisplayListHead++;
-        sp54->w0 = GVTXW0(10);
-        sp54->w1 = (u32)sp38;
-        sp1C = 0;
+        gfx = gDisplayListHead++;
+        gfx->w0 = GVTXW0(10);
+        gfx->w1 = (u32)vtx;
+        k = 0;
         for (;;) {
-            if (sp1C >= 10) {
+            if (k >= 10) {
                 break;
             }
-            if (sp48 != *(node->mesh->textures + (sp1C + sp18) - 10)) {
-                sp48 = *(node->mesh->textures + (sp1C + sp18) - 10);
-                sp54 = gDisplayListHead++;
-                sp54->w0 = G_RDPPIPESYNC << 24;
-                sp54->w1 = 0;
-                texLoad(sp48);
+            if (tex != *(node->mesh->textures + (k + tri) - 10)) {
+                tex = *(node->mesh->textures + (k + tri) - 10);
+                gfx = gDisplayListHead++;
+                gfx->w0 = G_RDPPIPESYNC << 24;
+                gfx->w1 = 0;
+                texLoad(tex);
             }
-            sp54 = gDisplayListHead++;
-            sp54->w0 = G_TRI1 << 24;
-            sp54->w1 = TRI1(sp1C * 3 + 2, sp1C * 3, sp1C * 3 + 1);
-            sp1C++;
+            gfx = gDisplayListHead++;
+            gfx->w0 = G_TRI1 << 24;
+            gfx->w1 = TRI1(k * 3 + 2, k * 3, k * 3 + 1);
+            k++;
         }
-        sp10++;
+        batch++;
     }
 
-    sp38 = gVtxHead;
-    sp14 = 0;
+    vtx = gVtxHead;
+    j = 0;
     for (;;) {
-        if (sp14 >= sp40) {
+        if (j >= rest) {
             break;
         }
-        sp34 = sp30 + sp18;
-        sp4C = sp50 + sp18;
+        t = tris + tri;
+        col = cols + tri;
         EMIT(0, v[0])
         EMIT(1, v[1])
         EMIT(2, v[2])
-        sp18++;
+        tri++;
         gVtxHead = gVtxHead + 3;
-        sp14++;
+        j++;
     }
 
-    if (sp40 != 0) {
-        sp18 = sp18 - sp40;
-        sp54 = gDisplayListHead++;
-        sp54->w0 = GVTXW0(sp40);
-        sp54->w1 = (u32)sp38;
-        sp44 = 0;
-        sp10 = 0;
+    if (rest != 0) {
+        tri = tri - rest;
+        gfx = gDisplayListHead++;
+        gfx->w0 = GVTXW0(rest);
+        gfx->w1 = (u32)vtx;
+        idx = 0;
+        batch = 0;
         for (;;) {
-            if (sp10 >= sp40) {
+            if (batch >= rest) {
                 break;
             }
-            if (sp48 != node->mesh->textures[sp18]) {
-                sp48 = node->mesh->textures[sp18];
-                sp54 = gDisplayListHead++;
-                sp54->w0 = G_RDPPIPESYNC << 24;
-                sp54->w1 = 0;
-                texLoad(sp48);
+            if (tex != node->mesh->textures[tri]) {
+                tex = node->mesh->textures[tri];
+                gfx = gDisplayListHead++;
+                gfx->w0 = G_RDPPIPESYNC << 24;
+                gfx->w1 = 0;
+                texLoad(tex);
             }
-            sp54 = gDisplayListHead++;
-            sp54->w0 = G_TRI1 << 24;
-            sp54->w1 = TRI1(sp44++, sp44++, sp44++);
-            sp18++;
-            sp10++;
+            gfx = gDisplayListHead++;
+            gfx->w0 = G_TRI1 << 24;
+            gfx->w1 = TRI1(idx++, idx++, idx++);
+            tri++;
+            batch++;
         }
     }
 }
@@ -911,131 +911,131 @@ void meshDraw(MdlNode *node) {
  * each vertex load and at the end; mdlDrawNode uses it for MDL_FLAG_COLOUR2
  * nodes. What the second set is (colours or normals) the code does not show. */
 void meshDrawColour2(MdlNode *node) {
-    s32 sp10;
-    s32 sp14;
-    s32 sp18;
-    s32 sp1C;
-    MdlMesh *sp20;
-    Uv *sp24;
-    Vec3f *sp28;
-    Vec3f *sp2C;
-    Tri *sp30;
-    Tri *sp34;
-    Vtx *sp38;
-    s32 sp3C;
-    s32 sp40;
-    s32 sp44;
-    Texture *sp48;
-    RGBA *sp4C;
-    RGBA *sp50;
-    Gfx *sp54;
+    s32 batch;
+    s32 j;
+    s32 tri;
+    s32 k;
+    MdlMesh *mesh;
+    Uv *uv;
+    Vec3f *verts;
+    Vec3f *vert;
+    Tri *tris;
+    Tri *t;
+    Vtx *vtx;
+    s32 batches;
+    s32 rest;
+    s32 idx;
+    Texture *tex;
+    RGBA *col;
+    RGBA *cols;
+    Gfx *gfx;
 
-    sp18 = 0;
-    sp20 = node->mesh;
-    sp24 = sp20->uvs;
-    sp28 = sp20->verts;
-    sp30 = sp20->tris;
-    sp3C = sp20->count / 10;
-    sp40 = sp20->count % 10;
-    sp48 = 0;
-    sp50 = sp20->colours2;
-    sp54 = gDisplayListHead++;
-    sp54->w0 = G_RDPPIPESYNC << 24;
-    sp54->w1 = 0;
+    tri = 0;
+    mesh = node->mesh;
+    uv = mesh->uvs;
+    verts = mesh->verts;
+    tris = mesh->tris;
+    batches = mesh->count / 10;
+    rest = mesh->count % 10;
+    tex = 0;
+    cols = mesh->colours2;
+    gfx = gDisplayListHead++;
+    gfx->w0 = G_RDPPIPESYNC << 24;
+    gfx->w1 = 0;
 
-    sp10 = 0;
+    batch = 0;
     for (;;) {
-        if (sp10 >= sp3C) {
+        if (batch >= batches) {
             break;
         }
-        sp38 = gVtxHead;
-        sp14 = 0;
+        vtx = gVtxHead;
+        j = 0;
         for (;;) {
-            if (sp14 >= 10) {
+            if (j >= 10) {
                 break;
             }
-            sp34 = sp30 + sp18;
+            t = tris + tri;
             EMIT_80153588(0, v[0])
             EMIT_80153588(1, v[1])
             EMIT_80153588(2, v[2])
-            sp18++;
+            tri++;
             gVtxHead = gVtxHead + 3;
-            sp14++;
+            j++;
         }
-        sp54 = gDisplayListHead++;
-        sp54->w0 = GVTXW0(10);
-        sp54->w1 = (u32)sp38;
-        sp54 = gDisplayListHead++;
-        sp54->w0 = G_RDPPIPESYNC << 24;
-        sp54->w1 = 0;
-        sp1C = 0;
+        gfx = gDisplayListHead++;
+        gfx->w0 = GVTXW0(10);
+        gfx->w1 = (u32)vtx;
+        gfx = gDisplayListHead++;
+        gfx->w0 = G_RDPPIPESYNC << 24;
+        gfx->w1 = 0;
+        k = 0;
         for (;;) {
-            if (sp1C >= 10) {
+            if (k >= 10) {
                 break;
             }
-            if (sp48 != *(node->mesh->textures + (sp1C + sp18) - 10)) {
-                sp48 = *(node->mesh->textures + (sp1C + sp18) - 10);
-                sp54 = gDisplayListHead++;
-                sp54->w0 = G_RDPPIPESYNC << 24;
-                sp54->w1 = 0;
-                texLoad(sp48);
+            if (tex != *(node->mesh->textures + (k + tri) - 10)) {
+                tex = *(node->mesh->textures + (k + tri) - 10);
+                gfx = gDisplayListHead++;
+                gfx->w0 = G_RDPPIPESYNC << 24;
+                gfx->w1 = 0;
+                texLoad(tex);
             }
-            sp54 = gDisplayListHead++;
-            sp54->w0 = G_TRI1 << 24;
-            sp54->w1 = TRI1(sp1C * 3 + 2, sp1C * 3, sp1C * 3 + 1);
-            sp1C++;
+            gfx = gDisplayListHead++;
+            gfx->w0 = G_TRI1 << 24;
+            gfx->w1 = TRI1(k * 3 + 2, k * 3, k * 3 + 1);
+            k++;
         }
-        sp10++;
+        batch++;
     }
 
-    sp38 = gVtxHead;
-    sp14 = 0;
+    vtx = gVtxHead;
+    j = 0;
     for (;;) {
-        if (sp14 >= sp40) {
+        if (j >= rest) {
             break;
         }
-        sp34 = sp30 + sp18;
+        t = tris + tri;
         EMIT_80153588(0, v[0])
         EMIT_80153588(1, v[1])
         EMIT_80153588(2, v[2])
-        sp18++;
+        tri++;
         gVtxHead = gVtxHead + 3;
-        sp14++;
+        j++;
     }
 
-    if (sp40 != 0) {
-        sp18 = sp18 - sp40;
-        sp54 = gDisplayListHead++;
-        sp54->w0 = GVTXW0(sp40);
-        sp54->w1 = (u32)sp38;
-        sp44 = 0;
-        sp10 = 0;
+    if (rest != 0) {
+        tri = tri - rest;
+        gfx = gDisplayListHead++;
+        gfx->w0 = GVTXW0(rest);
+        gfx->w1 = (u32)vtx;
+        idx = 0;
+        batch = 0;
         for (;;) {
-            if (sp10 >= sp40) {
+            if (batch >= rest) {
                 break;
             }
-            if (sp48 != node->mesh->textures[sp18]) {
-                sp48 = node->mesh->textures[sp18];
-                sp54 = gDisplayListHead++;
-                sp54->w0 = G_RDPPIPESYNC << 24;
-                sp54->w1 = 0;
-                texLoad(sp48);
+            if (tex != node->mesh->textures[tri]) {
+                tex = node->mesh->textures[tri];
+                gfx = gDisplayListHead++;
+                gfx->w0 = G_RDPPIPESYNC << 24;
+                gfx->w1 = 0;
+                texLoad(tex);
             }
-            sp54 = gDisplayListHead++;
-            sp54->w0 = G_TRI1 << 24;
-            sp54->w1 = TRI1(sp44++, sp44++, sp44++);
-            sp18++;
-            sp10++;
+            gfx = gDisplayListHead++;
+            gfx->w0 = G_TRI1 << 24;
+            gfx->w1 = TRI1(idx++, idx++, idx++);
+            tri++;
+            batch++;
         }
     }
-    sp54 = gDisplayListHead++;
-    sp54->w0 = G_RDPPIPESYNC << 24;
-    sp54->w1 = 0;
+    gfx = gDisplayListHead++;
+    gfx->w0 = G_RDPPIPESYNC << 24;
+    gfx->w1 = 0;
 }
 
 /* gDPLoadTextureBlock by the texture's pixel size, a 16-bit block load or an
  * 8- or 4-bit one behind a gDPLoadTLUT of its palette; the tile mirrors in s
- * and t while D_801EC7EC is set. */
+ * and t while gTexMirror is set. */
 void texLoad(Texture *tex) {
     Gfx *gfx;
 
@@ -1048,7 +1048,7 @@ void texLoad(Texture *tex) {
         gfx = gDisplayListHead++;
         gfx->w0 = (G_SETOTHERMODE_H << 24) | 0x000E02;
         gfx->w1 = 0;
-        if (D_801EC7EC != 0) {
+        if (gTexMirror != 0) {
             gfx = gDisplayListHead++;
             gfx->w0 = (G_SETTIMG << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = tex->pixels;
@@ -1116,7 +1116,7 @@ void texLoad(Texture *tex) {
         gfx = gDisplayListHead++;
         gfx->w0 = G_RDPPIPESYNC << 24;
         gfx->w1 = 0;
-        if (D_801EC7EC != 0) {
+        if (gTexMirror != 0) {
             gfx = gDisplayListHead++;
             gfx->w0 = (G_SETTIMG << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = tex->pixels;
@@ -1184,7 +1184,7 @@ void texLoad(Texture *tex) {
         gfx = gDisplayListHead++;
         gfx->w0 = G_RDPPIPESYNC << 24;
         gfx->w1 = 0;
-        if (D_801EC7EC != 0) {
+        if (gTexMirror != 0) {
             gfx = gDisplayListHead++;
             gfx->w0 = (G_SETTIMG << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = tex->pixels;
@@ -1260,6 +1260,6 @@ void startDrawing(char *requester) {
         }
     }
     gDrawStopped = 0;
-    D_801EC7A7 = 0;
+    gDrawBackdropsOnly = 0;
 }
 

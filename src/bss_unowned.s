@@ -26,15 +26,15 @@
 .section .bss.801F5680, "wa", @nobits
 dlabel gSnDelayCount
     .space 0x10
-dlabel D_801F5690
+dlabel gSnSaveArea
     .space 0x178
-dlabel D_801F5808
+dlabel gSnSavedStatus
     .space 0x1A8
-dlabel D_801F59B0
+dlabel gSnStopCode
     .space 0x2
-dlabel D_801F59B2
+dlabel gSnRunState
     .space 0x65E
-dlabel D_801F6010
+dlabel gSnStackTop
     .space 0x20
 dlabel D_801F6030
     .space 0x10
@@ -128,7 +128,7 @@ dlabel gModeFrames
     .space 0x2
 dlabel D_802004E2
     .space 0x15
-dlabel D_802004F7
+dlabel gDramStack
     .space 0x401
 dlabel gGfxClient
     .space 0x8
@@ -138,7 +138,7 @@ dlabel gGfxTaskRecords
     .space 0x370
 dlabel D_80200C90
     .space 0x370
-dlabel D_80201000
+dlabel gCountsPerSecond
     .space 0x4
 dlabel gModeTicks
     .space 0x4
@@ -170,11 +170,11 @@ dlabel D_8020224C
     .space 0x4
 dlabel D_80202250
     .space 0x10
-dlabel D_80202260
+dlabel gLookUpX
     .space 0x4
-dlabel D_80202264
+dlabel gLookUpY
     .space 0x4
-dlabel D_80202268
+dlabel gLookUpZ
     .space 0x4
 dlabel D_8020226C
     .space 0x4
@@ -206,7 +206,7 @@ dlabel gGfxDoneMsg
     .space 0x8
 dlabel gRetraceTicks
     .space 0x4
-dlabel D_802586EC
+dlabel gDmaMesgBuf
     .space 0x4
 dlabel D_802586F0
     .space 0x8
@@ -242,7 +242,7 @@ dlabel gDmaIoMesg
     .space 0x20
 dlabel gDebugBuf
     .space 0x100
-dlabel D_8025D678
+dlabel gPlayerPrevPos
     .space 0x4
 dlabel D_8025D67C
     .space 0x4
@@ -286,7 +286,7 @@ dlabel D_80269F58
     .space 0x4
 dlabel D_80269F5C
     .space 0xC
-dlabel D_80269F68
+dlabel gRelocBase
     .space 0x18
 dlabel D_80269F80
     .space 0x4
@@ -304,7 +304,7 @@ dlabel D_8026A064
     .space 0xD8
 dlabel D_8026A13C
     .space 0x4
-dlabel D_8026A140
+dlabel gRelocNode
     .space 0x4
 dlabel gDrawUseStatMtx
     .space 0x4
@@ -677,7 +677,7 @@ dlabel D_80299698
 .section .bss.8029F0E8, "wa", @nobits
 dlabel D_8029F0E8
     .space 0x8
-dlabel D_8029F0F0
+dlabel gExplosionModel
     .space 0x10
 
 /* 0x8029F104-0x8029F110, behind nmeai.c */

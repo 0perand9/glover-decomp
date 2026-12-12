@@ -328,13 +328,13 @@ static void func_80133580(s16 arg0) {
 
 /* Record the current run into the slot gSaveSlotIndex selects. */
 void saveRecordSlot(u8 arg0) {
-    gSaveSlots[gSaveSlotIndex].unk00 = gInitials[0];
-    gSaveSlots[gSaveSlotIndex].unk01 = gInitials[1];
-    gSaveSlots[gSaveSlotIndex].unk02 = gInitials[2];
-    gSaveSlots[gSaveSlotIndex].unk0C = gPlayerStats[PSTAT_SCORE] + gPlayerStats[PSTAT_GARIBS] * 10;
+    gSaveSlots[gSaveSlotIndex].name[0] = gInitials[0];
+    gSaveSlots[gSaveSlotIndex].name[1] = gInitials[1];
+    gSaveSlots[gSaveSlotIndex].name[2] = gInitials[2];
+    gSaveSlots[gSaveSlotIndex].score = gPlayerStats[PSTAT_SCORE] + gPlayerStats[PSTAT_GARIBS] * 10;
     /* `lbu %lo(gPlayerStats+0xB)`: the low byte of [2], the u8 store narrowing
      * the word read (this file had the byte as a global, D_80290193). */
-    gSaveSlots[gSaveSlotIndex].unk10 = gPlayerStats[PSTAT_LIVES];
+    gSaveSlots[gSaveSlotIndex].lives = gPlayerStats[PSTAT_LIVES];
     saveStoreSlots();
     saveStoreChecksums();
 }

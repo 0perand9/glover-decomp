@@ -238,7 +238,7 @@ void nmeUpdateSwish(Nme *o) {
 
             dust.pos.x += randInt(5) - 2;
             dust.pos.z += randInt(5) - 2;
-            dust.pos.y = o->actor.pos.y - o->actor.col->spheres[0].unk18 + 3.0f;
+            dust.pos.y = o->actor.pos.y - o->actor.col->spheres[0].radius + 3.0f;
 
             dust.vel = *&o->actor.vel;
             dust.vel.x = dust.vel.x * 0.8;
@@ -275,7 +275,7 @@ void nmeUpdateSwish(Nme *o) {
         gPlayerActor.stats->state != PLAYER_STATE_HURT && gPlayerActor.stats->state != 9 &&
         gPlayer.ridden == NULL &&
         vec3Dist(&gPlayerActor.pos, &o->actor.pos) <=
-            gPlayerActor.radius + o->actor.col->spheres[0].unk18 + 4.0f) {
+            gPlayerActor.radius + o->actor.col->spheres[0].radius + 4.0f) {
         gPlayer.unk16 = 4;
         gPlayerActor.owner = &o->actor;
         gPlayer.releaseTimer = 0;
@@ -497,9 +497,9 @@ void nmeUpdateSucker(Nme *o) {
         sfxPlayAt((s16)(randInt(3) + 0x5E), &o->actor.pos, 0x64, 0x80);
     }
     if (gModeFrames % 3 == 0) {
-        v.x = o->actor.col->spheres[2].unk00.x;
-        v.y = o->actor.col->spheres[2].unk00.y + 8.0f;
-        v.z = o->actor.col->spheres[2].unk00.z;
+        v.x = o->actor.col->spheres[2].pos.x;
+        v.y = o->actor.col->spheres[2].pos.y + 8.0f;
+        v.z = o->actor.col->spheres[2].pos.z;
         vel.x = vel.z = 0.0f;
         vel.y = 3.0f;
         vec3AccScaled(&vel, &o->actor.vel, 0.8f);
@@ -550,9 +550,9 @@ void nmeUpdateSucker(Nme *o) {
         o->actor.targetRot.y = angleWrap(atan2Table(v.x, v.z));
         actorSteerAngle(&o->actor, STEER_HALF);
         actorSteerAngle(&o->actor, STEER_HALF);
-        v.x = gBall.pos.x - o->actor.col->spheres[1].unk00.x;
-        v.y = gBall.pos.y - o->actor.col->spheres[1].unk00.y;
-        v.z = gBall.pos.z - o->actor.col->spheres[1].unk00.z;
+        v.x = gBall.pos.x - o->actor.col->spheres[1].pos.x;
+        v.y = gBall.pos.y - o->actor.col->spheres[1].pos.y;
+        v.z = gBall.pos.z - o->actor.col->spheres[1].pos.z;
         d = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
         if (d != 0.0f) {
             VSCALE(&v, 1.0f / d);
@@ -1017,7 +1017,7 @@ void nmeUpdateChuck(Nme *o) {
             gBall.vel.z = gBall.vel.z * 0.7;
         }
         top = gBall.pos;
-        top.y = top.y + (gBall.col->spheres[0].unk18 + o->actor.radius);
+        top.y = top.y + (gBall.col->spheres[0].radius + o->actor.radius);
         dir.x = top.x - o->actor.pos.x;
         dir.y = top.y - o->actor.pos.y;
         dir.z = top.z - o->actor.pos.z;
@@ -1459,7 +1459,7 @@ void nmeUpdateJoff(Nme *o) {
                 part->sub[0].anim.life = 0xB;
                 part->sub[0].anim.desc.life = 0xB;
                 actorAllocParts(&part->act, ACTOR_PART_COL);
-                part->act.col->spheres[0].unk18 = part->act.col->spheres[0].unk1C = part->act.radius = D_801F0DA0;
+                part->act.col->spheres[0].radius = part->act.col->spheres[0].targetRadius = part->act.radius = D_801F0DA0;
             }
         }
     } else {
@@ -1595,7 +1595,7 @@ void nmeUpdateCancer(Nme *o) {
             nmeAnimPassed(100.0f, &o->actor)) {
             sfxPlayAt(0x10, &o->actor.pos, 0x64, 0x80);
         }
-        o->actor.pos = gNmes[0].actor.col->spheres[1].unk00;
+        o->actor.pos = gNmes[0].actor.col->spheres[1].pos;
         o->actor.targetRot.y = o->actor.rot.y = gNmes[0].actor.rot.y;
         o->actor.anim->speed = 0.0f;
         o->actor.anim->frame = gNmes[0].actor.anim->frame;
@@ -1620,7 +1620,7 @@ void nmeUpdateCancer(Nme *o) {
             o->actor.targetRot.x = 0.0f;
             if (o->ai.unk188 == 30) {
                 o->actor.vel.y = 10.0f;
-                o->actor.col->spheres[0].unk1C = o->actor.col->spheres[0].unk1C - 6.0f;
+                o->actor.col->spheres[0].targetRadius = o->actor.col->spheres[0].targetRadius - 6.0f;
             }
             if (o->ai.unk188 == 9) {
                 o->ai.unk188 = 1;
@@ -1650,7 +1650,7 @@ void nmeUpdateCancer(Nme *o) {
             o->actor.targetRot.z = 3.141592654f;
             o->actor.targetRot.x = 0.4f;
             o->actor.vel.y = 10.0f;
-            o->actor.col->spheres[0].unk1C = o->actor.col->spheres[0].unk1C + 6.0f;
+            o->actor.col->spheres[0].targetRadius = o->actor.col->spheres[0].targetRadius + 6.0f;
             gPlayerActor.vel.x *= 2.0f;
             gPlayerActor.vel.z *= 2.0f;
             gPlayerActor.damping = D_8028FBCC;
@@ -1724,7 +1724,7 @@ void nmeUpdateKirk(Nme *o) {
     Vec3f point;
 
     if (o->ai.unk188 == 0) {
-        o->actor.pos = gNmes[0].actor.col->spheres[2].unk00;
+        o->actor.pos = gNmes[0].actor.col->spheres[2].pos;
         o->actor.pos.y -= 8.0f;
         o->actor.targetRot.y = o->actor.rot.y = gNmes[0].actor.rot.y;
         o->actor.anim->speed = gNmes[0].actor.anim->speed;
@@ -1972,7 +1972,7 @@ void nmeUpdateRobot(Nme *o) {
     o->sfx[0].pitch = (gNmeTypes[38].scale - o->actor.scale.x) * 200.0 + 128.0;
 
     pl = platFind(1);
-    VSUB(&v, &o->actor.col->spheres[1].unk00, &o->actor.pos);
+    VSUB(&v, &o->actor.col->spheres[1].pos, &o->actor.pos);
     vec3RotateY(&v, &v, -o->actor.rot.y);
     v.x += o->actor.scale.x * 170.0f / gNmeTypes[38].scale;
     v.z += o->actor.scale.x * -50.0f / gNmeTypes[38].scale;
@@ -1992,7 +1992,7 @@ void nmeUpdateRobot(Nme *o) {
     pl->act.scale = o->actor.scale;
 
     pl = platFind(2);
-    VSUB(&v, &o->actor.col->spheres[2].unk00, &o->actor.pos);
+    VSUB(&v, &o->actor.col->spheres[2].pos, &o->actor.pos);
     vec3RotateY(&v, &v, -o->actor.rot.y);
     v.x -= o->actor.scale.x * 170.0f / gNmeTypes[38].scale;
     v.z -= o->actor.scale.x * -50.0f / gNmeTypes[38].scale;
@@ -2012,7 +2012,7 @@ void nmeUpdateRobot(Nme *o) {
     pl->act.scale = o->actor.scale;
 
     if (gModeFrames == 0) {
-        o->actor.col->spheres[0].unk18 = o->actor.col->spheres[0].unk1C = o->actor.beh->sphereRadius / 20.0f;
+        o->actor.col->spheres[0].radius = o->actor.col->spheres[0].targetRadius = o->actor.beh->sphereRadius / 20.0f;
         D_801F01CC = 0;
         D_801F01C8 = 0;
         gCamEye.flags = 0;
@@ -2020,8 +2020,8 @@ void nmeUpdateRobot(Nme *o) {
         o->ai.unk18C = 3.0f;
         o->ai.unk188 = 0;
     }
-    o->actor.scale.y = o->actor.scale.z = o->actor.scale.x = o->actor.col->spheres[0].unk18 / o->actor.beh->sphereRadius * gNmeTypes[38].scale;
-    o->actor.shadow->size = o->actor.col->spheres[0].unk18 * 0.8;
+    o->actor.scale.y = o->actor.scale.z = o->actor.scale.x = o->actor.col->spheres[0].radius / o->actor.beh->sphereRadius * gNmeTypes[38].scale;
+    o->actor.shadow->size = o->actor.col->spheres[0].radius * 0.8;
     o->actor.beh->accel = o->actor.scale.x * 3.4 / gNmeTypes[38].scale;
     o->actor.beh->moveSpeed = o->actor.scale.x * 3.4 / gNmeTypes[38].scale;
     o->actor.pos.y = o->actor.scale.x * 250.0f / gNmeTypes[38].scale;
@@ -2065,7 +2065,7 @@ void nmeUpdateRobot(Nme *o) {
     }
 
     pl = platFind(3);
-    VSUB(&v, &o->actor.col->spheres[2].unk00, &o->actor.pos);
+    VSUB(&v, &o->actor.col->spheres[2].pos, &o->actor.pos);
     vec3RotateY(&v, &v, -o->actor.rot.y);
     pl->act.alpha = 0;
     v.x -= 310.0f;
@@ -2169,16 +2169,16 @@ void nmeUpdateSpank(Nme *o) {
     Vec3f v;
     f32 d;
 
-    if (o->actor.col->spheres[7].unk1C != o->actor.col->spheres[7].unk18) {
-        o->actor.col->spheres[7].unk18 = o->actor.col->spheres[7].unk18 + MIN(MAX(-1.0f, (o->actor.col->spheres[7].unk1C - o->actor.col->spheres[7].unk18) / 4.0f), 1.0f);
+    if (o->actor.col->spheres[7].targetRadius != o->actor.col->spheres[7].radius) {
+        o->actor.col->spheres[7].radius = o->actor.col->spheres[7].radius + MIN(MAX(-1.0f, (o->actor.col->spheres[7].targetRadius - o->actor.col->spheres[7].radius) / 4.0f), 1.0f);
     }
     if (gModeFrames == 1) {
-        o->actor.col->spheres[7].unk18 = o->actor.col->spheres[7].unk1C = o->actor.beh->sphereRadius / 2.0f;
+        o->actor.col->spheres[7].radius = o->actor.col->spheres[7].targetRadius = o->actor.beh->sphereRadius / 2.0f;
     }
     o->ai.target.y = (gNmeTypes[40].scale - o->actor.scale.y) * 35.0f / 0.04;
-    o->actor.scale.y = o->actor.scale.z = o->actor.scale.x = o->actor.col->spheres[7].unk18 / o->actor.beh->sphereRadius * gNmeTypes[40].scale;
-    o->actor.shadow->size = o->actor.col->spheres[7].unk18 * 0.8;
-    o->actor.col->spheres[1].unk1C = o->actor.col->spheres[7].unk1C * 20.0f / o->actor.beh->sphereRadius;
+    o->actor.scale.y = o->actor.scale.z = o->actor.scale.x = o->actor.col->spheres[7].radius / o->actor.beh->sphereRadius * gNmeTypes[40].scale;
+    o->actor.shadow->size = o->actor.col->spheres[7].radius * 0.8;
+    o->actor.col->spheres[1].targetRadius = o->actor.col->spheres[7].targetRadius * 20.0f / o->actor.beh->sphereRadius;
     if (o->actor.stats->unk30 != 0) {
         o->actor.stats->unk30 = o->actor.stats->unk30 - 1;
     }
@@ -2229,7 +2229,7 @@ void nmeUpdateSpank(Nme *o) {
                 o->actor.anim->frame = 113.2f;
                 o->ai.unk18C = 1.0f;
                 o->actor.flags |= ACTOR_FLAG_GRAVITY;
-                o->actor.col->spheres[0].unk1C = o->actor.col->spheres[7].unk1C * 25.0f / o->actor.beh->sphereRadius;
+                o->actor.col->spheres[0].targetRadius = o->actor.col->spheres[7].targetRadius * 25.0f / o->actor.beh->sphereRadius;
             }
             if (o->actor.vel.y < 0.0f) {
                 o->actor.flags |= ACTOR_FLAG_HIT_WORLD;
@@ -2256,11 +2256,11 @@ void nmeUpdateSpank(Nme *o) {
     } else {
         o->actor.flags |= ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_WORLD;
         if (o->actor.anim->seg == 1) {
-            o->actor.col->spheres[0].unk1C = o->actor.col->spheres[7].unk1C * 32.0f / o->actor.beh->sphereRadius;
+            o->actor.col->spheres[0].targetRadius = o->actor.col->spheres[7].targetRadius * 32.0f / o->actor.beh->sphereRadius;
         } else if (o->actor.anim->seg == 0xC) {
             o->actor.flags |= ACTOR_FLAG_NO_SPEED_CAP;
             o->actor.flags |= ACTOR_FLAG_KILLS_PLAYER | ACTOR_FLAG_BURSTS_BALL;
-            vecXZSub(&v, &gPlayerActor.pos, &o->actor.col->spheres[1].unk00);
+            vecXZSub(&v, &gPlayerActor.pos, &o->actor.col->spheres[1].pos);
             d = angleWrap(atan2Table(v.x, v.z));
             if (angleDist(o->actor.rot.y, d) < 1.570796327) {
                 vecXZNormalize(&v);
@@ -2290,7 +2290,7 @@ void nmeUpdateSpank(Nme *o) {
             if (o->ai.flags & NME_FLAG_HIT) {
                 sfxPlayAt(0x75, &o->actor.pos, 0x64, 0x80);
                 o->actor.stats->health--;
-                o->actor.col->spheres[7].unk1C -= o->actor.beh->sphereRadius / 4.0f;
+                o->actor.col->spheres[7].targetRadius -= o->actor.beh->sphereRadius / 4.0f;
                 o->actor.stats->unk30 = 0x14;
                 if ((s8)o->actor.stats->health == 0) {
                     nmeKill(o);
@@ -2403,9 +2403,9 @@ void nmeUpdateBabySpk(Nme *o) {
             }
         }
         actorAccelForward(&o->actor, o->actor.beh->accel, o->actor.beh->moveSpeed);
-        o->actor.col->spheres[1].unk1C = 0.0f;
+        o->actor.col->spheres[1].targetRadius = 0.0f;
     } else {
-        o->actor.col->spheres[1].unk1C = 15.0f;
+        o->actor.col->spheres[1].targetRadius = 15.0f;
     }
     if (gBall.owner == &o->actor) {
         if (o->ai.cooldown == 0x10) {
@@ -2615,7 +2615,7 @@ void nmeUpdateEvilGlove(Nme *o) {
     }
     if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
         sEvilGlovePos[sEvilGlovePosIdx] = o->actor.pos;
-        gCamera.unk1B4 = 0;
+        gCamera.sideLeadOn = 0;
         sEvilGlovePosIdx = 1 - sEvilGlovePosIdx;
         if (gCameos.head.next->insts[0]->done != 0) {
             D_8029F118 = 0;
@@ -2729,7 +2729,7 @@ void nmeUpdateEvilGlove(Nme *o) {
                 gBossWeapon.beh->damping = 0.9f;
                 gBossWeapon.beh->maxSpeed = 28.0f;
                 gBossWeapon.beh->moveSpeed = 28.0f;
-                gBossWeapon.col->spheres[0].unk18 = 20.0f;
+                gBossWeapon.col->spheres[0].radius = 20.0f;
                 gBossWeapon.beh->bounce = 0.5f;
                 gBossWeapon.damping = 0.9f;
                 gBossWeapon.pos.y = -5000.0f;
@@ -2929,12 +2929,12 @@ void nmeUpdateKloset(Nme *o) {
         o->actor.stats->unk30 = o->actor.stats->unk30 - 1;
     }
     if (gModeFrames == 1) {
-        o->actor.col->spheres[0].unk18 = o->actor.col->spheres[0].unk1C = o->actor.beh->sphereRadius / 2.0f;
+        o->actor.col->spheres[0].radius = o->actor.col->spheres[0].targetRadius = o->actor.beh->sphereRadius / 2.0f;
         o->actor.anim->frame = 1.0f;
     }
     o->actor.scale.y = o->actor.scale.z = o->actor.scale.x =
-        o->actor.col->spheres[0].unk18 / o->actor.beh->sphereRadius * gNmeTypes[40].scale;
-    o->actor.shadow->size = o->actor.col->spheres[0].unk18 * 0.8;
+        o->actor.col->spheres[0].radius / o->actor.beh->sphereRadius * gNmeTypes[40].scale;
+    o->actor.shadow->size = o->actor.col->spheres[0].radius * 0.8;
 }
 
 /* Spawns one effect node of kind `kind` at *pos (jittered by -10..10 on each
@@ -3000,7 +3000,7 @@ void nmeUpdateEvilRobot(Nme *o) {
     s32 j;
     u8 c;
 
-    gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C = gPlayerActor.beh->sphereRadius = 180.0f;
+    gPlayerActor.col->spheres[0].radius = gPlayerActor.col->spheres[0].targetRadius = gPlayerActor.beh->sphereRadius = 180.0f;
     sEvilRobotBobFrames++;
     if (o->actor.stats->unk30 != 0) {
         o->actor.stats->unk30 = o->actor.stats->unk30 - 1;
@@ -3035,7 +3035,7 @@ void nmeUpdateEvilRobot(Nme *o) {
     }
     if (o->actor.stats->health == 0) {
         e = bulletNew(0x11);
-        VCOPY(&e->act.pos, &o->actor.col->spheres[3].unk00);
+        VCOPY(&e->act.pos, &o->actor.col->spheres[3].pos);
         e->act.pos.y += 90.0f;
         e->act.vel.x = o->actor.vel.x + (randInt(4) - 2) * 2;
         e->act.vel.z = o->actor.vel.z + (randInt(4) - 4);
@@ -3098,7 +3098,7 @@ void nmeUpdateEvilRobot(Nme *o) {
         if (sEvilRobotPartHealth[i] != 0 && sEvilRobotPartHealth[i] < 3) {
             if (sEvilRobotPartHealth[i] == 1 || randInt(0x14) < 7) {
                 e = bulletNew(0x11);
-                VCOPY(&e->act.pos, &o->actor.col->spheres[i + 1].unk00);
+                VCOPY(&e->act.pos, &o->actor.col->spheres[i + 1].pos);
                 e->act.pos.y += 90.0f;
                 e->act.vel.x = o->actor.vel.x + (randInt(4) - 2) * 2;
                 e->act.vel.z = o->actor.vel.z + (randInt(4) - 4);
@@ -3161,8 +3161,8 @@ void nmeUpdateEvilRobot(Nme *o) {
                         e->act.flags &= ~ACTOR_FLAG_HURTS_PLAYER;
                     }
                     sfxPlayAt(0x6A, &pl1->act.pos, 0x64, 0x80);
-                    o->actor.col->spheres[sEvilRobotArm + 1].unk20 = o->actor.col->spheres[sEvilRobotArm + 1].unk21 = 0;
-                    o->actor.col->spheres[sEvilRobotArm + 4].unk20 = o->actor.col->spheres[sEvilRobotArm + 4].unk21 = 0;
+                    o->actor.col->spheres[sEvilRobotArm + 1].posPlat = o->actor.col->spheres[sEvilRobotArm + 1].rotPlat = 0;
+                    o->actor.col->spheres[sEvilRobotArm + 4].posPlat = o->actor.col->spheres[sEvilRobotArm + 4].rotPlat = 0;
                     VSUB(&pl1->act.vel, &pl1->act.pos, &o->actor.pos);
                     VSCALE(&pl1->act.vel, 0.2);
                     pl1->act.vel.y += 10.0f;
@@ -3454,7 +3454,7 @@ void nmeUpdateHubChicken(Nme *o) {
 
     if (o->ai.unk188 == 0) {
         if (gPads[gPadPort].pressed[PAD_B] != 0) {
-            if (vec3DistSq(&gPlayerActor.pos, &o->actor.col->spheres[0].unk00) < 6400.0f) {
+            if (vec3DistSq(&gPlayerActor.pos, &o->actor.col->spheres[0].pos) < 6400.0f) {
                 o->ai.unk188 = 1;
                 switch (gGameState[0].level) {
                 case LEVEL_HUB_1: o->ai.unk18C = 7.0f; break;

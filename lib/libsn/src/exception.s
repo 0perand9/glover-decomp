@@ -81,7 +81,7 @@
 #define EXC_MASK_DEFAULT (-0x802)   /* 0xFFFFF7FE */
 
 /*
- * The save area, D_801F5690 (.bss; lib/libsn/src/libsn.c reads it and maps the
+ * The save area, gSnSaveArea (.bss; lib/libsn/src/libsn.c reads it and maps the
  * host's addresses 0xF1000000.. onto it). Base $k0 throughout.
  */
 #define SAVE_GPR(n)     ((n) * 8)           /* 0x000..0x0F8: $0..$31, 64-bit */
@@ -92,8 +92,8 @@
 #define SAVE_FPR(n)     (0x218 + (n) * 8)   /* 0x218..0x310: $f0..$f31 */
 #define SAVE_FCR0       0x318
 #define SAVE_FCR31      0x31C
-#define SAVE_STOP       0x320   /* byte: stop code; 1 running (C: D_801F59B0) */
-#define SAVE_STATE      0x322   /* byte: cleared on a stop (C: D_801F59B2) */
+#define SAVE_STOP       0x320   /* byte: stop code; 1 running (C: gSnStopCode) */
+#define SAVE_STATE      0x322   /* byte: cleared on a stop (C: gSnRunState) */
 #define SAVE_AT         0x328   /* scratch: the interrupted $at */
 #define SAVE_V0         0x330   /* scratch: the interrupted $v0 */
 #define SAVE_EXC_MASK   0x338   /* word: EXC_MASK_DEFAULT, or `break 0x406`'s $a0 */
@@ -202,8 +202,8 @@ glabel sn_install_vectors
     jal     sn_icache_invalidate_all
      nop
     addiu   $t0, $zero, EXC_MASK_DEFAULT
-    lui     $at, %hi(D_801F5690 + SAVE_EXC_MASK)
-    sw      $t0, %lo(D_801F5690 + SAVE_EXC_MASK)($at)
+    lui     $at, %hi(gSnSaveArea + SAVE_EXC_MASK)
+    sw      $t0, %lo(gSnSaveArea + SAVE_EXC_MASK)($at)
     lw      $ra, 0x0($sp)
     jr      $ra
      addi   $sp, $sp, 0x8
@@ -271,7 +271,7 @@ endlabel sn_set_sr
  * Stopping: the stop code (SAVE_STOP, the byte the host reads back) is the
  * ExcCode, 9 for a breakpoint, or what a break function sets; SAVE_ACTIVE
  * is set, every register is saved (sn_save_registers), $sp moves to the
- * debugger's stack (D_801F6010) and the command loop runs (snCommandLoop,
+ * debugger's stack (gSnStackTop) and the command loop runs (snCommandLoop,
  * C). When it returns the caches are flushed (the host may have written
  * code), SAVE_STOP becomes 1 (running), everything is restored from the save
  * area, including Status, EPC and the FPU when Status.CU1 is set (odd FPRs
@@ -279,8 +279,8 @@ endlabel sn_set_sr
  * ErrorEPC, and `eret` resumes at the saved PC.
  */
 glabel sn_exception_handler
-    lui     $k0, %hi(D_801F5690)
-    addiu   $k0, $k0, %lo(D_801F5690)
+    lui     $k0, %hi(gSnSaveArea)
+    addiu   $k0, $k0, %lo(gSnSaveArea)
     sd      $at, SAVE_AT($k0)
     sd      $v0, SAVE_V0($k0)
     mfc0    $at, C0_CAUSE
@@ -332,16 +332,16 @@ glabel sn_exception_handler
     sd      $ra, SAVE_GPR(31)($k0)
     jal     sn_save_registers
      nop
-    lui     $sp, %hi(D_801F6010)
-    addiu   $sp, $sp, %lo(D_801F6010)
+    lui     $sp, %hi(gSnStackTop)
+    addiu   $sp, $sp, %lo(gSnStackTop)
     jal     snCommandLoop
      nop
     jal     sn_dcache_writeback_invalidate_all
      nop
     jal     sn_icache_invalidate_all
      nop
-    lui     $k0, %hi(D_801F5690)
-    addiu   $k0, $k0, %lo(D_801F5690)
+    lui     $k0, %hi(gSnSaveArea)
+    addiu   $k0, $k0, %lo(gSnSaveArea)
     addiu   $at, $zero, 0x1
     sb      $at, SAVE_STOP($k0)
     ld      $t0, SAVE_HI($k0)
