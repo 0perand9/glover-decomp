@@ -111,12 +111,6 @@ D_801F00A0 = gNmeTypes + 0x2BC; /* player.c, nme.c: gNmeTypes[58].scale */
 D_801F0118 = gNmeModelNames + 0x70; /* levplat.c: [28] "bugle.ndo" */
 D_801F0124 = gNmeModelNames + 0x7C; /* game.c: [31] "hubchicken1.ndo" */
 
-/* A name for the inside of gCheats, the cheat-code table src/game/cheat.c
- * defines (its .data): src/game/nmetype.c declares record 0's button sequence
- * (+0x20) as an array of its own. An offset, not a number; a debt of that file,
- * gone when it spells the member. */
-D_801F21DC = gCheats + 0x20; /* nmetype.c: gCheats[0].unk20 */
-
 /* Names for records of gPclTex, the particle textures src/game/particle.c
  * defines (its .data), that three files declare as arrays of their own:
  * title.c record 27, game.c record 12 and records 28.. (as

@@ -87,11 +87,6 @@ typedef struct SpanList {
     /* 0x20 */ SpanElem *unk20;
 } SpanList;
 
-/* 4-byte element of gCheatNotes, indexed by the stage number for the
- * sfxSlotStart call (nmeUpdateHubChicken). */
-
-typedef struct Row44 { u8 unk[44]; } Row44;
-
 /* Local launch-parameter block built by nmeUpdateSwish: a position Vec3f at +0
    and a velocity Vec3f at +0x10, 4 bytes of gap between.  &dust.pos escapes
    into pclSpawn, which is what keeps the velocity stores alive. */
@@ -191,8 +186,6 @@ static s32 sEvilRobotLastShot;      /* the frame it last fired on */
 static s32 D_8029F158;
 static SpanList *sHubChickNode;
 static s32 sHubChickTimer;
-/* The tunes the hub chickens play, 44 notes each (nmeUpdateHubChicken). */
-extern Row44 D_801F21DC[];
 
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern SpanList *mdlFindNode(void *arg0, s32 arg1);
@@ -3420,7 +3413,8 @@ static void nmeTrailParticles(Nme *o, Vec3f *vel) {
 
 /* NME_HUBCHICKEN: the hub chickens. Now and then one clucks and puffs up;
  * when Glover presses the button next to one it plays the level's tune of
- * eight notes (D_801F21DC, gCheatNotes), one every 15 frames
+ * eight notes (a cheat's code, gCheats[n].code, played
+ * through gCheatNotes), one every 15 frames
  * (notes/matching/nmetype.md). */
 void nmeUpdateHubChicken(Nme *o) {
     char name[16];
@@ -3503,7 +3497,7 @@ void nmeUpdateHubChicken(Nme *o) {
         q = o->ai.unk188 / 15;
         if (o->ai.unk188 % 15 == 3) {
             D_8029F158 = q;
-            x = D_801F21DC[(s32) o->ai.unk18C].unk[q];
+            x = gCheats[(s32) o->ai.unk18C].code[q];
             sfxSlotStart(&o->sfx[0], gCheatNotes[x].sfx, 0x64, &o->actor.pos,
                           gCheatNotes[x].pan);
             p = sHubChickNode;
