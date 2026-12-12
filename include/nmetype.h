@@ -44,7 +44,7 @@ void nmeUpdateHubChicken(Nme *o);
  * one the f32 arguments go out as doubles. */
 void nmeRingPush(Footprint *p);
 void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b);
-s32 nmeAnimPassed(f32 x, Nme *o);
+s32 nmeAnimPassed(f32 x, Actor *a);
 void bulletSpawnScaled(Vec3f *pos, Vec3f *vel, s16 kind, f32 startScale, f32 endScale);
 s32 nmeHubChickIndex(void);
 

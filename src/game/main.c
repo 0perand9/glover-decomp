@@ -270,7 +270,7 @@ static void levelUpdate(void);
 void debugPrint(s32 arg0) {
 }
 
-void debugCrash(s32 arg0) {
+void debugCrash(char *arg0) {
     debugPrint(sprintf(&gDebugBuf, "\n\nCRASHED %s!!!!!!!!!!!!!!!\n", arg0));
 }
 
@@ -911,7 +911,7 @@ void gfxCloseTask(s32 sprite, s32 flags) {
     if (gGfxTasks[sGfxTaskCount]->dataSize >= GFX_DL_MAX) {
         debugPrint(sprintf(gDebugBuf, "Overran the graphics list......."));
         return;
-        debugCrash((s32)"GFX LIST");
+        debugCrash("GFX LIST");
     }
 
     gfxTaskSetMicrocode(sGfxTaskCount, sprite);

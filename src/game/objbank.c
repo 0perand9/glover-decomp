@@ -1239,7 +1239,7 @@ void texLoad(Texture *tex) {
 
 /* Ask the graphics thread to stop drawing and wait until it has; `requester`
  * names the caller in the message. */
-void stopDrawing(s32 requester) {
+void stopDrawing(char *requester) {
     if (gDrawRequest == 1) {
         debugPrint(sprintf(gDebugBuf, "Stop Drawing Requested from '%s'\n", requester));
     }
@@ -1253,7 +1253,7 @@ void stopDrawing(s32 requester) {
 }
 
 /* Ask the graphics thread to draw again and wait until it does. */
-void startDrawing(s32 requester) {
+void startDrawing(char *requester) {
     if (gDrawRequest == 0) {
         debugPrint(sprintf(gDebugBuf, "Start Drawing Requested from '%s'\n", requester));
     }

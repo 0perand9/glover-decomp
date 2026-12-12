@@ -989,7 +989,7 @@ void ballCarry(void) {
     switch (gPlayerActor.anim->seg) {
     case 0x10:
         gBall.spin.w *= 0.8;
-        if (gPlayerActor.anim->speed > 0.0f && nmeAnimPassed(1285.0f, (Nme *)&gPlayerActor)) {
+        if (gPlayerActor.anim->speed > 0.0f && nmeAnimPassed(1285.0f, &gPlayerActor)) {
             gBallHoldOffset = 0.0f;
             playerScaleSize(&gBallHoldTarget, (sBallHoldHeight - 3.0f) + (gBall.col->spheres[0].unk18 - gPlayerSizeScale * 9.0 / 0.05) * 0.9);
         } else if (gPlayerActor.anim->speed < 0.0f && gPlayerActor.anim->frame <= 1286.0f &&

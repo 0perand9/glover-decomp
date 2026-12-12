@@ -9,7 +9,7 @@
 #include "types.h"
 #include "PR/os_message.h"
 
-void memZero(u8 *ptr, s32 n);
+void memZero(void *ptr, s32 n);
 void jallocInit(u8 *base, u32 size);
 void *jalloc(s32 size, s32 clear, char *name);
 void jfree(void * *p);

@@ -104,11 +104,11 @@ static void camReset(void);
  * through camReset) and the camera's look-at actor, which starts at
  * (33, 30, -48) following the player. */
 void camInit(void) {
-    memZero((u8 *)&gCamEye, sizeof(Actor));
+    memZero(&gCamEye, sizeof(Actor));
     actorAllocParts(&gCamEye, ACTOR_PART_BEH | ACTOR_PART_COL | ACTOR_PART_STATS);
     gCamEye.kind = 0;
     camReset();
-    memZero((u8 *)&gCamera.lookAt, sizeof(Actor));
+    memZero(&gCamera.lookAt, sizeof(Actor));
     actorAllocParts(&gCamera.lookAt, ACTOR_PART_BEH);
     gCamera.lookAt.pos.x = 33.0f;
     gCamera.lookAt.pos.y = 30.0f;

@@ -222,7 +222,7 @@ void pclInit(void) {
     }
     for (n = 0; n < PCL_MAX; n++) {
         gPcls[n].inUse = 0;
-        memZero((u8 *)&gPcls[n].act, sizeof(Actor));
+        memZero(&gPcls[n].act, sizeof(Actor));
         gPcls[n].act.beh = &gPclBeh[n];
         gPcls[n].act.kind = 3;
         gPcls[n].act.damping = 0.7f;

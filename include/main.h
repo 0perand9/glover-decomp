@@ -10,7 +10,7 @@
 #include "maths.h"
 
 void debugPrint(s32 arg0);
-void debugCrash(s32 arg0);
+void debugCrash(char *arg0);
 void gfxLoadModelIdentity(void);
 void gfxSetupView(void);
 void gfxSetupViewOrigin(void);
