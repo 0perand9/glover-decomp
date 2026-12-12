@@ -166,6 +166,7 @@ void objBankLoad(s32 bank);
 void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose);
 u8 *loadLandscape(s32 count);
 u8 *loadRecord(s32 count);
+void texLoad(Texture *tex);
 void stopDrawing(char *requester);
 void startDrawing(char *requester);
 

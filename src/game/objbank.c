@@ -577,8 +577,7 @@ void objBankLoad(s32 bank) {
         sprintf(D_802846F8, "TITLE_BANK");
         break;
     default:
-        debugPrint(sprintf(gDebugBuf, "ERROR: no object bank specified....
-"));
+        debugPrint(sprintf(gDebugBuf, "ERROR: no object bank specified....\n"));
         for (;;) {
         }
         break;
@@ -587,11 +586,9 @@ void objBankLoad(s32 bank) {
     sp10 = jalloc(DMAGetSize(sp14, sp18), 0, "ObjBank");
     DMAMemory(sp10, sp14, sp18);
     if (sp10 != 0) {
-        debugPrint(sprintf(gDebugBuf, "Loaded object bank %s (size %d)
-", D_802846F8, sp1C));
+        debugPrint(sprintf(gDebugBuf, "Loaded object bank %s (size %d)\n", D_802846F8, sp1C));
     } else {
-        debugPrint(sprintf(gDebugBuf, "Unable to load object bank %s
-", D_802846F8));
+        debugPrint(sprintf(gDebugBuf, "Unable to load object bank %s\n", D_802846F8));
         return;
     }
     for (;;) {
@@ -600,8 +597,7 @@ void objBankLoad(s32 bank) {
         }
     }
     if (i >= OBJ_BANK_SLOTS) {
-        debugPrint(sprintf(gDebugBuf, "ERROR:too many object banks
-"));
+        debugPrint(sprintf(gDebugBuf, "ERROR:too many object banks\n"));
         return;
     }
     gObjBanks[i].data = (void *)sp10;
