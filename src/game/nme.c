@@ -70,7 +70,7 @@ extern s32  sprintf(void *buf, void *fmt, ...);
 static void nmeUpdateFrogged(Nme *o);
 extern f32  D_801EEB58;
 static f32 nmeHitTop(Nme *o);
-extern f32  findFloor(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
+extern f32  findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, ActCol *col);
 
 static void nmeUpdate(s32 idx);
 static void nmeShrinkRibbons(Nme *o);
@@ -296,11 +296,11 @@ static void nmeFreeMdlNode(MdlNode *n) {
 
 /* Frees an enemy's own model and counts it off its type. Non-static __inline:
  * nmeUpdateFrogged open-codes it twice. */
-__inline void nmeFreeModel(Nme *o, s32 type) {
-    if (o->actor.model != NULL) {
-        if (o->actor.model->root != NULL) {
-            releaseMeshNode(o->actor.model->root);
-            jfree(&o->actor.model);
+__inline void nmeFreeModel(Actor *a, s32 type) {
+    if (a->model != NULL) {
+        if (a->model->root != NULL) {
+            releaseMeshNode(a->model->root);
+            jfree(&a->model);
             gNmeTypeCounts[type]--;
         }
     }
@@ -851,7 +851,7 @@ void nmeLoadType(Nme *o, s32 type) {
  * whether it did (notes/matching/nme.md). */
 static s32 nmeCheckBlocked(Nme *o) {
     Vec3f v;
-    void *poly;
+    struct ObjPlane *poly;
     void *plat;
     s32 hit = 0;
     s32 i;
@@ -1691,7 +1691,7 @@ static void nmeUpdateFrogged(Nme *o) {
             o->actor.scale.z = o->actor.scale.z * 0.5;
             if (o->actor.scale.x <= 0.001) {
                 actorUnlink(&o->actor);
-                nmeFreeModel(o, NME_NMEFROG);
+                nmeFreeModel(&o->actor, NME_NMEFROG);
                 objFind(&o->actor.model, crcString(gNmeModelNames[o->actor.kind]), gNmeModelNames[o->actor.kind], 1);
                 o->ai.flags &= ~NME_FLAG_FROG;
                 pclBurst(&o->actor.pos, 5, PCL_STAR);
@@ -1722,7 +1722,7 @@ static void nmeUpdateFrogged(Nme *o) {
         o->actor.scale.z = o->actor.scale.z * 0.5;
         if (o->actor.scale.x <= 0.001) {
             actorUnlink(&o->actor);
-            nmeFreeModel(o, o->actor.kind);
+            nmeFreeModel(&o->actor, o->actor.kind);
             o->actor.model = gNmeFrogModel;
             if (gGameState[0].level != LEVEL_PIRATES_BOSS) {
                 screenFadeSet(0, 0xC8, 0, 0xFA, -0x1E);

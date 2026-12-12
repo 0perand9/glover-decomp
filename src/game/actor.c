@@ -625,7 +625,7 @@ void actorUpdate(Actor *actor) {
         actorUnlink(actor);
         if (actor->stats != NULL && actor->stats->enemyIndex != -1 &&
             gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_FROG] != 0) {
-            nmeFreeModel((Nme *)actor, NME_NMEFROG);
+            nmeFreeModel(actor, NME_NMEFROG);
             objFind(&actor->model, crcString(gNmeModelNames[gNmes[actor->stats->enemyIndex].actor.kind]),
                           gNmeModelNames[gNmes[actor->stats->enemyIndex].actor.kind], 1);
             gNmes[actor->stats->enemyIndex].ai.flags &= ~NME_FLAG_FROG;
