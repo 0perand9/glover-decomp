@@ -13,8 +13,9 @@ everything in this file that emits rodata.
 
 The SDK's OSSched in shape: two message words, the task and event queues,
 three threads, the client list and the running tasks. GameCtx is the same
-record as schedCreate sees it. The threads stay byte arrays here: an
-OSThread member would raise the struct's alignment to 8.
+record as schedCreate saw it (merged into Sched 2026-12-12). The threads
+are OSThread members (PR/os_thread.h): 0x154 + 4 is the 8-byte alignment
+of the first, which is why the record has a hole there.
 
 ## .bss
 

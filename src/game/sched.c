@@ -89,8 +89,7 @@ typedef struct SCTask {
     /* 0x54 */ OSMesg         msg;
 } SCTask;
 
-/* The SDK's OSSched in shape. The threads are byte arrays: an OSThread
- * member would raise the struct's alignment to 8. */
+/* The SDK's OSSched in shape. */
 typedef struct Sched {
     /* 0x000 */ s16          retraceMsg;
     /* 0x002 */ s16          prenmiMsg;
@@ -106,10 +105,9 @@ typedef struct Sched {
     /* 0x0FC */ OSMesg       dpDoneBuf[8];
     /* 0x11C */ OSMesgQueue  waitQ;
     /* 0x134 */ OSMesg       waitBuf[8];
-    /* 0x154 */ u8           pad154[0x4];
-    /* 0x158 */ u8           eventThread[0x1B0];
-    /* 0x308 */ u8           audioThread[0x1B0];
-    /* 0x4B8 */ u8           gfxThread[0x1B0];
+    /* 0x158 */ OSThread     eventThread;
+    /* 0x308 */ OSThread     audioThread;
+    /* 0x4B8 */ OSThread     gfxThread;
     /* 0x668 */ OSScClient  *clientList;
     /* 0x66C */ SCTask      *curGfxTask;
     /* 0x670 */ SCTask      *curAudioTask;
@@ -147,8 +145,8 @@ static u8 sSchedFrameMsg[4] = { 0, 9, 0, 11 };
  * towards the next retrace message. */
 static s16 sSchedRetraceCount[2] = { 0, 0 };
 static s16 sSchedTimerCount[2] = { 0, 0 };
-extern u8  gMainThread[];
-extern u8  D_80200168[];
+extern OSThread gMainThread;
+extern OSThread D_80200168;
 extern s32 osSetIntMask(s32 arg0);
 extern void osWritebackDCacheAll(void);
 extern void osSpTaskYield(void);
@@ -216,12 +214,12 @@ void schedCreate(Sched *sc, u8 viMode, u8 retraceCount) {
     osSetEventMesg(OS_EVENT_DP, &sc->dpDoneQ, (OSMesg)RDP_DONE_MSG);
     osSetEventMesg(OS_EVENT_PRENMI, &sc->eventQ, (OSMesg)PRE_NMI_MSG);
 
-    osCreateThread(sc->eventThread, 0x13, schedEventThread, sc, sSchedEventStack + SCHED_STACK_SIZE / sizeof(u64), 0x78);
-    osStartThread(sc->eventThread);
-    osCreateThread(sc->audioThread, 0x12, schedAudioThread, sc, gSchedAudioStack + SCHED_STACK_SIZE / sizeof(u64), 0x6E);
-    osStartThread(sc->audioThread);
-    osCreateThread(sc->gfxThread, 0x11, schedGfxThread, sc, &D_80292C10, 0x64);
-    osStartThread(sc->gfxThread);
+    osCreateThread(&sc->eventThread, 0x13, schedEventThread, sc, sSchedEventStack + SCHED_STACK_SIZE / sizeof(u64), 0x78);
+    osStartThread(&sc->eventThread);
+    osCreateThread(&sc->audioThread, 0x12, schedAudioThread, sc, gSchedAudioStack + SCHED_STACK_SIZE / sizeof(u64), 0x6E);
+    osStartThread(&sc->audioThread);
+    osCreateThread(&sc->gfxThread, 0x11, schedGfxThread, sc, &D_80292C10, 0x64);
+    osStartThread(&sc->gfxThread);
 }
 
 void *schedGetAudioTaskQ(void *arg0) {
@@ -261,10 +259,10 @@ static void schedEventThread(Sched *sc) {
                     gGameState[0].fade = 0x12C;
                 }
                 if (sPreNmiCountdown == 0) {
-                    osStopThread(gMainThread);
-                    osStopThread(gGraphicsThread);
-                    osStopThread(gControllerThread);
-                    osStopThread(D_80200168);
+                    osStopThread(&gMainThread);
+                    osStopThread(&gGraphicsThread);
+                    osStopThread(&gControllerThread);
+                    osStopThread(&D_80200168);
                     if (D_80000300 == OS_TV_PAL) {
                         memcpy(&D_801F47B8[D_80292C10], D_80292C18, 0x14);
                         osViSetYScale(1.0f);

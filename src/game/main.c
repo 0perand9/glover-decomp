@@ -126,7 +126,7 @@ static float sViewFovStep = 1.0f;
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void guTranslate(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u8 D_802B0D40[];
-extern s32 gIdleThread;
+extern OSThread gIdleThread;
 extern s32 osPiRawReadIo(u32 devAddr, u32 *data);
 extern u8 gDepthBuffer[];
 
@@ -208,7 +208,7 @@ extern Gfx   gGfxFifo[];
 extern void osCreatePiManager(s32 arg0, void *arg1, void *arg2, s32 arg3);
 extern u8 gPiMgrMesgQ;
 extern u8 gPiMgrMesgBuf;
-extern u8 gMainThread;
+extern OSThread gMainThread;
 extern OSMesg D_802586EC;
 extern OSMesgQueue D_80201C40;
 extern OSMesg D_80258EF8;
@@ -946,13 +946,13 @@ static void gameLoop(void *arg) {
     gPadPort = padInit();
     gPadPort = padInit();
     saveQueueClear();
-    osCreateThread(gControllerThread, 6, controllerThread, arg, gControllerThread, sControllerThreadPri);
-    osStartThread(gControllerThread);
+    osCreateThread(&gControllerThread, 6, controllerThread, arg, &gControllerThread, sControllerThreadPri);
+    osStartThread(&gControllerThread);
     saveProbe();
     osCreateMesgQueue(&gGameMesgQ, gGameMesgBuf, 8);
     schedAddClient(gSched, gGameClient, &gGameMesgQ);
-    osCreateThread(gGraphicsThread, 4, graphicsThread, arg, gGraphicsThread, sGraphicsThreadPri);
-    osStartThread(gGraphicsThread);
+    osCreateThread(&gGraphicsThread, 4, graphicsThread, arg, &gGraphicsThread, sGraphicsThreadPri);
+    osStartThread(&gGraphicsThread);
     gScreenTick = 0;
     gCheatsOn = 0;
 
