@@ -81,7 +81,7 @@ extern u8 D_802846F8[];
     gVtxHead[vi].v.cn[0] = col->r;              \
     gVtxHead[vi].v.cn[1] = col->g;              \
     gVtxHead[vi].v.cn[2] = col->b;              \
-    gVtxHead[vi].v.cn[3] = D_801EC879;
+    gVtxHead[vi].v.cn[3] = gDrawAlpha;
 
 #define GVTXW0(n) ((((((n) * 3) << 10) | ((((n) * 3) << 4) - 1)) & 0xFFFF) | (G_VTX << 24))
 #define TRI1(v0, v1, v2) (((((v0) * 2) & 0xFF) << 16) | ((((v1) * 2) & 0xFF) << 8) | (((v2) * 2) & 0xFF))
@@ -96,7 +96,7 @@ extern u8 D_802846F8[];
     gVtxHead[vi].v.cn[0] = col->r;              \
     gVtxHead[vi].v.cn[1] = col->g;              \
     gVtxHead[vi].v.cn[2] = col->b;              \
-    gVtxHead[vi].v.cn[3] = D_801EC879;
+    gVtxHead[vi].v.cn[3] = gDrawAlpha;
 
 extern Vtx *gVtxHead;
 

@@ -660,3 +660,10 @@ branch that still spells them needs that by hand. Also retired:
 D_8029999C, D_8028F914, D_80290374 (draw.c spells gNmes[].ai.effectTime[0],
 gCamEye.pos, gPlayerActor.orient) and D_8028F7DC with its Unk8028F7DC view
 (game.c and menu.c spell gTexBanks[i].data).
+Also retired on feat/names-a: D_801EC879 (objbank.c stores gDrawAlpha
+into the u8 colour; cc1 still loads the low byte, lbu 0x801EC879) and the
+unreferenced D_801060DC line. The draw.c's `extern MtxF D_80284D74` is
+`gMtxStack.cur`, and main.c's second graphics-task tables are the upper
+halves of `gGfxTaskPtrs[2 * GFX_TASKS]` / `gGfxTaskRecords[2 * GFX_TASKS]`;
+their interior labels stay in src/bss_unowned.s (symcheck keeps every
+object-defined name).

@@ -13,13 +13,6 @@
  * splat never saw a reference to its base address, only to interior fields. */
 D_80269F70 = 0x80269F70;
 
-/* 0x801060D8 is float 1.0 and 0x801060DC is a double 0.1 -- 4-byte aligned,
- * so it is an assembler pool entry, not a cc1 constant (cc1 always 8-aligns a
- * double). spimdisasm sees eight bytes at an 8-aligned address and emits one
- * bogus ".double 0.0078125...", leaving the real second constant unlabelled.
- * playerOrientFromNode cannot be decompiled without a name for it. */
-D_801060DC = 0x801060DC;
-
 /* "Plat_Plane" -- pooled by landLoad (now C, so the string is an
  * anonymous literal in its .rdata chunk) but also referenced by the still-asm
  * landOpPlatRow. The C emits the bytes at this address; the asm needs the
@@ -199,12 +192,6 @@ D_80290300 = gPlayerActor + 0x28;  /* the player actor from +0x28, as Blk */
  * (dst, c, n) fill routine: the same routine under the name the compiler
  * chose, as for sqrtf above -- a second name, not a second definition. */
 memset = memFill;
-
-/* A BYTE OF gDrawAlpha (src/game/draw.c defines it: an s16, which
- * main.c reads with lhu). texbank.c and objbank.c read its low
- * byte as `u8 D_801EC879` (include/objbank.h). An offset from the
- * definition; it goes when those files read the halfword. */
-D_801EC879 = gDrawAlpha + 1;
 
 /* A BYTE OF gFog (src/game/screen.c defines it: a Fog), its enable.
  * screen.c reads it as `u8 D_801ED403` (include/game.h): spelled

@@ -176,7 +176,6 @@ u8 *loadRecord(s32 count);
 void stopDrawing(s32 requester);
 void startDrawing(s32 requester);
 
-extern u8 D_801EC879;
 extern s32 gOftcCount;
 extern ObjBank gObjBanks[OBJ_BANK_SLOTS];
 
