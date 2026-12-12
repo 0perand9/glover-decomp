@@ -275,3 +275,22 @@ var	D_801F0280	gBulletSprites	-	the bullets' sprite descriptions: the kinds' Kin
 # --- follow-up round (2026-12-10): requested by player and physics ---
 func	func_801AE204	gloverEffectEnd	-	Glover's counterpart of nmeEffectEnd: player.c counts gPlayer.unk540[effect] (the timers gloverAddEffectTime adds to) down and calls it when one reaches 0, platform.c's reset for each running one; effect 2 restores the other glove (playerRestoreGlove)
 func	func_801AE2E8	pclSpawnShort	-	pclSpawn(kind, pos, vel) and, if one came, life 0xF on both the sprite animation and its description, actor flag 1, 5 lower; bullet trails (bulletUpdateAll) and player.c's and ball.c's companions call it with kind 6
+#
+# --- round 3 (2026-12-12, feat/names-b) ---
+var	D_801F19B0	gTongueOutFrames	-	the frames the frog's tongue (bullet kind 29, player state 44) goes out for when it has a target (player.c: sTongueFrames = it); bulletFindTarget takes it times kind 29's unkA8 as the tongue's range
+var	D_801F19B2	gTongueMissFrames	-	the frames the tongue goes out for with no target (player.c: sTongueFrames = it when bulletFire found none)
+var	D_801F19C0	gBulletPalette	-	Rgb[17], two colours an entry: a player's bullet is tinted by entry unk163 + 1, the hit sparkle by effect + 1's second colour; game.c's intro fireballs take [0], screen.c packs [i + 1] as RGBA5551
+var	D_801F1A6C	gBombBlastFrames	-	bulletBombUpdate: when the bomb's timer comes down to it the bomb turns into the explosion (D_8029F0F0's model, sound 0x63, a quake), and the flash, the growth and the alpha run over timer / it; nme.c and game.c set a bomb's timer to it to set it off at once
+static	D_801F1A68	sBombBlastReach	src/game/bullet.c	bulletBombUpdate: Glover or the ball within the explosion's x scale times it (in x/z) is thrown out
+static	D_801F1A74	sBombKillAlpha	src/game/bullet.c	bulletBombUpdate: while the explosion's alpha is at least it, being in reach kills Glover (playerDie) and destroys the ball (ballDestroy)
+static	D_801F1A64	sBombBlastGrow	src/game/bullet.c	bulletBombUpdate: the explosion's scale grows each frame by it over (gBombBlastFrames * D_801F1A70 - timer), twice that on level 0x28
+static	D_801F1A50	sStingHitRange	src/game/bullet.c	bulletStingEnd: blastAt's hitRange
+static	D_801F1A54	sStingPushRange	src/game/bullet.c	bulletStingEnd: blastAt's pushRange
+static	D_801F1A4C	sBoltScale	src/game/bullet.c	bulletSetup: a BULLET_BOLT's scale is its source's times it
+static	D_801F1A7C	sBubble1Scale	src/game/bullet.c	bulletBubble1Update: the scale the bubble is held at (its sphere radius rescaled to match)
+static	D_801F1A84	sBubble2Scale	src/game/bullet.c	bulletBubble2Update: the scale the bubble is held at
+static	D_801F1A80	sBubble2MinSquash	src/game/bullet.c	bulletBubble2Update: its squash is held at or above it
+static	D_801F01F8	sEvilGloveAppearFrame	src/game/nmetype.c	nmeUpdateEvilGlove on LEVEL_CARNIVAL_BOSS: the mode frame the boss pops in on (sounds 0x1B and 0x68, stars, particles); before it the boss and gBossWeapon are scaled to 0, after it the swing's sine waves are phased from it
+static	D_801F01CC	sRobotBallInGoal	src/game/nmetype.c	nmeUpdateRobot: set when the ball comes within 50 of platform 3, cleared at mode frame 0; while set the platforms and the robot are held, the ball is drawn into platform 3 and the level exits (EXIT_NEXT_LEVEL)
+static	D_801F0220	sEvilRobotPalTex	src/game/nmetype.c	nmeUpdateEvilRobot: the index into gPalAnimTex of the palette animation it speeds up (palSpeed 8) at frame 1 and at one health
+var	D_801F0228	gHubChickTimes	-	s16[3]: nmeUpdateHubChicken loads sHubChickTimer from [x], x the tune it plays (sound 0x6B + x)

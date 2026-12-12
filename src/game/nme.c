@@ -1840,7 +1840,7 @@ void nmeKill(Nme *o) {
         bomb = bulletNew(BULLET_BOMB);
         bomb->act.pos = o->actor.pos;
         bomb->act.orient = gQuatIdentity;
-        bomb->act.timer = D_801F1A6C;
+        bomb->act.timer = gBombBlastFrames;
         bulletLink(bomb);
         break;
     case NME_SPANK:

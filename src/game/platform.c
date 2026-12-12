@@ -1642,7 +1642,7 @@ void platRestSequence(void) {
                 gPlayer.unk540[i] = 0;
             }
         }
-        if (D_801EFCF8 != 0) {
+        if (gBallTaken != 0) {
             ballSetLost(0xA);
             gBallState.lostTimer = 0;
         }
@@ -1651,12 +1651,12 @@ void platRestSequence(void) {
             gBallState.unk104 = 1;
         }
         gPlayerActor.flags &= ~ACTOR_FLAG_SPIN;
-        if (D_801EFCF8 != 0) {
+        if (gBallTaken != 0) {
             gBall.scale.x = gBall.scale.y = gBall.scale.z = 0.0f;
         }
         gBallState.state = BALL_STATE_FREE;
         gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.0f;
-        if (D_801EFCF8 != 0) {
+        if (gBallTaken != 0) {
             gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = 0.0f;
             gBall.radius = 0.0f;
             gBall.pos = gPlayer.unk508->act.pos;
@@ -1697,9 +1697,9 @@ void platRestSequence(void) {
     v.y = 0.0f;
     v.z = 0.0f;
     vec3RotateY(&v, &v, gPlayer.unk508->spin->angle.y);
-    if (rest->countdown == 0x23 || (rest->countdown == 0xA && D_801EFCF8 != 0)) {
+    if (rest->countdown == 0x23 || (rest->countdown == 0xA && gBallTaken != 0)) {
         k = 2.0f;
-    } else if (rest->countdown == 0x24 || (rest->countdown == 0xB && D_801EFCF8 != 0)) {
+    } else if (rest->countdown == 0x24 || (rest->countdown == 0xB && gBallTaken != 0)) {
         k = 1.0f;
     } else {
         k = 0.5f;
@@ -1711,7 +1711,7 @@ void platRestSequence(void) {
         }
     }
     if (rest->countdown == 0x23) {
-        if (D_801EFCF8 == 0 && (gGameState[0].cameoActive == 0 || gGameState[0].level == LEVEL_ATLANTIS_BONUS)) {
+        if (gBallTaken == 0 && (gGameState[0].cameoActive == 0 || gGameState[0].level == LEVEL_ATLANTIS_BONUS)) {
             gCamera.follow = &gPlayerActor.pos;
             gCamera.lead = &gPlayerActor.vel;
             gCamera.unk174 = 5.0f;
@@ -1732,7 +1732,7 @@ void platRestSequence(void) {
         gPlayerActor.scale.y *= gPlayerSizeScale / d;
         gPlayerActor.scale.z *= gPlayerSizeScale / d;
         k = 9.0f;
-        if (D_801EFCF8 != 0) {
+        if (gBallTaken != 0) {
             if (rest->countdown == 0xA) {
                 ballInit();
                 gBall.pos = gPlayer.unk508->act.pos;
@@ -1758,7 +1758,7 @@ void platRestSequence(void) {
         }
     } else {
         gPlayer.stateLock = 2;
-        if (D_801EFCF8 != 0) {
+        if (gBallTaken != 0) {
             gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = 0.0f;
             gBall.pos = gPlayer.unk508->act.pos;
             gBall.pos.y += 100.0f;
@@ -1773,7 +1773,7 @@ void platRestSequence(void) {
         if (gGameState[0].cameoActive == 0) {
             gCamera.follow = &gPlayerActor.pos;
         }
-        if (D_801EFCF8 != 0) {
+        if (gBallTaken != 0) {
             gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = gPlayerSizeScale * 9.0 / 0.05;
         }
         rest->sizeTarget = 0.0f;

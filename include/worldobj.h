@@ -232,8 +232,8 @@ extern s16 gTipHint;
 
 extern Quake gQuake;
 
-/* The hint panel: D_802AA720, D_802AA828 and D_802AA8A0. */
-extern ScreenSpr D_802AA720;
+/* The hint panel: gTipPicSpr, gTipPaneSpr and gTipPromptSpr. */
+extern ScreenSpr gTipPicSpr;
 
 extern s32 gBuzzerPhase;
 
@@ -243,8 +243,8 @@ extern s32 gBuzzerPhase;
 extern Texture *gTipSprites[2];
 
 extern BuzzerList gBuzzerList;
-extern ScreenSpr D_802AA828;
-extern ScreenSpr D_802AA8A0;
+extern ScreenSpr gTipPaneSpr;
+extern ScreenSpr gTipPromptSpr;
 extern TipList gTipList;
 /* Four bytes nothing references, between the TipList and the hint table
  * (worldobj.c defines them as an unknown; see its note). */

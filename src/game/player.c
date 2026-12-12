@@ -77,37 +77,37 @@
 static BlurTrail *sPlayerBlur = NULL;
 static BlurTrail *sRideBlur = NULL;
 /* The identity rotation. */
-static Quat D_801EEBD8 = { 0.0f, 0.0f, 0.0f, 1.0f };
-static f32 D_801EEBE8 = -0.4f;
+static Quat sPlayerTargetOrient = { 0.0f, 0.0f, 0.0f, 1.0f };
+static f32 sRunLeanScale = -0.4f;
 static s32 sSoundCycle = 0;
 /* UNKNOWN. Two zero bytes nothing in the ROM references; defined as bytes
- * because D_801EEBF2's address depends on them, the type is not known. */
+ * because sCrawlSfx's address depends on them, the type is not known. */
 static u8 D_801EEBF0[2] = { 0, 0 };
 /* The sound and the range of a nmeAnimPassed test in playerStateUpdate. */
-static s16 D_801EEBF2 = 257;
-static s32 D_801EEBF4 = 275;
-static f32 D_801EEBF8 = 7.0f;
-static f32 D_801EEBFC = 7.0f;
-static f32 D_801EEC00 = 8.0f;
-static f32 D_801EEC04 = 10.0f;
+static s16 sCrawlSfx = 257;
+static s32 sCrawlSfxFrame = 275;
+static f32 sFrogHopForward = 7.0f;
+static f32 sFrogHopUp = 7.0f;
+static f32 sTongueDotSteps = 8.0f;
+static f32 sTongueFrames = 10.0f;
 /* UNKNOWN. Two words nothing references, 10.0f and 1.0f by their bytes,
- * defined as what the bytes say because D_801EEC10's address depends on
+ * defined as what the bytes say because sTongueDotScale's address depends on
  * them (the D_801EC790 precedent in src/game/input.c). */
 static f32 D_801EEC08 = 10.0f;
 static f32 D_801EEC0C = 1.0f;
-static u16 D_801EEC10 = 28;
-static u16 D_801EEC12 = 48;
+static u16 sTongueDotScale = 28;
+static u16 sTongueTipScale = 48;
 /* [0] is a reach two functions compare against (here and in
  * src/game/bullet.c); [1..10] the squash-and-stretch steps the player's
  * frame reads by gPlayer.unk510 (1..10). This file also reads [10] by a
  * name of its own, D_801EEC3C (an offset in
  * linker_scripts/hardcoded_syms.txt). Eleven: the next variable, read by
  * four objects, follows. include/player.h declares both. */
-f32 D_801EEC14[11] = {
+f32 gPlayerSquash[11] = {
     10.0f, 0.07f, 0.082f, 0.09f, 0.082f, 0.07f,
     0.057f, 0.046f, 0.055f, 0.063f, 0.07f,
 };
-/* D_801EEC14[10] under the name this file reads it by (playerScaleSize). */
+/* gPlayerSquash[10] under the name this file reads it by (playerScaleSize). */
 extern f32 D_801EEC3C;
 f32 gPlayerSizeScale = 0.05f;
 /* Which player state may follow which: row the current state, column the
@@ -167,9 +167,9 @@ static f32 sCrawlDamping = 0.2f;
 static f32 sLedgePull = 0.5f;
 static f32 D_801EF440 = 0.0f;
 /* include/player.h declares it. */
-f32 D_801EF444 = 1.5f;
-static f32 D_801EF448 = 1.0f;
-static f32 D_801EF44C = 2.5f;
+f32 gRideAnimScale = 1.5f;
+static f32 sRideAnimScaleMin = 1.0f;
+static f32 sRideAnimScaleMax = 2.5f;
 static f32 D_801EF450 = 2.0f;
 static f32 D_801EF454 = 3.5f;
 static f32 D_801EF458 = 2.0f;
@@ -178,7 +178,7 @@ static s32 sBlendFrames = 20;
 static f32 sLungePush = 0.0f;
 /* The period of the hover bob (sineWave). */
 static s32 sBobPeriod = 4;
-static s32 D_801EF468 = 1;
+static s32 sBallCopyOneHit = 1;
 static u8 sAimHighR = 0xFF;
 static u8 sAimHighG = 0x80;
 static u8 sAimHighB = 0x00;
@@ -186,8 +186,8 @@ static u8 sAimLongR = 0xFF;
 static u8 sAimLongG = 0xFF;
 static u8 sAimLongB = 0xFF;
 /* include/player.h declares it. */
-f32 D_801EF474 = 0.5f;
-static f32 D_801EF478 = 10.0f;
+f32 gSteepSlopeY = 0.5f;
+static f32 sFootprintBlastScale = 10.0f;
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8028FBA0,
  * 0x802903BC), in the order include/player.h declares them (address
@@ -200,23 +200,23 @@ static f32 D_801EF478 = 10.0f;
  * All of them stay global, even those only this file uses: the block needs
  * Player from include/player.h above it, and a static in it would need that
  * header below it (include/README.md, the .bss rule). The ROM shows
- * D_802901F0 is global: a static's alignment would put it at 0x802901EC
+ * gTakeBallTarget is global: a static's alignment would put it at 0x802901EC
  * (notes/BSS_ALIGNMENT.md). */
-Quat D_8028FBA0;
-s32 *D_8028FBB0[2];
+Quat gLocateOrient;
+s32 *gShinTexWords[2];
 Texture *gGloveTex[2];
-Vec3f D_8028FBC0;
-f32 D_8028FBCC;
+Vec3f gTakeBallFollow;
+f32 gPlayerDamping;
 s32 gSavedContactCount;
 Player gPlayer;
 s32 gPlayerStats[25];
-Vec3f D_802901F0;
-s32 D_802901FC;
+Vec3f gTakeBallTarget;
+s32 gTongueCaught;
 Vec3f gPlayerEdgePoint;
-Bullet *D_8029020C;
+Bullet *gTongue;
 Vec3f gSavedSpherePos[8];
 Vec3f gSavedSphereOffset[8];
-s32 *D_802902D0[2];
+s32 *gShinPalWords[2];
 Actor gPlayerActor;
 
 /* ---- records and declarations this file uses ----
@@ -245,7 +245,7 @@ extern Camera gCamera;
 
 extern s16      D_801E7462;
 extern s32      gContactCount;
-extern s16      D_801F19B2;
+extern s16      gTongueMissFrames;
 /* The screen shake's record, as src/game/worldobj.c defines it; this file
  * reads its first word. */
 extern ActBeh   D_801EE4D0;
@@ -254,7 +254,7 @@ extern s32      D_80284DF0;
 extern f32      D_8028F714;
 extern f32      D_8028F718;
 extern Plat     D_802904D4;
-extern Vec3f     D_8029F398[];
+extern Vec3f     gTonguePath[];
 
 void func_80145298(void *o, f32 t, s16 lo, s16 hi, f32 dt);
 void quatSlerp(Quat *a, Quat *b, f32 t, Quat *out);
@@ -292,7 +292,7 @@ static void playerFootprintUpdate(void);
 static s32 playerCanTakeBall(void);
 static void playerThoughtBubble(void *widget);
 static void playerFootsteps(void);
-static void func_80177888(Vec3f *a);
+static void playerTongueDot(Vec3f *a);
 static void playerSoundCycle(void);
 
 /* The textbook pair, as screen.c / objbank.c already define it.
@@ -447,7 +447,7 @@ static s32 playerCanEnterState(s32 state) {
         }
         break;
     case PLAYER_STATE_BALL:
-        if (D_801EFCFC != 0) {
+        if (gBallInactive != 0) {
             break;
         }
         if (gBallState.lostTimer != 0) {
@@ -961,7 +961,7 @@ static s32 playerCanEnterState(s32 state) {
         }
         break;
     case PLAYER_STATE_LOCATE:
-        if (D_801EFCFC != 2 || gGameState[0].level == LEVEL_WAYROOM || gGameState[0].level == LEVEL_CAVE ||
+        if (gBallInactive != 2 || gGameState[0].level == LEVEL_WAYROOM || gGameState[0].level == LEVEL_CAVE ||
             (gGameState[0].level >= LEVEL_HUB_1 && gGameState[0].level <= LEVEL_HUB_7)) {
             if (gPads[gPadPort].down[PAD_B] == 0) {
                 break;
@@ -988,7 +988,7 @@ static s32 playerCanEnterState(s32 state) {
  *
  * playerCanEnterState says whether the player may go to a state; this enters
  * it.  Ahead of the switch: powerUpEnd(6) on leaving state 0x21; the camera
- * put back on the player if it was following D_8028FBC0; a return if
+ * put back on the player if it was following gTakeBallFollow; a return if
  * stateLock is set while a cameo runs; then the old state goes to
  * stats->prevState, the time in state is zeroed after being read into
  * `prev`, the ball's moveSpeed is 13 and the probe's flag 0x10 is cleared.  Each
@@ -1000,7 +1000,7 @@ static s32 playerCanEnterState(s32 state) {
  * restored, and pushes the ball or the player by what it finds.  CAST
  * switches on the potion (gPlayerStats[PSTAT_CAST]): a sound, a clip and two
  * lights; potion 15 instead goes to LOCATE or becomes state 0x29.  Case 44
- * makes the bullet D_8029020C and sizes its sprite.  LAND and POUND_LAND may
+ * makes the bullet gTongue and sizes its sprite.  LAND and POUND_LAND may
  * go on to AIR, and CAST to LOCATE, by calling this again.
  * Matching notes: notes/matching/player.md, playerSetState. */
 void playerSetState(s32 state) {
@@ -1018,7 +1018,7 @@ void playerSetState(s32 state) {
     if (gPlayerActor.stats->state == 0x21) {
         powerUpEnd(POWERUP_BLADES);
     }
-    if (gCamera.follow == &D_8028FBC0) {
+    if (gCamera.follow == &gTakeBallFollow) {
         gCamera.follow = &gPlayerActor.pos;
         gCamera.lead = &gPlayerActor.vel;
     }
@@ -1026,7 +1026,7 @@ void playerSetState(s32 state) {
         return;
     }
     if (state == PLAYER_STATE_HURT && playerHoldsBall() != 0) {
-        func_801B13CC();
+        ballLetGo();
     }
     gPlayerActor.stats->prevState = gPlayerActor.stats->state;
     gPlayerActor.stats->state = state;
@@ -1089,7 +1089,7 @@ void playerSetState(s32 state) {
             if (gBall.stats->waterState != WATER_OUT) {
                 gBall.vel.y = -5.0f;
             }
-            func_801B13CC();
+            ballLetGo();
         }
         gPlayer.airJumpUsed = 0;
         animClearQueue(&gPlayerActor);
@@ -1104,7 +1104,7 @@ void playerSetState(s32 state) {
         playerScaleSize(&gPlayerActor.col->spheres[0].unk1C, 13.0f);
         sfxPlayAt(randInt(2) + 0xF9, &gPlayerActor.pos, 0x6E, 0x82);
         gPlayer.stateLock = 1;
-        gPlayerActor.damping = D_8028FBCC;
+        gPlayerActor.damping = gPlayerDamping;
         if (gPlayer.lastState == PLAYER_STATE_ON_BALL && gBall.beh->squashMax != 0.0f) {
             gPlayerActor.vel.x = gPlayerActor.vel.z = 0.0f;
             gPlayerActor.vel.y += (f32)gPlayer.hopCount * 1.2;
@@ -1121,7 +1121,7 @@ void playerSetState(s32 state) {
         }
         break;
     case PLAYER_STATE_BALL:
-        D_801EFCF8 = 1;
+        gBallTaken = 1;
         if (gPlayerActor.stats->prevState != 0xC && gPlayerActor.stats->prevState != 0xF) {
             /* Actor +0x64 is copied whole (three lw/sw, 0x80167D5C..0x80167D74):
              * it is a Vec3f, and include/maths.h has it as one since this copy. */
@@ -1211,7 +1211,7 @@ void playerSetState(s32 state) {
             actorAccelFacing(&gPlayerActor, -10.0f, gPlayerActor.beh->maxSpeed);
             gPlayerActor.vel.y += 1.0f;
         }
-        func_801B13CC();
+        ballLetGo();
         gPlayer.unk04 = 10;
         break;
     case PLAYER_STATE_CROUCH:
@@ -1243,7 +1243,7 @@ void playerSetState(s32 state) {
         }
         gPlayerActor.beh->moveSpeed = 7.0f;
         gPlayerActor.beh->damping = 0.8f;
-        gPlayerActor.damping = D_8028FBCC;
+        gPlayerActor.damping = gPlayerDamping;
         break;
     case 12:
         gPlayerActor.rot.x = gPlayerActor.targetRot.x = 0.0f;
@@ -1453,7 +1453,7 @@ void playerSetState(s32 state) {
         break;
     case PLAYER_STATE_HURT:
         if (gBall.owner == &gPlayerActor) {
-            func_801B13CC();
+            ballLetGo();
         }
         gPlayer.stateLock = 0x7D3;
         animPlay(&gPlayerActor, 0x29, 0, 0, 0.5f);
@@ -1556,16 +1556,16 @@ void playerSetState(s32 state) {
     case PLAYER_STATE_TAKE_BALL:
         animPlay(&gPlayerActor, 8, 0, 0, 2.0f);
         sfxPlayAt(0xA7, &gPlayerActor.pos, 0x64, 0xA0);
-        D_8028FBC0 = gPlayerActor.pos;
+        gTakeBallFollow = gPlayerActor.pos;
         gPlayerEdgePoint = gPlayerActor.pos;
         gBall.owner = &gPlayerActor;
-        D_802901F0 = gBall.pos;
-        gCamera.follow = &D_8028FBC0;
+        gTakeBallTarget = gBall.pos;
+        gCamera.follow = &gTakeBallFollow;
         gBallState.ownerTimer = 0;
         gPlayer.unk23 = 0;
         gCamera.lead = &gVec3Zero;
         if (gBall.radius > 9.0) {
-            D_802901F0.y += (gBall.radius - 9.0) * 2.0;
+            gTakeBallTarget.y += (gBall.radius - 9.0) * 2.0;
         }
         VSUB(&v, &gBall.pos, &gPlayerActor.pos);
         gPlayerActor.targetRot.y = angleWrap(atan2Table(v.x, v.z));
@@ -1587,7 +1587,7 @@ void playerSetState(s32 state) {
         break;
     case 37:
         if (gBall.owner == &gPlayerActor) {
-            func_801B13CC();
+            ballLetGo();
             actorAccelFacing(&gPlayerActor, -10.0f, gPlayerActor.beh->maxSpeed);
             gPlayer.unk23 = 0;
             gBall.owner = NULL;
@@ -1605,9 +1605,9 @@ void playerSetState(s32 state) {
         gPlayerActor.damping = 0.9f;
         gPlayerActor.anim->seg = 0;
         animPlay(&gPlayerActor, 7, 0, 0, 0.0f);
-        gPlayerActor.vel.y = D_801EEBFC;
+        gPlayerActor.vel.y = sFrogHopUp;
         sfxPlayAt(0x68, &gPlayerActor.pos, 0x64, 0x76);
-        actorAccelForward(&gPlayerActor, D_801EEBF8, gPlayerActor.beh->moveSpeed);
+        actorAccelForward(&gPlayerActor, sFrogHopForward, gPlayerActor.beh->moveSpeed);
         gPlayer.stateLock = 5;
         if (gPlayerActor.col->plats[0] != NULL) {
             vecXZAddTo(&gPlayerActor.vel, &gPlayerActor.col->plats[0]->act.vel);
@@ -1622,7 +1622,7 @@ void playerSetState(s32 state) {
         }
         animPlay(&gPlayerActor, 0x30, 0, 0, 0.0f);
         animPlay(&gPlayerActor, 0x31, 1, 1, 0.0f);
-        D_8028FBA0 = gPlayerActor.orient;
+        gLocateOrient = gPlayerActor.orient;
         if (gPlayer.unk564 == 0) {
             if (gBallState.lostTimer != 0) {
                 playerThoughtBubble(&gGaribSprites[1]);
@@ -1656,25 +1656,25 @@ void playerSetState(s32 state) {
         break;
     case 44:
         sfxPlayAt(8, &gPlayerActor.pos, 0x64, 0x3C);
-        D_8029020C = bulletFire(&gPlayerActor, 0x1D, 0);
+        gTongue = bulletFire(&gPlayerActor, 0x1D, 0);
         /* Read through before it is tested for NULL, as the ROM does: lw
          * 0x164($v0) at 0x80169F1C, the test at 0x80169F78. */
-        if (D_8029020C->target != 0) {
-            D_801EEC04 = D_801F19B0;
+        if (gTongue->target != 0) {
+            sTongueFrames = gTongueOutFrames;
         } else {
-            D_801EEC04 = D_801F19B2;
+            sTongueFrames = gTongueMissFrames;
         }
-        D_802901FC = 0;
+        gTongueCaught = 0;
         gPlayerActor.targetRot.y = gPlayerActor.rot.y;
-        if (D_8029020C != NULL) {
-            D_8029020C->sub[0].flags = 0;
-            D_8029020C->sub[0].scaleX = D_801EEC12;
-            D_8029020C->sub[0].scaleY = D_801EEC12;
-            D_8029020C->sub[0].anim.desc.scaleStart = D_801EEC12;
-            D_8029020C->sub[0].anim.desc.scaleEnd = D_801EEC12;
-            sprUnlink(&D_8029020C->sub[0]);
-            sprLink(&D_8029020C->sub[0], NULL);
-            VSUB(&D_8029F398[0], &D_8029020C->act.pos, &gPlayerActor.pos);
+        if (gTongue != NULL) {
+            gTongue->sub[0].flags = 0;
+            gTongue->sub[0].scaleX = sTongueTipScale;
+            gTongue->sub[0].scaleY = sTongueTipScale;
+            gTongue->sub[0].anim.desc.scaleStart = sTongueTipScale;
+            gTongue->sub[0].anim.desc.scaleEnd = sTongueTipScale;
+            sprUnlink(&gTongue->sub[0]);
+            sprLink(&gTongue->sub[0], NULL);
+            VSUB(&gTonguePath[0], &gTongue->act.pos, &gPlayerActor.pos);
         }
         break;
     }
@@ -1930,7 +1930,7 @@ static void playerStateUpdate(void) {
     case PLAYER_STATE_BALL:    /* 0x8016A874 */
         if ((gBall.stats->waterState != WATER_OUT && (gBall.flags & 0x200000) != 0) &&
             gBall.shadow->groundDist > gBall.col->spheres[0].unk18 + 11.0) {
-            func_801B13CC();
+            ballLetGo();
             playerSetState(PLAYER_STATE_ON_BALL);
             break;
         }
@@ -1973,7 +1973,7 @@ static void playerStateUpdate(void) {
                 gPlayerActor.vel = gBall.vel;
                 playerSetState(PLAYER_STATE_SKID);
                 gPlayer.stateLock = 10;
-                func_801B13CC();
+                ballLetGo();
             }
         }
         /* One expression.  With the height difference in a local and the rest
@@ -2018,8 +2018,8 @@ static void playerStateUpdate(void) {
         animPlay(&gPlayerActor, 0x1A, 0, 1, 0.0f);
         break;
     case PLAYER_STATE_CRAWL:    /* 0x8016AF64 */
-        if (nmeAnimPassed((f32)D_801EEBF4, &gPlayerActor) != 0) {
-            sfxPlayAt(D_801EEBF2, &gPlayerActor.pos, 0x50,
+        if (nmeAnimPassed((f32)sCrawlSfxFrame, &gPlayerActor) != 0) {
+            sfxPlayAt(sCrawlSfx, &gPlayerActor.pos, 0x50,
                           (s16)(randInt(0x38) + 0x64));
         }
         break;
@@ -2211,7 +2211,7 @@ static void playerStateUpdate(void) {
             if (gPlayer.actionDelay != 0) { break; }
             playerThrowLong(&gBall);
             sfxPlayAt(0xAB, &gPlayerActor.pos, 0x64, 0x80);
-            func_801B13CC();
+            ballLetGo();
             gPlayer.stateLock = 7;
             actorRoll(&gBall, gBall.vel.x, gBall.vel.z);
             gBallState.unk1D = 1;
@@ -2283,7 +2283,7 @@ static void playerStateUpdate(void) {
         gPlayerActor.vel.y = (f32)(gPlayerActor.vel.y + gGravity * 0.7 * 10.0);
         gPlayerActor.vel.y =
             gPlayerActor.vel.y * (gPlayerActor.beh->mass / 1.0e1f);
-        func_801B13CC();
+        ballLetGo();
         sfxPlayAt(0xA7, &gPlayerActor.pos, 100, 0x80);
         if (gBallState.kind == BALL_KIND_BOWLING) {
             sfxPlayAt(0x104, &gPlayerActor.pos, 100, 0x80);
@@ -2477,7 +2477,7 @@ static void playerStateUpdate(void) {
                  gBall.radius + gPlayerActor.col->spheres[0].unk18 + 1.0f ||
              gGravity * 3.0f < gBall.vel.y)) {
             playerSetState(PLAYER_STATE_WALK);
-            func_801B13CC();
+            ballLetGo();
             gBall.owner = NULL;
             gPlayerActor.vel.y = gBall.vel.y;
         }
@@ -2641,7 +2641,7 @@ static void playerStateUpdate(void) {
             sfxPlayAt(0xA8, &gPlayerActor.pos, 100, 0x80);
             gBall.targetRot.y = gPlayerActor.rot.y;
             gBall.rot.y = gPlayerActor.rot.y;
-            func_801B13CC();
+            ballLetGo();
             gBall.vel.y = (f32)(gPlayerActor.beh->mass * 13.5 /
                 (5.0f < gBall.beh->mass
                      ? (f64)gBall.beh->mass : 5.0));
@@ -2902,9 +2902,9 @@ static void playerStateUpdate(void) {
             playerSetState(PLAYER_STATE_BALL);
             break;
         }
-        vec.x = D_802901F0.x - gPlayerEdgePoint.x;
-        vec.y = D_802901F0.y - gPlayerEdgePoint.y;
-        vec.z = D_802901F0.z - gPlayerEdgePoint.z;
+        vec.x = gTakeBallTarget.x - gPlayerEdgePoint.x;
+        vec.y = gTakeBallTarget.y - gPlayerEdgePoint.y;
+        vec.z = gTakeBallTarget.z - gPlayerEdgePoint.z;
         if ((f32)(gPlayerActor.anim->segs[8].first +
                   (gPlayerActor.anim->segs[8].last -
                    gPlayerActor.anim->segs[8].first) / 2) < gPlayerActor.anim->frame) {
@@ -2917,7 +2917,7 @@ static void playerStateUpdate(void) {
         } else {
             vec3AccScaled(&gPlayerActor.pos, &vec, (f32)(0.4 / gPlayer.stateFrames));
         }
-        D_8028FBC0.y = gPlayerActor.pos.y;
+        gTakeBallFollow.y = gPlayerActor.pos.y;
         break;
     case PLAYER_STATE_SLIDE:    /* 0x8016EAFC */
         if (playerCanEnterState(PLAYER_STATE_LEDGE_GRAB) != 0) {
@@ -3008,27 +3008,27 @@ static void playerStateUpdate(void) {
         }
         break;
     case 44:    /* 0x8016F02C */
-        if ((f32)gPlayer.stateFrames <= D_801EEC04) {
-            D_8029F398[gPlayer.stateFrames].x = D_8029020C->act.pos.x - gPlayerActor.pos.x;
-            D_8029F398[gPlayer.stateFrames].y = D_8029020C->act.pos.y - gPlayerActor.pos.y;
-            D_8029F398[gPlayer.stateFrames].z = D_8029020C->act.pos.z - gPlayerActor.pos.z;
+        if ((f32)gPlayer.stateFrames <= sTongueFrames) {
+            gTonguePath[gPlayer.stateFrames].x = gTongue->act.pos.x - gPlayerActor.pos.x;
+            gTonguePath[gPlayer.stateFrames].y = gTongue->act.pos.y - gPlayerActor.pos.y;
+            gTonguePath[gPlayer.stateFrames].z = gTongue->act.pos.z - gPlayerActor.pos.z;
             /* Element unk12 + 1 through its address: indexed in place,
-             * `D_8029F398[unk12 + 1].x`, this block is three instructions
+             * `gTonguePath[unk12 + 1].x`, this block is three instructions
              * longer (measured). */
-            (&D_8029F398[gPlayer.stateFrames + 1])->x = D_8029020C->act.pos.x - gPlayerActor.pos.x;
-            (&D_8029F398[gPlayer.stateFrames + 1])->y = D_8029020C->act.pos.y - gPlayerActor.pos.y;
-            (&D_8029F398[gPlayer.stateFrames + 1])->z = D_8029020C->act.pos.z - gPlayerActor.pos.z;
+            (&gTonguePath[gPlayer.stateFrames + 1])->x = gTongue->act.pos.x - gPlayerActor.pos.x;
+            (&gTonguePath[gPlayer.stateFrames + 1])->y = gTongue->act.pos.y - gPlayerActor.pos.y;
+            (&gTonguePath[gPlayer.stateFrames + 1])->z = gTongue->act.pos.z - gPlayerActor.pos.z;
             pick = gPlayer.stateFrames;
-        } else if (D_8029020C != NULL) {
-            D_8029020C->target = 0;
-            D_8029020C->act.vel.x = D_8029020C->act.vel.y = D_8029020C->act.vel.z = 0.0f;
-            pick = (s32)((D_801EEC04 + D_801EEC04) - (f32)gPlayer.stateFrames + 1.0f);
+        } else if (gTongue != NULL) {
+            gTongue->target = 0;
+            gTongue->act.vel.x = gTongue->act.vel.y = gTongue->act.vel.z = 0.0f;
+            pick = (s32)((sTongueFrames + sTongueFrames) - (f32)gPlayer.stateFrames + 1.0f);
             if (pick >= 0) {
                 /* The element through its address. [M19] */
-                D_8029020C->act.pos.x = (&D_8029F398[pick])->x + gPlayerActor.pos.x;
-                D_8029020C->act.pos.y = (&D_8029F398[pick])->y + gPlayerActor.pos.y;
-                D_8029020C->act.pos.z = (&D_8029F398[pick])->z + gPlayerActor.pos.z;
-                D_8029020C->sub[0].pos = D_8029020C->act.pos;
+                gTongue->act.pos.x = (&gTonguePath[pick])->x + gPlayerActor.pos.x;
+                gTongue->act.pos.y = (&gTonguePath[pick])->y + gPlayerActor.pos.y;
+                gTongue->act.pos.z = (&gTonguePath[pick])->z + gPlayerActor.pos.z;
+                gTongue->sub[0].pos = gTongue->act.pos;
             }
         }
         /* ODDITY: 3 (owner ruling of 2026-11-26): `pick` is read unassigned on
@@ -3039,47 +3039,47 @@ static void playerStateUpdate(void) {
                  * and the body's division uses the test's own $f0/$f2 on both
                  * paths.  That is cse_around_loop, which needs the quotient to be
                  * the first thing in a loop whose test is at the bottom. */
-                for (j = 0; (f32)j < D_801EEC00; j++) {
-                    u = (f32)j / D_801EEC00;
-                    vec3Combine(&vec, &D_8029F398[i], u,
-                                  &D_8029F398[i + 1], 1.0f - u);
+                for (j = 0; (f32)j < sTongueDotSteps; j++) {
+                    u = (f32)j / sTongueDotSteps;
+                    vec3Combine(&vec, &gTonguePath[i], u,
+                                  &gTonguePath[i + 1], 1.0f - u);
                     /* VADD with the player's position as an address, as in
                      * case 34. [M21] */
                     VADD(&vec, &vec, &gPlayerActor.pos);
-                    func_80177888(&vec);
+                    playerTongueDot(&vec);
                 }
             } else {
                 /* ROM 0x8016F308 walks the element address in $s3 (+0xC).  The
                  * element through its address, as above; indexed in place the
                  * function changes length (measured). */
-                vec.x = (&D_8029F398[i])->x + gPlayerActor.pos.x;
-                vec.y = (&D_8029F398[i])->y + gPlayerActor.pos.y;
-                vec.z = (&D_8029F398[i])->z + gPlayerActor.pos.z;
-                func_80177888(&vec);
+                vec.x = (&gTonguePath[i])->x + gPlayerActor.pos.x;
+                vec.y = (&gTonguePath[i])->y + gPlayerActor.pos.y;
+                vec.z = (&gTonguePath[i])->z + gPlayerActor.pos.z;
+                playerTongueDot(&vec);
             }
         }
         /* 0x8016F368/374 go to 0x8016F79C, the first of the two closing tests,
          * not to the tail: everything up to there is inside this `if`. */
-        if (D_8029020C != NULL && D_8029020C->prev != 0) {
+        if (gTongue != NULL && gTongue->prev != 0) {
             /* The array is indexed, not walked by a pointer. [M22] */
             for (i = 0; i < gNmeCount; i++) {
-                if (D_802901FC == 0 && gNmes[i].actor.unk22 == 1 &&
-                    gNmes[i].actor.radius <= D_801EEC14[0]) {
-                    if (vec3DistSq(&gNmes[i].actor.pos, &D_8029020C->act.pos) <
+                if (gTongueCaught == 0 && gNmes[i].actor.unk22 == 1 &&
+                    gNmes[i].actor.radius <= gPlayerSquash[0]) {
+                    if (vec3DistSq(&gNmes[i].actor.pos, &gTongue->act.pos) <
                         (gNmes[i].actor.radius + 1.0e1f) *
                         (gNmes[i].actor.radius + 1.0e1f)) {
                         gNmes[i].actor.unk22 = 10;
                         gNmes[i].ai.flags = gNmes[i].ai.flags | NME_FLAG_CAPTURED;
-                        D_8029020C->target = 0;
-                        if (D_801EEC04 >= (f32)gPlayer.stateFrames) {
-                            D_801EEC04 = (f32)gPlayer.stateFrames;
+                        gTongue->target = 0;
+                        if (sTongueFrames >= (f32)gPlayer.stateFrames) {
+                            sTongueFrames = (f32)gPlayer.stateFrames;
                         }
-                        D_802901FC = 1;
+                        gTongueCaught = 1;
                     }
                 }
                 if ((gNmes[i].ai.flags & NME_FLAG_CAPTURED) != 0) {
-                    ta = (f32)gPlayer.stateFrames / (D_801EEC04 + D_801EEC04);
-                    vec3Combine(&gNmes[i].actor.pos, &D_8029020C->act.pos, ta,
+                    ta = (f32)gPlayer.stateFrames / (sTongueFrames + sTongueFrames);
+                    vec3Combine(&gNmes[i].actor.pos, &gTongue->act.pos, ta,
                                   &gNmes[i].actor.pos, 1.0f - ta);
                 }
             }
@@ -3087,19 +3087,19 @@ static void playerStateUpdate(void) {
                 for (garib = group->list.sentinel.next; garib != &group->list.sentinel; garib = garib->next) {
                     /* 0x8016F544/550 go to the `== 10` test at 0x8016F5C8, so that
                      * test is not inside this one. */
-                    if (D_802901FC == 0 && garib->state != GARIB_HIDDEN && garib->unk0F != 10) {
-                        if (vec3DistSq(&garib->spr.pos, &D_8029020C->act.pos) <
+                    if (gTongueCaught == 0 && garib->state != GARIB_HIDDEN && garib->unk0F != 10) {
+                        if (vec3DistSq(&garib->spr.pos, &gTongue->act.pos) <
                             256.0f) {
                             garib->unk0F = 10;
-                            if (D_801EEC04 >= (f32)gPlayer.stateFrames) {
-                                D_801EEC04 = (f32)gPlayer.stateFrames;
+                            if (sTongueFrames >= (f32)gPlayer.stateFrames) {
+                                sTongueFrames = (f32)gPlayer.stateFrames;
                             }
-                            D_802901FC = 1;
+                            gTongueCaught = 1;
                         }
                     }
                     if (garib->unk0F == 10) {
-                        tb = (f32)gPlayer.stateFrames / (D_801EEC04 + D_801EEC04);
-                        vec3Combine(&garib->spr.pos, &D_8029020C->act.pos, tb, &garib->spr.pos,
+                        tb = (f32)gPlayer.stateFrames / (sTongueFrames + sTongueFrames);
+                        vec3Combine(&garib->spr.pos, &gTongue->act.pos, tb, &garib->spr.pos,
                                       1.0f - tb);
                         group->centre.x = group->centre.y = group->centre.z = 0.0f;
                         for (member = group->list.sentinel.next; member != &group->list.sentinel; member = member->next) {
@@ -3118,15 +3118,15 @@ static void playerStateUpdate(void) {
                     }
                 }
             }
-            if (D_802901FC == 0 && D_8029020C->act.col != NULL &&
-                D_8029020C->act.col->contactFlags != 0) {
-                D_8029020C->target = 0;
-                D_8029020C->act.vel.x = D_8029020C->act.vel.y = D_8029020C->act.vel.z = 0.0f;
-                if (D_801EEC04 >= (f32)gPlayer.stateFrames) { D_801EEC04 = (f32)gPlayer.stateFrames; }
-                D_802901FC = 1;
+            if (gTongueCaught == 0 && gTongue->act.col != NULL &&
+                gTongue->act.col->contactFlags != 0) {
+                gTongue->target = 0;
+                gTongue->act.vel.x = gTongue->act.vel.y = gTongue->act.vel.z = 0.0f;
+                if (sTongueFrames >= (f32)gPlayer.stateFrames) { sTongueFrames = (f32)gPlayer.stateFrames; }
+                gTongueCaught = 1;
             }
         }
-        if (D_801EEC04 + D_801EEC04 + 1.0f <= (f32)gPlayer.stateFrames) {
+        if (sTongueFrames + sTongueFrames + 1.0f <= (f32)gPlayer.stateFrames) {
             for (i = 0; i < gNmeCount; i++) {
                 if ((gNmes[i].ai.flags & NME_FLAG_CAPTURED) != 0) {
                     nmeKill(&gNmes[i]);
@@ -3138,9 +3138,9 @@ static void playerStateUpdate(void) {
                 }
             }
         }
-        if (D_801EEC04 + D_801EEC04 + 2.0f <= (f32)gPlayer.stateFrames) {
-            bullet = D_8029020C;
-            D_8029020C = NULL;
+        if (sTongueFrames + sTongueFrames + 2.0f <= (f32)gPlayer.stateFrames) {
+            bullet = gTongue;
+            gTongue = NULL;
             bullet->act.timer = 1;
             playerSetState(0x25);
         }
@@ -3212,11 +3212,11 @@ static void playerStateUpdate(void) {
         gPlayer.ridden->targetRot.y = gPlayerActor.targetRot.y;
         gPlayerActor.targetRot.y = gPlayerActor.rot.y = gPlayer.ridden->rot.y;
         /* The macro clamp, with the lower bound added on the right: written
-         * `D_801EF448 + MIN(..)` the add.s at 0x8016FE3C and 0x8016FE64 come
+         * `sRideAnimScaleMin + MIN(..)` the add.s at 0x8016FE3C and 0x8016FE64 come
          * out with their operands exchanged (measured). */
         stickScale = MIN(MAX(gPads[gPadPort].stickMag / 24.0f, 0.0f),
-                   D_801EF44C - D_801EF448) + D_801EF448;
-        D_801EF444 = stickScale;
+                   sRideAnimScaleMax - sRideAnimScaleMin) + sRideAnimScaleMin;
+        gRideAnimScale = stickScale;
         if (gPlayer.ridden->anim->seg == 0xF) {
             /* 0x8016FEB0..0x8016FEFC: the flag is the ENT's unk28, not the Actor's,
              * and it is cleared around the call and set again after it. */
@@ -3271,7 +3271,7 @@ static void playerStateUpdate(void) {
             animPlay(gPlayer.ridden, 0, 0, 0, 0.0f);
             animPlay(gPlayer.ridden, 0xF, 1, 1,
                           gPlayer.ridden->anim->segs[0xF].speed *
-                              D_801EF444);
+                              gRideAnimScale);
         }
         if (gPads[gPadPort].pressed[PAD_Z] != 0 && gControlMode == CONTROL_MODE_NORMAL) {
             playerLetGoRide();
@@ -3377,7 +3377,7 @@ static void playerStateUpdate(void) {
                     vec.y = (f32)(randInt(20000) - 10000);
                     vec.z = (f32)(randInt(20000) - 10000);
                 }
-            } else if (D_801EFCFC < 2) {
+            } else if (gBallInactive < 2) {
                 vec.x = gBall.pos.x - gPlayerActor.pos.x;
                 vec.y = gBall.pos.y - gPlayerActor.pos.y;
                 vec.z = gBall.pos.z - gPlayerActor.pos.z;
@@ -3656,7 +3656,7 @@ static void playerStateUpdate(void) {
  *   before  the turn while running and the lean decay; the fall damage tests
  *           (fallFrames counts frames of falling); the two looping sounds;
  *           mass and flag 0x10000000 by level and state; a dozen countdowns
- *           in gPlayer; the squash-and-stretch table D_801EEC14[]; the hurt
+ *           in gPlayer; the squash-and-stretch table gPlayerSquash[]; the hurt
  *           blink (deathTimer, gPlayerStats[PSTAT_HURT_FRAMES]); the long-fall
  *           test on whichever actor carries the fall (`a`: the ball while it
  *           is held, else what the player is tied to, else the player), which
@@ -3665,7 +3665,7 @@ static void playerStateUpdate(void) {
  *           playerCompanionsUpdate; the ball while gPlayerStats[19] holds it
  *           to the player.
  *   after   stateLock (n counts down; 1000 + n until animation n ends; 2000
- *           until landing); the orientation D_801EEBD8 the player is turned
+ *           until landing); the orientation sPlayerTargetOrient the player is turned
  *           toward: upright on the plane under it in the rolling states,
  *           carried round with the platform's spin; in water (flag 0x8000)
  *           the plane most against the current instead; otherwise landing on
@@ -3699,7 +3699,7 @@ void playerUpdate(void) {
 
     playerFootprintUpdate();
     if (gPlayerActor.stats->state == PLAYER_STATE_WALK && gPlayerActor.speed > 2.5) {
-        f = angleDiff(gPlayerActor.targetRot.y, gPlayerActor.rot.y) * D_801EEBE8;
+        f = angleDiff(gPlayerActor.targetRot.y, gPlayerActor.rot.y) * sRunLeanScale;
         if (ABS(f) > 0.08) {
             gPlayerActor.targetRot.z = angleWrap(f);
         } else {
@@ -3811,9 +3811,9 @@ void playerUpdate(void) {
     }
     if (gPlayer.unk510 != 0) {
         if (gPlayer.unk514 == 0) {
-            gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = D_801EEC14[gPlayer.unk510++];
+            gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = gPlayerSquash[gPlayer.unk510++];
         } else {
-            gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.12 - D_801EEC14[gPlayer.unk510++];
+            gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.12 - gPlayerSquash[gPlayer.unk510++];
         }
         if (gPlayer.unk510 > 10) {
             gPlayer.unk510 = 0;
@@ -3907,7 +3907,7 @@ void playerUpdate(void) {
         gPlayer.unk23 = 0;
         if (gBallState.unk1A == 0 && playerHoldsBall() != 0) {
             gBall.col->spheres[0].unk1C = 0.0f;
-            func_801B13CC();
+            ballLetGo();
             playerToIdle();
         }
         if (gBall.radius <= 0.1) {
@@ -3963,12 +3963,12 @@ void playerUpdate(void) {
                 gPlayerActor.targetRot.x =
                     angleWrap(1.570796327 - acosTable(dir.x * plane->n.x + dir.z * plane->n.z));
                 actorSteerAngle(&gPlayerActor, STEER_OFF);
-                quatFromYawAndNormal(&gPlayerActor, &D_801EEBD8, plane);
+                quatFromYawAndNormal(&gPlayerActor, &sPlayerTargetOrient, plane);
             }
         } else {
             gUpAxisAngle.w = gPlayerActor.rot.y;
             if (k >= 2) {
-                axisAngleToQuat(&D_801EEBD8, &gUpAxisAngle);
+                axisAngleToQuat(&sPlayerTargetOrient, &gUpAxisAngle);
                 gPlayerActor.targetRot.x = 0.0f;
                 actorSteerAngle(&gPlayerActor, STEER_OFF);
             }
@@ -3976,9 +3976,9 @@ void playerUpdate(void) {
         if (gPlayerActor.col->plats[0] != NULL && gPlayerActor.col->plats[0]->spin != NULL) {
             gUpAxisAngle.w = gPlayerActor.col->plats[0]->spin->angle.y - gPlayerActor.col->plats[0]->spin->prevAngle.y;
             axisAngleToQuat(&turn, &gUpAxisAngle);
-            quatMul(&D_801EEBD8, &turn, &D_801EEBD8);
+            quatMul(&sPlayerTargetOrient, &turn, &sPlayerTargetOrient);
         }
-        quatTurnTowardLong(&gPlayerActor.orient, &D_801EEBD8, gPlayerActor.beh->turnSpeed * 1.5, &gPlayerActor.orient);
+        quatTurnTowardLong(&gPlayerActor.orient, &sPlayerTargetOrient, gPlayerActor.beh->turnSpeed * 1.5, &gPlayerActor.orient);
     } else {
         if (gPlayerActor.stats->state != PLAYER_STATE_PUSH && gPlayerActor.stats->state != 0x21 && gPlayerActor.stats->state != PLAYER_STATE_AIM_HIGH &&
             gPlayerActor.stats->state != 0x1F &&
@@ -3989,7 +3989,7 @@ void playerUpdate(void) {
                 gPlayerActor.targetRot.x = 0.0f;
             }
         }
-        D_801EEBD8 = gPlayerActor.orient;
+        sPlayerTargetOrient = gPlayerActor.orient;
     }
     if ((gPlayerActor.flags & ACTOR_FLAG_CAP_3D) && (gPlayerActor.stats->state != PLAYER_STATE_LOCATE || gPlayerActor.anim->seg == 0x32)) {
         best = 200000.0f;
@@ -4158,13 +4158,13 @@ static void playerCatapultUpdate(void) {
             }
         } else {
             gPlayerActor.flags |= ACTOR_FLAG_HIT_WORLD;
-            gPlayerActor.damping = D_8028FBCC;
+            gPlayerActor.damping = gPlayerDamping;
             playerLockInput(2);
         }
     }
     if (gPlayer.catapult != NULL) {
         o = gPlayer.catapult;
-        gPlayerActor.damping = D_8028FBCC;
+        gPlayerActor.damping = gPlayerDamping;
         if (o->cat->settleTimer > 0) {
             cup = o->cat->seat;
             if (o->spin != NULL) {
@@ -4206,7 +4206,7 @@ static void playerCatapultUpdate(void) {
                     playerSetState(PLAYER_STATE_AIR);
                     actorAccelForward(&gPlayerActor, gPlayer.catapult->cat->throwSpeed, 100000.0f);
                     gPlayerActor.vel.y = o->cat->throwLift;
-                    gPlayerActor.damping = D_8028FBCC;
+                    gPlayerActor.damping = gPlayerDamping;
                     gPlayerActor.flags |= ACTOR_FLAG_NO_SPEED_CAP;
                 }
             }
@@ -4429,7 +4429,7 @@ void playerDamage(s32 kind, s16 amount) {
         return;
     }
     playerScaleSize(&gPlayerActor.col->spheres[0].unk1C, push);
-    gPlayerActor.damping = D_8028FBCC;
+    gPlayerActor.damping = gPlayerDamping;
     if (dmg >= 0) {
         if (!(gCheatsOn & CHEAT_BIT(CHEAT_INFINITE_ENERGY))) {
             gPlayerStats[PSTAT_HEALTH] -= dmg;
@@ -4771,7 +4771,7 @@ static void playerThrowLong(Actor *a) {
 
 /* Makes the ball's stand-in (particle kind 0xD at the ball) and keeps it in
  * gPlayer.unk518: the ball's ActBeh copied whole, its flags (plus 0x80
- * when D_801EF468 is set, minus 8, plus 0x40000000), the player as owner,
+ * when sBallCopyOneHit is set, minus 8, plus 0x40000000), the player as owner,
  * the ball's radius pair and unk70, and one of two colours by the player's
  * state.
  * Matching notes: notes/matching/player.md, playerMakeBallCopy. */
@@ -4779,7 +4779,7 @@ static void playerMakeBallCopy(void) {
     gPlayer.unk518 = pclSpawn(PCL_TRAJ, &gBall.pos, &gVec3Zero, 0, 0);
     if (gPlayer.unk518 != NULL) {
         *gPlayer.unk518->act.beh = *gBall.beh;
-        if (D_801EF468 != 0) {
+        if (sBallCopyOneHit != 0) {
             gPlayer.unk518->act.flags = gBall.flags | ACTOR_FLAG_ONE_HIT;
         } else {
             gPlayer.unk518->act.flags = gBall.flags;
@@ -4819,12 +4819,12 @@ static void playerCheckSlide(Plane *pl) {
         if (gPlayerActor.stats->state == PLAYER_STATE_SLIDE) {
             gPlayer.stateLock = 1;
         } else {
-            if (pl->n.y <= D_801EF474 / gSurfTypes[pl->surf].unk18) {
+            if (pl->n.y <= gSteepSlopeY / gSurfTypes[pl->surf].unk18) {
                 gPlayer.unk570 = 0;
             } else {
                 gPlayer.unk570 = 1;
             }
-            if (pl->n.y > D_801EF474) {
+            if (pl->n.y > gSteepSlopeY) {
                 gPlayer.unk530 = 0;
             } else {
                 gPlayer.unk530 = 1;
@@ -4846,7 +4846,7 @@ static void playerCheckSlide(Plane *pl) {
 void playerInit(s32 reset) {
     char name[16];
 
-    D_801EEBD8 = gQuatIdentity;
+    sPlayerTargetOrient = gQuatIdentity;
     gPlayerActor.kind = ACTOR_KIND_GLOVER;
     sPlayerBlur = NULL;
     sRideBlur = NULL;
@@ -4859,7 +4859,7 @@ void playerInit(s32 reset) {
     gPlayerActor.beh->unk2C = 1.0f;
     gPlayerActor.beh->spinDamping = 0.8f;
     gPlayerActor.beh->sphereRate = 10.0f;
-    D_8028FBCC = 0.6f;
+    gPlayerDamping = 0.6f;
     gPlayerActor.beh->steer[1] = STEER_HALF;
     gPlayerActor.beh->steer[0] = 1;
     gPlayerActor.flags = 0x40091D;
@@ -4900,7 +4900,7 @@ void playerInit(s32 reset) {
             gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C = gPlayerActor.beh->sphereRadius = 180.0f;
             gPlayerActor.beh->mass = 999999.0f;
             gPlayer.unk16 = 5;
-            D_8028FBCC = 0.92f;
+            gPlayerDamping = 0.92f;
             gPlayerActor.damping = 0.92f;
             gPlayerActor.beh->damping = 0.92f;
             mdlFindNode(gPlayerActor.model->root, crcString("bot_foot_R"))->hit = &gPlayerActor.col->spheres[1];
@@ -5138,7 +5138,7 @@ static void playerGloveChangeUpdate(void) {
                 gPlayerActor.model = gNmeFrogModel;
                 screenFadeSet(0, 0xC8, 0, 0xFA, -0x1E);
                 *gPlayerActor.beh = D_801EEB10;
-                gPlayerActor.damping = D_8028FBCC;
+                gPlayerActor.damping = gPlayerDamping;
                 gPlayerActor.flags = gPlayerActor.beh->flags;
                 gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C = gPlayerActor.beh->sphereRadius;
                 nmeUniqueModel(&gPlayerActor, 0x3A);
@@ -5161,7 +5161,7 @@ static void playerGloveChangeUpdate(void) {
  * unlinked and its model slot 0x3A released, "goodglov.ndo" loaded in its
  * place, the object at gPlayer reset (playerInit), scale zeroed, state
  * 2.  Every enemy record loses flag 0x400 and goes from kind 10 back to 1,
- * and whatever D_8029020C pointed at is released.
+ * and whatever gTongue pointed at is released.
  * Matching notes: notes/matching/player.md, playerRestoreGlove. */
 void playerRestoreGlove(void) {
     s32 i;
@@ -5182,9 +5182,9 @@ void playerRestoreGlove(void) {
             gNmes[i].actor.unk22 = 1;
         }
     }
-    if (D_8029020C != NULL) {
-        D_8029020C->act.timer = 1;
-        D_8029020C = NULL;
+    if (gTongue != NULL) {
+        gTongue->act.timer = 1;
+        gTongue = NULL;
     }
 }
 
@@ -5234,7 +5234,7 @@ static void playerMakeFootprint(void) {
 
 /* The ground marker's blast, each frame while gPlayer.footprintFrames counts down:
  * centred on the marker's kept position (carried along with the platform it
- * was made on, unk558->unk0C), with radii unk38 and unk3C times D_801EF478.
+ * was made on, unk558->unk0C), with radii unk38 and unk3C times sFootprintBlastScale.
  * A ball lying within 10 of the centre's height and inside the inner radius
  * is thrown up, and every live enemy of kind 1 in the same slab (or, if it
  * is above the centre and not flagged 0x100, within 25 by its own unk30) and
@@ -5254,8 +5254,8 @@ static void playerFootprintUpdate(void) {
         } else {
             centre = gPlayer.footprintPos;
         }
-        r2 = gPlayer.footprint->sizeTo * D_801EF478;
-        r1 = gPlayer.footprint->size * D_801EF478;
+        r2 = gPlayer.footprint->sizeTo * sFootprintBlastScale;
+        r1 = gPlayer.footprint->size * sFootprintBlastScale;
         gPlayer.footprintFrames--;
         if (gBall.col->onGround != 0 && gBall.col->planes[0] != NULL && gBall.col->isFloor[0] != 0) {
             if (ABS(gBall.pos.y - centre.y - gBall.shadow->groundDist) <= 10.0f) {
@@ -5388,11 +5388,11 @@ static void playerFootsteps(void) {
     }
 }
 
-/* A particle of kind 0x16 at `a`, with its sprite sized from D_801EEC10 and
+/* A particle of kind 0x16 at `a`, with its sprite sized from sTongueDotScale and
  * moved to the head of the sprite list (unlinked, then inserted with no
  * predecessor named).
- * Matching notes: notes/matching/player.md, func_80177888. */
-static void func_80177888(Vec3f *a) {
+ * Matching notes: notes/matching/player.md, playerTongueDot. */
+static void playerTongueDot(Vec3f *a) {
     Pcl *p;
 
     p = pclSpawn(PCL_TRAIL, a, &gVec3Zero, 0, 0);
@@ -5401,10 +5401,10 @@ static void func_80177888(Vec3f *a) {
         p->spr.b = 0;
         p->spr.flags = 0;
         p->act.timer = 1;
-        p->spr.scaleX = D_801EEC10;
-        p->spr.scaleY = D_801EEC10;
-        p->spr.anim.desc.scaleStart = D_801EEC10;
-        p->spr.anim.desc.scaleEnd = D_801EEC10;
+        p->spr.scaleX = sTongueDotScale;
+        p->spr.scaleY = sTongueDotScale;
+        p->spr.anim.desc.scaleStart = sTongueDotScale;
+        p->spr.anim.desc.scaleEnd = sTongueDotScale;
         sprUnlink(&p->spr);
         sprLink(&p->spr, NULL);
     }

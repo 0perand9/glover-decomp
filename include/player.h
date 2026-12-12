@@ -259,16 +259,16 @@ void playerLetGoRide(void);
 void playerRestoreGlove(void);
 void playerToIdle(void);
 
-extern f32 D_801EEC14[];
+extern f32 gPlayerSquash[];
 extern f32 gPlayerSizeScale;
-extern f32 D_801EF444;
-extern f32 D_801EF474;
+extern f32 gRideAnimScale;
+extern f32 gSteepSlopeY;
 extern f32 D_801F00A0;
 extern s32 D_8028F1FC[];
 
 /* Where Glover's left and right shin materials keep their palette words:
  * objReloc fills [0] for "GShinL" and [1] for "GShinR", once per
- * material kind (this pair for one, D_802902D0 below for the other), and
+ * material kind (this pair for one, gShinPalWords below for the other), and
  * src/game/collect.c writes the skin texture's words through them when a
  * power-up recolours him.
  * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM (powerUpStart, case 3):
@@ -285,25 +285,25 @@ extern s32 D_8028F1FC[];
  * read from objReloc (left and right of one material) and from
  * gGloveTex[2], the two skin textures these words come from.
  * LARGER STRUCT? Checked 2026-12-09 (notes/BLANKET_REVISIT.md), for this
- * pair and D_802902D0: none shown. Every instruction in the ROM that touches
+ * pair and gShinPalWords: none shown. Every instruction in the ROM that touches
  * either pair addresses it by its own symbol (%hi/%lo of the pair, [1] as
  * +4); nothing reaches it off a neighbour's base or a neighbour off its base.
- * The neighbours (gGloveTex[2] here, the Actor gPlayerActor behind D_802902D0)
+ * The neighbours (gGloveTex[2] here, the Actor gPlayerActor behind gShinPalWords)
  * are aggregates already, so their codegen could not tell a larger record
  * from separate globals either. The other materials' words that
- * dlRelocate records (D_8029F438/D_8029F96C for "gball", D_8029F45C/
- * D_8029FA5C for "cball", D_8029F968/D_8029F5D0 for "gbl_bt") sit at no
+ * dlRelocate records (gGballTexWord/gGballPalWord for "gball", gCballTexWord/
+ * gCballPalWord for "cball", gGblBtTexWord/gGblBtPalWord for "gbl_bt") sit at no
  * common offset from anything, so they show no per-character record. The
  * pair is the smallest aggregate the ROM requires and the largest its users
  * show. */
 /* player.c's .bss begins: a rotation. */
-extern Quat D_8028FBA0;
-extern s32 *D_8028FBB0[2];
+extern Quat gLocateOrient;
+extern s32 *gShinTexWords[2];
 /* Glover's two skin textures (collect.c binds into them). */
 extern Texture *gGloveTex[2];
-extern Vec3f D_8028FBC0;
+extern Vec3f gTakeBallFollow;
 
-extern f32 D_8028FBCC;
+extern f32 gPlayerDamping;
 extern s32 gSavedContactCount;
 
 /* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
@@ -324,14 +324,14 @@ extern Player gPlayer;
  * cross-jumps to 0x8016D88C.  [5..19] are fifteen counters walked as one run
  * (src/game/screen.c, src/game/bullet.c, src/game/ball.c). */
 extern s32 gPlayerStats[25];
-extern Vec3f D_802901F0;
-extern s32 D_802901FC;
+extern Vec3f gTakeBallTarget;
+extern s32 gTongueCaught;
 extern Vec3f gPlayerEdgePoint;
-extern Bullet *D_8029020C;
+extern Bullet *gTongue;
 extern Vec3f gSavedSpherePos[8];
 extern Vec3f gSavedSphereOffset[8];
 
-/* The second pair of shin palette words (see D_8028FBB0 above).
+/* The second pair of shin palette words (see gShinTexWords above).
  * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM, at two sites
  * (powerUpEnd 0x8018D698..0x8018D6DC, powerUpStart 0x8018C914..0x8018C958):
  * `if (p[0] != NULL) *p[0] = v; if (p[1] != NULL) *p[1] = v;` loads [0]
@@ -343,10 +343,10 @@ extern Vec3f gSavedSphereOffset[8];
  * back only when it is not a bare register, so at offset 0 the two loads
  * never meet, while at offset 4 the address is a sum, is folded, and they
  * do. The asymmetry between the two elements is that rule and nothing else
- * produces it. No larger struct is shown (see D_8028FBB0 above): in
+ * produces it. No larger struct is shown (see gShinTexWords above): in
  * particular nothing addresses gPlayerActor, the actor directly behind, from
  * this pair's base. */
-extern s32 *D_802902D0[2];
+extern s32 *gShinPalWords[2];
 
 /* An actor record: Glover, in actor.c's reading of actorTouchWarp
  * (the ROM does not name it). BASE: spBtweenUpdate (levplat.c)

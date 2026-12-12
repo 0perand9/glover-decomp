@@ -104,7 +104,7 @@ struct Actor {
     /* 0x04 */ struct Actor *prev;      /* 801425D0 clears next */
     /* 0x08 */ struct Actor *planeNext; /* gPlaneActorList's links: actors whose planes */
     /* 0x0C */ struct Actor *planePrev; /* are collided with (not flag 4) */
-    /* 0x10 */ struct Actor *sortNext;  /* D_80269F70's links, kept sorted by eyeDistSq */
+    /* 0x10 */ struct Actor *sortNext;  /* gActorSortList's links, kept sorted by eyeDistSq */
     /* 0x14 */ struct Actor *sortPrev;  /* (actorSortInsert) */
     /* 0x18 */ f32   eyeDistSq;         /* squared distance to the eye, set by the render pass.
                                          * 801425D0, 8015C350, 801A6820 */
@@ -208,7 +208,7 @@ enum ActSteer {
 
 /* A list of actors: a sentinel actor and the number linked to it. There are
  * three, chained through the three link pairs: gActors (next/prev),
- * gPlaneActorList (planeNext/planePrev) and D_80269F70 (sortNext/sortPrev,
+ * gPlaneActorList (planeNext/planePrev) and gActorSortList (sortNext/sortPrev,
  * sorted by eyeDistSq). That count and sentinel are one 0xE8 object is the
  * ROM's (notes/matching/actor.md). */
 struct ActorList {

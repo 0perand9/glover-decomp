@@ -80,14 +80,14 @@ enum BallMaterial {
 };
 
 void ballInit(void);
-void func_801AEB0C(s32 frames);
+void ballSproutSpheres(s32 frames);
 void ballHit(void);
 void ballUpdate(void);
 void ballDestroy(void);
 void ballSetLost(s32 frames);
 void actorSquash(Actor *actor, Vec3f *dir, f32 speed, f32 max);
 void ballRelease(s16 ownerFrames);
-void func_801B13CC(void);
+void ballLetGo(void);
 f32 ballBounceMoveSpeed(void);
 f32 ballPushSpeed(void);
 s32 ballPlayerOnTop(void);
@@ -112,22 +112,22 @@ extern s16 gBallKindPowerUp[];
 /* The ball's hold height, now and where it is heading (ball.c). */
 extern f32 gBallHoldOffset;
 extern f32 gBallHoldTarget;
-extern s32 *D_8029F438;
-extern struct ActSkel *D_8029F43C;
+extern s32 *gGballTexWord;
+extern struct ActSkel *gBoulderBitModel;
 extern Texture *gBallTextures[];
-extern s32 *D_8029F45C;
-extern struct ActSkel *D_8029F460;
+extern s32 *gCballTexWord;
+extern struct ActSkel *gSnowBitModel;
 
 /* The object at 0x8029F468; see BallState in include/ball.h for its layout
  * and what is and is not shown about its base and extent. */
 extern BallState gBallState;
 
-extern struct ActSkel *D_8029F5CC;
-extern s32 *D_8029F5D0;
+extern struct ActSkel *gBallSpareModel;
+extern s32 *gGblBtPalWord;
 extern Actor gBallHitMarks[];
-extern s32 *D_8029F968;
-extern s32 *D_8029F96C;
-extern struct ActSkel *D_8029F970;
+extern s32 *gGblBtTexWord;
+extern s32 *gGballPalWord;
+extern struct ActSkel *gFragModel;
 
 /* An actor record: the ball, in the same reading. BASE: ballSetKind
  * (ball.c) forms
@@ -140,10 +140,10 @@ extern struct ActSkel *D_8029F970;
  * and what ballShrink passes to actorThrowPieces. */
 extern Actor gBall;
 
-extern s32 *D_8029FA5C;
+extern s32 *gCballPalWord;
 
 /* The save slots, 0x1C bytes each, as src/game/game.c has them; this
  * file reads the byte at +0x11 of the one in use. (ball.c) */
-extern struct ActSkel *D_8029FA60;
+extern struct ActSkel *gBallBitModel;
 
 #endif /* BALL_H */

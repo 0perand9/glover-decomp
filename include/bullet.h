@@ -41,7 +41,7 @@ struct BulletList {
     /* 0x184 */ s32    count;
 }; /* 0x188 */
 
-/* One palette entry, two colours (D_801F19C0; game.c and screen.c read it too). */
+/* One palette entry, two colours (gBulletPalette; game.c and screen.c read it too). */
 struct Rgb {
     /* 0x00 */ u8 r;
     /* 0x01 */ u8 g;
@@ -166,11 +166,11 @@ void pclSpawnShort(s16 kind, Vec3f *pos, Vec3f *vel, s32 arg3);
 /* loadCommonModels's globals. The model handles are ActSkel * because that is what
  * objFind loads into (Actor.unkC8 is the same type). (draw.c) */
 extern BulletKind gBulletKinds[];
-extern s16 D_801F19B0;
+extern s16 gTongueOutFrames;
 extern s32 D_801F19B8;
 extern s32 D_801F19BC;
-extern Rgb D_801F19C0[];
-extern f32 D_801F1A6C;
+extern Rgb gBulletPalette[];
+extern f32 gBombBlastFrames;
 
 /* The list of bullets. Its count is a member, as two files' code shows
  * (notes/matching/bullet.md). */

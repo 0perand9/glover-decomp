@@ -501,3 +501,15 @@ member	unk0F	flash	Weather	weatherUpdate: a lightning strike's countdown, the sc
 member	unk10	velX	Weather	debrisSpawn's x velocity for each drop
 member	unk11	velY	Weather	debrisSpawn's y velocity for each drop
 var	D_80299394	gLastGaribTotal	-	only game.c uses it: levelEndSave copies the level's garib total (the next word, gGaribTotal, which it reads as [1]) into [0] and clears the total; the end screen prints [0] as "%4d/%d" beside gPlayerStats[1]
+#
+# --- round 3 (2026-12-12, feat/names-b) ---
+var	D_801EFCFC	gBallInactive	-	non-zero: the ball takes no part (ballUpdate clears its gravity and hit flags and, unless gBallTaken, holds it at gBallStart; game.c's lost-ball tests and the cheats skip it). landLoad sets 2 when the ball was left in another level (gSavedBallLevel) and parks it at y -5000, the script's ball-start op sets its operand (3 as 2), a portal swallowing the ball sets 2; the CONTROL_BALL cheat, BOOMER/VANISH and cameo/puzzle code clear it
+var	D_801EFCF8	gBallTaken	-	set when the player takes the ball (PLAYER_STATE_BALL's entry) or where no ball waits to be found (landLoad with no saved level, the assault course, the wayroom with the ball active); cleared where the ball is placed to wait (a saved position, the script's ball start, the cave). While set a restart brings the ball back with the player (platform.c) and ballUpdate does not hold it at gBallStart
+static	D_801EFD62	sComboGaribSfx	src/game/collect.c	the sound garibCollected plays for a garib the ball collects in a combo (mult > 1; SFX_GARIB otherwise)
+var	D_802AA720	gTipPicSpr	-	ScreenSpr initialised from "mrtip.bmp" (loadLevel's screenObjInit): the hint-giver's picture tipPanelUpdate slides and fades in; the pause panel (game.c) uses it too
+var	D_802AA828	gTipPaneSpr	-	ScreenSpr initialised from "tippane.bmp": the panel behind the hint (and the pause menu's) text, grown in and out over six frames
+var	D_802AA8A0	gTipPromptSpr	-	ScreenSpr tipPanelUpdate shows only while a hint page waits for A (timer 100), blinking between white and grey; scaled to 0 otherwise
+static	D_801F2110	sQuakeShakeDiv	src/game/worldobj.c	quakeUpdate: the camera eye and look-at are moved by the amplitude over twice it (the look-at's random axis over four times it)
+static	D_801F2114	sQuakeAmpDiv	src/game/worldobj.c	quakeUpdate: the random jitter is (randInt(amp) - amp / 2) / it
+static	D_801F2118	sQuakeTiltPeriod	src/game/worldobj.c	quakeUpdate: the sineWave period of the view's roll (gViewUp about AXIS_Z)
+static	D_801F211C	sQuakeTiltScale	src/game/worldobj.c	quakeUpdate: the roll is the sine times it times min(amp, 500) / 200

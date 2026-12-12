@@ -305,7 +305,7 @@ static void debugControls(void) {
                     act->pos.y += act->radius + 20.0f;
                     act->vel.x = act->vel.y = act->vel.z = 0.0f;
                     act->prevPos = act->pos;
-                    D_801EFCFC = 0;
+                    gBallInactive = 0;
                     gBall.flags = gActBehFlags[gBallState.kind].unk00;
                 }
             }

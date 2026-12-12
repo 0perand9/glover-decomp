@@ -254,7 +254,7 @@ ActBeh gActBeh[59] = {
 u8 gPhysicsOn = 1;
 /* Selects actorCollideAndFall's ground-plane push-out and its slide on a
  * low-grip floor; nothing writes it. */
-static s32 D_801EEB64 = 1;
+static s32 sLowGripSlide = 1;
 /* The height of Glover's probe actor above him (physicsLateUpdate, player.c). */
 f32 gProbeHeight = 3.0f;
 
@@ -390,24 +390,24 @@ void actorListsInit(void) {
     gActors.sentinel.next = gActors.sentinel.prev = &gActors.sentinel;
     gPlaneActorList.count = 0;
     gPlaneActorList.sentinel.planeNext = gPlaneActorList.sentinel.planePrev = &gPlaneActorList.sentinel;
-    D_80269F70.count = 0;
-    D_80269F70.sentinel.sortNext = D_80269F70.sentinel.sortPrev = &D_80269F70.sentinel;
-    D_80269F70.sentinel.eyeDistSq = 0.0f;
+    gActorSortList.count = 0;
+    gActorSortList.sentinel.sortNext = gActorSortList.sentinel.sortPrev = &gActorSortList.sentinel;
+    gActorSortList.sentinel.eyeDistSq = 0.0f;
 }
 
 void actorSortInsert(Actor *actor) {
     Actor *at;
 
-    if (D_80269F70.count != 0) {
-        for (at = &D_80269F70.sentinel; at != D_80269F70.sentinel.sortPrev; at = at->sortNext) {
+    if (gActorSortList.count != 0) {
+        for (at = &gActorSortList.sentinel; at != gActorSortList.sentinel.sortPrev; at = at->sortNext) {
             if (actor->eyeDistSq < at->eyeDistSq) {
                 break;
             }
         }
     } else {
-        at = &D_80269F70.sentinel;
+        at = &gActorSortList.sentinel;
     }
-    D_80269F70.count += 1;
+    gActorSortList.count += 1;
     actor->sortNext = at;
     actor->sortPrev = at->sortPrev;
     at->sortPrev->sortNext = actor;
@@ -950,7 +950,7 @@ static s32 actorCollideAndFall(Actor *actor) {
             d = MAX(actor->vel.y - grav, minY);
             actor->vel.y = d;
         } else {
-            if (D_801EEB64 != 0) {
+            if (sLowGripSlide != 0) {
                 if (actor->col->planes[0] != NULL && gSurfTypes[actor->col->planes[0]->surf].grip < 1.0f) {
                     if (sqrtf(actor->vel.x * actor->vel.x + actor->vel.y * actor->vel.y + actor->vel.z * actor->vel.z) <
                         actor->beh->minSpeed) {
@@ -1013,7 +1013,7 @@ static s32 actorCollideAndFall(Actor *actor) {
             if (pushes == 0) {
                 return ret;
             }
-            if (D_801EEB64 != 0) {
+            if (sLowGripSlide != 0) {
                 vecXZAccScaled(&actor->vel, &push, 1.0 / (f32)pushes);
                 return ret;
             }

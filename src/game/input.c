@@ -641,7 +641,7 @@ void playerControls(void) {
         if (gPlayerActor.stats->state == PLAYER_STATE_AIM_LONG || gPlayerActor.stats->state == PLAYER_STATE_AIM_HIGH) {
             gPlayerActor.beh->turnSpeed = gPads[gPadPort].stickMag / 80.0f * 0.6;
         }
-        gPlayerActor.damping = D_8028FBCC;
+        gPlayerActor.damping = gPlayerDamping;
     } else {
         if (gPlayerActor.stats->state == PLAYER_STATE_AIM_HIGH || gPlayerActor.stats->state == PLAYER_STATE_AIM_LONG) {
             gPlayerActor.targetRot.y = gPlayerActor.rot.y;
@@ -722,7 +722,7 @@ void playerControls(void) {
         } else {
             if (gPlayerActor.col->planes[0] != NULL) {
                 actorTopPlane(&gPlayerActor, &plane, &planeIdx);
-                if (plane != NULL && plane->n.y <= D_801EF474) {
+                if (plane != NULL && plane->n.y <= gSteepSlopeY) {
                     plane = NULL;
                 }
             } else {
@@ -762,7 +762,7 @@ void playerControls(void) {
             gPlayer.unk4A8 = vec;
         }
         if (VEC_LEN_XZ(&vec) != 0.0f) {
-            gPlayerActor.damping = D_8028FBCC;
+            gPlayerActor.damping = gPlayerDamping;
         }
         if (gPlayerActor.stats->state != PLAYER_STATE_SLIDE && speed != 0.0f) {
             actorCapSpeedXZ(&gPlayerActor, speedCap, speed);
@@ -827,7 +827,7 @@ void playerControls(void) {
             gPlayer.unk4A8 = vec;
         }
         if (VEC_LEN_XZ(&vec) != 0.0f) {
-            gPlayerActor.damping = D_8028FBCC;
+            gPlayerActor.damping = gPlayerDamping;
         }
         if (speed != 0.0f) {
             actorCapSpeedXZ(&gBall, speedCap, speed);

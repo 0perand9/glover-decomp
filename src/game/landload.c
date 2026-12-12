@@ -311,8 +311,8 @@ static f32 gLandPlatLift = 0.0f;
 /* The checkpoint state: whether the ball is placed, how it was placed and
  * the level the checkpoint was taken in (-1: none). include/landload.h
  * declares the three. */
-s32 D_801EFCF8 = 0;
-s32 D_801EFCFC = 0;
+s32 gBallTaken = 0;
+s32 gBallInactive = 0;
 s32 gSavedBallLevel = -1;
 /* The level's "Buzzer" (landOpPlatAttach's ops 0xB5/0xB6). */
 static Buzzer *gLandBuzzer = NULL;
@@ -356,7 +356,7 @@ void landLoad(s32 level) {
     /* gLandRestCount is the s16 platform counter landOpPlatAttach bumps (see its
      * declaration for why it is a scalar). */
     gLandRestCount = 0;
-    D_801EFCFC = 0;
+    gBallInactive = 0;
     gNmeGaribGroup = 0;
     gPlayer.unk518 = 0;
     D_801F19BC = 0;
@@ -366,24 +366,24 @@ void landLoad(s32 level) {
     }
     if (gSavedBallLevel == level) {
         gBall.pos = gSavedBallPos;
-        D_801EFCF8 = 0;
-        D_801EFCFC = 0;
+        gBallTaken = 0;
+        gBallInactive = 0;
     } else if (gSavedBallLevel != -1) {
-        D_801EFCFC = 2;
+        gBallInactive = 2;
         gBall.pos.x = 0.0f;
         gBall.pos.z = 0.0f;
         gBallStart.x = 0.0f;
         gBallStart.z = 0.0f;
         gBall.owner = 0;
-        D_801EFCF8 = 0;
+        gBallTaken = 0;
         gBall.pos.y = -5000.0f;
         gBallStart.y = -5000.0f;
     } else {
-        D_801EFCF8 = 1;
+        gBallTaken = 1;
     }
     if (level == LEVEL_ASSAULT_COURSE) {
         gSavedBallLevel = -1;
-        D_801EFCF8 = 1;
+        gBallTaken = 1;
     }
 
     p = loadLandscape(level);
@@ -940,17 +940,17 @@ static s32 landOpScenery(s16 op, u8 **pp) {
             if (shorts[0] != 2 || gSaveSlots[gSaveSlotIndex].unk12 == gSaveSlots[gSaveSlotIndex].unk13) {
                 landReadVec3f(&gBallStart, pp);
                 if (shorts[0] == 3 || (gSavedBallLevel != -1 && gSavedBallLevel != gGameState[0].level)) {
-                    D_801EFCFC = 2;
+                    gBallInactive = 2;
                 } else {
-                    D_801EFCFC = shorts[0];
+                    gBallInactive = shorts[0];
                 }
                 gBall.pos = gBallStart;
-                D_801EFCF8 = 0;
+                gBallTaken = 0;
                 gBall.owner = NULL;
             }
         }
-        if (gGameState[0].level == LEVEL_WAYROOM && D_801EFCFC == 0) {
-            D_801EFCF8 = 1;
+        if (gGameState[0].level == LEVEL_WAYROOM && gBallInactive == 0) {
+            gBallTaken = 1;
         }
         return 1;
     }

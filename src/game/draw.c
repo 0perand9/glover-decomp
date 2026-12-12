@@ -381,19 +381,19 @@ void loadCommonModels(void) {
 
     sprintf(buf, "crystalball.ndo");
     handle = crcString(buf);
-    objFind(&D_8029F5CC, handle, buf, 0);
+    objFind(&gBallSpareModel, handle, buf, 0);
     sprintf(buf, "ballbit.ndo");
     handle = crcString(buf);
-    objFind(&D_8029FA60, handle, buf, 0);
+    objFind(&gBallBitModel, handle, buf, 0);
     sprintf(buf, "snowbit.ndo");
     handle = crcString(buf);
-    objFind(&D_8029F460, handle, buf, 0);
+    objFind(&gSnowBitModel, handle, buf, 0);
     sprintf(buf, "boulderbit.ndo");
     handle = crcString(buf);
-    objFind(&D_8029F43C, handle, buf, 0);
+    objFind(&gBoulderBitModel, handle, buf, 0);
     sprintf(buf, "frag.ndo");
     handle = crcString(buf);
-    objFind(&D_8029F970, handle, buf, 0);
+    objFind(&gFragModel, handle, buf, 0);
     sprintf(buf, "explosion.ndo");
     handle = crcString(buf);
     objFind(&D_8029F0F0, handle, buf, 0);
@@ -513,9 +513,9 @@ void drawScene(void) {
     if (gBallState.hits != 0) {
         ballPlaceHitMarks();
     }
-    D_80269F70.count = 0;
-    D_80269F70.sentinel.sortPrev = &D_80269F70.sentinel;
-    D_80269F70.sentinel.sortNext = &D_80269F70.sentinel;
+    gActorSortList.count = 0;
+    gActorSortList.sentinel.sortPrev = &gActorSortList.sentinel;
+    gActorSortList.sentinel.sortNext = &gActorSortList.sentinel;
     l2 = &gActors;
     for (p = l2->sentinel.next; p != &gActors.sentinel; p = p->next) {
         p->eyeDistSq = vec3DistSq(&p->pos, D_8028F914);
@@ -536,7 +536,7 @@ void drawScene(void) {
         gDPSetFogColor(gDisplayListHead++, gFog.r, gFog.g, gFog.b, 0xFF);
         gSPFogPosition(gDisplayListHead++, gFog.min, gFog.max);
     }
-    for (q = D_80269F70.sentinel.sortNext; q != &D_80269F70.sentinel; q = q->sortNext) {
+    for (q = gActorSortList.sentinel.sortNext; q != &gActorSortList.sentinel; q = q->sortNext) {
         m = q->model->root;
         if ((m->flags.w & (MDL_FLAG_TRANSLUCENT | MDL_FLAG_PASS3)) == 0) {
             if ((m->flags.h.h32 & MDL_FLAG_UNLIT) == 0) {
@@ -567,7 +567,7 @@ void drawScene(void) {
         gfxSetupView();
         gfxLoadModelIdentity();
     }
-    for (q = D_80269F70.sentinel.sortPrev; q != &D_80269F70.sentinel; q = q->sortPrev) {
+    for (q = gActorSortList.sentinel.sortPrev; q != &gActorSortList.sentinel; q = q->sortPrev) {
         m = q->model->root;
         if ((m->flags.w & (MDL_FLAG_TRANSLUCENT | MDL_FLAG_PASS3)) == MDL_FLAG_TRANSLUCENT) {
             if ((m->flags.h.h32 & MDL_FLAG_UNLIT) == 0) {
@@ -589,7 +589,7 @@ void drawScene(void) {
     if (gGameState[0].mode >= GAME_MODE_LEVEL && gGameState[0].mode <= GAME_MODE_CUTSCENE) {
         drawResetState();
         D_801EC7E4 = 1;
-        for (q = D_80269F70.sentinel.sortNext; q != &D_80269F70.sentinel; q = q->sortNext) {
+        for (q = gActorSortList.sentinel.sortNext; q != &gActorSortList.sentinel; q = q->sortNext) {
             fl = q->model->root->flags.h.h32;
             if ((fl & MDL_FLAG_PASS3) != 0) {
                 if ((fl & MDL_FLAG_UNLIT) == 0) {

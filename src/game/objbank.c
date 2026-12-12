@@ -165,15 +165,15 @@ static void dlRelocate(u8 *dl, s32 base, Obj *node) {
                 }
                 p = p + 0x38;
                 if (node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'a' && node->name[3] == 'l' && node->name[4] == 'l' && node->name[5] == 0) {
-                    D_8029F438 = pp;
+                    gGballTexWord = pp;
                 } else if (node->name[0] == 'c' && node->name[1] == 'b' && node->name[2] == 'a' && node->name[3] == 'l' && node->name[4] == 'l' && node->name[5] == 0) {
-                    D_8029F45C = pp;
+                    gCballTexWord = pp;
                 } else if (node->name[0] == 'G' && node->name[1] == 'S' && node->name[2] == 'h' && node->name[3] == 'i' && node->name[4] == 'n' && node->name[5] == 'L' && node->name[6] == 0) {
-                    D_8028FBB0[0] = pp;
+                    gShinTexWords[0] = pp;
                 } else if (node->name[0] == 'G' && node->name[1] == 'S' && node->name[2] == 'h' && node->name[3] == 'i' && node->name[4] == 'n' && node->name[5] == 'R' && node->name[6] == 0) {
-                    D_8028FBB0[1] = pp;
-                } else if (D_8029F968 == 0 && node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'l' && node->name[3] == '_' && node->name[4] == 'b' && node->name[5] == 't' && node->name[6] == 0) {
-                    D_8029F968 = pp;
+                    gShinTexWords[1] = pp;
+                } else if (gGblBtTexWord == 0 && node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'l' && node->name[3] == '_' && node->name[4] == 'b' && node->name[5] == 't' && node->name[6] == 0) {
+                    gGblBtTexWord = pp;
                 }
             } else if (p[8] == 0xE8) {
                 pp = (s32 *) (p + 4);
@@ -184,15 +184,15 @@ static void dlRelocate(u8 *dl, s32 base, Obj *node) {
                 }
                 p = p + 0x30;
                 if (node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'a' && node->name[3] == 'l' && node->name[4] == 'l' && node->name[5] == 0) {
-                    D_8029F96C = pp;
+                    gGballPalWord = pp;
                 } else if (node->name[0] == 'c' && node->name[1] == 'b' && node->name[2] == 'a' && node->name[3] == 'l' && node->name[4] == 'l' && node->name[5] == 0) {
-                    D_8029FA5C = pp;
+                    gCballPalWord = pp;
                 } else if (node->name[0] == 'G' && node->name[1] == 'S' && node->name[2] == 'h' && node->name[3] == 'i' && node->name[4] == 'n' && node->name[5] == 'L' && node->name[6] == 0) {
-                    D_802902D0[0] = pp;
+                    gShinPalWords[0] = pp;
                 } else if (node->name[0] == 'G' && node->name[1] == 'S' && node->name[2] == 'h' && node->name[3] == 'i' && node->name[4] == 'n' && node->name[5] == 'R' && node->name[6] == 0) {
-                    D_802902D0[1] = pp;
-                } else if (D_8029F5D0 == 0 && node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'l' && node->name[3] == '_' && node->name[4] == 'b' && node->name[5] == 't' && node->name[6] == 0) {
-                    D_8029F5D0 = pp;
+                    gShinPalWords[1] = pp;
+                } else if (gGblBtPalWord == 0 && node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'l' && node->name[3] == '_' && node->name[4] == 'b' && node->name[5] == 't' && node->name[6] == 0) {
+                    gGblBtPalWord = pp;
                 }
             } else {
                 p = p + 0x10;

@@ -64,10 +64,10 @@ static s32 gTipLine = 0;
 static f32 gTipTextScale = 0.0f;
 static u8 gTipAlpha = 0;
 /* The screen shake's tuning (quakeUpdate). */
-static f32 D_801F2110 = 10.0f;
-static f32 D_801F2114 = 60.0f;
-static f32 D_801F2118 = 0.1f;
-static f32 D_801F211C = 0.05f;
+static f32 sQuakeShakeDiv = 10.0f;
+static f32 sQuakeAmpDiv = 60.0f;
+static f32 sQuakeTiltPeriod = 0.1f;
+static f32 sQuakeTiltScale = 0.05f;
 /* The vertex every trail vertex starts as (blurClear): at the origin,
  * grey 0xC8 and transparent. */
 static Vtx gBlurVtxTemplate = { { { 0, 0, 0 }, 0, { 0, 0 }, { 0xC8, 0xC8, 0xC8, 0x00 } } };
@@ -93,12 +93,12 @@ u8 gWeatherDropSize = 0;
 /* This object's .bss, in the order include/worldobj.h declares it. */
 s16 gTipHint;
 Quake gQuake;
-ScreenSpr D_802AA720;
+ScreenSpr gTipPicSpr;
 s32 gBuzzerPhase;
 Texture *gTipSprites[2];
 BuzzerList gBuzzerList;
-ScreenSpr D_802AA828;
-ScreenSpr D_802AA8A0;
+ScreenSpr gTipPaneSpr;
+ScreenSpr gTipPromptSpr;
 TipList gTipList;
 /* Four bytes nothing references, between the TipList and gTipLines
  * (notes/matching/worldobj.md). */
@@ -240,26 +240,26 @@ static void tipPanelUpdate(Tip *p) {
     textSetFont(TEXT_FONT_HELP);
     if (p->timer == 0) {
         gWorldFrozen = 1;
-        D_802AA720.x = 80.0f;
-        D_802AA720.y = 60.0f;
-        D_802AA828.x = D_802AA828.y = 0.0f;
-        D_802AA8A0.x = 180.0f;
-        D_802AA8A0.y = 160.0f;
-        screenSprLink(&D_802AA828);
-        screenSprLink(&D_802AA720);
-        D_802AA720.scaleX = 0x40;
-        D_802AA720.scaleY = 0x40;
-        D_802AA720.scaleX = 0x400;
-        D_802AA720.scaleY = 0x400;
-        D_802AA720.a = 0;
-        D_802AA828.scaleX = 0;
-        D_802AA828.scaleY = 0;
-        D_802AA8A0.scaleY = 0;
-        D_802AA8A0.scaleX = 0;
-        D_802AA828.a = 0xC8;
-        D_802AA828.r = 0xFF;
-        D_802AA828.g = 0xC8;
-        D_802AA828.b = 0xFF;
+        gTipPicSpr.x = 80.0f;
+        gTipPicSpr.y = 60.0f;
+        gTipPaneSpr.x = gTipPaneSpr.y = 0.0f;
+        gTipPromptSpr.x = 180.0f;
+        gTipPromptSpr.y = 160.0f;
+        screenSprLink(&gTipPaneSpr);
+        screenSprLink(&gTipPicSpr);
+        gTipPicSpr.scaleX = 0x40;
+        gTipPicSpr.scaleY = 0x40;
+        gTipPicSpr.scaleX = 0x400;
+        gTipPicSpr.scaleY = 0x400;
+        gTipPicSpr.a = 0;
+        gTipPaneSpr.scaleX = 0;
+        gTipPaneSpr.scaleY = 0;
+        gTipPromptSpr.scaleY = 0;
+        gTipPromptSpr.scaleX = 0;
+        gTipPaneSpr.a = 0xC8;
+        gTipPaneSpr.r = 0xFF;
+        gTipPaneSpr.g = 0xC8;
+        gTipPaneSpr.b = 0xFF;
         gTipAlpha = 0;
         gTipLine = 0;
         gTipTextScale = 1.0f;
@@ -271,17 +271,17 @@ static void tipPanelUpdate(Tip *p) {
         }
     }
     if (p->timer < 6) {
-        D_802AA828.x += 26.0f;
-        D_802AA828.y += 20.0f;
-        D_802AA828.scaleX += 0x42A;
-        D_802AA828.scaleY += 0x341;
+        gTipPaneSpr.x += 26.0f;
+        gTipPaneSpr.y += 20.0f;
+        gTipPaneSpr.scaleX += 0x42A;
+        gTipPaneSpr.scaleY += 0x341;
     } else if (p->timer < 12) {
-        D_802AA828.scaleX = 0x1900;
-        D_802AA828.scaleY = 0x1388;
+        gTipPaneSpr.scaleX = 0x1900;
+        gTipPaneSpr.scaleY = 0x1388;
         gTipAlpha += 0x2A;
-        D_802AA720.a += 0x2A;
-        D_802AA828.x = 160.0f;
-        D_802AA828.y = 120.0f;
+        gTipPicSpr.a += 0x2A;
+        gTipPaneSpr.x = 160.0f;
+        gTipPaneSpr.y = 120.0f;
     }
     if (gPads[gPadPort].pressed[PAD_A] != 0 && p->timer >= 13 && p->timer < 1000) {
         sfxPlayAt(0xB4, &p->pos, 0x78, 0x78);
@@ -297,37 +297,37 @@ static void tipPanelUpdate(Tip *p) {
         }
     }
     if (p->timer == 100) {
-        D_802AA8A0.scaleY = 0x400;
-        D_802AA8A0.scaleX = 0x400;
+        gTipPromptSpr.scaleY = 0x400;
+        gTipPromptSpr.scaleX = 0x400;
         if (gModeFrames & 4) {
-            D_802AA8A0.r = D_802AA8A0.g = D_802AA8A0.b = 0xFF;
+            gTipPromptSpr.r = gTipPromptSpr.g = gTipPromptSpr.b = 0xFF;
         } else {
-            D_802AA8A0.r = D_802AA8A0.g = D_802AA8A0.b = 0xC8;
+            gTipPromptSpr.r = gTipPromptSpr.g = gTipPromptSpr.b = 0xC8;
         }
     } else {
-        D_802AA8A0.scaleY = 0;
-        D_802AA8A0.scaleX = 0;
+        gTipPromptSpr.scaleY = 0;
+        gTipPromptSpr.scaleX = 0;
     }
     if (!(p->timer >= 100 && p->timer < 1000)) {
         p->timer++;
     }
     if (p->timer >= 1000 && p->timer < 1007) {
         gTipAlpha -= 0x2A;
-        D_802AA720.a -= 0x2A;
+        gTipPicSpr.a -= 0x2A;
     }
     if (p->timer >= 1007) {
-        D_802AA828.x += 26.0f;
-        D_802AA828.y += 20.0f;
+        gTipPaneSpr.x += 26.0f;
+        gTipPaneSpr.y += 20.0f;
         gTipAlpha = 0;
-        D_802AA828.scaleX -= 0x42A;
-        D_802AA828.scaleY -= 0x341;
+        gTipPaneSpr.scaleX -= 0x42A;
+        gTipPaneSpr.scaleY -= 0x341;
     }
     if (p->timer == 1012) {
         p->state = 2;
         gWorldFrozen = 0;
         gPads[gPadPort].ignore[PAD_A] = 1;
-        screenSprUnlink(&D_802AA720);
-        screenSprUnlink(&D_802AA828);
+        screenSprUnlink(&gTipPicSpr);
+        screenSprUnlink(&gTipPaneSpr);
     }
     i = gTipLine;
     line = 1;
@@ -757,29 +757,29 @@ void quakeUpdate(void) {
         t = (sineWave(gQuake.rate, gQuake.phase, gModeFrames) + 1.0) / 2.0;
         amp = t * gQuake.unk04 + (1.0f - t) * gQuake.unk06;
         if (gQuake.flags & 2) {
-            vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(D_801F2118, gModeFrames, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, AXIS_Z);
+            vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(sQuakeTiltPeriod, gModeFrames, 0) * (sQuakeTiltScale * MIN(amp, 500.0f)) / 200.0f, AXIS_Z);
             if (gQuake.flags & 8) {
                 if (gQuake.timer & 1) {
-                    gCamEye.pos.y += amp / (D_801F2110 * 2.0f);
-                    gCamera.lookAt.pos.y += amp / (D_801F2110 * 2.0f);
+                    gCamEye.pos.y += amp / (sQuakeShakeDiv * 2.0f);
+                    gCamera.lookAt.pos.y += amp / (sQuakeShakeDiv * 2.0f);
                 } else {
-                    gCamEye.pos.y -= amp / (D_801F2110 * 2.0f);
-                    gCamera.lookAt.pos.y -= amp / (D_801F2110 * 2.0f);
+                    gCamEye.pos.y -= amp / (sQuakeShakeDiv * 2.0f);
+                    gCamera.lookAt.pos.y -= amp / (sQuakeShakeDiv * 2.0f);
                 }
             } else {
                 if (randInt(10) < 5) {
-                    (&gCamEye.vel.x)[randInt(3)] += amp / (D_801F2110 * 2.0f);
+                    (&gCamEye.vel.x)[randInt(3)] += amp / (sQuakeShakeDiv * 2.0f);
                 } else {
-                    (&gCamEye.vel.x)[randInt(3)] -= amp / (D_801F2110 * 2.0f);
+                    (&gCamEye.vel.x)[randInt(3)] -= amp / (sQuakeShakeDiv * 2.0f);
                 }
                 if (randInt(10) < 5) {
-                    (&gCamera.lookAt.pos.x)[randInt(3)] += amp / (D_801F2110 * 4.0f);
+                    (&gCamera.lookAt.pos.x)[randInt(3)] += amp / (sQuakeShakeDiv * 4.0f);
                 } else {
-                    (&gCamera.lookAt.pos.x)[randInt(3)] -= amp / (D_801F2110 * 4.0f);
+                    (&gCamera.lookAt.pos.x)[randInt(3)] -= amp / (sQuakeShakeDiv * 4.0f);
                 }
             }
         }
-        amp = (randInt(amp) - amp / 2.0f) / D_801F2114;
+        amp = (randInt(amp) - amp / 2.0f) / sQuakeAmpDiv;
         axis = randInt(2);
         if (axis == 1) {
             axis = 2;
@@ -842,7 +842,7 @@ void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 maxSpeed, f
             actorCapSpeed(&gPlayerActor, maxSpeed);
         }
         if (gBall.owner == &gPlayerActor) {
-            func_801B13CC();
+            ballLetGo();
         }
         if ((gPlayerActor.stats->state == PLAYER_STATE_CROUCH || gPlayerActor.stats->state == PLAYER_STATE_CRAWL) == 0) {
             gPlayerActor.flags |= 0x1002000;

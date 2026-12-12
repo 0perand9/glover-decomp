@@ -39,8 +39,8 @@ void landRead(void *dst, u8 **pp, s32 n);
 
 extern Vec3f gBallStart;
 extern Vec3f gSavedBallPos;
-extern s32 D_801EFCF8;
-extern s32 D_801EFCFC;
+extern s32 gBallTaken;
+extern s32 gBallInactive;
 extern s32 gSavedBallLevel;
 
 /* The shared buffer every file formats its debug output into; the result

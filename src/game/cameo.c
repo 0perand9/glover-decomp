@@ -464,7 +464,7 @@ void presentUpdate(void) {
     gCamera.unk1B4 = 0;
     if (gPlayerActor.stats != NULL) {
         if (gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND && gPlayer.stateFrames == 8) {
-            D_801EFCFC = 0;
+            gBallInactive = 0;
             gBall.pos.x = gPlayerActor.pos.x;
             gBall.pos.y = gPlayerActor.pos.y - 0.5;
             gBall.pos.z = gPlayerActor.pos.z;

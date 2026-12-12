@@ -644,3 +644,11 @@ func_801B1498 was edited in place, so a branch that still spells
 `ballPushSpeed` for 0x801B1498 must be renamed by hand before
 `rename.py apply --merge` (which would otherwise read it as the new
 ballPushSpeed).
+
+Naming round 3, group B (feat/names-b, 2026-12-12): player.tsv, physics.tsv,
+enemies.tsv and world.tsv, the blocks headed "round 3". Shared declarations
+renamed in include/player.h, ball.h, bullet.h, landload.h, worldobj.h,
+actor.h, draw.h and debug.h; every user by rename.py. The frog form's
+tongue (player state 44) is named in player.c and bullet.c (gTongue,
+gTonguePath, gTongueOutFrames, ...); D_801EFCFC/D_801EFCF8 are
+gBallInactive/gBallTaken.

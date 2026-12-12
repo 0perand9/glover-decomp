@@ -331,7 +331,7 @@ static void actionDo(Action *a) {
         }
         break;
     case 38:
-        D_801EFCFC = 0;
+        gBallInactive = 0;
         gBall.flags |= ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD;
         break;
     case ACTION_CAM_DIST:

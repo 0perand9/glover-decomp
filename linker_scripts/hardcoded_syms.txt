@@ -11,7 +11,7 @@
 /* Sentinel node heading the third of the three intrusive lists that
  * actorListsInit self-links. Unlike its two siblings (gPlaneActorList, gActors)
  * splat never saw a reference to its base address, only to interior fields. */
-D_80269F70 = 0x80269F70;
+gActorSortList = 0x80269F70;
 
 /* 0x801060D8 is float 1.0 and 0x801060DC is a double 0.1 -- 4-byte aligned,
  * so it is an assembler pool entry, not a cc1 constant (cc1 always 8-aligns a
@@ -149,9 +149,9 @@ D_801EEB98 = gCamZoomScaleBase + 0x4; /* main.c: gCamZoomScaleBase[1] */
 D_801EEB9C = gCamZoomScaleBase + 0x8; /* main.c: gCamZoomScaleBase[2] */
 
 /* src/game/player.c reads the last element of its own squash table
- * D_801EEC14[11] (its .data) by a name of its own. An offset; a debt of that
+ * gPlayerSquash[11] (its .data) by a name of its own. An offset; a debt of that
  * file. */
-D_801EEC3C = D_801EEC14 + 0x28; /* player.c: D_801EEC14[10] */
+D_801EEC3C = gPlayerSquash + 0x28; /* player.c: gPlayerSquash[10] */
 
 /* Names for parts of ball.c's .bss (the ball's state) that files
  * declare as globals of their own. Offsets, not numbers; each is a debt of
