@@ -174,8 +174,6 @@ extern LevelBest gBestTimes[];
 extern void memcpy(u8 *dst, u8 *src, s32 len);
 extern s32 gFrameStartCount;
 extern s32  osGetCount(void);
-extern void osContStartReadData(s32 *arg0);
-extern void osContGetReadData(s32 *arg0);
 
 extern f32  sqrtf(f32);
 extern TextEntry *gCheatText;
@@ -985,7 +983,7 @@ static void gameLoop(void *arg) {
     gGameState[0].mode = GAME_MODE_MENU;
 
     while (1) {
-        osRecvMesg(&gGameMesgQ, &msg, OS_MESG_BLOCK);
+        osRecvMesg(&gGameMesgQ, (OSMesg *)&msg, OS_MESG_BLOCK);
         textQueueReap();
 
         if (msg->code == SCHED_FRAME_MSG) {
@@ -1071,14 +1069,14 @@ static void controllerThread(s32 arg0) {
 
     while (1) {
         if (sControllerBusy == 0) {
-            osRecvMesg(&mq, &msg, OS_MESG_BLOCK);
+            osRecvMesg(&mq, (OSMesg *)&msg, OS_MESG_BLOCK);
             if (*msg == SCHED_FRAME_MSG) {
                 gFrameStartCount = osGetCount();
                 profNewFrame();
                 profStart(PROF_CONTROL, "CONTROL");
                 osContStartReadData(&gSiMesgQ);
                 osRecvMesg(&gSiMesgQ, NULL, OS_MESG_BLOCK);
-                osContGetReadData(&gContPads);
+                osContGetReadData(gContPads);
                 if (gDemoMode == 2) {
                     padReadDemo(gPadPort);
                 } else {
@@ -1135,7 +1133,7 @@ static void graphicsThread(s32 arg0) {
     f32 jumpDistSq;
 
     while (1) {
-        osRecvMesg(&gGfxMesgQ, &msg, OS_MESG_BLOCK);
+        osRecvMesg(&gGfxMesgQ, (OSMesg *)&msg, OS_MESG_BLOCK);
         switch (*msg) {
         case SCHED_FRAME_MSG:
             if (gGfxTasksPending == 0) {

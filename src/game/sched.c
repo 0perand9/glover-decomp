@@ -3,7 +3,7 @@
  * and its threads) with the game's frame pacing in its event thread.
  *
  * Records: Sched (gSched, defined in .bss outside this object), the SDK's
- * OSSched in shape, also seen as GameCtx by schedCreate; OSScClient, SCTask.
+ * OSSched in shape; OSScClient, SCTask.
  * Entry points: schedCreate, schedAddClient, schedGetAudioTaskQ,
  * schedGetGfxTaskQ. Threads: schedEventThread (VI retrace and pre-NMI:
  * a frame message every gFrameInterval retraces, the retrace message every
@@ -67,32 +67,6 @@ typedef struct {
     /* 0x10 */ s32 unk10;
 } ModeInfo;
 
-typedef struct GameCtx {
-    /* 0x000 */ s16 retraceMsg;
-    /* 0x002 */ s16 prenmiMsg;
-    /* 0x004 */ u8  audioTaskQ[0x18];
-    /* 0x01C */ u8  audioTaskBuf[0x20];
-    /* 0x03C */ u8  gfxTaskQ[0x18];
-    /* 0x054 */ u8  gfxTaskBuf[0x20];
-    /* 0x074 */ u8  eventQ[0x18];
-    /* 0x08C */ u8  eventBuf[0x20];
-    /* 0x0AC */ u8  spDoneQ[0x18];
-    /* 0x0C4 */ u8  spDoneBuf[0x20];
-    /* 0x0E4 */ u8  dpDoneQ[0x18];
-    /* 0x0FC */ u8  dpDoneBuf[0x20];
-    /* 0x11C */ u8  waitQ[0x18];
-    /* 0x134 */ u8  waitBuf[0x20];
-    /* 0x154 */ u8  pad154[0x4];
-    /* 0x158 */ u8  eventThread[0x1B0];
-    /* 0x308 */ u8  audioThread[0x1B0];
-    /* 0x4B8 */ u8  gfxThread[0x1B0];
-    /* 0x668 */ s32 clientList;
-    /* 0x66C */ s32 curGfxTask;
-    /* 0x670 */ s32 curAudioTask;
-    /* 0x674 */ s32 waitingGfxTask;
-    /* 0x678 */ s32 screenBlack;
-} GameCtx;
-
 /* A scheduler client, the SDK's OSScClient: schedAddClient is osScAddClient
  * (mask interrupts, store the client's queue, push it on the list) and
  * schedRemoveClient osScRemoveClient. */
@@ -115,9 +89,8 @@ typedef struct SCTask {
     /* 0x54 */ OSMesg         msg;
 } SCTask;
 
-/* The SDK's OSSched in shape. GameCtx is the same record as schedCreate sees
- * it. The threads are byte arrays: an OSThread member would raise the
- * struct's alignment to 8. */
+/* The SDK's OSSched in shape. The threads are byte arrays: an OSThread
+ * member would raise the struct's alignment to 8. */
 typedef struct Sched {
     /* 0x000 */ s16          retraceMsg;
     /* 0x002 */ s16          prenmiMsg;
@@ -145,22 +118,7 @@ typedef struct Sched {
 } Sched;
 
 
-typedef struct QueueNode {
-    /* 0x00 */ struct QueueNode *next;
-    /* 0x04 */ void *queue;
-} QueueNode;
-
-typedef struct {
-    u8 pad00[0xC];
-    void *framebuffer;
-} Fb;
-
-typedef struct Obj_80180024 {
-    u8 pad00[0x668];
-    QueueNode *clientList;
-} Obj_80180024;
-
-extern Obj_80180024 gSched;
+extern Sched gSched;
 
 /* .bss, in definition order (sched.h declares none of them). D_80292C10 is
  * also the top of the third thread's stack, which lies below it; D_80292C18
@@ -199,23 +157,23 @@ extern void osSpTaskLoad(OSTask *tp);
 extern void osSpTaskStartGo(OSTask *tp);
 
 
-static void schedSetRetraceCount(GameCtx *ctx, u8 retraceCount);
-void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount);
+static void schedSetRetraceCount(Sched *sc, u8 retraceCount);
+void schedCreate(Sched *sc, u8 viMode, u8 retraceCount);
 void *schedGetAudioTaskQ(void *arg0);
-static void schedEventThread(void *sc);
+static void schedEventThread(Sched *sc);
 void schedAddClient(Sched *sc, OSScClient *client, OSMesgQueue *msgQ);
 static void schedRemoveClient(Sched *sc, OSScClient *client);
 static void schedBroadcast(Sched *sc, void *msg);
 static void schedAudioThread(Sched *sc);
 static void schedGfxThread(Sched *sc);
-static void schedWaitFramebuffer(Sched *sc, Fb *task);
-static void schedTimerLoop(Obj_80180024 *sc);
+static void schedWaitFramebuffer(Sched *sc, SCTask *task);
+static void schedTimerLoop(Sched *sc);
 
-static void schedSetRetraceCount(GameCtx *ctx, u8 retraceCount) {
-    osViSetEvent(ctx->eventQ, VIDEO_MSG, retraceCount);
+static void schedSetRetraceCount(Sched *sc, u8 retraceCount) {
+    osViSetEvent(&sc->eventQ, (OSMesg)VIDEO_MSG, retraceCount);
 }
 
-void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount) {
+void schedCreate(Sched *sc, u8 viMode, u8 retraceCount) {
     ModeInfo fld;
     s16 firstLine;
     s16 lastLine;
@@ -225,20 +183,20 @@ void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount) {
     lastLine = 0x258;
     yScale = 0.88f;
 
-    ctx->curGfxTask = 0;
-    ctx->curAudioTask = 0;
-    ctx->waitingGfxTask = 0;
-    ctx->clientList = 0;
-    ctx->screenBlack = 1;
-    ctx->retraceMsg = SCHED_RETRACE_MSG;
-    ctx->prenmiMsg = SCHED_PRENMI_MSG;
+    sc->curGfxTask = 0;
+    sc->curAudioTask = 0;
+    sc->waitingGfxTask = 0;
+    sc->clientList = 0;
+    sc->screenBlack = 1;
+    sc->retraceMsg = SCHED_RETRACE_MSG;
+    sc->prenmiMsg = SCHED_PRENMI_MSG;
 
-    osCreateMesgQueue(ctx->eventQ, ctx->eventBuf, 8);
-    osCreateMesgQueue(ctx->spDoneQ, ctx->spDoneBuf, 8);
-    osCreateMesgQueue(ctx->dpDoneQ, ctx->dpDoneBuf, 8);
-    osCreateMesgQueue(ctx->gfxTaskQ, ctx->gfxTaskBuf, 8);
-    osCreateMesgQueue(ctx->audioTaskQ, ctx->audioTaskBuf, 8);
-    osCreateMesgQueue(ctx->waitQ, ctx->waitBuf, 8);
+    osCreateMesgQueue(&sc->eventQ, sc->eventBuf, 8);
+    osCreateMesgQueue(&sc->spDoneQ, sc->spDoneBuf, 8);
+    osCreateMesgQueue(&sc->dpDoneQ, sc->dpDoneBuf, 8);
+    osCreateMesgQueue(&sc->gfxTaskQ, sc->gfxTaskBuf, 8);
+    osCreateMesgQueue(&sc->audioTaskQ, sc->audioTaskBuf, 8);
+    osCreateMesgQueue(&sc->waitQ, sc->waitBuf, 8);
 
     osCreateViManager(0xFE);
     osViSetMode(&osViModeTable[viMode]);
@@ -253,17 +211,17 @@ void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount) {
         D_80292C10 = viMode;
     }
 
-    osViSetEvent(ctx->eventQ, VIDEO_MSG, retraceCount);
-    osSetEventMesg(OS_EVENT_SP, ctx->spDoneQ, RSP_DONE_MSG);
-    osSetEventMesg(OS_EVENT_DP, ctx->dpDoneQ, RDP_DONE_MSG);
-    osSetEventMesg(OS_EVENT_PRENMI, ctx->eventQ, PRE_NMI_MSG);
+    osViSetEvent(&sc->eventQ, (OSMesg)VIDEO_MSG, retraceCount);
+    osSetEventMesg(OS_EVENT_SP, &sc->spDoneQ, (OSMesg)RSP_DONE_MSG);
+    osSetEventMesg(OS_EVENT_DP, &sc->dpDoneQ, (OSMesg)RDP_DONE_MSG);
+    osSetEventMesg(OS_EVENT_PRENMI, &sc->eventQ, (OSMesg)PRE_NMI_MSG);
 
-    osCreateThread(ctx->eventThread, 0x13, schedEventThread, ctx, sSchedEventStack + SCHED_STACK_SIZE / sizeof(u64), 0x78);
-    osStartThread(ctx->eventThread);
-    osCreateThread(ctx->audioThread, 0x12, schedAudioThread, ctx, gSchedAudioStack + SCHED_STACK_SIZE / sizeof(u64), 0x6E);
-    osStartThread(ctx->audioThread);
-    osCreateThread(ctx->gfxThread, 0x11, schedGfxThread, ctx, &D_80292C10, 0x64);
-    osStartThread(ctx->gfxThread);
+    osCreateThread(sc->eventThread, 0x13, schedEventThread, sc, sSchedEventStack + SCHED_STACK_SIZE / sizeof(u64), 0x78);
+    osStartThread(sc->eventThread);
+    osCreateThread(sc->audioThread, 0x12, schedAudioThread, sc, gSchedAudioStack + SCHED_STACK_SIZE / sizeof(u64), 0x6E);
+    osStartThread(sc->audioThread);
+    osCreateThread(sc->gfxThread, 0x11, schedGfxThread, sc, &D_80292C10, 0x64);
+    osStartThread(sc->gfxThread);
 }
 
 void *schedGetAudioTaskQ(void *arg0) {
@@ -276,11 +234,11 @@ void *schedGetGfxTaskQ(void *arg0) {
 }
 
 
-static void schedEventThread(void *sc) {
+static void schedEventThread(Sched *sc) {
     s32 msg = 0;
 
     while (1) {
-        osRecvMesg((u8 *)sc + 0x74, &msg, OS_MESG_BLOCK);
+        osRecvMesg(&sc->eventQ, (OSMesg *)&msg, OS_MESG_BLOCK);
         switch (msg) {
         case VIDEO_MSG:
             sSchedRetraceCount[0]++;
@@ -315,7 +273,7 @@ static void schedEventThread(void *sc) {
             }
             break;
         case PRE_NMI_MSG:
-            schedBroadcast(sc, (u8 *)sc + 2);
+            schedBroadcast(sc, &sc->prenmiMsg);
             sndStop(gMusic.handle, 0x14);
             sPreNmiCountdown = PRENMI_COUNTDOWN;
             screenFadeOut();
@@ -445,28 +403,28 @@ static void schedGfxThread(Sched *sc) {
 }
 
 
-static void schedWaitFramebuffer(Sched *sc, Fb *task) {
+static void schedWaitFramebuffer(Sched *sc, SCTask *task) {
     s32 msg;
-    QueueNode node;
+    OSScClient node;
     void *fb;
 
     msg = 0;
     fb = task->framebuffer;
     while (osViGetCurrentFramebuffer() == fb || osViGetNextFramebuffer() == fb) {
         schedAddClient(sc, &node, &sc->waitQ);
-        osRecvMesg(&sc->waitQ, &msg, OS_MESG_BLOCK);
+        osRecvMesg(&sc->waitQ, (OSMesg *)&msg, OS_MESG_BLOCK);
         schedRemoveClient(sc, &node);
     }
 }
 
 
-static void schedTimerLoop(Obj_80180024 *sc) {
+static void schedTimerLoop(Sched *sc) {
     OSMesgQueue mq;
     OSMesg msgbuf[8];
-    QueueNode node;
+    OSScClient node;
     OSTimer timer;
     s32 msg;
-    Obj_80180024 *self;
+    Sched *self;
 
     msg = 0;
     self = sc;

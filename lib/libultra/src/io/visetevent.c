@@ -11,9 +11,10 @@
  * Boundaries: 4-byte pad ending at 0x801CEE00 below, 8-byte pad at 0x801CEE58
  * above.
  */
+#include <PR/os_vi.h>
 #include "viint.h"
 
-void osViSetEvent(void *mq, void *msg, u32 retraceCount) {
+void osViSetEvent(OSMesgQueue *mq, OSMesg msg, u32 retraceCount) {
     u32 saveMask = __osDisableInt();
 
     __osViNext->msgq = mq;

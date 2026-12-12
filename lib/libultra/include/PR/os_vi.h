@@ -2,6 +2,7 @@
 #define _OS_VI_H_
 
 #include "common.h"
+#include "PR/os_message.h"
 #include "PR/os_thread.h"
 
 /* The video interface's public functions, as far as the game's files call
@@ -34,7 +35,7 @@
  * notes/reconcile/sdkproto.py. */
 void osCreateViManager(OSPri pri); /* io/vimgr.c */
 void osViBlack(u8 active); /* io/viblack.c */
-void osViSetEvent(void *mq, void *msg, u32 retraceCount); /* io/visetevent.c */
+void osViSetEvent(OSMesgQueue *mq, OSMesg msg, u32 retraceCount); /* io/visetevent.c */
 void osViSetSpecialFeatures(u32 func); /* io/visetspecial.c */
 void osViSetYScale(f32 scale); /* io/visetyscale.c */
 void osViSwapBuffer(void *frameBufPtr); /* io/viswapbuf.c */
