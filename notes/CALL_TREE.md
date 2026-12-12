@@ -77,7 +77,7 @@ gameLoop
     textQueueReap
     if retrace:  mode 2 -> levelSelect, 1 -> doMenu, 15 -> timeTrial
                  then by mode (below), with the frame counters (D_802004E0 frames in this mode,
-                 D_80201004 frames overall) stepped
+                 gModeTicks frames overall) stepped
 ```
 
 ### The game-state machine (gGameState.mode)

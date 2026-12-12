@@ -336,7 +336,7 @@ struct ListC {
     /* 0x70 */ s32  count;
 }; /* 0x74 */
 
-void screenSprBuild(ScreenSpr *arg0);
+void screenSprBuild(ScreenSpr *spr);
 void screenSprListInit(void);
 void backdropListInit(void);
 void backdropLink(Backdrop *node);
@@ -355,7 +355,7 @@ void backdropDrawAll(void);
  * stores it (sh), so its own code is the same either way. */
 void sprAnimStart(Spr *self, WidgetDesc *desc, u16 life);
 Spr *sprDrawList(void);
-void sprDrawListFrom(Spr *arg0);
+void sprDrawListFrom(Spr *first);
 void backdropPlaceAll(void);
 void screenFadeDraw(void);
 void screenFadeOut(void);

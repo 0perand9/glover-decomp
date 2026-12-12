@@ -204,10 +204,12 @@ code during the credits when the slot qualifies
 
 - `func_8010E0D0` and `func_8010E558` are empty functions (an item callback
   that does nothing, and the call every exit handler makes while waiting).
-- `func_801282BC` is a `doMenu`-like driver labelled "u3dtg" that nothing
-  calls.
-- `Spr.unk1C`, `SprList.unk3C` and `Meter.unk10` are not understood, and the
-  HUD layout settings (`D_801ED640`..`D_801ED668`) are unnamed.
+- `u3dtg` (named for the label it hands `startDrawing`) is a `doMenu`-like
+  driver that nothing calls.
+- `Spr.unk1C` and `Meter.unk10` are not understood. (The HUD layout
+  settings, `D_801ED640`..`D_801ED668`, are named since round 3:
+  `sHudBar*`, `sPadStick*`, `sPadButtonLitFrames`, `sDebrisDrift*`,
+  `sSnowScale*`.)
 - [`../notes/subsystems/flow.md`](../notes/subsystems/flow.md) gives the
   cheat digits as "C-up/C-down/C-left/C-right -> 2, 3, 1, 0". With the
   button order of `gPadButtonMasks` (indices 10..13 are C-left, C-right,

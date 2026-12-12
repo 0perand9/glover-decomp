@@ -230,7 +230,7 @@ void screenSprFree(ScreenSpr *node);
 void gameOverUpdate(void);
 void pauseMenuUpdate(void);
 void selLang(void);
-void levelExitRequest(s32 arg0, s32 arg1, s32 arg2);
+void levelExitRequest(s32 reason, s32 freeze, s32 counts);
 s32 levelIsBonus(void);
 void fadeSetRgb(u8 r, u8 g, u8 b);
 
