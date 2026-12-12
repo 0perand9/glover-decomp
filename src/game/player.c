@@ -99,16 +99,12 @@ static u16 sTongueDotScale = 28;
 static u16 sTongueTipScale = 48;
 /* [0] is a reach two functions compare against (here and in
  * src/game/bullet.c); [1..10] the squash-and-stretch steps the player's
- * frame reads by gPlayer.squashStep (1..10). This file also reads [10] by a
- * name of its own, D_801EEC3C (an offset in
- * linker_scripts/hardcoded_syms.txt). Eleven: the next variable, read by
- * four objects, follows. include/player.h declares both. */
+ * frame reads by gPlayer.squashStep (1..10). Eleven: the next variable,
+ * read by four objects, follows. include/player.h declares both. */
 f32 gPlayerSquash[11] = {
     10.0f, 0.07f, 0.082f, 0.09f, 0.082f, 0.07f,
     0.057f, 0.046f, 0.055f, 0.063f, 0.07f,
 };
-/* gPlayerSquash[10] under the name this file reads it by (playerScaleSize). */
-extern f32 D_801EEC3C;
 f32 gPlayerSizeScale = 0.05f;
 /* Which player state may follow which: row the current state, column the
  * next, 1 where the change is allowed (playerStateAllowed returns an element;
@@ -246,14 +242,9 @@ extern Camera gCamera;
 extern s16      D_801E7462;
 extern s32      gContactCount;
 extern s16      gTongueMissFrames;
-/* The screen shake's record, as src/game/worldobj.c defines it; this file
- * reads its first word. */
-extern ActBeh   D_801EE4D0;
-extern ActBeh   D_801EEB10;
 extern s32      D_80284DF0;
 extern f32      D_8028F714;
 extern f32      D_8028F718;
-extern Plat     D_802904D4;
 extern Vec3f     gTonguePath[];
 
 void func_80145298(void *o, f32 t, s16 lo, s16 hi, f32 dt);
@@ -3399,7 +3390,7 @@ static void playerStateUpdate(void) {
             } else {
                 /* An if / else-if chain on the level, the subtraction written
                  * out in every arm. [M28] */
-                for (plat = D_802904D4.next; plat != &D_802904D4; plat = plat->next) {
+                for (plat = gPlatList.sentinel.next; plat != &gPlatList.sentinel; plat = plat->next) {
                     if (gSavedBallLevel == LEVEL_CAVE && plat->exitKind == EXIT_TO_CAVE) {
                         VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                         break;
@@ -4527,7 +4518,7 @@ void playerLoseLife(void) {
 /* What the platform under the player drives.  If the first thing the player
  * stands on (unkD8->unk178[0]) has a path whose unk50 is -1 or -2: when it
  * also has a gear with an id list, every platform with that id
- * (platFindNext walks the list at D_802904D4) gets the gear's vector as its
+ * (platFindNext walks the list at gPlatList.sentinel) gets the gear's vector as its
  * velocity, plus its own gear's unk34; otherwise, in state 0x12, the path is
  * started (unk50 = 1) and, if it was at -1, the platform's flags get 2 and
  * lose 0x800.  Failing all that the same velocity pass is made for the
@@ -4539,7 +4530,7 @@ static void playerDrivePlats(void) {
     if (gPlayerActor.col->plats[0] != NULL && gPlayerActor.col->plats[0]->path != NULL &&
         (gPlayerActor.col->plats[0]->path->wait == -1 || gPlayerActor.col->plats[0]->path->wait == -2)) {
         if (gPlayerActor.col->plats[0]->mvSpn != NULL && gPlayerActor.col->plats[0]->mvSpn->standId != NULL) {
-            for (q = platFindNext(&D_802904D4, gPlayerActor.col->plats[0]->mvSpn->standId[0]); q != NULL;
+            for (q = platFindNext(&gPlatList.sentinel, gPlayerActor.col->plats[0]->mvSpn->standId[0]); q != NULL;
                  q = platFindNext(q, gPlayerActor.col->plats[0]->mvSpn->standId[0])) {
                 q->act.vel = gPlayerActor.col->plats[0]->mvSpn->vel;
                 if (q->mvSpn != NULL) {
@@ -4558,7 +4549,7 @@ static void playerDrivePlats(void) {
     } else if (gPlayerActor.col->plats[1] != NULL && gPlayerActor.col->plats[1]->path != NULL &&
                gPlayerActor.col->plats[1]->path->wait == -1 &&
                gPlayerActor.col->plats[1]->mvSpn != NULL && gPlayerActor.col->plats[1]->mvSpn->standId != NULL) {
-        for (q = platFindNext(&D_802904D4, gPlayerActor.col->plats[1]->mvSpn->standId[0]); q != NULL;
+        for (q = platFindNext(&gPlatList.sentinel, gPlayerActor.col->plats[1]->mvSpn->standId[0]); q != NULL;
              q = platFindNext(q, gPlayerActor.col->plats[1]->mvSpn->standId[0])) {
             q->act.vel = gPlayerActor.col->plats[1]->mvSpn->vel;
             if (q->mvSpn != NULL) {
@@ -4724,7 +4715,7 @@ static void playerCompanionsUpdate(void) {
 }
 
 /* *a = b scaled by gPlayerSizeScale, per frame (the 0.05); with gPlayerStats[9] set
- * it is scaled again by the player's x scale, or by D_801EEC3C when that is
+ * it is scaled again by the player's x scale, or by gPlayerSquash[10] when that is
  * zero.  Not on level 0x28.
  * Matching notes: notes/matching/player.md, playerScaleSize. */
 void playerScaleSize(f32 *a, f32 b) {
@@ -4735,7 +4726,7 @@ void playerScaleSize(f32 *a, f32 b) {
         if (gPlayerStats[PSTAT_POWERUP(POWERUP_HERCULES)] != 0) {
             s = gPlayerActor.scale.x;
             if (s == 0.0f) {
-                s = D_801EEC3C;
+                s = gPlayerSquash[10];
             }
             *a = *a * (s / 0.05);
         }
@@ -4840,7 +4831,7 @@ static void playerCheckSlide(Plane *pl) {
  * started over as well: the whole of it zeroed (0x5AC bytes; this call is
  * what gives the object its base and size, see Player) and its two embedded
  * actors made again.  On level 0x28 the player is the robot instead: the
- * behaviour D_801EE4D0, radius 180, state 0x29, and four of its model's
+ * behaviour gActBeh[38], radius 180, state 0x29, and four of its model's
  * parts ("bot_foot_R" ...) tied to collision records 1..4.
  * Matching notes: notes/matching/player.md, playerInit. */
 void playerInit(s32 reset) {
@@ -4896,7 +4887,7 @@ void playerInit(s32 reset) {
         gPlayer.probe.radius = 10.0f;
         if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             playerSetState(PLAYER_STATE_SCRIPTED);
-            *gPlayerActor.beh = D_801EE4D0;
+            *gPlayerActor.beh = gActBeh[38];
             gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C = gPlayerActor.beh->sphereRadius = 180.0f;
             gPlayerActor.beh->mass = 999999.0f;
             gPlayer.unk16 = 5;
@@ -5101,9 +5092,9 @@ static void playerLetGo(void) {
 /* The player's size, once a frame while it changes shape (gPlayer.otherGlove
  * says which glove it is, unk540[2] counts the frames).  Out of the other glove:
  * the scale is halved until it is under 0.001 and playerRestoreGlove puts the
- * plain glove back, or eased up to D_801F00A0.  Into it: eased up to 0.05
+ * plain glove back, or eased up to gNmeTypes[58].scale.  Into it: eased up to 0.05
  * for the first 0x32 frames, then halved, and under 0.001 the actor is
- * rebuilt as the other glove (model gNmeFrogModel, behaviour D_801EEB10, model
+ * rebuilt as the other glove (model gNmeFrogModel, behaviour gActBeh[58], model
  * slot 0x3A, state 0x25).
  * Matching notes: notes/matching/player.md, playerGloveChangeUpdate. */
 static void playerGloveChangeUpdate(void) {
@@ -5114,11 +5105,11 @@ static void playerGloveChangeUpdate(void) {
                 playerRestoreGlove();
             }
         } else {
-            if (gPlayerActor.scale.x < D_801F00A0 - 0.001) {
+            if (gPlayerActor.scale.x < gNmeTypes[58].scale - 0.001) {
                 gPlayerActor.scale.z = gPlayerActor.scale.y = gPlayerActor.scale.x =
-                    gPlayerActor.scale.x + (D_801F00A0 - gPlayerActor.scale.x) / 2.0f;
+                    gPlayerActor.scale.x + (gNmeTypes[58].scale - gPlayerActor.scale.x) / 2.0f;
             } else {
-                gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = D_801F00A0;
+                gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = gNmeTypes[58].scale;
             }
         }
     } else {
@@ -5137,7 +5128,7 @@ static void playerGloveChangeUpdate(void) {
                 gPlayer.otherGlove = 1;
                 gPlayerActor.model = gNmeFrogModel;
                 screenFadeSet(0, 0xC8, 0, 0xFA, -0x1E);
-                *gPlayerActor.beh = D_801EEB10;
+                *gPlayerActor.beh = gActBeh[58];
                 gPlayerActor.damping = gPlayerDamping;
                 gPlayerActor.flags = gPlayerActor.beh->flags;
                 gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C = gPlayerActor.beh->sphereRadius;

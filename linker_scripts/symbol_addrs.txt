@@ -1947,4 +1947,4 @@ gFramebuffer0 = 0x80092030; // absolute:True
 gFramebuffer1 = 0x800B7830; // absolute:True
 gDepthBuffer = 0x80000430; // absolute:True
 gTonguePath = 0x8029F398; // defined:True
-gActorSortList = 0x80269F70;
+gActorSortList = 0x80269F70; // defined:True

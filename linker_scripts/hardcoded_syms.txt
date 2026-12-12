@@ -8,11 +8,6 @@
  * "%lo(D_80106138 + 0x4)" assemble to identical bytes.
  */
 
-/* Sentinel node heading the third of the three intrusive lists that
- * actorListsInit self-links. Unlike its two siblings (gPlaneActorList, gActors)
- * splat never saw a reference to its base address, only to interior fields. */
-gActorSortList = 0x80269F70;
-
 /* 0x801060D8 is float 1.0 and 0x801060DC is a double 0.1 -- 4-byte aligned,
  * so it is an assembler pool entry, not a cc1 constant (cc1 always 8-aligns a
  * double). spimdisasm sees eight bytes at an 8-aligned address and emits one
@@ -106,8 +101,6 @@ _B04E3EE0SegmentRomStart = D_B04E3EE0;
  * it; each line is a debt of the file named and goes when that file spells
  * the element. */
 D_801EFDE8 = gNmeTypes + 0x004; /* puzzle.c, ball.c, cheat.c: &gNmeTypes[0].scale, as Vec3f[] */
-D_801EFE48 = gNmeTypes + 0x064; /* bullet.c: gNmeTypes[8].scale */
-D_801F00A0 = gNmeTypes + 0x2BC; /* player.c, nme.c: gNmeTypes[58].scale */
 D_801F0118 = gNmeModelNames + 0x70; /* levplat.c: [28] "bugle.ndo" */
 D_801F0124 = gNmeModelNames + 0x7C; /* game.c: [31] "hubchicken1.ndo" */
 
@@ -130,15 +123,11 @@ D_801F1D34 = gPclTex + 0x210; /* options.c: &gPclTex[33] */
 /* Names for members of the two tables src/game/bullet.c defines (its .data),
  * the bullets' sprite descriptions gBulletSprites[11] and the kinds
  * gBulletKinds[30] (0xC0 each). Offsets, not numbers; each is a debt of the file
- * named, gone when it spells the member. The four in bullet.c itself
- * are FREE-STANDING names its matched functions read. */
-D_801F02C0 = gBulletSprites + 0x40;   /* nme.c: &gBulletSprites[4] */
+ * named, gone when it spells the member. bullet.c's own is the faithful
+ * spelling: it reads kind 15's u16 life as an s16 (lh; the member gives
+ * lhu, measured 2026-12-12). */
 D_801F0320 = gBulletSprites + 0xA0;   /* levelcode.c: &gBulletSprites[10] */
-D_801F0DA0 = gBulletKinds + 0xA70;  /* nmetype.c: gBulletKinds[13].unkB0 */
 D_801F0F0C = gBulletKinds + 0xBDC;  /* bullet.c: gBulletKinds[15].unk9C */
-D_801F1760 = gBulletKinds + 0x1430; /* bullet.c: gBulletKinds[26].unkB0 */
-D_801F18CE = gBulletKinds + 0x159E; /* bullet.c: gBulletKinds[28].unk9E */
-D_801F1998 = gBulletKinds + 0x1668; /* bullet.c: gBulletKinds[29].unkA8 */
 
 /* Names for elements of src/game/camera.c's zoom tables (its .data), which
  * main.c and input.c declare as globals of their own.
@@ -148,16 +137,10 @@ D_801EEB84 = gCamZoomScale + 0x8; /* input.c, main.c: gCamZoomScale[2] */
 D_801EEB98 = gCamZoomScaleBase + 0x4; /* main.c: gCamZoomScaleBase[1] */
 D_801EEB9C = gCamZoomScaleBase + 0x8; /* main.c: gCamZoomScaleBase[2] */
 
-/* src/game/player.c reads the last element of its own squash table
- * gPlayerSquash[11] (its .data) by a name of its own. An offset; a debt of that
- * file. */
-D_801EEC3C = gPlayerSquash + 0x28; /* player.c: gPlayerSquash[10] */
-
 /* Names for parts of ball.c's .bss (the ball's state) that files
  * declare as globals of their own. Offsets, not numbers; each is a debt of
  * the file named. */
 D_8029F458 = gBallTextures + 0x18; /* game.c: gBallTextures[6] */
-D_8029FA14 = gBall + 0x9C; /* ball.c: gBall.unk9C (a Quat) */
 gBallKind = gBallState + 0x1F; /* ball.c: gBallState.unk1F, its documented FREE-STANDING EXCEPTION */
 
 /* The garib list's count, src/game/landload.c's free-standing name for
@@ -183,23 +166,17 @@ D_80299A40 = gNmes + 0x358; /* levplat.c: gNmes[1] + 0x58 */
  * of the file that declares it. */
 gActBehFlags = gActBeh + 0x044;  /* [0].unk44 as an array of 0x50-byte views */
 gActBehRadius = gActBeh + 0x048;  /* [0].unk48, likewise */
+/* levplat.c's three: spelled gActBeh[28..30].sphereRadius its code is six
+ * instructions longer (measured 2026-12-12), so for now they are its spelling. */
 D_801EE1F8 = gActBeh + 0x908;  /* [28].unk48 */
 D_801EE248 = gActBeh + 0x958;  /* [29].unk48 */
 D_801EE298 = gActBeh + 0x9A8;  /* [30].unk48 */
-D_801EE4D0 = gActBeh + 0xBE0;  /* [38] */
 D_801EE8E4 = gActBeh + 0xFF4;  /* [51].unk04 as a Vec3f */
-D_801EEB10 = gActBeh + 0x1220; /* [58] */
-D_801EEB58 = gActBeh + 0x1268; /* [58].unk48 */
 
 /* D_8028F7DC: menu.c's and game.c's view of the table
  * texbank.c defines at 0x8028F7D8 (its .bss), four bytes in: their
  * Unk8028F7DC's unk00 is the table's unk04. An offset; their debt. */
 D_8028F7DC = gTexBanks + 0x4;
-
-/* The platform list's sentinel, gPlatList + 4 (platform.c's .bss),
- * which player.c names as a global of its own
- * (notes/reconcile/BLOCKERS.md). An offset; that file's debt. */
-D_802904D4 = gPlatList + 0x4;
 
 /* Names for members of the camera's and the player's records, which
  * src/game/camera.c and src/game/player.c define (their .bss), declared

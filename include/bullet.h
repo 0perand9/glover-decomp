@@ -169,6 +169,8 @@ extern BulletKind gBulletKinds[];
 extern s16 gTongueOutFrames;
 extern s32 D_801F19B8;
 extern s32 D_801F19BC;
+/* The bullets' sprite descriptions (bullet.c's .data). */
+extern WidgetDesc gBulletSprites[11];
 extern Rgb gBulletPalette[];
 extern f32 gBombBlastFrames;
 

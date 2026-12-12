@@ -335,7 +335,6 @@ static f32 sBubble1Scale = 0.2777778f;
 static f32 sBubble2MinSquash = 0.08f;
 static f32 sBubble2Scale = 0.75f;
 
-extern f32 D_801F1998;
 
 f32 sqrtf(f32 x);
 
@@ -347,7 +346,6 @@ f32 sqrtf(f32 x);
 
 static void bulletFindTarget(Bullet *b, Vec3f *pos);
 static void bulletHit(Bullet *b, Actor *t);
-extern s16 D_801F18CE;
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -519,21 +517,6 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 flash) {
     return b;
 }
 
-/* The object at 0x801EFE48: 0x168 bytes of mixed words up to the next thing
- * anything names (0x801EFFB0), opening with a float.  Only that float is read
- * here, and as a member: bulletSetup forms the address once and loads
- * through it three times (lui/addiu at 0x801A9B28, lwc1 0x0($v0) x3), where a
- * scalar of its own is loaded by name each time. */
-typedef struct Unk801EFE48 {
-    /* 0x000 */ f32 unk00;
-    /* 0x004 */ u8  unk04[0x164];
-} Unk801EFE48; /* 0x168 */
-
-extern Unk801EFE48 D_801EFE48;
-/* The behaviour records nme.c indexes; an enemy's kind picks one.
- * Kinds 0x16 and 0x19 take a copy of the first. */
-extern f32 D_801F1760;
-
 /* Dresses a new bullet. A kind with no sprites is a model kind: the kind's
  * model and what the kind needs (size and orientation from the source, a
  * spin, a behaviour record, a sound) and flags 0x14000. A sprite kind gets
@@ -572,7 +555,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             axisAngleToQuat(&b->act.orient, &gUpAxisAngle);
             gUpAxisAngle.w = angleWrap(gUpAxisAngle.w + 3.141592654);
             vec3RotateY(&b->act.vel, &b->act.vel, gUpAxisAngle.w);
-            b->act.radius = D_801F1760;
+            b->act.radius = gBulletKinds[26].radius;
             b->act.spin.xyz.x = d.x;
             b->act.spin.xyz.y = 0.0f;
             b->act.spin.xyz.z = d.z;
@@ -610,9 +593,9 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.beh->spinDamping = 1.0f;
             break;
         case BULLET_CANNON:
-            b->act.scale.x = D_801EFE48.unk00;
-            b->act.scale.y = D_801EFE48.unk00;
-            b->act.scale.z = D_801EFE48.unk00;
+            b->act.scale.x = gNmeTypes[8].scale;
+            b->act.scale.y = gNmeTypes[8].scale;
+            b->act.scale.z = gNmeTypes[8].scale;
             actorRandomSpinAxis(&b->act);
             b->act.orient = gQuatIdentity;
             b->act.spin.w = 2.0f;
@@ -1229,7 +1212,7 @@ static s32 bulletSpiderbombUpdate(Bullet *b) {
         vecXZNormalize(&dir);
         gUpAxisAngle.w = angleWrap(atan2Table(dir.x, dir.z) + 1.570796327);
         axisAngleToQuat(&b->act.orient, &gUpAxisAngle);
-        if (-D_801F18CE < b->age) {
+        if (-gBulletKinds[28].minHitAge < b->age) {
             animPlay(&b->act, 0, 1, 0, 0.0f);
             sfxSlotStart(&b->sfx, 0x2B, 0x14, &b->act.pos, 0xF0);
         }
@@ -1836,7 +1819,7 @@ static void bulletFindTarget(Bullet *b, Vec3f *pos) {
             }
         }
         if (b->kind == 0x1D) {
-            if ((gTongueOutFrames * D_801F1998) * (gTongueOutFrames * D_801F1998) < best) {
+            if ((gTongueOutFrames * gBulletKinds[29].maxSpeed) * (gTongueOutFrames * gBulletKinds[29].maxSpeed) < best) {
                 b->target = NULL;
             } else {
                 b->target = (Actor *)&b->target->pos;
@@ -1852,7 +1835,7 @@ static void bulletFindTarget(Bullet *b, Vec3f *pos) {
                     }
                 }
             }
-            if ((gTongueOutFrames * D_801F1998) * (gTongueOutFrames * D_801F1998) < best) {
+            if ((gTongueOutFrames * gBulletKinds[29].maxSpeed) * (gTongueOutFrames * gBulletKinds[29].maxSpeed) < best) {
                 b->target = NULL;
             }
         }

@@ -263,7 +263,6 @@ extern f32 gPlayerSquash[];
 extern f32 gPlayerSizeScale;
 extern f32 gRideAnimScale;
 extern f32 gSteepSlopeY;
-extern f32 D_801F00A0;
 extern s32 D_8028F1FC[];
 
 /* Where Glover's left and right shin materials keep their palette words:

@@ -96,7 +96,6 @@ typedef struct Mode {
     /* 0x04 */ s16 unk04;
 } Mode;
 
-extern Quat D_8029FA14;
 /* FREE-STANDING EXCEPTION (notes/reconcile/EXCEPTIONS.md): gBallState.kind
  * as a scalar of its own, for ballSetKind, which matches only so
  * (notes/matching/ball.md); everything else reads the member. */
@@ -1094,13 +1093,13 @@ void ballTurnWithPlayer(void) {
 
     gUpAxisAngle.w = D_80290300.unk054 - gPlayer.unk520.y;
     axisAngleToQuat(&turn, &gUpAxisAngle);
-    quatMul(&D_8029FA14, &turn, &D_8029FA14);
+    quatMul(&gBall.orient, &turn, &gBall.orient);
     pitchAxis.xyz.z = -sinf(D_80290300.unk054);
     pitchAxis.xyz.x = cosf(D_80290300.unk054);
     pitchAxis.xyz.y = 0.0f;
     pitchAxis.w = D_80290300.unk050 - gPlayer.unk520.x;
     axisAngleToQuat(&turn, &pitchAxis);
-    quatMul(&D_8029FA14, &turn, &D_8029FA14);
+    quatMul(&gBall.orient, &turn, &gBall.orient);
 }
 
 /* Should the camera follow the ball: Glover in PLAYER_STATE_BALL, 5, 14 or

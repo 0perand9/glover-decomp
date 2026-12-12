@@ -156,7 +156,6 @@ s16 gHubChickTimes[3] = { 1, 5, 15 };
 
 /* Callees of the enemy routines further down, as the files that define them
  * have them. */
-extern f32 D_801F0DA0;
 
 /* This object's .bss, in definition order (COMM_IN_ORDER; no header declares
  * it). All but gEvilRobotPartCooldown are static, and alignment requires
@@ -1466,7 +1465,7 @@ void nmeUpdateJoff(Nme *o) {
                 part->sub[0].anim.life = 0xB;
                 part->sub[0].anim.desc.life = 0xB;
                 actorAllocParts(&part->act, ACTOR_PART_COL);
-                part->act.col->spheres[0].unk18 = part->act.col->spheres[0].unk1C = part->act.radius = D_801F0DA0;
+                part->act.col->spheres[0].unk18 = part->act.col->spheres[0].unk1C = part->act.radius = gBulletKinds[13].radius;
             }
         }
     } else {

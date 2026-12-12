@@ -68,7 +68,6 @@ extern f32   sqrtf(f32 x);
 
 extern s32  sprintf(void *buf, void *fmt, ...);
 static void nmeUpdateFrogged(Nme *o);
-extern f32  D_801EEB58;
 static f32 nmeHitTop(Nme *o);
 extern f32  findFloor(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
 
@@ -76,7 +75,6 @@ static void nmeUpdate(s32 idx);
 static void nmeShrinkRibbons(Nme *o);
 
 extern MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
-extern WidgetDesc D_801F02C0;
 
 /* Defined below; declared here because the inline body it wraps recurses
  * through it. */
@@ -447,13 +445,13 @@ void nmeLoadType(Nme *o, s32 type) {
             p->actor.col->spheres[0].unk00.y = -10.0f;
             o->ai.unk1C4 += 10.0f;
             n = mdlFindNode(p->actor.model->root, crcString("egg1"));
-            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->unk04, &gBulletSprites[4], 0);
             n = mdlFindNode(p->actor.model->root, crcString("egg2"));
-            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->unk04, &gBulletSprites[4], 0);
             n = mdlFindNode(p->actor.model->root, crcString("egg3"));
-            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->unk04, &gBulletSprites[4], 0);
             n = mdlFindNode(p->actor.model->root, crcString("egg4"));
-            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->unk04, &gBulletSprites[4], 0);
             break;
         case NME_RAPTOR:
             p->actor.shadow->size = 10.0f;
@@ -1698,14 +1696,14 @@ static void nmeUpdateFrogged(Nme *o) {
                 nmeChangeType(o, o->actor.kind);
                 nmeSetStep(o, 0, 1);
                 o->actor.anim->frame = 1.0f;
-                o->actor.pos.y = o->actor.pos.y + (nmeHitTop(o) - D_801EEB58);
+                o->actor.pos.y = o->actor.pos.y + (nmeHitTop(o) - gActBeh[58].sphereRadius);
             }
-        } else if (o->actor.scale.x < D_801F00A0 - 0.001) {
-            o->actor.scale.x = o->actor.scale.x + (D_801F00A0 - o->actor.scale.x) / 2.0f;
+        } else if (o->actor.scale.x < gNmeTypes[58].scale - 0.001) {
+            o->actor.scale.x = o->actor.scale.x + (gNmeTypes[58].scale - o->actor.scale.x) / 2.0f;
             o->actor.scale.y = o->actor.scale.x;
             o->actor.scale.z = o->actor.scale.x;
         } else {
-            o->actor.scale.x = o->actor.scale.y = o->actor.scale.z = D_801F00A0;
+            o->actor.scale.x = o->actor.scale.y = o->actor.scale.z = gNmeTypes[58].scale;
         }
     } else if (o->ai.effectTime[NME_EFFECT_FROG] < 0x32) {
         if (o->actor.scale.x < gNmeTypes[o->actor.kind].scale - 0.001) {
