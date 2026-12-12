@@ -57,15 +57,22 @@
 #define PRENMI_COUNTDOWN  0x14  /* retraces from pre-NMI to stopping the threads */
 
 
-typedef struct { u8 unk00[0x50]; } ModeEntry;
-
+/* A VI mode's per-field registers (the SDK's OSViFieldRegs). */
 typedef struct {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
+    /* 0x00 */ s32 origin;
+    /* 0x04 */ s32 yScale;
     /* 0x08 */ s32 vStart;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ s32 unk10;
+    /* 0x0C */ s32 vBurst;
+    /* 0x10 */ s32 vIntr;
 } ModeInfo;
+
+/* One record of osViModeTable, laid out as the SDK's OSViMode (which is
+ * private to libultra here): the PAL patch reaches its first field record. */
+typedef struct {
+    /* 0x00 */ u8 type;
+    /* 0x04 */ u32 comRegs[9];
+    /* 0x28 */ ModeInfo fldRegs[2];
+} ModeEntry;
 
 typedef struct GameCtx {
     /* 0x000 */ s16 retraceMsg;
@@ -172,7 +179,6 @@ u8  gPalViField[0x14];
 u64 gSchedAudioStack[SCHED_STACK_SIZE / sizeof(u64)];
 static u64 sSchedEventStack[SCHED_STACK_SIZE / sizeof(u64)];
 extern ModeEntry osViModeTable[];
-extern ModeEntry D_801F47B8[];
 extern void osViSetMode(void *arg0);
 /* Not <string.h>'s: a conflicting prototype keeps the call out of line
  * (notes/matching/sched.md). */
@@ -245,10 +251,10 @@ void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount) {
     osViBlack(1);
 
     if (D_80000300 == OS_TV_PAL) {
-        memcpy(&fld, &D_801F47B8[viMode], sizeof(ModeInfo));
-        memcpy(gPalViField, &D_801F47B8[viMode], 0x14);
+        memcpy(&fld, &osViModeTable[viMode].fldRegs[0], sizeof(ModeInfo));
+        memcpy(gPalViField, &osViModeTable[viMode].fldRegs[0], 0x14);
         fld.vStart = (firstLine << 16) + lastLine;
-        memcpy(&D_801F47B8[viMode], &fld, 0x14);
+        memcpy(&osViModeTable[viMode].fldRegs[0], &fld, 0x14);
         osViSetYScale(yScale);
         sPalViMode = viMode;
     }
@@ -308,7 +314,7 @@ static void schedEventThread(void *sc) {
                     osStopThread(gControllerThread);
                     osStopThread(D_80200168);
                     if (D_80000300 == OS_TV_PAL) {
-                        memcpy(&D_801F47B8[sPalViMode], gPalViField, 0x14);
+                        memcpy(&osViModeTable[sPalViMode].fldRegs[0], gPalViField, 0x14);
                         osViSetYScale(1.0f);
                     }
                 }

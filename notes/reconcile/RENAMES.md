@@ -667,3 +667,4 @@ unreferenced D_801060DC line. The draw.c's `extern MtxF D_80284D74` is
 halves of `gGfxTaskPtrs[2 * GFX_TASKS]` / `gGfxTaskRecords[2 * GFX_TASKS]`;
 their interior labels stay in src/bss_unowned.s (symcheck keeps every
 object-defined name).
+sched.c: D_801F47B8 retired (osViModeTable[i].fldRegs[0] through a file-local ModeEntry laid out as OSViMode; ModeInfo's members take OSViFieldRegs' names).

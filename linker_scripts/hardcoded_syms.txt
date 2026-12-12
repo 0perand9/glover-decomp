@@ -40,11 +40,6 @@ func_801C5E70 = guNormalize;
  * data moves. */
 D_801F43DC = __osShutdown;
 
-/* io/vitbl.c's osViModeTable: D_801F47B8 is its first record's field array
- * (+0x28), which sched.c indexes by record with a 0x50-byte stride of its
- * own. An offset from the definition, not a number. */
-D_801F47B8 = osViModeTable + 0x28;
-
 /* The f64 0.7 in rcsid run 46 (ball.c's pool), at 0x8010BAAC, 4 mod 8.
  * Its bytes are carried by the existing D_8010BAA8 (.double) and D_8010BAB0
  * data pragmas; this names the double's own head so ballShrink can reach it
