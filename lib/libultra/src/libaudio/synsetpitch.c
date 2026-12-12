@@ -16,7 +16,7 @@
  * 16-byte line.
  *
  * STILL ASSEMBLY, and the reason is the assembler layer, not the C. The
- * candidate in notes/nearmiss/synsetpitch_35of36.c is 35/36 words with every
+ * candidate in notes/history/nearmiss/synsetpitch_35of36.c is 35/36 words with every
  * one of them in the right order; the single missing word is a nop at
  * 0x801CBD20, immediately after the "mtc1 $a2, $f20" that moves the incoming
  * f32 into a saved FP register:
@@ -32,7 +32,7 @@
  * nothing, while the period assembler flushed the mtc1 unconditionally.
  *
  * It is the same shape of finding as the two already recorded in
- * notes/LIBAUDIO.md, and like those it is reported rather than fixed, because
+ * notes/history/LIBAUDIO.md, and like those it is reported rather than fixed, because
  * tools/ is outside this work's commit scope. The five sibling setters in this
  * run are all byte-exact, which is what makes the diagnosis safe: they have
  * the identical body and differ only in having no f64/f32 move in the

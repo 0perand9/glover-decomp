@@ -12,7 +12,7 @@ every file that declares it as a symbol of its own, and let the ROM judge.
         each file's object is compared with the baseline
 
 Under this compiler a member and a free-standing global compile differently as
-soon as a function touches the object twice (notes/func_8016A058/HANDOFF.md,
+soon as a function touches the object twice (notes/history/func_8016A058/HANDOFF.md,
 "The vector-access mechanism"), so a file that is byte-identical after the
 change is a file whose code is consistent with the member form, and a file
 that is not keeps its own extern, marked FREE-STANDING EXCEPTION with what

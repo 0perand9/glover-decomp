@@ -11,7 +11,8 @@ functions had to be rebuilt from the ROM because of it.
 
 So the rule is now checkable. Run this in the merge path.
 
-A candidate is a file under notes/nearmiss/ named *.c. Probe and FALSIFIED
+A candidate is a file under notes/nearmiss/ (a new near-miss) or
+notes/history/nearmiss/ (the matching-era archive) named *.c. Probe and FALSIFIED
 files are held to the same standard: a falsified candidate is only useful if
 the thing that was falsified is still readable.
 
@@ -43,7 +44,7 @@ def code_lines(path):
 
 
 def main():
-    files = sorted(glob.glob("notes/nearmiss/*.c"))
+    files = sorted(glob.glob("notes/nearmiss/*.c") + glob.glob("notes/history/nearmiss/*.c"))
     bad = []
     for f in files:
         n = code_lines(f)

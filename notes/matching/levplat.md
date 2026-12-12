@@ -127,7 +127,7 @@ everything in this file that emits rodata.
 
 ## static Vec3f sCarnivalLookAt;
 
-THIS OBJECT'S .bss, vram 0x801F7D40..0x801F7D8C (notes/code_8011AB30_DATA.md),
+THIS OBJECT'S .bss, vram 0x801F7D40..0x801F7D8C (notes/data/levplat.md),
 defined above include/levplat.h because two of it are static, which a header
 cannot declare ahead of the definition, and its order is the order of
 first declaration. include/levplat.h declares the nine globals.
@@ -149,7 +149,7 @@ THIS OBJECT'S .data, vram 0x801E6730..0x801E6784 (ROM 0xE7730..0xE7784),
 in the ROM's order: 16-aligned and flush against namescr.c's last
 word below (no debris there; the seam is the 16-byte boundary and the two
 objects' references, which do not overlap), "streambuf_it" debris above.
-notes/code_8011AB30_DATA.md.
+notes/data/levplat.md.
 
 ## func_8011BBD0
 

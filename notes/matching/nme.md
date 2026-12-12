@@ -186,7 +186,7 @@ The measurements and history that used to stand in the source's comments, moved 
  * copies into one register and forms the copy loop's end pointer from it.
  * Reassigning the parameter takes it out of cse's equivalence class at the
  * allocation, so the chain survives.  releaseMeshNode below has the same
- * habit, a second pointer assigned from the parameter.  notes/nearmiss/
+ * habit, a second pointer assigned from the parameter.  notes/history/nearmiss/
  * func_80191284_124of134_LCS.c has the five rounds of spellings that did not. */
 ```
 

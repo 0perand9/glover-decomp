@@ -3,7 +3,7 @@
 Step 1 of `notes/STITCH_FREE.md` for the game objects whose text is at or
 above 0x8014F400 (`code_8014F400` .. `code_801BB710`, and `copy.c`). Each
 object gets a section here before its `.data`/`.bss` are defined, in the form
-of `notes/code_80133E60_GLOBALS.md`.
+of `notes/data/input.md`.
 
 ## How the references were collected
 

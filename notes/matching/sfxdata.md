@@ -10,7 +10,7 @@ address). They are still defined in address order.
 /* A TEXT-LESS OBJECT: the sound effects' byte streams and the two tables
  * audioInit hands the audio library, .data vram 0x801E7760..0x801EA9D4
  * (ROM 0xE8760..0xEB9D4, 0x3274 bytes). It has no code, no .rodata and no
- * .bss. notes/code_801E7760_DATA.md has the evidence; in short:
+ * .bss. notes/data/sfxdata.md has the evidence; in short:
  *
  * WHY IT IS AN OBJECT OF ITS OWN. Both ends are 16-byte boundaries with
  * linker debris in front of them -- twelve bytes ("har_traits@G") behind

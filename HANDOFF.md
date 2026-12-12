@@ -1,11 +1,49 @@
 # Handoff — Glover (USA) matching decompilation
 
-State as of 2026-12-10 (the structural refactor: "The tree after the structural refactor" below; the libraries as separate builds: "The libraries, each its own build"). Written for whoever picks this up next.
+The current contract for anyone working on this tree: the rules, every owner
+ruling, the workflow, the traps, and where things stand. State as of
+2026-12-12. The chronology (what each round did, superseded plans, the old
+"do these next" lists, closed questions) is in
+`notes/history/HANDOFF_HISTORY.md`; `notes/README.md` says what every note
+is. Notes written before 2026-12-10 name the game's files `code_XXXXXXXX`;
+`notes/FILES.md` is the key.
 
-**Read "Where it stands" and "Do these next" first: both were rewritten on
-2026-12-07.** The rest of this file is the accumulated method and its traps,
-and stays true, but any COUNT further down (functions left, pragmas, coverage)
-is from the round it was written in and is stale.
+## Where it stands
+
+```
+ROM       sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   IDENTICAL (make verify)
+coverage  97.17% of the code segment is C (976,812 of 1,005,248 B); 100.00% of
+          what is not original assembly or linker output (make progress)
+pragmas   0 GLOBAL_ASM, for functions or data, anywhere
+objects   185 source files (59 game, 126 libraries), all complete; objcheck 185/185
+bounds    151 pad-proved, 42 flush bets, 0 unaligned (tools/check_boundaries.py)
+```
+
+The rest of the code segment is not work: original assembly (24,528 B: the
+RSP microcode, libultra's `.s` objects, SN's exception code, crt0, the
+cartridge header) and linker output (3,908 B: alignment zeros and
+`src/linker_debris.s`). `tools/progress.py` shows both on their own lines.
+
+What is open:
+
+1. **The naming pass** (notes/NAMING.md, notes/CALL_TREE.md): naming agents
+   add rows to `notes/names/*.tsv` and apply them with `tools/rename.py`.
+2. **Revisit what landed on the blanket instruction** (README.md, "Landed on
+   a blanket instruction"; measurements in notes/BLANKET_REVISIT.md). Still
+   open: `func_801B4078`'s single-use local, `pl = &D_802902D8;` in
+   `func_801A7B8C`, the unproved run 15/16 seam (`src/game/anim.c`), the
+   three `tools/fixup_asm.py` rules taken under it.
+3. **`-O2` + `inline` versus `-O3`.** `src/game/maths.c` is proved `-O3`; the
+   other objects checked built the same bytes both ways when measured
+   (2026-12-07). `tools/o3check.py game/<file>` and
+   `tools/intra_object_calls.py` are the checks. Re-measure before relying on
+   it: on 2026-12-12 `o3check.py game/landload` reports DIFFERS (12 inline
+   keywords deleted, .text 28408 vs 28320 B).
+4. **The 303 `.bss` variables of `src/bss_unowned.s`**: each can be defined
+   in its object's `.c` (and taken out of that file; its header says how).
+5. **The PC port is parked** (owner ruling below).
+6. **The history rewrite before publication**: `notes/history/PURGE.md` has
+   the paths to purge; the driver runs it after all branches merge.
 
 ## The contract
 
@@ -22,8 +60,9 @@ authority. Two rules govern what may land:
    recovered source.** Four byte-exact functions have been *rejected* for
    reaching their match by means the original author would not have written:
    - `func_80184FC0` — 203/203 only by branching on an uninitialised local to
-     act as a cse barrier. Preserved on `feat/parser-nearmiss` (`3701637`) if
-     that judgement is ever reversed.
+     act as a cse barrier. Preserved as
+     `notes/history/nearmiss/func_80184FC0_from_abandoned_branch.c` if that
+     judgement is ever reversed.
    - `func_8014D3AC` and others — 73/73 only by declaring a scalar as
      `extern u8 x[]` and reading `[0]`, purely to flip gcc 2.7's
      `MEM_IN_STRUCT_P` aliasing bit. Decisive evidence it was wrong: the
@@ -33,7 +72,7 @@ authority. Two rules govern what may land:
      outright — the honest declaration was reachable, and holding the line for
      it cost one function's delay and bought a correct one. `func_80186420`
      now has a byte-exact candidate rejected for the same move, kept as
-     `notes/nearmiss/func_80186420_1033of1033_INADMISSIBLE.c`.
+     `notes/history/nearmiss/func_80186420_1033of1033_INADMISSIBLE.c`.
 
    Forbidden: uninitialised reads, dead branches, no-op constructs to steer the
    register allocator or defeat cse, scalar-as-array to flip aliasing,
@@ -258,10 +297,6 @@ authority. Two rules govern what may land:
        the ROM's behaviour, including the unassigned reads and the
        `gMsgTimeUp` read (values measured by the harness); there is no fix
        option.
-   - **`func_8014D3AC` is the vindication case.** Its 73/73 was rejected for
-     the scalar-as-array trick; it was later matched 73/73 with the plain
-     scalar. Holding the line cost one function's delay and bought a correct
-     one.
    - **`func_8016A058` landed with known oddities, by an owner ruling of
      2026-11-26. This is an exception for one function, not a relaxation of
      rule 2.** The ruling, verbatim: "for a function this large, its okay for
@@ -293,20 +328,48 @@ authority. Two rules govern what may land:
      above it: each says what the ROM shows about the object and, where
      something is inferred (the first word of `Unk164`), says that too.
 
-## The tree after the structural refactor (2026-12-10, feat/refactor-structure)
+**Standing decisions recorded in README.md ("The contract")** and not
+repeated above; they bind the same way:
+
+- **A read of an unassigned local is recovered source when the ROM itself
+  performs it** — the register is read on a path where nothing wrote it, so
+  the original had the same latent bug. Each such site carries the path and
+  addresses in a comment. An uninitialised read added to *steer* code
+  generation, rather than one the ROM performs, is still rejected.
+- **An unused aggregate the stack frame requires is declared**, with the frame
+  evidence at the site.
+- **A declaration without a prototype** is also admissible when the ROM passes
+  an argument as the type it was read with where the prototype would convert
+  it (`func_8015D020` calling `func_8015F910`: `lb` in the ROM, `lbu` with the
+  `u8` prototype in scope).
+- **An assembler rule enters `tools/fixup_asm.py` only when it is measured**:
+  a ROM count justifies it, no other object of a from-scratch build changes,
+  and the function it lands is exact with it and short without.
+- **The blanket instruction (2026-12-07)**: thirteen held byte-exact
+  candidates were merged on "its okay if some results are weird. those will be
+  fixed later". They are in the tree without having passed the test one by
+  one, and none is a precedent; README.md lists them, and the ones ruled on
+  since are in the 2026-12-09 rulings above.
+- Where the test cannot settle a case, the candidate is held with a
+  `_NEEDS_RULING.c` body in `notes/nearmiss/` and the owner decides. A rejected
+  candidate is preserved with its diagnosis, never deleted
+  (`tools/check_candidates.py` checks each carries a body); the matching era's
+  are in `notes/history/nearmiss/`, among them `func_80184FC0`'s 203/203 with
+  the uninitialised cse barrier (`func_80184FC0_from_abandoned_branch.c`; the
+  branch `feat/parser-nearmiss` that held it is gone).
+
+## The tree: file names and headers (refactor step 1, 2026-12-10)
 
 The owner asked for the code to "look more like production code in the
-files and everything". Step 1 of that is done, every commit byte-identical
-(verify, objcheck under re-keyed object paths, symcheck 0 moved/0 missing,
-layout-check, var.py check). `notes/REFACTOR_PLAN.md` has the plan and the
-measurements; what changed:
+files and everything". `notes/REFACTOR_PLAN.md` has the plan and the
+measurements. What holds:
 
 - **File names.** Every game file is named after what it does:
-  `src/game/actor.c`, `camera.c`, `platform.c`, ... (54 files, the
-  text-less data objects included); the three IDO-compiled audio objects are
-  `src/audio/` (sequencer.c, audiomgr.c, synth.c); SN's PC file-server client
-  is `src/sn/libsn.c`; `src/copy.c` was libaudio's `copy.c` (alCopy) and is
-  `src/libaudio/copy.c`. The ROM names no game source file (searched: only
+  `src/game/actor.c`, `camera.c`, `platform.c`, ... (the text-less data
+  objects included); the three IDO-compiled audio objects are
+  `lib/audiodrv/src/` (sequencer.c, audiomgr.c, synth.c); SN's PC
+  file-server client is `lib/libsn/src/libsn.c`; libaudio's `copy.c`
+  (alCopy) is `lib/libultra/src/libaudio/copy.c`. The ROM names no game source file (searched: only
   the eleven asserting SDK objects name theirs, and "save.c" is libaudio's),
   so the names are ours, each with its evidence in
   **`tools/refactor/files.tsv`, the single table of names**. Renaming a file
@@ -327,9 +390,8 @@ measurements; what changed:
 - **The .bss rule** carries over: a defining file's uninitialised globals in
   its own header, all or none, in definition order; where its block holds
   statics (levplat.c, levelcode.c; game.c too) it includes its own header
-  below the block. **`var.py check` now reads each object's .bss and checks
-  the preprocessed first-declaration order**; before, it only saw `D_` names
-  (118 of 291 globals after the naming pass).
+  below the block. **`notes/reconcile/var.py check` reads each object's
+  .bss and checks the preprocessed first-declaration order.**
 - **platCarry is in no header**, deliberately: its call in actor.c, above its
   definition in the same file, is byte-exact only unprototyped (u8 argument).
   Of the 14 unprototyped calls in the game's C, that is the only one the ROM
@@ -337,16 +399,13 @@ measurements; what changed:
 - **`make verify` runs `make layout-check`** (owner, 2026-12-10). See "The
   layout" below.
 
-## The libraries, each its own build (2026-12-10, feat/libsplit)
+## The libraries, each its own build (2026-12-10)
 
 The owner: "separate libultra into a new build that then gets imported by the
 main glover project. do for all projects like this so it builds more like
-real software." Done, every commit byte-identical (verify with layout-check,
-objcheck under re-keyed paths, symcheck 0 moved/0 missing, var.py check,
-demotest). **Read `notes/LIBRARIES.md`**: the evidence for the grouping, the
-layout, how the link names members, and the owner's rulings on what the first
-pass left (all done: memmap.c is libsn's, parameters.s defines the boot
-globals, the five #line switch-backs and the old comment paths follow).
+real software." **Read `notes/LIBRARIES.md`**: the evidence for the
+grouping, the layout, how the link names members, and the owner's rulings
+(memmap.c is libsn's, parameters.s defines the boot globals).
 
 - **`lib/<name>/`** per library: `Makefile` (its sources in ROM order, its
   include path, its per-object flags, its archive), `src/` (sources and
@@ -379,9 +438,9 @@ globals, the five #line switch-backs and the old comment paths follow).
   library's `Makefile` source list (and flags), its `archive:member`
   statements in `rom.ld` (the member name is the stem), the yaml.
 
-## Names (2026-12-10, feat/names-core)
+## Names
 
-The understanding pass has started. Read **notes/CALL_TREE.md** (the
+The naming pass is under way. Read **notes/CALL_TREE.md** (the
 program from boot down: threads, game loop, game modes, frame order,
 subsystems, a proposed phase-2 split) and **notes/NAMING.md** (the
 convention: evidence for every name, recorded in the table row). Tools:
@@ -393,7 +452,7 @@ global). objcheck.py maps renamed symbols back through the tables, so its
 baseline stays valid across renames. Phase 1 named the core (about 200
 functions and globals, notes/names/core.tsv, core_modes.tsv).
 
-## Behaviour tests (2026-12-10, feat/demo-harness)
+## Behaviour tests
 
 `make demotest` (notes/DEMOTEST.md, `tools/demotest/`) is a second check
 beside `make verify`, never instead of it: the ROM runs headless in libretro
@@ -420,52 +479,7 @@ from baserom.z64 (`make demotest-ref`, into gitignored `demotest_ref/`).
   `tools/demotest/scenarios.py` / `layout.py` with the rename.
 * The Makefile block is the file's last, self-contained.
 
-## Where it stands
-
-```
-ROM      sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   IDENTICAL
-coverage 80.52% of the code segment is built from C (809,368 of 1,005,228 B)
-pragmas  0 in the game's GCC code: func_80191284 landed 2026-12-10. No data pragmas.
-TUs      171 source files, 170 with no assembly in them
-bounds   151 pad-proved, 42 flush bets, 0 unaligned (tools/check_boundaries.py, 2026-12-10)
-```
-
-On 2026-12-07 one session took the tree from 62 function pragmas and 86 data
-pragmas to this. What is NOT C yet, from the linker map:
-
-| bytes | what |
-|---|---|
-| 152,264 | data blobs under `asm/data/`: the game's initialised `.data` (~135 KB) and the `.rodata` no C file owns yet, chiefly run 15's 14.7 KB string table. **This is the work that is left.** |
-| 31,012 | RSP microcode (`main1f2`). Not decompilation work. (2026-12-09: 12,528 of it was, and is now built from armips source in `src/rsp/`, `notes/MICROCODE.md`; the rest was IDO code.) |
-| 6,064 | SN's host-comms and exception code (`asm/main.s`). Assembly in the original. (2026-12-09: 3,904 of it was C, `libsn.c`; the 2,160 that is assembly is now `src/sn/exception.s`.) |
-| 4,448 | libultra's hand-written `.s` objects. Assembly in the original. |
-| 1,012 | linker fill and seam records. (2026-12-10: an ALIGN(16) rule in the link plus `src/sn/linker_debris.s`; `tools/progress.py` counts them as "linker output (fill and debris)", out of the second figure. notes/LINKER_FILL.md.) |
-| 536 | `func_80191284`. (Landed 2026-12-10: now C.) |
-
-The tree is split between **Glover's own code** and **prebuilt N64 SDK library
-objects**, which were not the same job:
-
-| | |
-|---|---|
-| `src/game/`, `lib/audiodrv/` | the game (lib/audiodrv/: its three IDO-compiled audio objects). Reverse-engineered from the ROM; no reference exists. |
-| `lib/libultra/` (with `src/libaudio/`, `src/sp/`), `lib/libgcc/` | SDK and compiler-runtime objects. Public decompilations exist and were used as a fact-checking oracle -- see `notes/SDK_REFERENCES.md`. |
-
-### The game's own code
-
-**`func_80191284` landed 2026-12-10** (134/134, `src/game/nme.c`), the
-last of the game's GCC functions. Five rounds had assumed func_80191120 copies
-into a `dst` local; the original reused its parameter (`src = node; node =
-alloc; *node = *src; ... return node;`), which is byte-identical out of line and,
-inlined, takes the parameter's pseudo out of cse's equivalence class at the
-allocation. `notes/nearmiss/func_80191284_124of134_LCS.c` has the dump trace at
-its head and the five rounds below it. Another entry for "Closed questions":
-the compiler analysis was right and the assumed source was wrong.
-
-### The SDK libraries — complete
-
-**Every SDK and libgcc object is C.** What follows is how they were done; keep
-it for the references and the assembler facts, which still govern any edit to
-those files.
+## The SDK library objects
 
 Read `notes/SDK_REFERENCES.md` before touching any of it. The essentials:
 
@@ -494,71 +508,22 @@ without and 652/813 with.
 
 `lib/libultra/src/io/sirawread.c` is the template for a finished library object.
 
-## The boundary oracles — read `notes/TU_MAP.md` before carving anything
+## Object boundaries
 
-The single biggest change to how this project works. Every source file emits a
-12-byte build stamp plus a 0x24-byte `$Revision:` pair at the head of its own
-`.rodata` run, and there are exactly **55** in the ROM — a direct count of the
-game's source files. A run is `[stamp, next stamp)`. Independently, SN's
-toolchain left fragments of its own object records in `.text` at every object
-boundary (`_imp_??_`, `@streamb`, `_fin`, `?str`, `.idata`, `INK 4.20`, …),
-and every one checked lands exactly where the stamp rule predicts.
+`notes/TU_MAP.md` (the `$Revision:` runs) and the four carve notes
+(`notes/MAIN_CARVE.md`, `MAIN1D_CARVE.md`, `MAIN1F_CARVE.md`,
+`REMAINDER_CARVE.md`) are the evidence for every boundary; the audit of the
+boundaries carved before the oracles existed is in
+`notes/history/HANDOFF_HISTORY.md`. Two agreeing oracles is what makes a
+boundary safe to act on; reference closure remains the confirmation of last
+resort. **A wrong boundary makes the correct source spelling impossible**, so
+the next agent grinds against a contradiction rather than a codegen problem.
+`screen.c` stays one object (the split once planned flipped and must NOT be
+executed), and runs 24/25's spurious third TU at `0x8014F510` is left alone on
+purpose (fixing it merges two matched `-O0` files for no byte).
 
-Two agreeing oracles is what makes a boundary safe to act on; reference
-closure remains the confirmation of last resort. `light.c` was carved
-this way in about one session with 12 of its 17 functions matching, which is
-the intended use. Roughly 40 source files are still untouched and this table
-gives each one's rodata run up front.
-
-**Applying the oracles backwards found errors in boundaries carved before they
-existed.** A wrong boundary is expensive in a particular way: it makes the
-correct source spelling *impossible*, so the next agent grinds against a
-contradiction rather than a codegen problem. An audit has now been done. State
-of play:
-
-- **`code_8015B524` was two objects — fixed.** Six matched functions moved to
-  `src/game/actor.c`. The seam is a 4-byte SN record at `0x8015C34C`, which
-  is the thing this project had been carrying as "`func_8015C34C` is 4-byte
-  filler — permanent". One of the two permanent pragmas is therefore resolved
-  rather than tolerated; only `func_801802D8` (ASCII data) remains permanent.
-- **`screen.c` is two source files, splitting at `0x8014E760`** — settled
-  by compilation, not by score, and **this is the one place two oracles
-  genuinely disagree.** Read the section in `notes/TU_MAP.md` before acting on
-  it. Codegen and reference closure say two objects; the stamp oracle and the
-  shared-literal oracle both say one. The verdict went to codegen because those
-  are positive reproducible results while the others are negative inferences
-  from unverified completeness premises — but **the price is that the upper
-  object emits no `$Revision:` pair, the first such case in the ROM.** If
-  anyone finds a member spelling that yields the ROM's four-word head load, the
-  verdict flips. Run that experiment before relying on it. **The split is
-  planned but NOT executed**; see `notes/TU_BOUNDARY_PLANS.md`.
-- **`code_80181A40` was two source files — fixed.** Split at `0x80182090`
-  into `src/game/debug.c` (7 functions, owns rcsid run 34) and
-  `src/game/landload.c` (owns run 35); `func_80180A80` and `func_80180B78`
-  came out of `asm/main1e.s` into the lower object, whose seam is the `_fin`
-  record at `0x80180A7C`. `func_801C9D24`'s apparent reference into run 34 was
-  verified to be a `%hi`/`%lo` tracker artefact. All 18 previously byte-exact
-  functions survived the move byte-exact. **Two findings from the execution
-  generalise** and are written up in `notes/TU_BOUNDARY_PLANS.md`:
-  splat writes a standalone `D_*.s` for an unreferenced symbol only if the
-  `.c` **already names it in a pragma**, so for any pre-existing `.c` the
-  pragma must be hand-written *before* the split that generates it and
-  splat reports nothing at all if it is missing; and `pair − 0xC` is **not** a
-  safe section start — run 35's twelve preceding bytes are
-  `func_80181DC8`'s own pool literals, not a build stamp
-  (`notes/TU_MAP.md` now says so).
-- **Run 25 was never an error.** The earlier note claimed `code_8014FE88` is
-  carved through `0x80156B84`; that figure was the ROM offset `0x056B84`
-  written with a vram prefix. `ROM 0x056B84` is `vram 0x80155B84`, exactly the
-  SN record padding that object up to its start. My note, my misreading.
-- **A third error exists and is deliberately not fixed.** Runs 24 and 25 cover
-  two objects but three TUs are carved over the same text: `0x8014F510` is
-  spurious (`func_8014F400` and `func_8014F510` are one object), and run 25's
-  object starts at `0x80150110`, not `0x8014FE88`. Fixing it means merging two
-  fully matched ~26 KB `-O0` files for no byte and no unblocked function. Left
-  alone on purpose.
-
-**Two more oracles, one of them free:**
+**The oracles besides the rcsid runs, alignment fill, optimisation level and
+reference closure** (README.md, "Finding translation-unit boundaries"):
 
 - **Object starts are 16-byte aligned** — 16 for 16 across every
   record-confirmed boundary. An unaligned address cannot be an object start,
@@ -570,21 +535,35 @@ of play:
   and reject candidates whose first word is a prologue (`27BD FFxx`), which is
   the dominant false positive.
 
-**The run-head rule, corrected.** The stamp table lists the `$Revision:` pair,
-which is *not* the head — every file's `.rodata` opens with a 12-byte build
-stamp, then the 0x24-byte pair, then literals:
+**The run head.** A file's `.rodata` begins at its `$Revision:` pair, which
+is 16-aligned, and its first literal is at pair + 0x24; the 12 bytes in front
+of the pair are linker debris in the gap, not the file's (owner's fifth
+ruling of 2026-12-09; read "build stamp" in older notes, TU_MAP.md included,
+that way). `pair + 0x24` is always 4 mod 8, which is where an `.align 3`
+bites. A dump of `pair - 0xC` over the first 18 runs gave zeros twice, PE
+debris five times and otherwise the *lower* object's own float literals (run
+35's are `func_80181DC8`'s pool): cut at the pair.
 
-```
-section = [pair - 0xC, next_pair - 0xC)        first literal = pair + 0x24
-```
+**Two premises that are false:**
 
-`[pair, next_pair)` gives the right size but misattributes 12 bytes at each
-end. Carved subsegments do **not** need to be consistent about this and the
-three conventions in the tree all verify; where it bites is
-`migrate_rodata_to_functions`, which can never place the unreferenced
-stamp/pair, and `.align 3` resolution — `pair − 0xC` and `pair + 0x24` are
-always 4 mod 8 while the pair itself is always 16-aligned. Do not re-cut the
-existing files; the churn buys nothing.
+- *"Every game object emits a `$Revision:` pair."* `src/game/crc.c` is a
+  three-function, 304-byte object that references no rcsid run at all, its
+  boundaries proved four ways without any codegen argument.
+- *TU_MAP's stamp-table rows 51-55 are rodata.* They sit inside the asset
+  region; the count of game-source rcsid runs is **50**. Not bounding the
+  last run of each cluster produces a convincing false positive (SN's
+  host-comms layer appeared to reference "run 51" seven times).
+
+- **Parse the ROM, not `asm/*.s`**, for the rcsid partition — spimdisasm
+  bails to `.word` at every fill blob and swallows the next function, which
+  silently loses whole runs.
+- **`find_boundaries.py` has two false positives, one cause:** its instruction
+  validator rejects COP0 register moves, so 0x8010D9C0 (`mfc0 $v0,$12` + `jr
+  $ra` + `nop`) and 0x8011C780 (`mtc0 $t0,$4` + `break 0`, inside the RSP boot
+  microcode) both read as fill. A measured patch
+  (`notes/history/patches/find_boundaries_strict_is_code.py`) is deliberately
+  not applied. It also *misses* 0x80112830, whose one-word fill is a
+  syntactically valid `j` to an address outside the ROM.
 
 ## The layout: `linker_scripts/rom.ld` (2026-12-10)
 
@@ -652,7 +631,8 @@ changes both:
 3. The per-file flags: the top-level Makefile for a game file, the
    library's `lib/<name>/Makefile` (and its source list) for a library one.
 4. `make split && make layout-check` (the object order of the two agrees),
-   then `make verify` and `make symcheck`.
+   then `make verify` and `make symcheck`, and `tools/check_boundaries.py`
+   (a one-word zero pad is a bet, not a proof).
 
 A file the layout does not name is not linked and its sections are discarded
 (`/DISCARD/`), exactly as with splat's script; the debris and bss checks catch
@@ -660,31 +640,6 @@ a piece left behind, `verify` the rest.
 
 ## Carving a TU: the traps, all already paid for
 
-- splat **drops the unreferenced rcsid pair** wherever its own ordering falls,
-  and since nothing references it, rodata migration cannot place it. **Move
-  the `D_<stamp>.s` pragma to the top of the generated `.c` by hand** or every
-  literal in the run lands 0x24 bytes early. Cost 59 bytes across five
-  functions.
-- splat silently **drops a trailing data symbol** at the end of a `c` segment,
-  because it emits one `.s` per function and data blobs are not functions.
-  Seam records must live in an `asm` segment.
-- ~~`SUBALIGN(1)` means `.text` alignment padding rides inside a pragma'd
-  function's `.s` and stops being emitted once that function becomes C,
-  shifting the ROM by 4. Extend the neighbouring `asm` segment over the
-  padding word (see `main1b2` at `0x046674`).~~ **Superseded 2026-12-10
-  (notes/LINKER_FILL.md).** The link applies the original linker's rule
-  itself: the layout, `linker_scripts/rom.ld`, has `. = ALIGN(16);` in front
-  of every input statement of `.main`'s loaded sections and places the
-  non-zero gap contents from `src/linker_debris.s`, so no gap needs a
-  subsegment and no padding rides in anything. When you carve or move a
-  boundary: a gap needs nothing in the yaml unless the subsegment in front of
-  it is an `asm`/`data` blob (then end it with `- [0x...]`); if the gap holds
-  non-zero bytes, give them a piece in that file, named for its address,
-  starting where the object in front ends, and a line in the layout behind
-  that object. `link_fill.py --check` fails the link if a piece is not in the
-  layout or does not land at its address. SUBALIGN(1) itself stays
-  (linker_debris pieces start off the line, and `.main_bss`'s statics are
-  8/4/2-aligned).
 - **The SDK library objects were assembled by a DIFFERENT assembler, and
   nothing in them can match without `--sdk`.** Measured across `.text`, with a
   clean split at `0x801BB69C`/`0x801BF918` and no mixing: a coprocessor move
@@ -709,33 +664,22 @@ a piece left behind, `verify` the rest.
   unrelated files, from `entry.s` to `__umoddi3`. The diagnostic names the file
   whose jump failed, never the object that shifted, so it reads as a problem
   everywhere except at the cause. When you see it, check the pool length of
-  whatever `.rodata` you last declared **first**. Fix: run the subsegment to
+  whatever `.rodata` you last declared **first**. (The fix in splat's
+disassembly, while these were pragmas: run the subsegment to
   the next 16-byte boundary and carry the trailing bytes as an unreferenced
   `GLOBAL_ASM` blob with `align:4 force_not_migration:True`, as
-  `io/sirawwrite.c` and `io/epirawread.c` both do.
-- **A separate `rodata` subsegment cannot supply filler bytes.** spimdisasm
-  works in whole words: a section starting at a non-4-aligned address
-  silently came out three bytes short, which shifted `.text` and produced
-  ~200 "jump to a non-instruction-aligned address" errors in *unrelated*
-  files. When an object's pool ends short of the next 16-byte boundary the
-  filler must come from the `.align` spimdisasm writes ahead of the first
-  symbol *past* the pool — keep that symbol in the owning subsegment as
-  `force_not_migration` and pull it in with a `GLOBAL_ASM` pragma. Document
-  in place that the blob does not belong to the object carrying it.
-- **Two adjacent objects can be mutually exclusive about rodata ownership.**
-  `sirawdma.c`'s pool is 15 bytes and its one padding byte can only come from
-  an `.align` belonging to `pirawread.c`'s own string, so exactly one of the
-  two may own its run. `func_801CF710` is byte-exact at 46/46 and held back
-  for that reason alone; the swap steps are in `notes/nearmiss/`.
-- **splat's linker-script `.rodata` order** is the text-segment order, with
-  each standalone `rodata` subsegment flushed immediately before the next
-  `.rodata`-owning `c` segment. Not visible from the yaml.
-- A rodata block starting 4 mod 8 must carry no `.align 3`; type its 8-byte
-  constants as `f32` pairs in `symbol_addrs.txt`.
+  `io/sirawwrite.c` and `io/epirawread.c` did.)
 - **Verify the optimisation level for the TU itself.** This ROM contains both
   `-O0` and `-O2` files in adjacent objects and inferring from a neighbour has
   been wrong twice. Beware false positives: `sra $fp,$v0,1` is an ordinary
   callee-saved use, not an `$fp` frame.
+
+The splat-era traps that applied only while functions and data were still
+pulled in through `GLOBAL_ASM` (placing the rcsid pragma by hand, splat
+dropping a trailing data symbol, rodata subsegments that cannot supply
+filler, pool ownership between `sirawdma.c` and `pirawread.c`, splat's
+`.rodata` order, 8-byte constants in a 4-mod-8 block) are in
+`notes/history/HANDOFF_HISTORY.md`, section 4.
 
 ## Read the compiler dumps instead of guessing
 
@@ -747,245 +691,28 @@ scheduling. **Five functions were closed this way after blind spelling
 searches had failed, one of them after 38 attempts.** This is the most
 valuable section of `tools/MATCHING_GUIDE.md`; read it before writing C.
 
-## The `main` blob is carved — read `notes/MAIN_CARVE.md`
+**A verdict that a function is out of reach of C is a hypothesis about the
+source, not a fact about the compiler.** Every function this project once
+recorded as unreachable landed byte-exact; in each case the compiler analysis
+was largely right and the assumed SOURCE was wrong (a block written once that
+the original wrote in both arms, a body written out that the original called,
+an early `return` that the original had as an `if` block, a `&&` that was a
+`?:`). `tools/MATCHING_GUIDE.md`, "What closed the 'unreachable' functions",
+has the mechanisms; the old entries are in the history file. Two compiler
+facts from them stand:
 
-`main` (vram 0x8010C920-0x80139D70, 185 KB, 14.9% of the code budget) had no
-translation unit at all. **Twelve are now carved**, each closing exactly one
-rcsid rodata run, all twelve boundaries proof-class under
-`check_boundaries.py` (11 FILL, 1 PAD — no FLUSH bets). Three of them are
-worked: `lzss.c` COMPLETE (3/3, an LZSS decompressor),
-`savegame.c` COMPLETE (28/28, the EEPROM save layer), `audioinit.c` 1/2.
-
-The method generalises to `main1d` and `main1f` and is written up in
-`notes/MAIN_CARVE.md`. Three things from it belong here:
-
-- **The rcsid runs partition the text, so you can count the objects.** Mapping
-  every `%hi`/`%lo` in `.text` 0x8010C920-0x801BBA00 back to its run gives a
-  monotone map; runs 1-17 land inside `main`, so `main` is 17 objects, and each
-  boundary is pinned to a 0x40-0x3D0 byte window *before* any fill is looked
-  at. That is what makes the fill oracle decisive rather than suggestive.
-  **Parse the ROM, not `asm/*.s`** — spimdisasm bails to `.word` at every fill
-  blob and swallows the next function, which silently loses whole runs.
-- **`func_8010D170`'s switch table is at 0x80100040, below stamp 1 at
-  0x80100070** -- but that is because the table is a DIFFERENT object's
-  (libsn.c, SN's library code, which emits no pair), not because jump
-  tables precede pairs: cc1 writes `#ident` at the head of `.rdata`, ahead of
-  any table (corrected 2026-12-09, notes/code_801EAB30_DATA.md's sibling
-  work; glover.yaml's libsn.c .rodata entry). So the run's head is
-  still not reliably `pair - 0xC`. Dumping
-  `pair - 0xC` for all 18 runs in the first region: zeros twice, PE debris five
-  times, and otherwise the *lower* object's own float literals. **Cut at the
-  pair.**
-- **`find_boundaries.py` has two false positives, one cause:** its instruction
-  validator rejects COP0 register moves, so 0x8010D9C0 (`mfc0 $v0,$12` + `jr
-  $ra` + `nop`, a leaf `func_8010C920` calls) and 0x8011C780 (`mtc0 $t0,$4` +
-  `break 0`, inside the RSP boot microcode) both read as fill. A measured patch
-  is proposed in the notes and deliberately not applied. It also *misses*
-  0x80112830, whose one-word fill is a syntactically valid `j` to an address
-  outside the ROM.
-
-## Do these next, in this order
-
-### As of 2026-12-07
-
-1. **The data.** 152 KB of the image still comes from `asm/data/*.s`: the
-   game's `.data` and the `.rodata` runs no C file owns. `src/game/input.c`
-   defines all 34 of its globals in C and `src/game/landload.c` /
-   `src/game/nme.c` define their model-name tables; `notes/STITCH_FREE.md`
-   has the recipe and its four limits. This is now the bulk of what stands
-   between the tree and "all source".
-2. ~~**`func_80191284`**, the last function~~ -- landed 2026-12-10 (above).
-3. **Revisit what was landed on the blanket instruction.** README.md, "Landed on
-   a blanket instruction", lists thirteen items that were byte-exact and held
-   for the owner, and were merged on "its okay if some results are weird. those
-   will be fixed later". Each has its measured alternatives in a comment at the
-   site. The ones most worth a second look: the unproved run 15/16 seam
-   (`src/game/anim.c`), the label rule in `tools/fixup_asm.py` (two sites,
-   both in the function it lands), and `pl = &D_802902D8;` in `func_801A7B8C`.
-4. **`-O2` + `inline` versus `-O3`.** `src/game/maths.c` is proved `-O3`.
-   Every other object checked (the eleven of 0x8018xxxx, the five of
-   0x801A6820..0x801BB710, `actor.c`, `screen.c`, `draw.c`,
-   `camera.c`, `player.c`, `slotsel.c`) is byte-identical both
-   ways. If the project takes `-O3`, the `inline` keywords can go;
-   `notes/allc-8018_o3check.py` and `notes/code_80147000/intra_object_calls.py`
-   are the checks.
-5. **Declarations left inconsistent by the merge**, each harmless to the bytes:
-   `D_801EC878` is `s16` in `draw.c` and `u16` in `main.c`;
-   `D_801EAE70` (`namescr.c`) is `D_801EADF8[10]`; `State.cur` is tested
-   signed in the menu screens and is `u32` in `menu.c`; `func_8014D61C`
-   takes `s16` where the ROM cannot tell `s16` from `s32`; four of
-   `anim.c`'s functions are still declared locally by their callers.
-   (Done on feat/shared-types, 2026-12-09: notes/reconcile/STATUS.md.)
-6. **Seven variables placed as `.objdata` pieces** of `src/linker_debris.s`
-   (notes/LINKER_FILL.md): each can now be defined in its `.c` (a gap piece
-   may start on any byte, which the old word-aligned fillers could not), and
-   its piece deleted. (The 64-byte ROM header is source now,
-   `src/header.s`.) The same goes for the 303 `.bss` variables of
-   `src/bss_unowned.s`: each can be defined in its object's `.c`.
-7. **`tools/MATCHING_GUIDE.md`** has a new closing section with the mechanisms
-   found this round; the per-agent notes (`notes/ALLC_MID_NOTES.md`,
-   `notes/ALLC_MID2_NOTES.md`, `notes/allc-8018_NOTES.md`,
-   `notes/ALLC_LOW_REPORT.md`) have the detail and have not been folded in.
-
-### Earlier list (historical; every count in it is stale)
-
-Four agents are in flight as of this update: the parser near-miss
-(`func_801835F4` + rebuilding `func_801857D4`), the libaudio tail (~22
-functions in `drvrnew.c`, `load.c`, `cents2ratio.c`, `resample.c`,
-`synallocvoice.c`, `synaddplayer.c`, `synallocfx.c`, `__assert`), the bss
-layout, and `func_80180B78`.
-
-**1. The bss layout — DONE, including COMMON.** `glover.yaml` now has a
-filler → object → filler `.bss` chain and seven objects own a slot in it
-(`io/sptask.c`, `io/vimgr.c`, `io/siacs.c`, `io/piacs.c`, `io/cartrominit.c`,
-`io/leodiskinit.c`, `io/driverominit.c`). Ordinary `static`s worked from the
-first round; a **global** tentative definition needs three more things, all in
-tracked build files and no tool change:
-
-- `bss_contains_common: True` on the `main` segment, which makes splat emit
-  `<obj>(.bss COMMON .scommon)` instead of `<obj>(.bss)`. Without a statement
-  naming COMMON, ld drops every common in the image into one orphan section
-  after `.main_bss`; a bare `*(COMMON)` at the end of `.main_bss` does the same
-  and is not a substitute.
-- `-G 0` on the link. ld's default `-G 8` shoves any common of 8 bytes or under
-  into a synthetic `.scommon` section laid out *ahead* of the object's COMMON
-  block.
-- `--sort-common=ascending`. ld's default is **no sort at all** — link-hash
-  order — which got `io/siacs.c` right and `io/piacs.c`, identically declared,
-  reversed. This is not a claim that the original linker sorted: it allocated
-  in order of appearance, and ascending-by-alignment coincides with that only
-  where an object's commons are declared smallest-alignment-first.
-
-Two emission-order rules decide whether a chain is expressible, and neither is
-visible from the yaml: a `.bss`/`.data` **sibling is emitted at its `c`
-subsegment's TEXT position**, and a standalone filler is **hoisted to just
-before the next sibling**. So the objects' required addresses must ascend in
-the same order as their text. Full derivation in `notes/IO_REST_NOTES.md`.
-
-**2. The remaining boundary questions.** ~~Three declared object starts are
-UNALIGNED~~ — **ALL THREE ARE NOW FIXED and `tools/check_boundaries.py`
-reports 0 unaligned** (138 pad-proved, 40 flush bets). `sched.c` became
-`0x8017F200` during the `main1d` carve; `code_8015B524` became `0x80155B90`
-and `code_8014FE88` became `0x80150110`, both derived in
-`notes/REMAINDER_CARVE.md`. Run `tools/check_boundaries.py` after any segment
-change anyway. Note its verdicts changed a while back: a lone zero word is
-reported as SLOT (a `jr $ra` delay slot) rather than PAD, and twelve
-boundaries moved from proof to bet — **a one-word pad is not a proof**.
-
-**Every CPU blob in the ROM is now carved**, and `tools/find_boundaries.py`
-proposes no candidate anywhere in game code — the nine that remain are RSP
-microcode (`main1f2`, not decompilation work) or library. The open boundary
-questions are down to exactly one, and it is DECLINED with the measurement
-that declines it: the run 15/16 seam inside the 1376 bytes left as `main2z`,
-where two FLUSH candidates (`0x80133B90`, `0x80133BD0`) cannot be separated
-because all four oracles are *measured* silent — no `%hi`/`%lo` anywhere
-references run 15, both sides are `-O2`, and no global straddles either
-candidate. See `notes/REMAINDER_CARVE.md`.
-
-**Two corrections that landed with those carves and that change how the
-oracles should be read:**
-
-* **`TU_MAP`'s stamp-table rows 51–55 are not rodata.** They sit inside the
-  `assets` segment (the asset region, now built from `assets_dump/`); vram `0x801F5680` is `main_bss`, and the
-  `ROM + 0x800FF000` arithmetic that produced their vram column does not apply
-  above `0xF6680`. The count of game-source rcsid runs is **50**. This
-  produces a convincing false positive if you do not bound the last run of
-  each cluster — it made SN's host-comms layer appear to reference "run 51"
-  seven times.
-* **The premise "every game object emits a `$Revision:` pair" is FALSE.**
-  `src/game/crc.c` is a three-function, 304-byte object that references
-  no rcsid run at all, and its boundaries are proved four ways without any
-  codegen argument (FILL below, PAD above, and an optimisation-level change at
-  each end — it is `-O2` between two `-O0` objects). This does not reopen
-  `screen.c`, whose reversal rested on `__inline`, but the premise must
-  not be used again as if established.
-
-`screen.c`'s split is Plan B in `notes/TU_BOUNDARY_PLANS.md` but the
-verdict FLIPPED, so the split must NOT be executed; the plan is superseded.
-
-**3. The documented near-misses**, all preserved in `notes/nearmiss/` with
-their diagnoses and scores — do not rebuild them from scratch:
-`func_80186420` 1027/1033, `func_8014D66C` 992/1085, `func_8018A050` 598/606
-LCS (exact length, and the note says what NOT to retry), `func_8014C6B0`
-512/570, `func_8014ED9C` 341/380, `func_8014E9F4` 97/206, `func_80143AFC`
-125/1023 but fully decoded, `func_80181DC8` 103/127, `func_80189E78` 104/118,
-`func_80189908` 85 vs 84, `alFxPull` 235/236, `synsetpitch` 35/36,
-`gu/rotate.c` 100/181, `gu/lookathil.c` fully decoded but unattempted.
-  `func_80181DC8` has had the `func_801877C0` rodata-ownership hypothesis
-  tested against it and **falsified** — its object owns run 34 outright and the
-  residual is the same 24 FP-register words. Do not retry it that way.
-
-**4. What is left in raw assembly.** Roughly 255 real (non-microcode) library
-functions, plus the game's own. About 42 of the "uncarved functions" in the
-library region are RSP microcode, not CPU code, and are not decompilation work.
-
-## Closed questions — do not re-litigate
-
-**READ THIS FIRST (2026-12-07).** This section used to be a list of functions
-proved unreachable from C. Every one that was re-examined has landed
-byte-exact: `func_8014308C`, `func_801857D4`, `func_8014B8F8`, `func_80143AFC`,
-`func_801835F4`, and before them `func_80142A10`, `func_80186420` and
-`func_801877C0`. In each case the compiler analysis in the old entry was
-largely right and the conclusion was wrong, because it assumed the wrong
-SOURCE: a block written once that the original wrote in both arms, a body
-written out that the original called, an early `return` that the original had
-as an `if` block, a `&&` that was a `?:`. **A verdict here is a hypothesis about
-the source, not a fact about the compiler.** The entries are kept for their
-measurements. `tools/MATCHING_GUIDE.md`, "What closed the 'unreachable'
-functions", has the mechanisms.
-
-- **`func_8014308C`** — REOPENED AND LANDED (2026-12-07, 72/72). This entry
-  said "71/72, one bit: ROM has `beql`, cc1 emits `beqz`. Proven unreachable
-  from C". It was a fact about the source: the else arm leaves with
-  `continue` and the matrix work stands behind the if/else. The comment at
-  the function and `notes/ALLC_MID2_NOTES.md` have the mechanism (reorg's
-  liveness scan is overruled only by an unconditional jump on the path).
-- **`func_801877C0`** was closed at 818/825 *until* rodata ownership landed,
-  then matched 825/825. Its constants were its own compiler pool. This is the
-  pattern: if the remaining diff is register *names* around FP constants,
-  suspect pool ownership rather than grinding on source shape.
-- **`func_801857D4`** — LANDED 787/787 (2026-12-07). This entry said "754/787.
-  The C cannot reach both the hoisted load and the unfilled delay slot". The
-  "hoisted load" was two clamps written as `MIN()` macros inside their
-  expressions; the "unfilled delay slot" was an `if` block with `return 0`
-  behind it where the candidate had an early return.
-- **`func_80142A10`** — 412/415. The three pooled constants are in the *right*
-  registers; only the emission order of their three `lwc1`s differs, and that
-  is sched1 ranking a load by the length of its dependency path to the end of
-  the block. The 607C load feeds three stores and so outranks two loads whose
-  values are only used after the following calls. Statement order cannot
-  override it: the pre-sched RTL does flip, and sched1 puts it back. All four
-  const/non-const combinations and eight statement placements were tried.
-- **`func_80186420`** — 1027/1033, measured by a *linked* verify reporting one
-  24-byte differing range, not a harness score. Four instructions, same
-  multiset and same registers, different order. cc1's scheduler needs two
-  memory dependencies that gcc 2.7 creates only when both MEMs carry
-  `MEM_IN_STRUCT_P`, and no admissible declaration provides them.
 - **Delay-slot diffs where the ROM fills a slot you cannot.** MIPS's
   `define_delay` requires only `dslot == no && length == 1`, so a store before
   a branch is unconditionally eligible and `reorg`'s backward scan always takes
-  it. Established from gcc 2.7.2.3's `reorg.c` and `mips.md` plus a survey of
-  all 26 instances of the idiom in the ROM. `volatile` would change it and is
-  not admissible as a codegen device.
-- **`func_8014B8F8`** (HUD, `screen.c`) — LANDED (2026-12-07). The two
-  bytes were not a cc1 decision at all: the period assembler leaves a
-  branch-target label in front of its HI/LO hazard nop and GNU as moves it
-  behind, which `tools/fixup_asm.py` rule 10 now reproduces. What follows is the
-  old entry; its warning about `try_match.sh` stands. A `try_match.sh` **FULL
-  MATCH is a trap here**. The candidate in the 05:xx scratchpad
-  (`func_8014B8F8_final.c`, -O2) assembles to 166/166 modulo relocs, and its C
-  is clean, plausible source — a `WidgetAnim` at Widget+0x24 plus two
-  `step8`/`step16` inlines. Integrated into the TU (adopting `WidgetAnim`,
-  which only touches sibling `func_8014B7F0` via same-offset field renames and
-  keeps it byte-exact), a full `make verify` is **2 bytes off**: two internal
-  `j` in the shared divide-by-`(frames-1)` block target the `nop` at
-  `0x8014B998` in the ROM but the `div` one instruction later at `0x8014B99C`
-  in our build. Every one of the 166 instructions is byte-identical; only the
-  26-bit target field of those two jumps differs, which `try_match` cannot see
-  because it treats jump targets as relocations. This is a cc1 jump-optimiser
-  cross-jump-extent / delay-slot decision (does the merge label sit before or
-  after the scheduling nop), same intractable class as `func_801857D4`. Do not
-  re-attempt from a standalone full-match without a linked `make verify`.
+  it (gcc 2.7.2.3's `reorg.c` and `mips.md`, and all 26 instances of the idiom
+  in the ROM). `volatile` would change it and is not admissible as a codegen
+  device.
+- **A `try_match.sh` FULL MATCH is not a linked match.** It treats jump
+  targets as relocations, so a candidate can be 166/166 there and 2 bytes off
+  in `make verify` (two `j` targeting the `nop` before a merge label in one
+  build and the instruction after it in the other: `func_8014B8F8`, which
+  needed `fixup_asm.py` rule 10). Do not land from a standalone full match
+  without a linked `make verify`.
 
 ## Things that will bite you
 
@@ -1012,7 +739,7 @@ functions", has the mechanisms.
   changes what `make split` disassembles; mirror it in the layout and run
   `make split && make layout-check`. (Before that change: a failed
   `make split` could still produce a green `make verify`, because verify
-  reused stale artifacts; the history below is from then.) It cuts the other way too: `main`
+  reused stale artifacts; what follows is from then.) It cuts the other way too: `main`
   at `d441829` was found with an `asm/` missing
   `code_8014A5C0/func_8014B8F8.s`, so `make verify` failed on a commit that is
   in fact byte-exact. **Before believing a red verify, re-split from scratch.**
@@ -1023,30 +750,21 @@ functions", has the mechanisms.
 - **`try_match.sh` assembles but never links.** It now reports undefined
   symbols, but a construct can still relocate to the right address for the
   wrong reason — the successful link is the evidence, not the harness score.
-- **Agents that read `asm/` must generate their own split** inside their
-  worktree (`ln -s` `baserom.z64` and `tools/sn272`, then `make split`).
-  Sharing the primary `asm/` means one agent re-splitting destroys it under
-  the others. The build itself needs no split. The Makefile's `PYTHON`
-  default is the venv beside the checkout (`../.venv/bin/python`, else
-  `python3`), which resolves wrongly in a worktree — pass it absolutely.
+- **Agents that read `asm/` generate their own split, and pass `PYTHON`
+  absolutely** ("Dispatching an agent", "Do not re-split the shared tree").
 - **Making a function C can cost its object a few bytes of `.rodata`, which
   shifts the whole ROM.** A run's trailing alignment pad may be bytes that
   `cc1` + `fixup_asm.py` do not reproduce — run 34's is `4F000000 00000000` in
-  the ROM and only the first word is emitted. Because these segments are laid
-  out data → text → data, a 4-byte rodata deficit moves `.text` too and every
-  later symbol with it.
+  the ROM and only the first word is emitted. Because the main segment is laid
+  out `.rodata` → `.text` → `.data`, a 4-byte rodata deficit moves `.text`
+  too and every later symbol with it.
 - **splat accepts a wrong-but-plausible segment address silently, and drops a
   function's `.s`.** A `c` segment written as `0x04D760` instead of `0x04F760`
   (vram `0x8014C760`, i.e. inside another function) produced no error and no
   warning — it simply emitted no `.s` for one function, which then failed to
-  build. After any segment change, check that every `GLOBAL_ASM` pragma has
-  its file:
-
-  ```
-  for f in $(grep -ho 'nonmatchings/[^"]*' src/*.c | sort -u); do
-      [ -f "asm/$f" ] || echo "MISSING asm/$f"
-  done
-  ```
+  build. With no pragma left this bites only the development disassembly
+  (`asm/`), but `make layout-check` will not catch it: after any segment
+  change, check that `asm/` has the `.s` of every function you need.
 - **When the ROM has shifted, `tools/diff_func.py` reports nonsense.** It
   showed 127/127 words differing for a function that is actually 103/127,
   because every address moved. Diagnose a shift with `cmp` against the
@@ -1067,26 +785,14 @@ tiebreakers, in order of reliability:
    values held in `$s0-$s7`/`$f20+` across calls with no `$fp` is `-O2`. A
    different optimisation level cannot be the same object. This ROM genuinely
    contains both, in adjacent files — verify, never infer from a neighbour.
-2. **`$Revision:` rcsid pairs.** Every source file emits an unreferenced
-   12-byte build stamp plus two `$Revision:` strings at the head of its own
-   `.rodata` run, always 16-byte aligned, `0x30` bytes before the next file's
-   first literal.
+2. **`$Revision:` rcsid pairs.** Almost every source file has two
+   unreferenced `$Revision:` strings (a 0x24-byte pair, 16-aligned) at the
+   head of its own `.rodata` run; the 12 bytes in front are linker debris
+   (fifth ruling). Not every object has one (`crc.c`; "Object boundaries").
 3. **A string referenced at the same address by two functions.** One literal
    means one copy per object, so both functions are in one TU.
 
 `tools/MATCHING_GUIDE.md` has the codegen idioms. Read it before writing any C.
-
-## Unmerged branches
-
-**None that hold work.** Everything from the 2026-12-07 session is on `main`.
-Its branches (`feat/allc-*`, `integ/allc`, `held/allc-staged`) and their
-worktrees under `.claude/worktrees/` are fully merged and can be deleted; so
-can `feat/tu-801B4010`, which has no commit of its own. `feat/reconcile` is
-BEHIND `main` with nothing ahead.
-
-Near-misses live in `notes/nearmiss/` on `main`. Most of what is there now is
-historical: a file for a function that has landed is kept only where its
-measurements say something the site comment does not.
 
 ---
 
@@ -1098,11 +804,13 @@ is what the `feat/*` branches and `.claude/worktrees/` are.
 
 ## Repo layout
 
-Tracked: `lib/` (the libraries, each its own build: notes/LIBRARIES.md), `src/` (C and assembly source: `src/game/`, the ROM's own `.s`,
-README.md, "The source tree"), `include/`, `tools/` (the
-Python and shell tooling only), `Makefile`, `glover.yaml`, `linker_scripts/rom.ld`
-(the layout: the link), `linker_scripts/hardcoded_syms.txt`,
-`linker_scripts/symbol_addrs.txt`, `shell.nix`.
+Tracked: `lib/` (the libraries, each its own build: notes/LIBRARIES.md),
+`src/` (C and assembly source: `src/game/`, the ROM's own `.s`; README.md,
+"The source tree"), `include/`, `tools/` (the Python and shell tooling
+only), `Makefile`, `glover.yaml`, `linker_scripts/rom.ld` (the layout: the
+link), `linker_scripts/hardcoded_syms.txt`, `linker_scripts/symbol_addrs.txt`,
+`shell.nix`, and the documents: `README.md`, this file, `docs/`, `notes/`
+(`notes/README.md` says what belongs there).
 
 Gitignored, and must stay that way: `baserom.z64` (the user's own dumped
 cartridge), `asm/` `assets/` `linker_scripts/undefined_*_auto.txt` (all
@@ -1177,10 +885,13 @@ checkout and cannot disturb the others. The brief must contain:
    checkout (`../.venv/bin/python`), which resolves to the wrong place inside
    a worktree. Pass it explicitly.
 
-3. **`git add` prohibitions.** Commits contain only `src/**` source,
-   `glover.yaml`, `Makefile`, `linker_scripts/rom.ld`,
-   `linker_scripts/hardcoded_syms.txt`, `linker_scripts/symbol_addrs.txt`.
-   Never `assets_dump/`, `boot_dump/`, `asm/`, `build/`.
+3. **`git add` prohibitions.** Commits contain only the tracked kinds of
+   file under "Repo layout" below. Never `assets_dump/`, `boot_dump/`,
+   `asm/`, `assets/`, `build/`, `demotest_ref/`, a ROM image, or a note that
+   is ROM disassembly, decompiler output or extracted bytes (short excerpts
+   quoted in a discussion are fine): those had to be purged from the history
+   before publication (`notes/history/PURGE.md`). No scratch files at the top
+   of the tree either; scratch goes to `/tmp`.
 
 4. **Both rules from the contract above**, stated in full. Agents have reached
    byte-exact output by disallowed means more than once; they stop when told
@@ -1285,4 +996,4 @@ git branch -d feat/<name>            # -D for a branch with no commits
 
 The `worktree-agent-*` branches are artifacts of the isolation mechanism and
 can be deleted freely. Keep a branch only if it holds work deliberately not
-merged — currently `feat/parser-nearmiss`, for the rejected `func_80184FC0`.
+merged. None does at present (2026-12-12).

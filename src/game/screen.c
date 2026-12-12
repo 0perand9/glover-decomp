@@ -102,7 +102,7 @@ extern void guMtxCatL(u8 *arg0, u8 *arg1, f32 *arg2);
 extern void guMtxL2F(Mtx4 arg0, f32 *arg1);
 extern f32  sqrtf(f32 arg0);
 
-/* The object's .data, 0x801ED400..0x801ED66C (notes/code_8014A5C0_DATA.md),
+/* The object's .data, 0x801ED400..0x801ED66C (notes/data/screen.md),
  * between the debris "DD@Z..?do" and "@?$c". */
 /* The fog colour, enable and range; nine files use it. */
 Fog gFog = { 0x00, 0x51, 0xB3, 0xFF, 995, 1000 };

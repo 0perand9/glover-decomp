@@ -3949,7 +3949,7 @@ static s32     sIntroDimEnd;
 static f32     sIntroDimFactor;
 
 /* This object's .data, in the ROM's order (the order of the definitions is
- * the layout; notes/code_8011C7F0_DATA.md has the extent). Pieces nothing
+ * the layout; notes/data/game.md has the extent). Pieces nothing
  * references are marked UNKNOWN where they stand.
  *
  * The best times by level, five a world, and the defaults they are reset

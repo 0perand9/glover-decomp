@@ -227,7 +227,7 @@ A save slot (src/game/savegame.c's), six of them at 0x801EAA44.
 ## landOpScenery
 
 WHAT CLOSED IT. For three sessions this stood at 1131/1160 with four sites
-recorded as out of reach of C (notes/nearmiss had the candidate): the ROM
+recorded as out of reach of C (notes/history/nearmiss had the candidate): the ROM
 forms `&vec`, `&gPlayerStart` and `&gFog` afresh at each use where a
 hand-written `memcpy(dst, *pp, n); *pp += n;` shares one pseudo across
 the call. Every stream read here is a call of landRead, the file's
@@ -303,7 +303,7 @@ delay slot of jal collectNew) instead of once into a callee-saved $s0:
    otherwise identical and nothing else moved.)
  - The frame proof that a "Vec3f at frame offset 0" escape is impossible
    (record at 0x10, Vec3f 0x18, sprintf buffer 0x28, s16[3] 0x38, saves
-   0x40..0x48) is in notes/nearmiss/func_80184FC0_199of203.c; it still
+   0x40..0x48) is in notes/history/nearmiss/func_80184FC0_199of203.c; it still
    holds -- the inline route sidesteps it rather than contradicting it.
 
 Other recovered facts (all ROM-pinned, see the nearmiss note):
@@ -368,7 +368,7 @@ not discriminate.
 landOpPlatAttach -- 1033/1033 (full word match, non-SDK vr4300 assembler, -O1 gas,
 which is what the Makefile sets for build/src/game/landload.c.o).
 
-The code is that of notes/nearmiss/func_80186420_1033of1033_INADMISSIBLE.c.
+The code is that of notes/history/nearmiss/func_80186420_1033of1033_INADMISSIBLE.c.
 What is new is the ARGUMENT: the "inadmissible" ruling rested on the claim that a
 MEM_IN_STRUCT_P (aggregate) declaration of D_802900E0 has "no independent support"
 in the ROM.  That claim is refuted below by two OTHER ROM functions, in two OTHER

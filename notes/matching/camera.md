@@ -127,7 +127,7 @@ statement that gives the ROM's bytes, not a recovered one: a dead load
 first statement give the same bytes. Same class as blurDraw's
 `i += nv;`.
 
-What the ROM decided (notes/code_80162BE0/README.md has the method):
+What the ROM decided (notes/history/objects/camera.md has the method):
  - `p` IS ASSIGNED BEFORE THE BLOCK THAT USES IT, and that is the only
    thing the ROM shows about the initialiser below: it leaves no
    instruction. The ROM has the ground plane in $s0, loaded straight into

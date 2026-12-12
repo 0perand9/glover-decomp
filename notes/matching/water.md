@@ -36,7 +36,7 @@ there is not one "addu $fp, $sp, $zero" anywhere in main1f, so no function
 builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
 uses.
 
-STATE: notes/code_801B4010_NOTES.md.  All twelve functions are C;
+STATE: notes/history/objects/water.md.  All twelve functions are C;
 waterActorUpdate with one construct that waits for a ruling, marked RULING
 NEEDED at the function.
 

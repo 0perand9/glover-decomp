@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Where one initialiser of string pointers ends and the next begins
-(notes/code_801EAB30_DATA.md): cc1 emits one initialiser's strings in
+(notes/data/messages.md): cc1 emits one initialiser's strings in
 reverse and initialisers in definition order, so a new table starts where a
 pointer goes above every string seen so far. Prints each start, and every
 word that is not a pointer into runs 13..15."""

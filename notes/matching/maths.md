@@ -159,7 +159,7 @@ screen.c declares and defines them.
 
 ## .data
 
-The object's .data, 0x801ED3C0..0x801ED3F4 (notes/code_80147000_DATA.md):
+The object's .data, 0x801ED3C0..0x801ED3F4 (notes/data/maths.md):
 the maths layer's constants and the random-number state. The block runs
 without a seam from text.c's last word to the debris at 0x801ED3F8;
 the first three are claimed here by position and subject, as nothing in
@@ -1127,7 +1127,7 @@ ROM, 11 words:
   80149740 lw $ra / addiu $sp / jr / nop  sinf's $f0 is returned as is
 
 WHY THIS SOURCE -- and what the earlier decode
-(notes/nearmiss/func_80149724_decode.md) got wrong: the div.s in the
+(notes/history/nearmiss/func_80149724_decode.md) got wrong: the div.s in the
 jal's delay slot computes sinf's ARGUMENT into $f12 (the first float
 argument register); it is not an operation on sinf's result. sinf
 (src/libultra/gu/sinf.c, f32 sinf(f32 x)) takes x in $f12 and returns in
@@ -1337,7 +1337,7 @@ built without a square root of x^2 + z^2: its z is +-sqrt(1 / (z^2/x^2 +
 1)) (negative when dir.x > 0), its x is -dir.z * az / dir.x. When dir.x is
 0 the axis is +-X by the sign of dir.z; when dir is vertical the result is
 the identity (dir.y > 0) or a half turn about Z. q->y is always 0.
-notes/nearmiss/func_801A77D8_185of187.c calls it `quatFromUp(&q, dir)`.
+notes/history/nearmiss/func_801A77D8_185of187.c calls it `quatFromUp(&q, dir)`.
 
 ROM, 253 words:
   80149C4C frame 0x38; $s0 = q, $s1 = dir; 0.0f made once in $f22

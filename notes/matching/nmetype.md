@@ -44,7 +44,7 @@ The measurements and history that used to stand in the source's comments, moved 
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * State and findings: notes/code_8019A990_NOTES.md.
+ * State and findings: notes/history/objects/nmetype.md.
  */
 ```
 

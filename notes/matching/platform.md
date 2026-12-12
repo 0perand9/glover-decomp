@@ -22,7 +22,7 @@ Lower seam: FILL at 0x80179808, "24360000 00000000" after cueUpdate's
 jr $ra (0x80179800) and its delay slot.  tools/find_boundaries.py does NOT
 propose this boundary: 0x24360000 decodes as `addiu $s6,$at,0`, so its
 is_code() accepts the word and rule 2 discards the fill with it -- the same
-bug notes/BOUNDARY_CANDIDATES.md records for 0x8019A990 in main1f.  What
+bug notes/history/BOUNDARY_CANDIDATES.md records for 0x8019A990 in main1f.  What
 condemns it as code: splat labels the pair func_80179808 and there is no
 0x03E00008 in it; it is the target of no j, jal or branch anywhere in the
 ROM and no ROM word equals its address, so nothing can reach it; and $at is
@@ -125,7 +125,7 @@ later, which is why the guard is on prev rather than on next.
 
 __inline, not static: platDestroy carries an open-coded copy, with the
 count there as two symbolic macros where this body has `la` and two
-`0($v1)` -- the difference notes/code_801779C0/README.md section 2
+`0($v1)` -- the difference notes/history/objects/sound.md section 2
 describes for ambSndUnlink.
 
 ## platDestroy
@@ -344,7 +344,7 @@ WHY THIS SPELLING:
   0.05, read here four times.  It is at function scope (declared in the
   block it is 850 LCS).  Whether the three divisions read it or repeat the
   literal the ROM cannot say; both are byte-identical.  The evidence, with
-  every spelling built, is in notes/code_80179810_NOTES.md section 6.
+  every spelling built, is in notes/history/objects/platform.md section 6.
 - `k` is one variable: the puffs' speed, then the 9.0f of the second
   actor's steering range.  Both are in $f20.
 - The seven level tests are one `&&` chain; fold pairs them off into the

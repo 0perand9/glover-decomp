@@ -33,7 +33,7 @@
  * nops: one at 0x801CC074 after the first compare, where cc1 had already
  * scheduled a store into the gap, and two at 0x801CC088/8C after the second.
  * Both branches have compiler-filled delay slots, which is the case where the
- * distance is two instructions (notes/IO_REST_NOTES.md, rule 2). Without
+ * distance is two instructions (notes/history/IO_REST_NOTES.md, rule 2). Without
  * fixup_asm --sdk and -march=mips2 the same C is 29 instructions and 8/31.
  *
  * Boundaries, both pad-proved: the 12-byte pad at 0x801CC044 below, which

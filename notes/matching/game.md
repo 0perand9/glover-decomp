@@ -77,7 +77,7 @@ Three findings here generalise beyond this file:
 ## The .bss
 
 THIS OBJECT'S .bss, vram 0x801F7D90..0x801F95BC, defined here at the top of
-the file (notes/code_8011C7F0_DATA.md). The block is one list in the order
+the file (notes/data/game.md). The block is one list in the order
 the file FIRST DECLARES its variables, and eight of them are `static`,
 which a header cannot declare ahead of the definition; so it stands above
 every other declaration of them, include/game.h included. Since the
@@ -499,7 +499,7 @@ Scored with
 (game code; notes/SDK_REGION_MAP.md puts 0x8011C7F0 in the game's own
 -O1, non-SDK assembler region, so no SDK=1). 359/359.
 
-NOTE ON THE OLD NEAR-MISS. notes/nearmiss/func_8011E51C_331of359.c does not
+NOTE ON THE OLD NEAR-MISS. notes/history/nearmiss/func_8011E51C_331of359.c does not
 hold this function: its body is a copy of titleScn (it re-scores 4/359
 today, 238 words). Its "331/359, +6 words, one missing live value" numbers
 are nonetheless exactly what the first faithful draft of THIS body scores,

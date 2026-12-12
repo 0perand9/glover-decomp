@@ -35,8 +35,8 @@ enum Axis {
  * `obj.member.x` are the same C and different code under this cc1. A member
  * address that reaches expand through a pointer dereference is a value cse
  * knows, and is folded to a constant address; a direct member access is a
- * register plus an offset and is not (notes/playerStateUpdate/HANDOFF.md, "The
- * vector-access mechanism"; notes/code_80162BE0/README.md, section 1). At
+ * register plus an offset and is not (notes/history/func_8016A058/HANDOFF.md, "The
+ * vector-access mechanism"; notes/history/objects/camera.md, section 1). At
  * the sites below the ROM has the folded form, which direct members do not
  * give, and which a function taking pointers could not give either (no call).
  *
@@ -90,7 +90,7 @@ enum Axis {
  * both ways, 3209/3209). They use the macro so the file has one spelling:
  * actorCapSpeedXZ shows it existed in this source file. VEC_LEN is the same
  * expression with the y term between; no site in the ROM requires it.
- * notes/code_80133E60_NOTES.md has the table of every vector operation in
+ * notes/history/objects/input.md has the table of every vector operation in
  * the object. */
 #define VEC_LEN_XZ(v) sqrtf((v)->x * (v)->x + (v)->z * (v)->z)
 #define VEC_LEN(v) sqrtf((v)->x * (v)->x + (v)->y * (v)->y + (v)->z * (v)->z)

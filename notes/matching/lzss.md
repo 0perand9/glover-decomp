@@ -1,7 +1,7 @@
 # lzss.c: matching notes
 
 Moved out of `src/game/lzss.c` in refactor step 2 (2026-12-10). The data
-extents are in `notes/code_8012C2B0_DATA.md`.
+extents are in `notes/data/lzss.md`.
 
 ## The object
 

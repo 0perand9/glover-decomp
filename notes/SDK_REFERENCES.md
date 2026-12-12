@@ -50,7 +50,7 @@ below so nobody rebuilds an argument on them.
    `envmixer.c`**, so we are past a rename.~~ **RETRACTED.** That is SGI's own
    stale file header and is present in both references, so it dates nothing.
 
-What actually survives, from `notes/LIBAUDIO.md`:
+What actually survives, from `notes/history/LIBAUDIO.md`:
 
 * **Assert line numbers, five of them, all agreeing.** ultralib carries
   explicit `#line` directives guarded by `BUILD_VERSION < VERSION_J` whose only

@@ -112,7 +112,7 @@ next exception, if there is one, will come from.
 
 Sites where a vector member is read through a pointer to it, because the
 ROM's addressing is what an access through a pointer gives and not what
-direct members give (`notes/func_8016A058/HANDOFF.md`, "The vector-access
+direct members give (`notes/history/func_8016A058/HANDOFF.md`, "The vector-access
 mechanism"). That a pointer is involved is the ROM's; its spelling is ours.
 
 **The shared macro `VSUB(d, a, b)`** (`include/structs.h`, every operand an

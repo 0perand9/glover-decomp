@@ -966,7 +966,7 @@ D_80100D58 = 0x80100D58; // type:u32 size:0x8 function_owner:atBonus
 // assembly and are gone with the last of them, playerSetState. A function of
 // this object turned back into a pragma needs its literals' owners named
 // again; the list is in the history of this file (commit that removed it) and
-// the reasons are in notes/playerStateUpdate/LINKING.md.
+// the reasons are in notes/history/func_8016A058/LINKING.md.
 // The run's last eight bytes (0x80108568, zero) are not a literal: they come
 // from the object's trailing .align (--pad-rodata16 in the Makefile).
 
@@ -1556,7 +1556,7 @@ gPad0Present = 0x801EC749; // defined:True
 gPadButtonMasks = 0x801EC74C; // size:0x1C
 gDemoNextFrame = 0x801EC772; // defined:True
 
-// src/game/savegame.c's .data (notes/code_80132940_DATA.md), for the same
+// src/game/savegame.c's .data (notes/data/savegame.md), for the same
 // reason as the three above: without these, undefined_syms_auto.txt pins
 // gSaveSigned (a variable the file defines) and eight odd addresses inside the
 // high-score table, the slots and the default slot to numbers.
@@ -1723,7 +1723,7 @@ sAimLongB = 0x801EF471; // defined:True
 D_801EEC14 = 0x801EEC14; // size:0x2C
 sPlayerStateTable = 0x801EEC44; // size:0x7E9
 
-// src/game/game.c's .data (notes/code_8011C7F0_DATA.md). Its variables at
+// src/game/game.c's .data (notes/data/game.md). Its variables at
 // addresses that are not a multiple of four are marked defined, and its
 // arrays and records are given their sizes, so that splat writes neither as
 // numbers into undefined_syms_auto.txt (which would override the C

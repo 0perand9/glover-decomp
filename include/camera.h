@@ -67,7 +67,7 @@
  *
  * A member is named when a function of this file reads or writes it; the
  * instruction is given where the function is camUpdate, which is not
- * landed (notes/nearmiss/). Members other files reach are named with the
+ * landed (notes/history/nearmiss/). Members other files reach are named with the
  * file. The rest is padding.
  *
  * HOW THE FILES SAW IT before this was shared (camera.c's notes):

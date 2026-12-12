@@ -40,7 +40,7 @@
  * this object's own trailing .align (--pad-rodata16); the section is 0x70.
  *
  * HOW THE LAST SIX WORDS CLOSED, because it retracts two claims of the
- * preserved candidate (notes/nearmiss/_Ldtob_266of272.c kept for its other
+ * preserved candidate (notes/history/nearmiss/_Ldtob_266of272.c kept for its other
  * facts). The residual was one idiom at two sites: the ROM computes
  * `lh $v1,xexp / addiu $v0,$a0,K / addu $s2,$v0,$v1` -- (prec + K) + xexp --
  * where the reconstruction emitted `lh $v0 / addiu $v0,$v0,K / addu

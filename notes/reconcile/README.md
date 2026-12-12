@@ -7,7 +7,7 @@ prototypes without changing a byte of the ROM. Read `STATUS.md` first.
 |---|---|
 | `STATUS.md` | what is reconciled, what is left and in what order |
 | `EXCEPTIONS.md` | every place that keeps a declaration of its own, and why; the choices the ROM did not make |
-| `CHECKIN_step3.md` | the check-in after the prototype pass |
+| `../history/reconcile_CHECKIN_step3.md` | the check-in after the prototype pass (historical) |
 | `INVENTORY.md`, `inventory_functions.md`, `inventory_globals.md`, `inventory_structs.md` | generated: every disagreement between declarations |
 | `inventory_classes.md` | generated: struct definitions grouped by the object they describe |
 | `objcheck.baseline` | digest of every C object of a verified build |

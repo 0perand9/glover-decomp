@@ -20,7 +20,7 @@ not one of them is a codegen argument:
 
  1. LOWER SEAM, FILL. Twelve NON-ZERO bytes "30C02E69 64617461 24340000"
     -- ASCII ".idata$4", the PE/COFF import-table section name, the same
-    linker-buffer debris notes/BOUNDARY_CANDIDATES.md catalogues -- sit at
+    linker-buffer debris notes/history/BOUNDARY_CANDIDATES.md catalogues -- sit at
     0x80139C34, after actorCapSpeedXZ's jr $ra at 0x80139C2C and its delay
     slot at 0x80139C30. Three words, non-zero, above an already-spent delay
     slot: not a delay slot and not a one-word pad.

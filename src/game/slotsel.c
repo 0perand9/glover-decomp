@@ -39,7 +39,7 @@
 /* THIS OBJECT'S .data, vram 0x801E65A0..0x801E65BC (ROM 0xE75A0..0xE75BC),
  * in the ROM's order: 16-aligned behind "@@8" debris; the word at
  * 0x801E65BC (0x3C), which nothing references, is not claimed.
- * notes/code_80110520_DATA.md. gMenuActive is declared in include/slotsel.h. */
+ * notes/data/frontend.md. gMenuActive is declared in include/slotsel.h. */
 static s32 sSlotCopying = 0;
 static s32 sSlotPrompt = 0;
 static s32 sSlotPicking = 0;
@@ -47,7 +47,7 @@ static s32 sSlotBackedOut = 0;
 s32 gMenuActive = 1;
 static s32 sSlotRowY = 35;
 static s32 sSlotStickDelay = 8;
-/* The object's .bss, 0x801F65A8..0x801F6866 (notes/code_80110520_DATA.md):
+/* The object's .bss, 0x801F65A8..0x801F6866 (notes/data/frontend.md):
  * the six slot sprites and two scalars. */
 static ScreenSpr sSlotSprites[6];
 static s32 sSlotAction;

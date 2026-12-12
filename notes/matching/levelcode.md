@@ -16,7 +16,7 @@ them are in this file: the three boss fights carnivalBossUpdate, fearBossUpdate
 and prehistBossUpdate, the flying level spaceBoss2Update, the fly-through
 flythru2Update with its start setFlythr2, and the small ones) and then
 the level clock. All thirteen functions are C; the only pragma left is
-the "$Revision:" pair. notes/code_8012C5E0_NOTES.md has what the object
+the "$Revision:" pair. notes/history/objects/levelcode.md has what the object
 taught.
 
 Carved out of the `main` blob (vram 0x8010C920-0x80139D70, 185 KB), which
@@ -41,7 +41,7 @@ instruction, so this is FILL and not a two-word PAD.
 
 ## The .bss
 
-THIS OBJECT'S .bss, vram 0x801FA6A0..0x801FA93C (notes/code_8012C5E0_DATA.md).
+THIS OBJECT'S .bss, vram 0x801FA6A0..0x801FA93C (notes/data/levelcode.md).
 It stands ABOVE include/levelcode.h on purpose: the block is one list in the order
 the file FIRST DECLARES its variables, and three of them are `static`,
 which a header cannot declare ahead of the definition (include/levelcode.h's
@@ -68,7 +68,7 @@ exception: as a global it is on 8 at 0x801FA928, behind gBossWeapon's end at
 ## The .data
 
 THIS OBJECT'S DATA, defined here in the ROM's order; every value is the
-ROM's. notes/code_8012C5E0_DATA.md has the extents and the evidence.
+ROM's. notes/data/levelcode.md has the extents and the evidence.
 
 .data, vram 0x801E76D0..0x801E774C (ROM 0xE86D0..0xE874C), between two
 runs of linker debris ("p@locale" below, "ng@G" above). gClockDelay and
@@ -115,7 +115,7 @@ textPrint's alpha takes a float: the conversion is the unsigned kind
 
 ## piratesBossUpdate
 
-The positions go through the vector macros (notes/code_80162BE0/README.md):
+The positions go through the vector macros (notes/history/objects/camera.md):
 the ROM forms &actor.unk34 once in $s0, reads x at 0($s0) and z by absolute
 address. With direct members cse relates the two and z is 8($s0): 104
 instructions for 106.

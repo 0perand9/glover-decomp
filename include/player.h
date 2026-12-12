@@ -47,7 +47,7 @@
  *
  * So the counters at 0x8028FBD8.., the pointers and vectors around
  * 0x80290094 and the two sound slots at 0x8029014C, which end exactly at
- * +0x5AC, are members of one object.  notes/playerStateUpdate/addrscan.py lists
+ * +0x5AC, are members of one object.  notes/history/func_8016A058/addrscan.py lists
  * every such relation in the ROM for an address range; bzscan.py lists the
  * memZero calls.
  *

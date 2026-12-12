@@ -13,7 +13,7 @@
 /* ---- controller state ---------------------------------------------------- */
 
 /* From input.c, the file that fills the record in every frame;
- * "this object" below is that file. notes/code_80133E60_NOTES.md, "Pad:
+ * "this object" below is that file. notes/history/objects/input.md, "Pad:
  * the evidence table", has every member with offset, width and instruction
  * address, and which other files' scalars are elements of these arrays. */
 /* One controller's state, 0x190 bytes: the stride is the ROM's own index

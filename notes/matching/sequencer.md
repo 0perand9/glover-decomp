@@ -17,7 +17,7 @@ glover.yaml comment on this segment and notes/FUNCTION_REGIONS.md for the
 counts (`or` moves, home-slot stores of unused arguments in leaf functions, 0
 `addu` moves where every SN-built object has them). Built by IDO 7.1 -O2
 -mips2 (Makefile, IDO_TUS; notes/IDO_AUDIO.md). Every function is C; the
-near-miss history is in notes/nearmiss/ido_audio/.
+near-miss history is in notes/history/nearmiss/ido_audio/.
 
 The first 43 functions are the leaf event handlers, each taking (track,
 stream pointer) and returning the advanced stream pointer; their addresses
