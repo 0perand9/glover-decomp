@@ -1424,10 +1424,10 @@ static void hudDrawStatus(void) {
         }
         if (gBallState.unk160 == 0 || i < POWERUP_BOWLING || i >= POWERUP_BOOMER) {
             gDPSetFillColor(gDisplayListHead++,
-                            (GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
-                                            D_801F19C0[i + 1].b, 1) << 16) |
-                            GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
-                                           D_801F19C0[i + 1].b, 1));
+                            (GPACK_RGBA5551(gBulletPalette[i + 1].r, gBulletPalette[i + 1].g,
+                                            gBulletPalette[i + 1].b, 1) << 16) |
+                            GPACK_RGBA5551(gBulletPalette[i + 1].r, gBulletPalette[i + 1].g,
+                                           gBulletPalette[i + 1].b, 1));
             if (gPlayerStats[PSTAT_POWERUP(i)] < 10) {
                 t = (gPlayerStats[PSTAT_POWERUP(i)] - 10) * 3;
                 jitter[j] = ((j & 1) != 0) ? -t : t;

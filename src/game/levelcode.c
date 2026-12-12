@@ -350,7 +350,7 @@ static void piratesBossUpdate(void) {
         vecXZNormalize(&gBall.pos);
         VEC_SCALE_XZ(&gBall.pos, 1100.0f);
     }
-    if (gNmes[0].actor.unk22 != 1) {
+    if (gNmes[0].actor.liveState != 1) {
         o = platFind(1);
         if (gNmes[0].ai.unk188++ < 60) {
             vec3Normalize((Vec3f *)&sPiratesSpinAxis);
@@ -619,7 +619,7 @@ static void carnivalBossUpdate(void) {
                 quakeStartAt(&dir, 8, 2000.0f, 800.0f, 1, 2);
                 a->pos.y = -200.0f;
                 o->actor.stats->health = 0;
-                if (a->unk22 != 2) {
+                if (a->liveState != 2) {
                     sfxPlayAt(0x82, &gBossWeapon.pos, 0x8C, 0x80);
                 }
                 nmeKill(o);
@@ -719,10 +719,10 @@ static void carnivalBossUpdate(void) {
             p->spin->damping = 0.99f;
         }
     }
-    if (a->unk22 == 1 && ai->instr.op == NME_OP_PLAY_ANIM && ai->stepTime == 1 && ai->instr.unk1C.i == 5) {
+    if (a->liveState == 1 && ai->instr.op == NME_OP_PLAY_ANIM && ai->stepTime == 1 && ai->instr.unk1C.i == 5) {
         sfxPlayAt(0x1C, &a->pos, 0x82, 0x80);
     }
-    if (a->anim->seg == 0xF && a->unk22 != 2) {
+    if (a->anim->seg == 0xF && a->liveState != 2) {
         if (animAtFrame(a, 16.0f)) {
             sfxPlayAt(0x1D, &a->pos, 0x78, 0x80);
         }
@@ -853,7 +853,7 @@ static void fearBossUpdate(void) {
             sFearChargeSfx = sfxPlayAt(0x3E, &a->pos, 0x82, 0x80);
         }
         best = 10000.0f;
-        for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+        for (p = gPlatList.sentinel.next; p != &gPlatList.sentinel; p = p->next) {
             if (p->id >= 1 && p->id <= 8) {
                 d = vecXZDist(&gPlayerActor.pos, &p->act.pos);
                 if (d < best) {
@@ -901,7 +901,7 @@ static void fearBossUpdate(void) {
         if (gNmes[0].ai.instr.op == NME_OP_FOLLOW_PLAYER && gNmes[0].ai.attackTime == 0) {
             gNmes[0].ai.instr.op = NME_OP_MOVE_TO_XZ;
             best = 10000.0f;
-            for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+            for (p = gPlatList.sentinel.next; p != &gPlatList.sentinel; p = p->next) {
                 if (p->id >= 1 && p->id <= 8) {
                     d = vecXZDist(&gPlayerActor.pos, &p->act.pos);
                     if (d < best) {
@@ -1137,7 +1137,7 @@ static void piratesBonusUpdate(void) {
     void *floorObj;
 
     if (gModeFrames == 0) {
-        for (o = gPlatList.sentinel.unk00; o != &gPlatList.sentinel; o = o->unk00) {
+        for (o = gPlatList.sentinel.next; o != &gPlatList.sentinel; o = o->next) {
             actorAllocParts(&o->act, ACTOR_PART_SHADOW);
             o->act.shadow->groundDist = findFloor(&o->act.pos, &o->act.shadow->ground, &floorObj, NULL);
         }
@@ -1258,7 +1258,7 @@ static void prehistBossUpdate(void) {
                 }
             }
             sfxPlayAt(0xC6, &gBall.pos, 0x64, 0x80);
-            actorThrowPieces(&gBall, D_8029F460, 8, 5.0f);
+            actorThrowPieces(&gBall, gSnowBitModel, 8, 5.0f);
             powerUpEnd(POWERUP_SNOW);
             gBall.pos = gPlayerActor.pos;
             gBall.pos.y += 100.0f;
@@ -1359,7 +1359,7 @@ static void prehistBossUpdate(void) {
 /* The frame of LEVEL_SPACE_BOSS_2, where the player flies. Frame 0 sets up the eye's
  * offset, the three angles and the panel behind the craft (foreground actor
  * 1, "panelback.ndo", which then slides in to z = 300). Every frame the
- * player is put where object *gPlayer.unk508 is and objects 4 and 5 take
+ * player is put where object *gPlayer.restPlat is and objects 4 and 5 take
  * the rotation of objects 1 and 2. From frame 11 on (and while the game
  * state's cameoActive is clear): the sight sSpaceSight fades towards
  * sSpaceSightTarget, the stick turns the craft within limits, the camera
@@ -1406,7 +1406,7 @@ static void spaceBoss2Update(void) {
         eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
     gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
-    gPlayerActor.pos = gPlayer.unk508->act.pos;
+    gPlayerActor.pos = gPlayer.restPlat->act.pos;
     platFind(4)->act.orient = platFind(1)->act.orient;
     platFind(5)->act.orient = platFind(2)->act.orient;
     if (gGameState[0].cameoActive == 0 && gModeFrames > 10) {

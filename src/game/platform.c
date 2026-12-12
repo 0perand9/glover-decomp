@@ -119,7 +119,7 @@ void platsUpdate(void) {
     s32 n;
 
     n = 0;
-    for (o = gPlatList.sentinel.unk00; n < gPlatList.count; o = next) {
+    for (o = gPlatList.sentinel.next; n < gPlatList.count; o = next) {
         n++;
         if (o->flags & PLAT_FLAG_DESTROY) {
             if (o->dest != NULL) {
@@ -177,13 +177,13 @@ void platsUpdate(void) {
                 pclRingScaled(&o->act.pos, 5, 8.0f, 2.0f);
             }
             platDestroy(o, 1);
-            next = gPlatList.sentinel.unk00;
+            next = gPlatList.sentinel.next;
             n = 0;
         } else {
-            next = o->unk00;
+            next = o->next;
         }
     }
-    for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+    for (p = gPlatList.sentinel.next; p != &gPlatList.sentinel; p = p->next) {
         platUpdate(p);
         if (p->crumb != NULL && p->crumb->timer != 0 && (p->crumb->weight == 0.0f || p->crumb->timer <= p->crumb->fallAt)) {
             p->act.pos.x = p->crumb->home.x + (f32)(randInt(0x19) - 0xD) / 10.0;
@@ -199,26 +199,26 @@ void platsUpdate(void) {
 /* The chain stores `next` first, the ROM's order. */
 void platListInit(void) {
     gPlatList.count = 0;
-    gPlatList.sentinel.unk00 = gPlatList.sentinel.unk04 = &gPlatList.sentinel;
+    gPlatList.sentinel.next = gPlatList.sentinel.prev = &gPlatList.sentinel;
 }
 
 /* Inserts at the head. */
 void platAdd(Plat *n) {
-    if (n->unk00 == NULL) {
+    if (n->next == NULL) {
         gPlatList.count++;
-        n->unk00 = &gPlatList.sentinel;
-        n->unk04 = gPlatList.sentinel.unk04;
-        gPlatList.sentinel.unk04->unk00 = n;
-        gPlatList.sentinel.unk04 = n;
+        n->next = &gPlatList.sentinel;
+        n->prev = gPlatList.sentinel.prev;
+        gPlatList.sentinel.prev->next = n;
+        gPlatList.sentinel.prev = n;
     }
 }
 
 /* Unlinks. Non-static __inline: platDestroy has the body in line. */
 __inline void platUnlink(Plat *n) {
-    if (n->unk00 != NULL) {
-        n->unk04->unk00 = n->unk00;
-        n->unk00->unk04 = n->unk04;
-        n->unk00 = NULL;
+    if (n->next != NULL) {
+        n->prev->next = n->next;
+        n->next->prev = n->prev;
+        n->next = NULL;
         gPlatList.count--;
     }
 }
@@ -301,15 +301,15 @@ void platDestroy(Plat *o, s32 children) {
     }
     actorFree(&o->act);
     if (children != 0) {
-        child = gPlatList.sentinel.unk00;
+        child = gPlatList.sentinel.next;
         while (n < gPlatList.count) {
             n++;
             if (child->parent == o) {
                 platDestroy(child, 1);
-                child = gPlatList.sentinel.unk00;
+                child = gPlatList.sentinel.next;
                 n = 0;
             } else {
-                child = child->unk00;
+                child = child->next;
             }
         }
     }
@@ -399,7 +399,7 @@ static void platCrumbUpdate(Plat *o) {
     if (t->timer <= 0) {
         return;
     }
-    if (t->breakAt + 0x190 < t->timer || gPlayer.unk508->rest->countdown != 0) {
+    if (t->breakAt + 0x190 < t->timer || gPlayer.restPlat->rest->countdown != 0) {
         o->act.pos = t->home;
         o->act.alpha = 0x64;
         o->act.vel.x = o->act.vel.y = o->act.vel.z = 0.0f;
@@ -1433,7 +1433,7 @@ void platUpdatePlanes(Plat *o) {
 __inline Plat *platFind(s32 id) {
     Plat *p;
 
-    for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+    for (p = gPlatList.sentinel.next; p != &gPlatList.sentinel; p = p->next) {
         if (p->id == id) {
             return p;
         }
@@ -1446,7 +1446,7 @@ __inline Plat *platFind(s32 id) {
 Plat *platFindNext(Plat *n, s32 id) {
     Plat *p;
 
-    for (p = n->unk00; p != &gPlatList.sentinel; p = p->unk00) {
+    for (p = n->next; p != &gPlatList.sentinel; p = p->next) {
         if (p->id == id) {
             return p;
         }
@@ -1529,7 +1529,7 @@ static void platChainsUpdate(void) {
  * actor (gBall) coming within the object's radius at or below its
  * height.  When it does: six puffs flung outwards a radian apart
  * (colourPuffSpawn), the port is disarmed and its target scale zeroed, the
- * object becomes gPlayer.unk508, the camera actor's position is saved and
+ * object becomes gPlayer.restPlat, the camera actor's position is saved and
  * sound 0x118 plays.
  * Matching notes: notes/matching/platform.md. */
 static void platRestUpdate(Plat *o) {
@@ -1555,14 +1555,14 @@ static void platRestUpdate(Plat *o) {
         }
         rest->armed = 0;
         rest->sizeTarget = 0.0f;
-        gPlayer.unk508 = o;
+        gPlayer.restPlat = o;
         rest->camPos = gCamEye.pos;
         sfxPlayAt(0x118, &gBall.pos, 0x64, 0x80);
     }
 }
 
 /* The ObjRest sequence: what happens once platRestUpdate has made an object
- * gPlayer.unk508.  The port's countdown (ObjRest+0x02) is started elsewhere
+ * gPlayer.restPlat.  The port's countdown (ObjRest+0x02) is started elsewhere
  * at 0x41.  On that first frame the level is put into the state the
  * sequence runs in -- sounds stopped, timers and flags cleared, the camera
  * (the `Camera` at 0x8028F9C8) pointed at the object, the player (gPlayerActor)
@@ -1587,10 +1587,10 @@ void platRestSequence(void) {
     if (gGameState[0].mode == GAME_MODE_MENU) {
         return;
     }
-    if (gPlayer.unk508 == NULL) {
+    if (gPlayer.restPlat == NULL) {
         return;
     }
-    rest = gPlayer.unk508->rest;
+    rest = gPlayer.restPlat->rest;
     if (rest->countdown == 0x41) {
         if (gGameState[0].world != WORLD_HUB && gGameState[0].level != LEVEL_WAYROOM) {
             gPlayerStats[PSTAT_HURT_FRAMES] = 0x46;
@@ -1602,7 +1602,7 @@ void platRestSequence(void) {
         }
         playerSetState(PLAYER_STATE_IDLE);
         gPlayerActor.col->spheres[0].radius = gPlayerActor.col->spheres[0].targetRadius = 13.0f;
-        gCamera.follow = &gPlayer.unk508->act.pos;
+        gCamera.follow = &gPlayer.restPlat->act.pos;
         gCamera.lookAt.pos = *gCamera.follow;
         gCamera.lead = &gPlayerActor.vel;
         gCamera.shotTimer = 0;
@@ -1615,19 +1615,19 @@ void platRestSequence(void) {
         gPlayerActor.owner = NULL;
         if (gGameState[0].level != LEVEL_PREHIST_BOSS && gGameState[0].level != LEVEL_FEAR_BOSS && gGameState[0].level != LEVEL_SPACE_BOSS_1 && gGameState[0].level != LEVEL_SPACE_BOSS_2 && gGameState[0].level != LEVEL_ATLANTIS_BOSS && gGameState[0].level != LEVEL_PIRATES_BOSS && gGameState[0].level != LEVEL_CARNIVAL_BOSS) {
             for (i = 0; i < gNmeCount; i++) {
-                nmePlace(&gNmes[i], gNmes[i].ai.home.x, gNmes[i].ai.home.y, gNmes[i].ai.home.z, gNmes[i].ai.unk19C, gNmes[i].ai.heading, gNmes[i].actor.kind);
+                nmePlace(&gNmes[i], gNmes[i].ai.home.x, gNmes[i].ai.home.y, gNmes[i].ai.home.z, gNmes[i].ai.id, gNmes[i].ai.heading, gNmes[i].actor.kind);
             }
         }
         gPlayerStats[PSTAT_CAST] = gPlayerStats[24] = POWERUP_NONE;
         gCamera.riseFrames = 0;
         if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
-            gPlayerActor.pos = gPlayer.unk508->act.pos;
+            gPlayerActor.pos = gPlayer.restPlat->act.pos;
             rest->countdown = 0;
-            gPlayerActor.rot.y = gPlayerActor.targetRot.y = angleWrap(gPlayer.unk508->rest->facing + 3.141592654);
+            gPlayerActor.rot.y = gPlayerActor.targetRot.y = angleWrap(gPlayer.restPlat->rest->facing + 3.141592654);
             gPlayerActor.scale.x = 0.5f;
             gPlayerActor.scale.y = 0.5f;
             gPlayerActor.scale.z = 0.5f;
-            gPlayer.unk508->act.alpha = 0;
+            gPlayer.restPlat->act.alpha = 0;
             for (i = 0; i < 0x1E; i++) {
                 actorUpdate(&gCamEye);
                 physicsLateUpdate();
@@ -1642,33 +1642,33 @@ void platRestSequence(void) {
                 gPlayer.unk540[i] = 0;
             }
         }
-        if (D_801EFCF8 != 0) {
+        if (gBallTaken != 0) {
             ballSetLost(0xA);
             gBallState.lostTimer = 0;
         }
-        gPlayer.unk510 = 0;
-        if (gBallState.unk104 != 0) {
-            gBallState.unk104 = 1;
+        gPlayer.squashStep = 0;
+        if (gBallState.extraSphereFrames != 0) {
+            gBallState.extraSphereFrames = 1;
         }
         gPlayerActor.flags &= ~ACTOR_FLAG_SPIN;
-        if (D_801EFCF8 != 0) {
+        if (gBallTaken != 0) {
             gBall.scale.x = gBall.scale.y = gBall.scale.z = 0.0f;
         }
         gBallState.state = BALL_STATE_FREE;
         gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.0f;
-        if (D_801EFCF8 != 0) {
+        if (gBallTaken != 0) {
             gBall.col->spheres[0].radius = gBall.col->spheres[0].targetRadius = 0.0f;
             gBall.radius = 0.0f;
-            gBall.pos = gPlayer.unk508->act.pos;
+            gBall.pos = gPlayer.restPlat->act.pos;
             gBall.pos.y += 100.0f;
             gPlayer.inputLock = 0x4B;
         } else {
             gPlayer.inputLock = 0x2D;
         }
-        gPlayerActor.pos = gPlayer.unk508->act.pos;
+        gPlayerActor.pos = gPlayer.restPlat->act.pos;
         gPlayerActor.pos.y -= gPlayerSizeScale * 12.0 / 0.05;
         gBallState.ownerTimer = 0;
-        gPlayer.unk23 = 0;
+        gPlayer.letGoFrames = 0;
         playerLockInput(0x41);
         gCamEye.pos = rest->camPos;
         gCamera.lookAt.pos = gPlayerActor.pos;
@@ -1692,14 +1692,14 @@ void platRestSequence(void) {
         return;
     }
     gBallState.ownerTimer = 0;
-    gPlayer.unk23 = 0;
+    gPlayer.letGoFrames = 0;
     v.x = 8.0f;
     v.y = 0.0f;
     v.z = 0.0f;
-    vec3RotateY(&v, &v, gPlayer.unk508->spin->angle.y);
-    if (rest->countdown == 0x23 || (rest->countdown == 0xA && D_801EFCF8 != 0)) {
+    vec3RotateY(&v, &v, gPlayer.restPlat->spin->angle.y);
+    if (rest->countdown == 0x23 || (rest->countdown == 0xA && gBallTaken != 0)) {
         k = 2.0f;
-    } else if (rest->countdown == 0x24 || (rest->countdown == 0xB && D_801EFCF8 != 0)) {
+    } else if (rest->countdown == 0x24 || (rest->countdown == 0xB && gBallTaken != 0)) {
         k = 1.0f;
     } else {
         k = 0.5f;
@@ -1707,11 +1707,11 @@ void platRestSequence(void) {
     if (k >= 1.0f || (gModeFrames & 1)) {
         for (i = 0; i < 6; i++) {
             vec3RotateY(&v, &v, 1.0f);
-            colourPuffSpawn(&gPlayer.unk508->act.pos, &v, k);
+            colourPuffSpawn(&gPlayer.restPlat->act.pos, &v, k);
         }
     }
     if (rest->countdown == 0x23) {
-        if (D_801EFCF8 == 0 && (gGameState[0].cameoActive == 0 || gGameState[0].level == LEVEL_ATLANTIS_BONUS)) {
+        if (gBallTaken == 0 && (gGameState[0].cameoActive == 0 || gGameState[0].level == LEVEL_ATLANTIS_BONUS)) {
             gCamera.follow = &gPlayerActor.pos;
             gCamera.lead = &gPlayerActor.vel;
             gCamera.lookSpeed = 5.0f;
@@ -1732,10 +1732,10 @@ void platRestSequence(void) {
         gPlayerActor.scale.y *= gPlayerSizeScale / d;
         gPlayerActor.scale.z *= gPlayerSizeScale / d;
         k = 9.0f;
-        if (D_801EFCF8 != 0) {
+        if (gBallTaken != 0) {
             if (rest->countdown == 0xA) {
                 ballInit();
-                gBall.pos = gPlayer.unk508->act.pos;
+                gBall.pos = gPlayer.restPlat->act.pos;
                 actorRandomSpinAxis(&gBall);
                 gBall.vel.y = gGravity * 6.0f + 2.0f;
                 gBall.spin.w = 1.2f;
@@ -1749,7 +1749,7 @@ void platRestSequence(void) {
             if (rest->countdown < 0xB) {
                 gBall.col->spheres[0].radius = gBall.col->spheres[0].targetRadius = k * gPlayerSizeScale / 0.05;
             } else {
-                gBall.pos = gPlayer.unk508->act.pos;
+                gBall.pos = gPlayer.restPlat->act.pos;
                 gBall.pos.y += 100.0f;
                 gBall.pos.x += 100.0f;
                 gBall.vel = gVec3Zero;
@@ -1758,22 +1758,22 @@ void platRestSequence(void) {
         }
     } else {
         gPlayer.stateLock = 2;
-        if (D_801EFCF8 != 0) {
+        if (gBallTaken != 0) {
             gBall.col->spheres[0].radius = gBall.col->spheres[0].targetRadius = 0.0f;
-            gBall.pos = gPlayer.unk508->act.pos;
+            gBall.pos = gPlayer.restPlat->act.pos;
             gBall.pos.y += 100.0f;
             gBall.pos.x += 100.0f;
             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
         }
         gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.0f;
-        gPlayerActor.pos.y = gPlayer.unk508->act.pos.y - gPlayerSizeScale * 12.0 / 0.05;
+        gPlayerActor.pos.y = gPlayer.restPlat->act.pos.y - gPlayerSizeScale * 12.0 / 0.05;
         gPlayerActor.vel = gVec3Zero;
     }
     if (--rest->countdown == 0) {
         if (gGameState[0].cameoActive == 0) {
             gCamera.follow = &gPlayerActor.pos;
         }
-        if (D_801EFCF8 != 0) {
+        if (gBallTaken != 0) {
             gBall.col->spheres[0].radius = gBall.col->spheres[0].targetRadius = gPlayerSizeScale * 9.0 / 0.05;
         }
         rest->sizeTarget = 0.0f;

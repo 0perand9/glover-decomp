@@ -68,7 +68,6 @@ extern f32   sqrtf(f32 x);
 
 extern s32  sprintf(void *buf, void *fmt, ...);
 static void nmeUpdateFrogged(Nme *o);
-extern f32  D_801EEB58;
 static f32 nmeHitTop(Nme *o);
 extern f32  findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, ActCol *col);
 
@@ -76,7 +75,6 @@ static void nmeUpdate(s32 idx);
 static void nmeShrinkRibbons(Nme *o);
 
 extern MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
-extern WidgetDesc D_801F02C0;
 
 /* Defined below; declared here because the inline body it wraps recurses
  * through it. */
@@ -310,13 +308,13 @@ __inline void nmeFreeModel(Actor *a, s32 type) {
  * actor from the type's model, its index, empty programs, then nmePlace. The
  * s32 parameters and the one-statement `enemyIndex = gNmeCount++` are the
  * ROM's (notes/matching/nme.md). */
-void nmeCreate(s32 type, f32 x, f32 y, f32 z, s32 arg4, f32 heading) {
+void nmeCreate(s32 type, f32 x, f32 y, f32 z, s32 id, f32 heading) {
     Nme *o = &gNmes[gNmeCount];
 
     memZero(o, 0xE4);
     memZero(o, sizeof(Nme));
     actorLoadModel(&o->actor, gNmeModelNames[type], x, y, z, 0x1E);
-    o->actor.unk22 = 0;
+    o->actor.liveState = 0;
     eulerToQuat(&o->actor.orient, &o->actor.rot.x);
     o->actor.kind = type;
     o->actor.stats->enemyIndex = gNmeCount++;
@@ -324,14 +322,14 @@ void nmeCreate(s32 type, f32 x, f32 y, f32 z, s32 arg4, f32 heading) {
     o->ai.numNormal = 0;
     o->ai.numConditional = 0;
     o->ai.numAttack = 0;
-    nmePlace(o, x, y, z, arg4, heading, type);
+    nmePlace(o, x, y, z, id, heading, type);
 }
 
 /* Puts an enemy (back) at a position as `type`: the type's scale and
  * behaviour record, its home and first target, the heading (-1.0f for none),
  * and the program restarted. `p` is a second pointer to the record, which the
  * ROM's registers require (notes/matching/nme.md). */
-void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 heading, s32 type) {
+void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 id, f32 heading, s32 type) {
     Nme *p = o;
     void *plat;
     s32 i;
@@ -359,12 +357,12 @@ void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 heading, s32 type) {
     p->actor.pos.y = o->ai.home.y = y;
     p->actor.pos.z = o->ai.home.z = z;
     o->ai.target = p->actor.pos;
-    o->ai.unk19C = arg4;
+    o->ai.id = id;
     o->ai.heading = heading;
-    if (heading == -1.0f && o->actor.unk22 == 0) {
+    if (heading == -1.0f && o->actor.liveState == 0) {
         p->actor.rot.y = p->actor.targetRot.y = 0.0f;
     } else {
-        p->actor.unk22 = 1;
+        p->actor.liveState = 1;
         nmeLoadType(o, type);
         p->actor.rot.y = p->actor.targetRot.y = heading;
     }
@@ -447,26 +445,26 @@ void nmeLoadType(Nme *o, s32 type) {
             p->actor.col->spheres[0].pos.y = -10.0f;
             o->ai.unk1C4 += 10.0f;
             n = mdlFindNode(p->actor.model->root, crcString("egg1"));
-            sprAnimStart(n->sub->spr, &D_801F02C0, 0);
+            sprAnimStart(n->sub->spr, &gBulletSprites[4], 0);
             n = mdlFindNode(p->actor.model->root, crcString("egg2"));
-            sprAnimStart(n->sub->spr, &D_801F02C0, 0);
+            sprAnimStart(n->sub->spr, &gBulletSprites[4], 0);
             n = mdlFindNode(p->actor.model->root, crcString("egg3"));
-            sprAnimStart(n->sub->spr, &D_801F02C0, 0);
+            sprAnimStart(n->sub->spr, &gBulletSprites[4], 0);
             n = mdlFindNode(p->actor.model->root, crcString("egg4"));
-            sprAnimStart(n->sub->spr, &D_801F02C0, 0);
+            sprAnimStart(n->sub->spr, &gBulletSprites[4], 0);
             break;
         case NME_RAPTOR:
             p->actor.shadow->size = 10.0f;
             break;
         case NME_CRUMPET:
-            if (p->actor.unk22 == 1) {
+            if (p->actor.liveState == 1) {
                 sfxSlotStart(&o->sfx[0], 0x23, 0x64, &o->actor.pos, 0x80);
             }
             o->ai.bobPeriod = 5;
             o->ai.bobAmp = 0.2f;
             break;
         case NME_BOVVA:
-            if (p->actor.unk22 == 1) {
+            if (p->actor.liveState == 1) {
                 sfxSlotStart(&o->sfx[0], 0x65, 0x50, &o->actor.pos, 0x28);
             }
             o->ai.bobPeriod = 20;
@@ -526,14 +524,14 @@ void nmeLoadType(Nme *o, s32 type) {
             p->actor.shadow->size = 10.0f;
             break;
         case NME_OPEC:
-            if (p->actor.unk22 == 1) {
+            if (p->actor.liveState == 1) {
                 sfxSlotStart(&o->sfx[0], 0x55, 0x64, &o->actor.pos, 0x80);
             }
             o->ai.bobPeriod = 10;
             o->ai.bobAmp = 0.05f;
             break;
         case NME_YOOFOW:
-            if (p->actor.unk22 == 1) {
+            if (p->actor.liveState == 1) {
                 sfxSlotStart(&o->sfx[0], 0x53, 0x46, &o->actor.pos, 0x80);
             }
             p->actor.targetRot.y = 0.0f;
@@ -608,7 +606,7 @@ void nmeLoadType(Nme *o, s32 type) {
         case NME_BRUNDLE:
             o->ai.bobPeriod = 10;
             o->ai.bobAmp = 1.0f / 15.0f;
-            if (p->actor.unk22 == 1) {
+            if (p->actor.liveState == 1) {
                 sfxSlotStart(&o->sfx[0], 0x65, 0x28, &o->actor.pos, 0xA0);
             }
             break;
@@ -618,7 +616,7 @@ void nmeLoadType(Nme *o, s32 type) {
             o->ai.unk1C4 = p->actor.col->spheres[0].targetRadius + 15.0f;
             break;
         case NME_DRAGFLY:
-            if (p->actor.unk22 == 1) {
+            if (p->actor.liveState == 1) {
                 sfxSlotStart(&o->sfx[0], 0x65, 0x1E, &o->actor.pos, 0xE6);
             }
             break;
@@ -793,7 +791,7 @@ void nmeLoadType(Nme *o, s32 type) {
             break;
         case NME_ROBOT:
             o->actor.col->sphereCount = 4;
-            if (p->actor.unk22 == 1) {
+            if (p->actor.liveState == 1) {
                 sfxSlotStart(&o->sfx[0], 0x64, 0x14, &o->actor.pos, 0x80);
             }
             if (gModeFrames == 0) {
@@ -842,7 +840,7 @@ void nmeLoadType(Nme *o, s32 type) {
     if (p->actor.beh->flags & 0x100) {
         p->actor.flags |= 0x100;
     }
-    p->actor.unk22 = 1;
+    p->actor.liveState = 1;
 }
 
 /* Looks 20 units ahead along the horizontal velocity: if the floor there is
@@ -1528,7 +1526,7 @@ void nmeGrab(Nme *o, Vec3f *pos, s32 sphere, s32 flags) {
         if (gBallState.holder != NULL) {
             nmeReleaseBall();
         }
-        gPlayer.unk23 = 0;
+        gPlayer.letGoFrames = 0;
         gBall.owner = (Actor *)o;
         gBallState.state = BALL_STATE_HELD;
         gBallState.holder = o;
@@ -1539,7 +1537,7 @@ void nmeGrab(Nme *o, Vec3f *pos, s32 sphere, s32 flags) {
             gBallState.holdSphere = -1;
         }
         gBallState.ownerTimer = 0;
-        gPlayer.unk23 = 0;
+        gPlayer.letGoFrames = 0;
         gBall.flags &= ~ACTOR_FLAG_GRAVITY;
         gBallState.holderRot = o->actor.rot;
     } else if (flags & INSTR_FLAG_AT_GLOVER) {
@@ -1549,7 +1547,7 @@ void nmeGrab(Nme *o, Vec3f *pos, s32 sphere, s32 flags) {
         gPlayer.unk16 = 3;
         gPlayerActor.owner = (Actor *)o;
         gPlayer.releaseTimer = 0;
-        gPlayer.unk23 = 0;
+        gPlayer.letGoFrames = 0;
         gPlayer.ridden = (Actor *)o;
         if (flags & 0x20000) {
             gPlayer.rideSphere = sphere;
@@ -1599,7 +1597,7 @@ static void nmeUpdate(s32 idx) {
     f32 distXZ;
     f32 dy;
 
-    if (gNmes[idx].actor.unk22 != 0 && !(gNmes[idx].ai.flags & NME_FLAG_HELD)) {
+    if (gNmes[idx].actor.liveState != 0 && !(gNmes[idx].ai.flags & NME_FLAG_HELD)) {
         if (gNmes[idx].actor.kind == NME_CANNON) {
             if (((gNmes[idx].actor.spin.w > 0.0f) ? gNmes[idx].actor.spin.w : -gNmes[idx].actor.spin.w) <= 0.05) {
                 gNmes[idx].ai.effectTime[NME_EFFECT_STUN] = 1;
@@ -1622,13 +1620,13 @@ static void nmeUpdate(s32 idx) {
         if ((gNmes[idx].ai.flags & NME_FLAG_BALL_HITS) && (gNmes[idx].actor.flags & ACTOR_FLAG_TOUCHED_BALL)) {
             if (gBallState.kind == BALL_KIND_BOWLING) {
                 if (gBall.speed > 5.0f) {
-                    if (gBall.owner == NULL || (gPlayer.unk23 != 0 && gPlayerStats[PSTAT_HURT_FRAMES] == 0)) {
+                    if (gBall.owner == NULL || (gPlayer.letGoFrames != 0 && gPlayerStats[PSTAT_HURT_FRAMES] == 0)) {
                         nmeHit(&gNmes[idx]);
                     }
                 }
             }
         }
-        if (gNmes[idx].actor.unk22 != 0) {
+        if (gNmes[idx].actor.liveState != 0) {
             if (gNmes[idx].ai.effectTime[NME_EFFECT_SHRINK] != 0) {
                 nmeShrinkRibbons(&gNmes[idx]);
             } else if (gNmes[idx].ai.effectTime[NME_EFFECT_STUN] == 0) {
@@ -1664,7 +1662,7 @@ static void nmeUpdate(s32 idx) {
                     if (distXZ < 20.0f) {
                         gPlayerActor.owner = (Actor *)&gNmes[idx];
                         gPlayer.releaseTimer = 0;
-                        gPlayer.unk23 = 0;
+                        gPlayer.letGoFrames = 0;
                         playerSetState(PLAYER_STATE_RIDE);
                         animPlay(&gNmes[idx].actor, 5, 1, 0, 0.0f);
                         gNmes[idx].ai.effectTime[NME_EFFECT_STUN] = 0;
@@ -1698,14 +1696,14 @@ static void nmeUpdateFrogged(Nme *o) {
                 nmeChangeType(o, o->actor.kind);
                 nmeSetStep(o, 0, 1);
                 o->actor.anim->frame = 1.0f;
-                o->actor.pos.y = o->actor.pos.y + (nmeHitTop(o) - D_801EEB58);
+                o->actor.pos.y = o->actor.pos.y + (nmeHitTop(o) - gActBeh[58].sphereRadius);
             }
-        } else if (o->actor.scale.x < D_801F00A0 - 0.001) {
-            o->actor.scale.x = o->actor.scale.x + (D_801F00A0 - o->actor.scale.x) / 2.0f;
+        } else if (o->actor.scale.x < gNmeTypes[58].scale - 0.001) {
+            o->actor.scale.x = o->actor.scale.x + (gNmeTypes[58].scale - o->actor.scale.x) / 2.0f;
             o->actor.scale.y = o->actor.scale.x;
             o->actor.scale.z = o->actor.scale.x;
         } else {
-            o->actor.scale.x = o->actor.scale.y = o->actor.scale.z = D_801F00A0;
+            o->actor.scale.x = o->actor.scale.y = o->actor.scale.z = gNmeTypes[58].scale;
         }
     } else if (o->ai.effectTime[NME_EFFECT_FROG] < 0x32) {
         if (o->actor.scale.x < gNmeTypes[o->actor.kind].scale - 0.001) {
@@ -1767,7 +1765,7 @@ void nmeChangeType(Nme *o, s32 type) {
 }
 
 /* An enemy dies: its points, a garib if it carries one (into gNmeGaribGroup,
- * made on first use), the ball let go, unk22 = 2, and the type's death
+ * made on first use), the ball let go, liveState = 2, and the type's death
  * effects. The switch's blocks and fall-through are in the ROM's order
  * (notes/matching/nme.md). */
 void nmeKill(Nme *o) {
@@ -1823,7 +1821,7 @@ void nmeKill(Nme *o) {
         ballRelease(5);
         gBall.flags |= ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD;
     }
-    o->actor.unk22 = 2;
+    o->actor.liveState = 2;
     if (o->ai.effectTime[NME_EFFECT_FROG] != 0) {
         pclBurst(&o->actor.pos, 5, PCL_STAR);
         sfxPlayAt(0x45, &o->actor.pos, 0x64, 0x80);
@@ -1840,7 +1838,7 @@ void nmeKill(Nme *o) {
         bomb = bulletNew(BULLET_BOMB);
         bomb->act.pos = o->actor.pos;
         bomb->act.orient = gQuatIdentity;
-        bomb->act.timer = D_801F1A6C;
+        bomb->act.timer = gBombBlastFrames;
         bulletLink(bomb);
         break;
     case NME_SPANK:

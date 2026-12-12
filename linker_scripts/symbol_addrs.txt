@@ -1662,10 +1662,10 @@ gPcls = 0x802A2000; // size:0x8700
 // three tables offsets.
 gBulletSprites = 0x801F0280; // size:0xB0
 gBulletKinds = 0x801F0330; // size:0x1680
-D_801F19C0 = 0x801F19C0; // size:0x88
+gBulletPalette = 0x801F19C0; // size:0x88
 // An s16 at 2 mod 4 that src/game/player.c names: without this splat pins
 // it in undefined_syms_auto.txt over the definition.
-D_801F19B2 = 0x801F19B2; // defined:True
+gTongueMissFrames = 0x801F19B2; // defined:True
 
 // src/game/nmetype.c DEFINES its .data. Two s16 at 2 mod 4 it names, which
 // splat would otherwise pin over the definitions, and the size of the colour
@@ -1720,7 +1720,7 @@ sAimHighG = 0x801EF46D; // defined:True
 sAimHighB = 0x801EF46E; // defined:True
 sAimLongR = 0x801EF46F; // defined:True
 sAimLongB = 0x801EF471; // defined:True
-D_801EEC14 = 0x801EEC14; // size:0x2C
+gPlayerSquash = 0x801EEC14; // size:0x2C
 sPlayerStateTable = 0x801EEC44; // size:0x7E9
 
 // src/game/game.c's .data (notes/data/game.md). Its variables at
@@ -1975,3 +1975,5 @@ gSnSavedStatus = 0x801F5808; // defined:True
 gRelocBase = 0x80269F68; // defined:True
 gRelocNode = 0x8026A140; // defined:True
 gExplosionModel = 0x8029F0F0; // defined:True
+gTonguePath = 0x8029F398; // defined:True
+gActorSortList = 0x80269F70; // defined:True

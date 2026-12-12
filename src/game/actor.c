@@ -254,7 +254,7 @@ ActBeh gActBeh[59] = {
 u8 gPhysicsOn = 1;
 /* Selects actorCollideAndFall's ground-plane push-out and its slide on a
  * low-grip floor; nothing writes it. */
-static s32 D_801EEB64 = 1;
+static s32 sLowGripSlide = 1;
 /* The height of Glover's probe actor above him (physicsLateUpdate, player.c). */
 f32 gProbeHeight = 3.0f;
 
@@ -323,7 +323,7 @@ __inline void eulerToQuat(Quat *q, f32 *angles) {
 __inline s32 playerHoldsBall(void) {
     s16 state;
 
-    if (gPlayer.unk23 == 0 && gBall.owner == &gPlayerActor) {
+    if (gPlayer.letGoFrames == 0 && gBall.owner == &gPlayerActor) {
         state = gPlayerActor.stats->state;
         if (state == PLAYER_STATE_BALL || state == PLAYER_STATE_AIM_LONG) {
             return 1;
@@ -390,24 +390,24 @@ void actorListsInit(void) {
     gActors.sentinel.next = gActors.sentinel.prev = &gActors.sentinel;
     gPlaneActorList.count = 0;
     gPlaneActorList.sentinel.planeNext = gPlaneActorList.sentinel.planePrev = &gPlaneActorList.sentinel;
-    D_80269F70.count = 0;
-    D_80269F70.sentinel.sortNext = D_80269F70.sentinel.sortPrev = &D_80269F70.sentinel;
-    D_80269F70.sentinel.eyeDistSq = 0.0f;
+    gActorSortList.count = 0;
+    gActorSortList.sentinel.sortNext = gActorSortList.sentinel.sortPrev = &gActorSortList.sentinel;
+    gActorSortList.sentinel.eyeDistSq = 0.0f;
 }
 
 void actorSortInsert(Actor *actor) {
     Actor *at;
 
-    if (D_80269F70.count != 0) {
-        for (at = &D_80269F70.sentinel; at != D_80269F70.sentinel.sortPrev; at = at->sortNext) {
+    if (gActorSortList.count != 0) {
+        for (at = &gActorSortList.sentinel; at != gActorSortList.sentinel.sortPrev; at = at->sortNext) {
             if (actor->eyeDistSq < at->eyeDistSq) {
                 break;
             }
         }
     } else {
-        at = &D_80269F70.sentinel;
+        at = &gActorSortList.sentinel;
     }
-    D_80269F70.count += 1;
+    gActorSortList.count += 1;
     actor->sortNext = at;
     actor->sortPrev = at->sortPrev;
     at->sortPrev->sortNext = actor;
@@ -601,7 +601,7 @@ void platVelocityAt(Vec3f *out, Plat *plat, Vec3f *at, s32 store) {
     }
 }
 
-/* One frame of an actor: unlink it when unk22 is 2 (re-arming an enemy);
+/* One frame of an actor: unlink it when liveState is 2 (re-arming an enemy);
  * otherwise the squash pulse, the speed caps, the collision spheres eased to
  * their target radius, the ride on a platform (platCarry), warp triggers,
  * the move, gravity and collision (actorCollideAndFall), the slide down a
@@ -620,8 +620,8 @@ void actorUpdate(Actor *actor) {
     if (actor->pos.y < -10000.0f) {
         actor->pos.y = -10000.0f;
     }
-    if (actor->unk22 == 2) {
-        actor->unk22 = 0;
+    if (actor->liveState == 2) {
+        actor->liveState = 0;
         actorUnlink(actor);
         if (actor->stats != NULL && actor->stats->enemyIndex != -1 &&
             gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_FROG] != 0) {
@@ -632,7 +632,7 @@ void actorUpdate(Actor *actor) {
             nmeChangeType(&gNmes[actor->stats->enemyIndex], actor->kind);
             nmeSetStep(&gNmes[actor->stats->enemyIndex], 0, 1);
             actor->anim->frame = 1.0f;
-            actor->unk22 = 0;
+            actor->liveState = 0;
             actorUnlink(actor);
             gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_FROG] = 0;
         }
@@ -950,7 +950,7 @@ static s32 actorCollideAndFall(Actor *actor) {
             d = MAX(actor->vel.y - grav, minY);
             actor->vel.y = d;
         } else {
-            if (D_801EEB64 != 0) {
+            if (sLowGripSlide != 0) {
                 if (actor->col->planes[0] != NULL && gSurfTypes[actor->col->planes[0]->surf].grip < 1.0f) {
                     if (sqrtf(actor->vel.x * actor->vel.x + actor->vel.y * actor->vel.y + actor->vel.z * actor->vel.z) <
                         actor->beh->minSpeed) {
@@ -1013,7 +1013,7 @@ static s32 actorCollideAndFall(Actor *actor) {
             if (pushes == 0) {
                 return ret;
             }
-            if (D_801EEB64 != 0) {
+            if (sLowGripSlide != 0) {
                 vecXZAccScaled(&actor->vel, &push, 1.0 / (f32)pushes);
                 return ret;
             }
@@ -1672,7 +1672,7 @@ void physicsLateUpdate(void) {
     if (gPlayerActor.stats->state == 0xE) {
         vecXZCopy(&gPlayerActor.pos, &gBall.pos);
         vecXZCopy(&gPlayerActor.vel, &gBall.vel);
-        if (gBallState.unk104 == 0 && gPads[gPadPort].stickMag < 5.0f) {
+        if (gBallState.extraSphereFrames == 0 && gPads[gPadPort].stickMag < 5.0f) {
             VEC_SCALE_XZ(&gBall.vel, 0.7);
         }
         d = gBall.pos.y - 6.0 + gBall.col->spheres[0].radius;
@@ -1825,7 +1825,7 @@ s32 actorTouchWarp(Actor *actor, Plat *plat) {
                 gBall.stats->warpTimer = trig->shrinkFrames;
             } else {
                 if (trig->flags & TRIG_SWAP) {
-                    gPlayer.unk504 = trig->shrinkFrames + trig->growFrames;
+                    gPlayer.blendTimer = trig->shrinkFrames + trig->growFrames;
                     if (actor == &gPlayerActor) {
                         gBall.stats->warp = trig;
                         gBall.stats->warpTimer = trig->shrinkFrames + 1;

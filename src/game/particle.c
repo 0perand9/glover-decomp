@@ -295,7 +295,7 @@ Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, Spr *after, Pcl *reuse) {
     p->act.damping = p->act.beh->damping = gPclKinds[p->kind].damping;
     p->act.pos = *pos;
     p->act.prevPos = *pos;
-    p->act.unk22 = p->inUse = 1;
+    p->act.liveState = p->inUse = 1;
     p->act.timer = p->life = gPclKinds[p->kind].life + randInt(gPclKinds[p->kind].lifeRand);
     if (gPclSprites[p->kind].frames != NULL && gPclSprites[p->kind].frames->frames != NULL) {
         sprAnimStart(&p->spr, &gPclSprites[p->kind], p->life);
@@ -335,8 +335,8 @@ __inline void pclRetire(Pcl *p) {
         sprUnlink(&p->spr);
         actorUnlink(&p->act);
         p->inUse = 0;
-        if (p == gPlayer.unk518) {
-            gPlayer.unk518 = NULL;
+        if (p == gPlayer.ballCopy) {
+            gPlayer.ballCopy = NULL;
         }
         actorFreeBlocks(&p->act, ACTOR_PART_COL | ACTOR_PART_ANIM | ACTOR_PART_SHADOW | ACTOR_PART_STATS);
     }

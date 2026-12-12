@@ -306,16 +306,16 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             return;
         case -5:
             gNmes[(s32)step->arg.f - 1].actor.flags &= ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_WORLD);
-            gPlayer.unk3C0.owner = &gNmes[(s32)step->arg.f - 1].actor;
+            gPlayer.bladesActor.owner = &gNmes[(s32)step->arg.f - 1].actor;
             gNmes[(s32)step->arg.f - 1].actor.anim->frame = 184.0f;
             gNmes[(s32)step->arg.f - 1].actor.anim->speed = 0.0f;
             gNmes[(s32)step->arg.f - 1].actor.anim->seg = 5;
-            pos = &gPlayer.unk3C0.pos;
+            pos = &gPlayer.bladesActor.pos;
             break;
         case -4:
             gNmes[(s32)step->arg.f - 1].actor.flags |= ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_WORLD;
-            gPlayer.unk3C0.owner = &gPlayerActor;
-            pos = &gPlayer.unk3C0.pos;
+            gPlayer.bladesActor.owner = &gPlayerActor;
+            pos = &gPlayer.bladesActor.pos;
             pclBurst(pos, 5, PCL_STAR);
             break;
         case CAMEO_TARGET_CAMERA:
@@ -464,7 +464,7 @@ void presentUpdate(void) {
     gCamera.sideLeadOn = 0;
     if (gPlayerActor.stats != NULL) {
         if (gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND && gPlayer.stateFrames == 8) {
-            D_801EFCFC = 0;
+            gBallInactive = 0;
             gBall.pos.x = gPlayerActor.pos.x;
             gBall.pos.y = gPlayerActor.pos.y - 0.5;
             gBall.pos.z = gPlayerActor.pos.z;

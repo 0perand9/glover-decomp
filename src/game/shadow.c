@@ -398,7 +398,7 @@ void platShadowsCreate(void) {
     Plat *platform;
     Footprint *shadow;
 
-    for (platform = gPlatList.sentinel.unk00; platform != &gPlatList.sentinel; platform = platform->unk00) {
+    for (platform = gPlatList.sentinel.next; platform != &gPlatList.sentinel; platform = platform->next) {
         if (platform->rest != NULL) {
             pos = platform->act.pos;
             pos.y -= findFloor(&pos, &poly, &floorPlat, NULL) - 1.5;
@@ -498,7 +498,7 @@ Pool *waterFind(s32 id);
 /* The shadow pass: binds the shadow picture (gTexShadow, an IA16 block
  * load) and draws a shadow quad (shadowDraw) under every bullet, every
  * actor, the player again over the water and the platforms above it in
- * level 0x18, every garib, the actor at gPlayer.unk518 and every tip. A
+ * level 0x18, every garib, the actor at gPlayer.ballCopy and every tip. A
  * shadow's alpha moves towards alphaTo by alphaStep a frame (the garibs' by
  * 10); actors of kinds 3..0x3A and the garibs lose their shadow beyond 570
  * units, and nothing further than 600 is drawn but the player and the ball.
@@ -578,7 +578,7 @@ void shadowsDraw(void) {
         if (gModeFrames > 0) {
             up.x = up.z = 0.0f;
             up.y = 1.0f;
-            for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
+            for (plat = gPlatList.sentinel.next; plat != &gPlatList.sentinel; plat = plat->next) {
                 if (plat->act.pos.y > water->actor->pos.y) {
                     shadowDraw(&plat->act.pos, &plat->act.shadow->ground->n, 30.0f, plat->act.pos.y - water->actor->pos.y, 200,
                                   (Vtx *)&plat->act.shadow->quad, &gUpAxisAngle.xyz);
@@ -606,21 +606,21 @@ void shadowsDraw(void) {
             }
         }
     }
-    if (gPlayer.unk518 != NULL) {
-        if (gPlayer.unk518->act.shadow->groundDist != -1.0f) {
-            shadowDraw(&gPlayer.unk518->act.pos, &gPlayer.unk518->act.shadow->ground->n, gBall.radius * 0.85,
-                          gPlayer.unk518->act.shadow->groundDist, 0xFF, (Vtx *)&gShadQuad, &gUpAxisAngle.xyz);
+    if (gPlayer.ballCopy != NULL) {
+        if (gPlayer.ballCopy->act.shadow->groundDist != -1.0f) {
+            shadowDraw(&gPlayer.ballCopy->act.pos, &gPlayer.ballCopy->act.shadow->ground->n, gBall.radius * 0.85,
+                          gPlayer.ballCopy->act.shadow->groundDist, 0xFF, (Vtx *)&gShadQuad, &gUpAxisAngle.xyz);
         }
     }
     for (tip = gTipList.sentinel.prev; tip != &gTipList.sentinel; tip = tip->prev) {
-        shadowDraw(&tip->pos, &tip->plane->n, 10.0f, tip->height, tip->unk2C, (Vtx *)&gShadQuad, &gUpAxisAngle.xyz);
+        shadowDraw(&tip->pos, &tip->plane->n, 10.0f, tip->height, tip->shadowAlpha, (Vtx *)&gShadQuad, &gUpAxisAngle.xyz);
     }
 }
 
 
 /* Re-probes the ground under everything near enough to matter (360000 is
  * 600 squared): bullets, actors (the two players always), the blob nodes, and
- * the actor at gPlayer.unk518. Skipped from level 0x2E on. */
+ * the actor at gPlayer.ballCopy. Skipped from level 0x2E on. */
 void shadowsProbe(void) {
     Bullet *b;
     Actor *a;
@@ -654,9 +654,9 @@ void shadowsProbe(void) {
             }
         }
     }
-    if (gPlayer.unk518 != NULL) {
-        gPlayer.unk518->act.shadow->groundDist =
-            findFloor(&gPlayer.unk518->act.pos, &gPlayer.unk518->act.shadow->ground, &plat, NULL);
+    if (gPlayer.ballCopy != NULL) {
+        gPlayer.ballCopy->act.shadow->groundDist =
+            findFloor(&gPlayer.ballCopy->act.pos, &gPlayer.ballCopy->act.shadow->ground, &plat, NULL);
     }
 }
 

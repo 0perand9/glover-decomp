@@ -12,7 +12,7 @@
 /* Blur: one definition for 2 files (80182090, 80179810). The text is src/game/landload.c's. */
 struct Blur {
     /* 0x000 */ u8  unk000[0x577];
-    /* 0x577 */ u8  unk577;
+    /* 0x577 */ u8  idleFrames;
     /* 0x578 */ f32 unk578;
     /* 0x57C */ u8  unk57C[4];
 };
@@ -39,8 +39,8 @@ void landRead(void *dst, u8 **pp, s32 n);
 
 extern Vec3f gBallStart;
 extern Vec3f gSavedBallPos;
-extern s32 D_801EFCF8;
-extern s32 D_801EFCFC;
+extern s32 gBallTaken;
+extern s32 gBallInactive;
 extern s32 gSavedBallLevel;
 
 /* The shared buffer every file formats its debug output into; the result

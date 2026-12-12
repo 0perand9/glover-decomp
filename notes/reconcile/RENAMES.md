@@ -677,3 +677,11 @@ halves of `gGfxTaskPtrs[2 * GFX_TASKS]` / `gGfxTaskRecords[2 * GFX_TASKS]`;
 their interior labels stay in src/bss_unowned.s (symcheck keeps every
 object-defined name).
 sched.c: D_801F47B8 retired (osViModeTable[i].fldRegs[0] through a file-local ModeEntry laid out as OSViMode; ModeInfo's members take OSViFieldRegs' names).
+
+Naming round 3, group B (feat/names-b, 2026-12-12): player.tsv, physics.tsv,
+enemies.tsv and world.tsv, the blocks headed "round 3". Shared declarations
+renamed in include/player.h, ball.h, bullet.h, landload.h, worldobj.h,
+actor.h, draw.h and debug.h; every user by rename.py. The frog form's
+tongue (player state 44) is named in player.c and bullet.c (gTongue,
+gTonguePath, gTongueOutFrames, ...); D_801EFCFC/D_801EFCF8 are
+gBallInactive/gBallTaken.

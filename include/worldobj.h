@@ -16,8 +16,8 @@
 /* Quake: one definition for 5 files (8012C5E0, 80165340, 80197360, 8019A990, 801B7B40). The text is src/game/worldobj.c's. */
 struct Quake {
     /* 0x00 */ s32 timer;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
+    /* 0x04 */ s16 ampEnd;
+    /* 0x06 */ s16 ampStart;
     /* 0x08 */ s32 phase;
     /* 0x0C */ f32 rate;
     /* 0x10 */ s32 flags;
@@ -110,7 +110,7 @@ struct Tip {
     /* 0x20 */ f32   height;
     /* 0x24 */ struct ObjPlane *plane;
     /* 0x28 */ u8    pad28[4];
-    /* 0x2C */ u8    unk2C;          /* the shadow's opacity: lbu at 0x801A84D8 */
+    /* 0x2C */ u8    shadowAlpha;          /* the shadow's opacity: lbu at 0x801A84D8 */
     /* 0x2D */ u8    unk2D;
     /* 0x2E */ u8    pad2E[0x4A];
     /* 0x78 */ Spr   spr;
@@ -157,10 +157,10 @@ struct TipList {
  * two alphas. worldobj.c called it Seg, a name five other files use for
  * records of their own. */
 struct BlurSeg {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ u8    unk18;
-    /* 0x19 */ u8    unk19;
+    /* 0x00 */ Vec3f endA;
+    /* 0x0C */ Vec3f endB;
+    /* 0x18 */ u8    alphaA;
+    /* 0x19 */ u8    alphaB;
 }; /* 0x1C */
 
 /* The motion-blur trail, "Blur" to its allocator, and a node of the list at
@@ -177,16 +177,16 @@ struct BlurSeg {
 struct BlurTrail {
     /* 0x000 */ struct BlurTrail *prev;
     /* 0x004 */ struct BlurTrail *next;
-    /* 0x008 */ BlurSeg unk008[15];
-    /* 0x1B0 */ Vtx unk1B0[2][30];
-    /* 0x570 */ u8 unk570;
-    /* 0x571 */ u8 unk571;
-    /* 0x572 */ u8 unk572;
-    /* 0x573 */ u8 unk573;
-    /* 0x574 */ u8 unk574;
-    /* 0x575 */ u8 unk575;
-    /* 0x576 */ u8 unk576;
-    /* 0x577 */ u8 unk577;
+    /* 0x008 */ BlurSeg segs[15];
+    /* 0x1B0 */ Vtx vtx[2][30];
+    /* 0x570 */ u8 vtxBuf;
+    /* 0x571 */ u8 alphaA;
+    /* 0x572 */ u8 alphaB;
+    /* 0x573 */ u8 fadeA;
+    /* 0x574 */ u8 fadeB;
+    /* 0x575 */ u8 head;
+    /* 0x576 */ u8 tail;
+    /* 0x577 */ u8 idleFrames;
 }; /* 0x578 */
 
 /* The trails' registry, 0x802AA9E0 (worldobj.c). */
@@ -232,8 +232,8 @@ extern s16 gTipHint;
 
 extern Quake gQuake;
 
-/* The hint panel: D_802AA720, D_802AA828 and D_802AA8A0. */
-extern ScreenSpr D_802AA720;
+/* The hint panel: gTipPicSpr, gTipPaneSpr and gTipPromptSpr. */
+extern ScreenSpr gTipPicSpr;
 
 extern s32 gBuzzerPhase;
 
@@ -243,8 +243,8 @@ extern s32 gBuzzerPhase;
 extern Texture *gTipSprites[2];
 
 extern BuzzerList gBuzzerList;
-extern ScreenSpr D_802AA828;
-extern ScreenSpr D_802AA8A0;
+extern ScreenSpr gTipPaneSpr;
+extern ScreenSpr gTipPromptSpr;
 extern TipList gTipList;
 /* Four bytes nothing references, between the TipList and the hint table
  * (worldobj.c defines them as an unknown; see its note). */

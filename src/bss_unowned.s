@@ -287,7 +287,11 @@ dlabel D_80269F58
 dlabel D_80269F5C
     .space 0xC
 dlabel gRelocBase
-    .space 0x18
+    .space 0x8
+/* actor.c's third actor list (sortNext/sortPrev), 0xE8 bytes; the labels
+ * below inside it are its fields as splat saw them. */
+dlabel gActorSortList
+    .space 0x10
 dlabel D_80269F80
     .space 0x4
 dlabel D_80269F84
@@ -697,7 +701,7 @@ dlabel D_8029F204
 
 /* 0x8029F398-0x8029F430, behind bullet.c */
 .section .bss.8029F398, "wa", @nobits
-dlabel D_8029F398
+dlabel gTonguePath
     .space 0x4
 dlabel D_8029F39C
     .space 0x4

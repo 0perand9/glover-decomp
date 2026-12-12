@@ -495,9 +495,9 @@ static void freeLevel2(s32 all) {
     for (i = 0; i < 11; i++) {
         screenSprFree(&gPadSprites[i]);
     }
-    screenSprFree(&D_802AA720);
-    screenSprFree(&D_802AA828);
-    screenSprFree(&D_802AA8A0);
+    screenSprFree(&gTipPicSpr);
+    screenSprFree(&gTipPaneSpr);
+    screenSprFree(&gTipPromptSpr);
     screenSprFree(&D_801F92F8);
     fgObjsFree();
     for (i = 0; i < 5; i++) {
@@ -643,8 +643,8 @@ static void freeLevel2(s32 all) {
         bulletNext = bullet->prev;
         bulletFree(bullet);
     }
-    for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = platNext) {
-        platNext = plat->unk00;
+    for (plat = gPlatList.sentinel.next; plat != &gPlatList.sentinel; plat = platNext) {
+        platNext = plat->next;
         platDestroy(plat, 0);
     }
     for (spr = gSprs.sentinel.next; spr != &gSprs.sentinel; spr = sprNext) {
@@ -683,8 +683,8 @@ void loadLevel(s32 level) {
     gStatMtxBuilt = 0;
     sEndingTick = 0;
     gPlayerStats[PSTAT_GARIBS] = 0;
-    D_8029F5D0 = 0;
-    D_8029F968 = 0;
+    gGblBtPalWord = 0;
+    gGblBtTexWord = 0;
     gGameState[0].level = level;
     gCheatsOn &= ~(CHEAT_BIT(CHEAT_ENEMY_BALL) | CHEAT_BIT(CHEAT_LOW_GRAVITY) | CHEAT_BIT(CHEAT_BIG_BALL) |
                    CHEAT_BIT(CHEAT_FISH_EYE) | CHEAT_BIT(CHEAT_FROGGY));
@@ -722,8 +722,8 @@ void loadLevel(s32 level) {
     texFind(&gTipSprites[0], crcString("mrtip.bmp"), 1);
     texFind(&gTipSprites[1], crcString("mrtip2.bmp"), 1);
     texFind(&gTexGlovePrint, crcString("gloveprnt.bmp"), 1);
-    screenObjInit(&D_802AA720, "mrtip.bmp", 0, 0, 0, 1);
-    screenObjInit(&D_802AA828, "tippane.bmp", 0, 0, 0, 1);
+    screenObjInit(&gTipPicSpr, "mrtip.bmp", 0, 0, 0, 1);
+    screenObjInit(&gTipPaneSpr, "tippane.bmp", 0, 0, 0, 1);
     gGameState[0].world = levelGetWorld(gGameState[0].level);
     if (gGameState[0].level < LEVEL_INTRO) {
         if (gGameState[0].level == LEVEL_WAYROOM) {
@@ -2221,7 +2221,7 @@ void levelTransition(void) {
                     sfxPlayAt(0xA5, &gPlayerActor.pos, 100, 0x8C);
                     pclBurst(&gBall.pos, 5, PCL_STAR);
                     gBall.alpha = 0;
-                    func_801B13CC();
+                    ballLetGo();
                     gBall.pos.y = -8000.0f;
                     gBall.flags &= ~ACTOR_FLAG_GRAVITY;
                 }
@@ -2371,7 +2371,7 @@ void levelTransition(void) {
             if (gSaveSlots[gSaveSlotIndex].hubLevelEarned == 0) {
                 gSaveSlots[gSaveSlotIndex].hubLevelEarned = 1;
             }
-            if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
+            if (gBall.owner != &gPlayerActor && gBallInactive == 0) {
                 gSavedBallPos = gBall.pos;
                 gSavedBallLevel = gGameState[0].prevLevel;
             } else {
@@ -2381,11 +2381,11 @@ void levelTransition(void) {
         case EXIT_TO_HUB:
             if (gGameState[0].level == LEVEL_WAYROOM) {
                 if (gBall.owner != &gPlayerActor) {
-                    if (D_801EFCFC == 0) {
+                    if (gBallInactive == 0) {
                         gSavedBallLevel = LEVEL_WAYROOM;
                         gSavedBallPos = gBall.pos;
                     }
-                } else if (D_801EFCFC == 0) {
+                } else if (gBallInactive == 0) {
                     gSavedBallLevel = -1;
                 }
             }
@@ -2410,7 +2410,7 @@ void levelTransition(void) {
             gGameState[0].prevWorld = gGameState[0].world;
             gGameState[0].level = LEVEL_WAYROOM;
             gGameState[0].world = WORLD_ATLANTIS;
-            if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
+            if (gBall.owner != &gPlayerActor && gBallInactive == 0) {
                 gSavedBallPos = gBall.pos;
                 gSavedBallLevel = gGameState[0].prevLevel;
             } else if (gSavedBallLevel != LEVEL_WAYROOM) {
@@ -2423,7 +2423,7 @@ void levelTransition(void) {
             gGameState[0].prevWorld = gGameState[0].world;
             gGameState[0].level = LEVEL_WAYROOM;
             gGameState[0].world = WORLD_CARNIVAL;
-            if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
+            if (gBall.owner != &gPlayerActor && gBallInactive == 0) {
                 gSavedBallPos = gBall.pos;
                 gSavedBallLevel = gGameState[0].prevLevel;
             } else if (gSavedBallLevel != LEVEL_WAYROOM) {
@@ -2436,7 +2436,7 @@ void levelTransition(void) {
             gGameState[0].prevWorld = gGameState[0].world;
             gGameState[0].level = LEVEL_WAYROOM;
             gGameState[0].world = WORLD_PIRATES;
-            if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
+            if (gBall.owner != &gPlayerActor && gBallInactive == 0) {
                 gSavedBallPos = gBall.pos;
                 gSavedBallLevel = gGameState[0].prevLevel;
             } else if (gSavedBallLevel != LEVEL_WAYROOM) {
@@ -2449,7 +2449,7 @@ void levelTransition(void) {
             gGameState[0].prevWorld = gGameState[0].world;
             gGameState[0].level = LEVEL_WAYROOM;
             gGameState[0].world = WORLD_PREHIST;
-            if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
+            if (gBall.owner != &gPlayerActor && gBallInactive == 0) {
                 gSavedBallPos = gBall.pos;
                 gSavedBallLevel = gGameState[0].prevLevel;
             } else if (gSavedBallLevel != LEVEL_WAYROOM) {
@@ -2462,7 +2462,7 @@ void levelTransition(void) {
             gGameState[0].prevWorld = gGameState[0].world;
             gGameState[0].level = LEVEL_WAYROOM;
             gGameState[0].world = WORLD_FEAR;
-            if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
+            if (gBall.owner != &gPlayerActor && gBallInactive == 0) {
                 gSavedBallPos = gBall.pos;
                 gSavedBallLevel = gGameState[0].prevLevel;
             } else if (gSavedBallLevel != LEVEL_WAYROOM) {
@@ -2475,7 +2475,7 @@ void levelTransition(void) {
             gGameState[0].prevWorld = gGameState[0].world;
             gGameState[0].level = LEVEL_WAYROOM;
             gGameState[0].world = WORLD_SPACE;
-            if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
+            if (gBall.owner != &gPlayerActor && gBallInactive == 0) {
                 gSavedBallPos = gBall.pos;
                 gSavedBallLevel = gGameState[0].prevLevel;
             } else if (gSavedBallLevel != LEVEL_WAYROOM) {
@@ -2551,7 +2551,7 @@ void levelExitObjUpdate(Plat *o) {
             colourPuffSpawn(&at, &spark, 1.0f);
         }
     }
-    if (D_801EFCFC == 0 && gGameState[0].world == WORLD_HUB && gGameState[0].level != LEVEL_CAVE && gGameState[0].level != LEVEL_ASSAULT_COURSE &&
+    if (gBallInactive == 0 && gGameState[0].world == WORLD_HUB && gGameState[0].level != LEVEL_CAVE && gGameState[0].level != LEVEL_ASSAULT_COURSE &&
         gSaveSlots[gSaveSlotIndex].hubLevelEarned != gSaveSlots[gSaveSlotIndex].hubLevel && o->exitKind != EXIT_TO_CAVE && o->exitKind != EXIT_TO_ASSAULT_COURSE &&
         gGameState[0].worldDone[o->exitKind - 5] == 0) {
         return;
@@ -2599,7 +2599,7 @@ void levelExitObjUpdate(Plat *o) {
     } else if (gExitWalkTimer == 0 && (gGameState[0].exitFlags & EXIT_FLAG_PENDING) == 0 &&
                vec3Dist(pos, &o->act.pos) < o->act.radius) {
         if (o->exitKind == EXIT_TO_ASSAULT_COURSE || gGameState[0].level == LEVEL_WAYROOM || gGameState[0].level == LEVEL_ATLANTIS_BONUS ||
-            (o->exitKind == EXIT_TO_HUB && (gSaveSlots[gSaveSlotIndex].hubLevel == gSaveSlots[gSaveSlotIndex].hubLevelEarned || D_801EFCFC != 0)) ||
+            (o->exitKind == EXIT_TO_HUB && (gSaveSlots[gSaveSlotIndex].hubLevel == gSaveSlots[gSaveSlotIndex].hubLevelEarned || gBallInactive != 0)) ||
             (o->exitKind != EXIT_TO_HUB && (playerHoldsBall() != 0 || gBall.owner == &gPlayerActor))) {
             if ((o->exitKind == EXIT_LEVEL_DONE || gGameState[0].level == LEVEL_ASSAULT_COURSE) && gGameState[0].level != LEVEL_SPACE_BOSS_1 &&
                 gGameState[0].level != LEVEL_ATLANTIS_3 && gGameState[0].level != LEVEL_CARNIVAL_1) {
@@ -2623,14 +2623,14 @@ void levelExitObjUpdate(Plat *o) {
     if (gBall.owner != &gPlayerActor && playerHoldsBall() == 0) {
         if ((o->exitKind == EXIT_TO_CAVE || o->exitKind == EXIT_PORTAL_ATLANTIS || o->exitKind == EXIT_PORTAL_CARNIVAL || o->exitKind == EXIT_PORTAL_PIRATES || o->exitKind == EXIT_PORTAL_PREHIST ||
              o->exitKind == EXIT_PORTAL_FEAR || o->exitKind == EXIT_PORTAL_SPACE) &&
-            (gGameState[0].exitFlags & EXIT_FLAG_PENDING) == 0 && D_801EFCFC != 2 &&
+            (gGameState[0].exitFlags & EXIT_FLAG_PENDING) == 0 && gBallInactive != 2 &&
             vec3Dist(&gBall.pos, &o->act.pos) < o->act.radius) {
             pclSpawn(PCL_POPB, &gBall.pos, &gVec3Zero, 0, 0);
             pclBurst(&gBall.pos, 5, PCL_STAR);
             gBall.pos.x = 0.0f;
             gBall.pos.y = -5000.0f;
             gBall.pos.z = 0.0f;
-            D_801EFCFC = 2;
+            gBallInactive = 2;
             if (o->exitKind == EXIT_TO_CAVE) {
                 gSavedBallLevel = LEVEL_CAVE;
             } else {
@@ -2741,7 +2741,7 @@ void gameOverUpdate(void) {
             bullet = bulletNew(BULLET_BOMB);
             bullet->act.pos = gPlayerActor.pos;
             bullet->act.orient = gQuatIdentity;
-            bullet->act.timer = D_801F1A6C;
+            bullet->act.timer = gBombBlastFrames;
             bulletLink(bullet);
         } else if (gGameOverTick < 40) {
             gGameOverTick++;
@@ -2803,7 +2803,7 @@ void gameOverUpdate(void) {
 
 
 /* What caveUpdate reaches: D_8029F458's record, whose two words are copied
- * through D_8029F45C and D_8029FA5C every frame, and the ball's carry speed. */
+ * through gCballTexWord and gCballPalWord every frame, and the ball's carry speed. */
 typedef struct Unk8029F458 {
     /* 0x00 */ u8  pad00[0x1C];
     /* 0x1C */ s32 pixels;
@@ -2839,8 +2839,8 @@ static void caveUpdate(void) {
     }
     ballTextureMixKind(BALL_KIND_CBALL);
     ballBlendPalette(BALL_KIND_CBALL, BALL_KIND_NORMAL, 1.0f);
-    *D_8029F45C = D_8029F458->pixels;
-    *D_8029FA5C = D_8029F458->palette;
+    *gCballTexWord = D_8029F458->pixels;
+    *gCballPalWord = D_8029F458->palette;
     if (gPlayerActor.anim->seg == 0x17) {
         actorSteerAngle(&gPlayerActor, STEER_HALF);
         eulerToQuat(&gPlayerActor.orient, &gPlayerActor.rot.x);
@@ -2898,7 +2898,7 @@ static void caveUpdate(void) {
     }
     if (gSaveSlots[gSaveSlotIndex].hubLevel < gSaveSlots[gSaveSlotIndex].hubLevelEarned) {
         if (gBall.pos.z < 500.0f || gModeFrames >= 0x47) {
-            if (D_801EFCFC == 0) {
+            if (gBallInactive == 0) {
                 if (gGameState[0].caveStep == 0) {
                     gGameState[0].caveStep = 1;
                     gBall.flags &= ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD);
@@ -2908,7 +2908,7 @@ static void caveUpdate(void) {
                         playerSetState(9);
                     }
                     gBall.owner = &gPlayerActor;
-                    gPlayer.unk23 = 0;
+                    gPlayer.letGoFrames = 0;
                     gBallState.ownerTimer = 0;
                 } else {
                     playerLockInput(2000);
@@ -2978,7 +2978,7 @@ static void caveUpdate(void) {
                             gSaveSlots[gSaveSlotIndex].hubLevel++;
                             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
                             gBall.col->spheres[0].targetRadius *= 2.0f;
-                            D_801EFCF8 = 0;
+                            gBallTaken = 0;
                             gBall.pos.x = 0.0f;
                             gBall.pos.y = -5000.0f;
                             gBall.pos.z = 300.0f;
@@ -2986,7 +2986,7 @@ static void caveUpdate(void) {
                             p = platFind(gSaveSlots[gSaveSlotIndex].hubLevel);
                             p->act.pos.y = -30.0f;
                             gBallStart = gBall.pos;
-                            D_801EFCFC = 2;
+                            gBallInactive = 2;
                             sCavePlatsUp++;
                             polysFromMesh(p->act.model->root->mesh, &p->act.pos, p->act.planes, &p->act.scale, &p->act.orient, 1);
                             gPlayer.inputLock = 1;
@@ -3097,7 +3097,7 @@ void pauseMenuUpdate(void) {
              gGameState[0].level != LEVEL_PREHIST_BONUS && gGameState[0].level != LEVEL_FEAR_BONUS && gGameState[0].level != LEVEL_SPACE_BONUS &&
              (gPlayerActor.col->onGround != 0 || gBall.owner == &gPlayerActor) &&
              gPlayer.deathTimer == 0 && gBallState.lostTimer == 0 &&
-             (D_801EFCFC != 0 || gBall.col->onGround != 0 ||
+             (gBallInactive != 0 || gBall.col->onGround != 0 ||
               ((gBall.flags & 0x200000) && gBall.stats->waterState != WATER_OUT)))) {
             sPauseLineOn[0] = 1;
             sPauseLines[sPauseLineCount++] = PAUSE_LINE_CHECKPOINT;
@@ -3125,29 +3125,29 @@ void pauseMenuUpdate(void) {
         sPausePrompt = PAUSE_PROMPT_NONE;
         gWorldFrozen = 1;
         sPauseCursor = 0;
-        D_802AA828.x = D_802AA828.y = D_802AA720.x = D_802AA720.y = 0.0f;
-        screenSprLink(&D_802AA828);
-        D_802AA720.scaleX = 0;
-        D_802AA720.scaleY = 0;
-        D_802AA828.scaleX = 0;
-        D_802AA828.scaleY = 0;
-        D_802AA828.a = 200;
-        D_802AA828.r = 0;
-        D_802AA828.g = 200;
-        D_802AA828.b = 0;
+        gTipPaneSpr.x = gTipPaneSpr.y = gTipPicSpr.x = gTipPicSpr.y = 0.0f;
+        screenSprLink(&gTipPaneSpr);
+        gTipPicSpr.scaleX = 0;
+        gTipPicSpr.scaleY = 0;
+        gTipPaneSpr.scaleX = 0;
+        gTipPaneSpr.scaleY = 0;
+        gTipPaneSpr.a = 200;
+        gTipPaneSpr.r = 0;
+        gTipPaneSpr.g = 200;
+        gTipPaneSpr.b = 0;
         sPauseAlpha = 0;
         sPauseCheckpointCount = 0;
         D_801E7660 = 0.5f;
-        for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+        for (p = gPlatList.sentinel.next; p != &gPlatList.sentinel; p = p->next) {
             if (p->rest != NULL && (p->rest->armed == 0 || (gCheatsOn & CHEAT_BIT(CHEAT_CHECKPOINTS)))) {
-                if (gPlayer.unk508 == p) {
+                if (gPlayer.restPlat == p) {
                     sPauseCheckpoint = sPauseCheckpointCount;
                 }
                 sPauseCheckpointCount++;
             }
         }
         sPauseRepeat = 0;
-        sPauseCheckpointPlat = gPlayer.unk508;
+        sPauseCheckpointPlat = gPlayer.restPlat;
     }
     if (sPauseTick > 6 && sPauseTick < 1000 && levelIsBonus() == 0 && gGameState[0].level != LEVEL_SPACE_BOSS_2 &&
         cheatEnterUpdate() != 0) {
@@ -3168,7 +3168,7 @@ void pauseMenuUpdate(void) {
                 sPauseRepeat = 5;
                 p = &gPlatList.sentinel;
                 for (i = 0; i < sPauseCheckpoint + 1; i++) {
-                    for (p = p->unk00; p != &gPlatList.sentinel; p = p->unk00) {
+                    for (p = p->next; p != &gPlatList.sentinel; p = p->next) {
                         if (p->rest != NULL && (p->rest->armed == 0 || (gCheatsOn & CHEAT_BIT(CHEAT_CHECKPOINTS)))) {
                             break;
                         }
@@ -3182,7 +3182,7 @@ void pauseMenuUpdate(void) {
                 sPauseRepeat = 5;
                 p = &gPlatList.sentinel;
                 for (i = 0; i < sPauseCheckpoint + 1; i++) {
-                    for (p = p->unk00; p != &gPlatList.sentinel; p = p->unk00) {
+                    for (p = p->next; p != &gPlatList.sentinel; p = p->next) {
                         if (p->rest != NULL && (p->rest->armed == 0 || (gCheatsOn & CHEAT_BIT(CHEAT_CHECKPOINTS)))) {
                             break;
                         }
@@ -3196,24 +3196,24 @@ void pauseMenuUpdate(void) {
         sPauseRepeat--;
     }
     if (sPauseTick < 6) {
-        D_802AA720.x += 26.0f;
-        D_802AA720.y += 18.0f;
-        D_802AA720.scaleX += 0xE9;
-        D_802AA720.scaleY += (sPauseLineCount * 0x80 + 0x200) / 6;
-        D_802AA828.x += 26.0f;
-        D_802AA828.y += 18.0f;
-        D_802AA828.scaleX += 0x3A5;
-        D_802AA828.scaleY += (sPauseLineCount * 0x80 + 0x200) * 4 / 6;
+        gTipPicSpr.x += 26.0f;
+        gTipPicSpr.y += 18.0f;
+        gTipPicSpr.scaleX += 0xE9;
+        gTipPicSpr.scaleY += (sPauseLineCount * 0x80 + 0x200) / 6;
+        gTipPaneSpr.x += 26.0f;
+        gTipPaneSpr.y += 18.0f;
+        gTipPaneSpr.scaleX += 0x3A5;
+        gTipPaneSpr.scaleY += (sPauseLineCount * 0x80 + 0x200) * 4 / 6;
     } else if (sPauseTick < 12) {
         sPauseAlpha += 0x2A;
-        D_802AA720.x = 160.0f;
-        D_802AA720.y = 110.0f;
-        D_802AA720.scaleX = 0x578;
-        D_802AA720.scaleY = sPauseLineCount * 0x80 + 0x200;
-        D_802AA828.x = 160.0f;
-        D_802AA828.y = 110.0f;
-        D_802AA828.scaleX = 0x15E0;
-        D_802AA828.scaleY = (sPauseLineCount * 0x80 + 0x200) * 4;
+        gTipPicSpr.x = 160.0f;
+        gTipPicSpr.y = 110.0f;
+        gTipPicSpr.scaleX = 0x578;
+        gTipPicSpr.scaleY = sPauseLineCount * 0x80 + 0x200;
+        gTipPaneSpr.x = 160.0f;
+        gTipPaneSpr.y = 110.0f;
+        gTipPaneSpr.scaleX = 0x15E0;
+        gTipPaneSpr.scaleY = (sPauseLineCount * 0x80 + 0x200) * 4;
     }
     y = sPauseTitleY;
     textSetFont(TEXT_FONT_BIG);
@@ -3313,8 +3313,8 @@ void pauseMenuUpdate(void) {
                     sPausePrompt = PAUSE_PROMPT_YES;
                 }
             } else {
-                gPlayer.unk508 = sPauseCheckpointPlat;
-                gPlayer.unk508->rest->countdown = 0x41;
+                gPlayer.restPlat = sPauseCheckpointPlat;
+                gPlayer.restPlat->rest->countdown = 0x41;
                 if (sPauseCheckpointPlat->rest->armed != 0) {
                     sPauseCheckpointPlat->rest->camPos = sPauseCheckpointPlat->act.pos;
                     sPauseCheckpointPlat->rest->camPos.z += 100.0f;
@@ -3380,14 +3380,14 @@ void pauseMenuUpdate(void) {
         sPauseAlpha -= 0x2A;
     }
     if (sPauseTick >= 1007) {
-        D_802AA720.x += 26.0f;
-        D_802AA720.y += 20.0f;
-        D_802AA720.scaleX -= 0xE9;
-        D_802AA720.scaleY -= (sPauseLineCount * 0x80 + 0x200) / 6;
-        D_802AA828.x += 26.0f;
-        D_802AA828.y += 20.0f;
-        D_802AA828.scaleX -= 0x3A5;
-        D_802AA828.scaleY -= (sPauseLineCount * 0x80 + 0x200) * 4 / 6;
+        gTipPicSpr.x += 26.0f;
+        gTipPicSpr.y += 20.0f;
+        gTipPicSpr.scaleX -= 0xE9;
+        gTipPicSpr.scaleY -= (sPauseLineCount * 0x80 + 0x200) / 6;
+        gTipPaneSpr.x += 26.0f;
+        gTipPaneSpr.y += 20.0f;
+        gTipPaneSpr.scaleX -= 0x3A5;
+        gTipPaneSpr.scaleY -= (sPauseLineCount * 0x80 + 0x200) * 4 / 6;
         sPauseAlpha = 0;
         gCheatCodeLen = 0;
         memFill(gCheatCode, 0xFF, 8);
@@ -3395,8 +3395,8 @@ void pauseMenuUpdate(void) {
     if (sPauseTick == 1012) {
         gPaused = 0;
         gWorldFrozen = 0;
-        screenSprUnlink(&D_802AA720);
-        screenSprUnlink(&D_802AA828);
+        screenSprUnlink(&gTipPicSpr);
+        screenSprUnlink(&gTipPaneSpr);
         sPauseTick = 0;
     }
     if (sPausePrompt == PAUSE_PROMPT_NONE) {
@@ -4352,15 +4352,15 @@ static void introUpdate(void) {
     if (nmeAnimPassed(831.0f, a) != 0 || nmeAnimPassed(841.0f, a) != 0 || nmeAnimPassed(851.0f, a) != 0) {
         sIntroFireballs[sIntroFireballCount] = bulletNew(0);
         sIntroFireballs[sIntroFireballCount]->effect = -1;
-        sIntroFireballs[sIntroFireballCount]->unk163 = -1;
+        sIntroFireballs[sIntroFireballCount]->castKind = -1;
         sIntroFireballs[sIntroFireballCount]->act.pos = gCamColSphs[0].pos;
         VSUB(&sIntroFireballs[sIntroFireballCount]->act.vel, &gCamColSphs[0].pos, &gCamColSphs[1].pos);
         VADD(&sIntroFireballs[sIntroFireballCount]->act.pos, &sIntroFireballs[sIntroFireballCount]->act.pos, &sIntroFireballs[sIntroFireballCount]->act.vel);
         bulletFlash(&sIntroFireballs[sIntroFireballCount]->act.pos);
         bulletSetup(sIntroFireballs[sIntroFireballCount], 0, 0);
-        sIntroFireballs[sIntroFireballCount]->sub[0].r = D_801F19C0[0].r;
-        sIntroFireballs[sIntroFireballCount]->sub[0].g = D_801F19C0[0].g;
-        sIntroFireballs[sIntroFireballCount]->sub[0].b = D_801F19C0[0].b;
+        sIntroFireballs[sIntroFireballCount]->sub[0].r = gBulletPalette[0].r;
+        sIntroFireballs[sIntroFireballCount]->sub[0].g = gBulletPalette[0].g;
+        sIntroFireballs[sIntroFireballCount]->sub[0].b = gBulletPalette[0].b;
         bulletLink(sIntroFireballs[sIntroFireballCount]);
         sIntroFireballCount++;
     }
@@ -4440,7 +4440,7 @@ void sfxApplyVolume(void) {
     for (buzzer = gBuzzerList.sentinel.prev; buzzer != &gBuzzerList.sentinel; buzzer = buzzer->prev) {
         RESCALE_SFX(buzzer->sfx);
     }
-    for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
+    for (plat = gPlatList.sentinel.next; plat != &gPlatList.sentinel; plat = plat->next) {
         RESCALE_SFX(plat->sfx);
         if (plat->spin != NULL) {
             RESCALE_SFX(plat->spin->sfx);

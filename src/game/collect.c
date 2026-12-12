@@ -68,7 +68,7 @@ extern Unk801F1B24 gPclTex[];
 
 /* The particle a garib sheds, and the sound the ball's combo plays. */
 static s16 gGaribSparkle = 6;
-static s16 D_801EFD62 = 145;
+static s16 sComboGaribSfx = 145;
 /* The garib kinds' sprites (enum GaribKind), each one of the particle
  * textures (include/screen.h declares it). */
 WidgetDesc gGaribSprites[4] = {
@@ -388,7 +388,7 @@ static void garibsUpdate(void) {
                         if (mult == 1) {
                             garibCollected(&s->spr.pos, pitch, SFX_GARIB);
                         } else {
-                            garibCollected(&s->spr.pos, pitch, D_801EFD62);
+                            garibCollected(&s->spr.pos, pitch, sComboGaribSfx);
                         }
                     }
                     if (p != NULL) {
@@ -506,7 +506,7 @@ static void collectsUpdate(void) {
                     powerUpStart(n->kind, n->time);
                 } else {
                     playerSetState(PLAYER_STATE_CAST);
-                    gPlayer.unk556 = n->time;
+                    gPlayer.castTime = n->time;
                 }
             }
         }
@@ -540,10 +540,10 @@ __inline void powerUpLoadModel(Actor *a, s32 idx, f32 scale) {
         a->scale.x = scale;
         a->scale.y = scale;
         a->scale.z = scale;
-        if (a == &gPlayer.unk1F8 && gBallState.unk020.model != NULL) {
-            a->rot.y = angleWrap(gBallState.unk020.rot.y + 3.141592654);
-        } else if (a == &gBallState.unk020 && gPlayer.unk1F8.model != NULL) {
-            a->rot.y = angleWrap(gPlayer.unk1F8.rot.y + 3.141592654);
+        if (a == &gPlayer.potionActor && gBallState.powerUpActor.model != NULL) {
+            a->rot.y = angleWrap(gBallState.powerUpActor.rot.y + 3.141592654);
+        } else if (a == &gBallState.powerUpActor && gPlayer.potionActor.model != NULL) {
+            a->rot.y = angleWrap(gPlayer.potionActor.rot.y + 3.141592654);
         }
         actorLink(a);
     }
@@ -553,24 +553,24 @@ __inline void powerUpLoadModel(Actor *a, s32 idx, f32 scale) {
  * down are gPlayerStats[5 + kind]): a negative time is set as it is, a
  * positive one is added to a timer already running, and only a fresh timer
  * goes on to switch the effect on. Kinds 0..2 swap the model Glover carries
- * (gPlayer.unk1F8) and are remembered in gPlayerStats[22]; 3 recolours his
+ * (gPlayer.potionActor) and are remembered in gPlayerStats[22]; 3 recolours his
  * skin from the second texture; 4..6 change how he moves, 5 and 6 with a
- * model of their own (unk2DC, unk3C0); 7..12 change the ball's kind
+ * model of their own (fastActor, bladesActor); 7..12 change the ball's kind
  * (gActBeh[kind - 6], its textures and its four trail actors), 11 only
  * arming it the first time; 13 and 14 put the model on the ball's partner
- * actor (gBallState.unk020). -1 ends 7..12.
+ * actor (gBallState.powerUpActor). -1 ends 7..12.
  * Matching notes: notes/matching/collect.md. */
 void powerUpStart(s32 kind, s32 time) {
     s32 i;
 
     if (kind == POWERUP_SNOW && gBallState.growth == 0.0f) {
         ballTextureMixKind(BALL_KIND_SNOW);
-        *D_8029F438 = gBallTextures[BALL_KIND_SNOW]->pixels;
-        *D_8029F96C = gBallTextures[BALL_KIND_SNOW]->palette;
-        *D_8029F45C = gBallTextures[BALL_KIND_SNOW]->pixels;
-        *D_8029FA5C = gBallTextures[BALL_KIND_SNOW]->palette;
-        *D_8029F968 = gBallTextures[BALL_KIND_SNOW]->pixels;
-        *D_8029F5D0 = gBallTextures[BALL_KIND_SNOW]->palette;
+        *gGballTexWord = gBallTextures[BALL_KIND_SNOW]->pixels;
+        *gGballPalWord = gBallTextures[BALL_KIND_SNOW]->palette;
+        *gCballTexWord = gBallTextures[BALL_KIND_SNOW]->pixels;
+        *gCballPalWord = gBallTextures[BALL_KIND_SNOW]->palette;
+        *gGblBtTexWord = gBallTextures[BALL_KIND_SNOW]->pixels;
+        *gGblBtPalWord = gBallTextures[BALL_KIND_SNOW]->palette;
         gBallState.growth = 1.0f;
         gBall.beh = &gActBeh[5];
         for (i = 0; i < 4; i++) {
@@ -598,19 +598,19 @@ void powerUpStart(s32 kind, s32 time) {
     case POWERUP_STICKY:
         gPlayer.unk4E8 = 0;
         gPlayerActor.flags |= ACTOR_FLAG_SPIN | ACTOR_FLAG_CAP_3D;
-        *D_8028FBB0[0] = gGloveTex[1]->pixels;
-        *D_8028FBB0[1] = gGloveTex[1]->pixels;
-        if (D_802902D0[0] != NULL) {
-            *D_802902D0[0] = gGloveTex[1]->palette;
+        *gShinTexWords[0] = gGloveTex[1]->pixels;
+        *gShinTexWords[1] = gGloveTex[1]->pixels;
+        if (gShinPalWords[0] != NULL) {
+            *gShinPalWords[0] = gGloveTex[1]->palette;
         }
-        if (D_802902D0[1] != NULL) {
-            *D_802902D0[1] = gGloveTex[1]->palette;
+        if (gShinPalWords[1] != NULL) {
+            *gShinPalWords[1] = gGloveTex[1]->palette;
         }
         colourPuffRing(&gPlayerActor.pos);
         sfxPlayAt(SFX_POWERUP, &gPlayerActor.pos, 100, 200);
         break;
     case POWERUP_HERCULES:
-        gPlayer.unk510 = 1;
+        gPlayer.squashStep = 1;
         gPlayer.unk514 = 0;
         gPlayer.stateLock = 10;
         gPlayerActor.beh->mass = 18.0f;
@@ -622,7 +622,7 @@ void powerUpStart(s32 kind, s32 time) {
     case POWERUP_FAST:
         gPlayerActor.beh->accel = 10.0f;
         gPlayerActor.beh->moveSpeed = 10.0f;
-        powerUpLoadModel(&gPlayer.unk2DC, kind, 0.2f);
+        powerUpLoadModel(&gPlayer.fastActor, kind, 0.2f);
         colourPuffRing(&gPlayerActor.pos);
         sfxPlayAt(SFX_POWERUP, &gPlayerActor.pos, 100, 200);
         break;
@@ -631,19 +631,19 @@ void powerUpStart(s32 kind, s32 time) {
         powerUpEnd(POWERUP_HERCULES);
         powerUpEnd(POWERUP_FAST);
         playerSetState(0x21);
-        gPlayer.unk50C = 0;
+        gPlayer.bladeSpin = 0;
         gPlayerActor.beh->accel = gPlayerActor.beh->accel * 0.2;
-        powerUpLoadModel(&gPlayer.unk3C0, 0, 0.2f);
-        gPlayer.unk3C0.owner = &gPlayerActor;
-        gPlayer.unk3C0.scale.x = 0.15f;
-        gPlayer.unk3C0.scale.y = 0.05f;
-        gPlayer.unk3C0.scale.z = 0.15f;
+        powerUpLoadModel(&gPlayer.bladesActor, 0, 0.2f);
+        gPlayer.bladesActor.owner = &gPlayerActor;
+        gPlayer.bladesActor.scale.x = 0.15f;
+        gPlayer.bladesActor.scale.y = 0.05f;
+        gPlayer.bladesActor.scale.z = 0.15f;
         colourPuffRing(&gPlayerActor.pos);
         sfxPlayAt(SFX_POWERUP, &gPlayerActor.pos, 100, 200);
         break;
     case POWERUP_CBALL:
         if (gBallState.growth != 0.0f) {
-            actorThrowPieces(&gBall, D_8029F460, 8, 1.0f);
+            actorThrowPieces(&gBall, gSnowBitModel, 8, 1.0f);
         }
         gCheatsOn &= ~CHEAT_BIT(CHEAT_ENEMY_BALL);
     case POWERUP_BOWLING:
@@ -652,14 +652,14 @@ void powerUpStart(s32 kind, s32 time) {
     case POWERUP_BEACH:
         powerUpEnd(POWERUP_SNOW);
     case POWERUP_SNOW:
-        if (gBallState.unk104 == 0) {
+        if (gBallState.extraSphereFrames == 0) {
             ballTextureMixKind(kind - 6);
-            *D_8029F438 = gBallTextures[kind - 6]->pixels;
-            *D_8029F96C = gBallTextures[kind - 6]->palette;
-            *D_8029F45C = gBallTextures[kind - 6]->pixels;
-            *D_8029FA5C = gBallTextures[kind - 6]->palette;
-            *D_8029F968 = gBallTextures[kind - 6]->pixels;
-            *D_8029F5D0 = gBallTextures[kind - 6]->palette;
+            *gGballTexWord = gBallTextures[kind - 6]->pixels;
+            *gGballPalWord = gBallTextures[kind - 6]->palette;
+            *gCballTexWord = gBallTextures[kind - 6]->pixels;
+            *gCballPalWord = gBallTextures[kind - 6]->palette;
+            *gGblBtTexWord = gBallTextures[kind - 6]->pixels;
+            *gGblBtPalWord = gBallTextures[kind - 6]->palette;
         }
         gBall.flags &= ~gBall.beh->flags;
         gBall.beh = &gActBeh[kind - 6];
@@ -684,23 +684,23 @@ void powerUpStart(s32 kind, s32 time) {
         break;
     case POWERUP_BOOMER:
         nmeReleaseBall();
-        D_801EFCFC = 0;
+        gBallInactive = 0;
         gBall.flags = gActBeh[gBallState.kind].flags;
         powerUpEnd(POWERUP_VANISH);
         if (playerHoldsBall() == 0) {
-            gBallState.unk1A = 50;
+            gBallState.boomerFrames = 50;
         }
-        powerUpLoadModel(&gBallState.unk020, kind, 0.2f);
+        powerUpLoadModel(&gBallState.powerUpActor, kind, 0.2f);
         break;
     case POWERUP_VANISH:
         nmeReleaseBall();
-        D_801EFCFC = 0;
+        gBallInactive = 0;
         gBall.flags = gActBeh[gBallState.kind].flags;
         powerUpEnd(POWERUP_BOOMER);
         if (playerHoldsBall() == 0) {
-            gBallState.unk1A = 50;
+            gBallState.boomerFrames = 50;
         }
-        powerUpLoadModel(&gBallState.unk020, kind, 0.2f);
+        powerUpLoadModel(&gBallState.powerUpActor, kind, 0.2f);
         break;
     case POWERUP_RBLADES:
     case POWERUP_DEATH:
@@ -712,7 +712,7 @@ void powerUpStart(s32 kind, s32 time) {
             }
         }
         if (kind != POWERUP_RBLADES) {
-            powerUpLoadModel(&gPlayer.unk1F8, kind, 0.2f);
+            powerUpLoadModel(&gPlayer.potionActor, kind, 0.2f);
         }
         gPlayerStats[PSTAT_POTION] = kind;
         break;
@@ -735,12 +735,12 @@ void powerUpEnd(s32 kind) {
 
     if (kind == POWERUP_SNOW && gBallState.growth != 0.0f) {
         gBallState.growth = 0.0f;
-        *D_8029F438 = gBallTextures[gBallState.kind]->pixels;
-        *D_8029F96C = gBallTextures[gBallState.kind]->palette;
-        *D_8029F45C = gBallTextures[gBallState.kind]->pixels;
-        *D_8029FA5C = gBallTextures[gBallState.kind]->palette;
-        *D_8029F968 = gBallTextures[gBallState.kind]->pixels;
-        *D_8029F5D0 = gBallTextures[gBallState.kind]->palette;
+        *gGballTexWord = gBallTextures[gBallState.kind]->pixels;
+        *gGballPalWord = gBallTextures[gBallState.kind]->palette;
+        *gCballTexWord = gBallTextures[gBallState.kind]->pixels;
+        *gCballPalWord = gBallTextures[gBallState.kind]->palette;
+        *gGblBtTexWord = gBallTextures[gBallState.kind]->pixels;
+        *gGblBtPalWord = gBallTextures[gBallState.kind]->palette;
         gBall.col->spheres[0].radius = gBall.col->spheres[0].targetRadius = gActBeh[gBallState.kind].sphereRadius;
         gBall.beh = &gActBeh[gBallState.kind];
         if (gBall.beh->squashMax == 0.0f) {
@@ -762,23 +762,23 @@ void powerUpEnd(s32 kind) {
         case POWERUP_DEATH:
             gPlayerStats[PSTAT_POTION] = POWERUP_NONE;
             gCheatsOn &= ~CHEAT_BIT(CHEAT_DEATH_SPELL);
-            gPlayer.unk1F8.model = NULL;
-            actorUnlink(&gPlayer.unk1F8);
+            gPlayer.potionActor.model = NULL;
+            actorUnlink(&gPlayer.potionActor);
             break;
         case POWERUP_FROG:
             gPlayerStats[PSTAT_POTION] = POWERUP_NONE;
             gCheatsOn &= ~CHEAT_BIT(CHEAT_FROG_SPELL);
-            gPlayer.unk1F8.model = NULL;
-            actorUnlink(&gPlayer.unk1F8);
+            gPlayer.potionActor.model = NULL;
+            actorUnlink(&gPlayer.potionActor);
             break;
         case POWERUP_STICKY:
-            *D_8028FBB0[0] = gGloveTex[0]->pixels;
-            *D_8028FBB0[1] = gGloveTex[0]->pixels;
-            if (D_802902D0[0] != NULL) {
-                *D_802902D0[0] = gGloveTex[0]->palette;
+            *gShinTexWords[0] = gGloveTex[0]->pixels;
+            *gShinTexWords[1] = gGloveTex[0]->pixels;
+            if (gShinPalWords[0] != NULL) {
+                *gShinPalWords[0] = gGloveTex[0]->palette;
             }
-            if (D_802902D0[1] != NULL) {
-                *D_802902D0[1] = gGloveTex[0]->palette;
+            if (gShinPalWords[1] != NULL) {
+                *gShinPalWords[1] = gGloveTex[0]->palette;
             }
             gPlayerActor.flags &= ~(ACTOR_FLAG_SPIN | ACTOR_FLAG_CAP_3D);
             gPlayer.unk4E4 = 0;
@@ -786,7 +786,7 @@ void powerUpEnd(s32 kind) {
             colourPuffRing(&gPlayerActor.pos);
             break;
         case POWERUP_HERCULES:
-            gPlayer.unk510 = 1;
+            gPlayer.squashStep = 1;
             gPlayer.unk514 = 1;
             gPlayer.stateLock = 10;
             gPlayerActor.beh->mass = 10.0f;
@@ -795,7 +795,7 @@ void powerUpEnd(s32 kind) {
             gPlayerActor.col->spheres[0].radius = gPlayerActor.col->spheres[0].targetRadius;
             gPlayerActor.beh->moveSpeed = 7.0f;
             gPlayerActor.damping = 0.6f;
-            D_8028FBCC = 0.6f;
+            gPlayerDamping = 0.6f;
             gCheatsOn &= ~CHEAT_BIT(CHEAT_HERCULES);
             colourPuffRing(&gPlayerActor.pos);
             break;
@@ -803,8 +803,8 @@ void powerUpEnd(s32 kind) {
             gPlayerActor.beh->moveSpeed = 7.0f;
             gCheatsOn &= ~CHEAT_BIT(CHEAT_SPEEDUP);
             gPlayerActor.beh->accel = 5.0f;
-            gPlayer.unk2DC.model = NULL;
-            actorUnlink(&gPlayer.unk2DC);
+            gPlayer.fastActor.model = NULL;
+            actorUnlink(&gPlayer.fastActor);
             colourPuffRing(&gPlayerActor.pos);
             break;
         case POWERUP_BLADES:
@@ -816,8 +816,8 @@ void powerUpEnd(s32 kind) {
                 }
             }
             gPlayerActor.beh->accel = gPlayerActor.beh->accel / 0.2;
-            gPlayer.unk3C0.model = NULL;
-            actorUnlink(&gPlayer.unk3C0);
+            gPlayer.bladesActor.model = NULL;
+            actorUnlink(&gPlayer.bladesActor);
             gPlayerActor.flags |= ACTOR_FLAG_GRAVITY;
             gBall.flags |= ACTOR_FLAG_GRAVITY;
             gPlayerActor.col->spheres[0].flags |= HIT_CENTRED;
@@ -837,14 +837,14 @@ void powerUpEnd(s32 kind) {
         case POWERUP_BEACH:
         case POWERUP_SNOW:
         case POWERUP_CBALL:
-            if (gBallState.unk104 == 0) {
+            if (gBallState.extraSphereFrames == 0) {
                 ballTextureMixKind(BALL_KIND_NORMAL);
-                *D_8029F438 = gBallTextures[BALL_KIND_NORMAL]->pixels;
-                *D_8029F96C = gBallTextures[BALL_KIND_NORMAL]->palette;
-                *D_8029F45C = gBallTextures[BALL_KIND_CBALL]->pixels;
-                *D_8029FA5C = gBallTextures[BALL_KIND_CBALL]->palette;
-                *D_8029F968 = gBallTextures[BALL_KIND_NORMAL]->pixels;
-                *D_8029F5D0 = gBallTextures[BALL_KIND_NORMAL]->palette;
+                *gGballTexWord = gBallTextures[BALL_KIND_NORMAL]->pixels;
+                *gGballPalWord = gBallTextures[BALL_KIND_NORMAL]->palette;
+                *gCballTexWord = gBallTextures[BALL_KIND_CBALL]->pixels;
+                *gCballPalWord = gBallTextures[BALL_KIND_CBALL]->palette;
+                *gGblBtTexWord = gBallTextures[BALL_KIND_NORMAL]->pixels;
+                *gGblBtPalWord = gBallTextures[BALL_KIND_NORMAL]->palette;
             }
             ballSetKind(BALL_KIND_NORMAL);
             gBall.flags &= ~gBall.beh->flags;
@@ -857,16 +857,16 @@ void powerUpEnd(s32 kind) {
             }
             break;
         case POWERUP_BOOMER:
-            gBallState.unk020.model = NULL;
+            gBallState.powerUpActor.model = NULL;
             gCheatsOn &= ~CHEAT_BIT(CHEAT_BOOMERANG_BALL);
-            actorUnlink(&gBallState.unk020);
-            gBallState.unk1A = 0;
+            actorUnlink(&gBallState.powerUpActor);
+            gBallState.boomerFrames = 0;
             gBall.flags |= ACTOR_FLAG_GRAVITY;
             break;
         case POWERUP_VANISH:
-            gBallState.unk020.model = NULL;
+            gBallState.powerUpActor.model = NULL;
             gCheatsOn &= ~CHEAT_BIT(CHEAT_VANISH_BALL);
-            actorUnlink(&gBallState.unk020);
+            actorUnlink(&gBallState.powerUpActor);
             if (gBall.radius <= 0.1 && gPlayer.deathTimer == 0) {
                 powerUpEnd(POWERUP_POWER);
                 powerUpEnd(POWERUP_BOWLING);
@@ -879,7 +879,7 @@ void powerUpEnd(s32 kind) {
                 gBall.prevVel = gVec3Zero;
                 if (gPlayerStats[5 + POWERUP_BLADES] != 0) {
                     gBall.owner = &gPlayerActor;
-                    gPlayer.unk23 = 0;
+                    gPlayer.letGoFrames = 0;
                     gBallState.ownerTimer = 0;
                 } else {
                     gBall.pos = gPlayerActor.pos;

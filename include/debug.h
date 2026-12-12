@@ -26,7 +26,7 @@ extern Cam D_802978E8;
  * load and reuses it -- 35/71.  As Actor.unk0D8 the load carries
  * MEM_IN_STRUCT_P, the f32 stores through the cursor conflict with it, and the
  * pointer is reloaded before every dereference exactly as the ROM does -- 71/71.
- * func_801AEB0C's single use does not discriminate, so nothing contradicts it. (ball.c) */
+ * ballSproutSpheres's single use does not discriminate, so nothing contradicts it. (ball.c) */
 extern Texture *gTexRestart;
 extern Texture *gTexBubble;
 extern Texture *gTexShadow;      /* "newshadow.bmp" (game.c binds it, shadow.c draws it) */

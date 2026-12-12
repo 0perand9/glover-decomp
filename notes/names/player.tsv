@@ -156,3 +156,49 @@ member	unk4B4	wallFrames	Player	playerCanEnterState (PUSH): ++ each frame a stee
 # --- follow-up round (2026-12-10) ---
 func	func_80173F6C	playerRelease	-	releases Glover from what holds him: velocity and ride cleared, AIR, input locked 0x14 frames, the owner cleared after `frames` frames (releaseTimer), the camera back on him; nme.c, nmeai.c and bullet.c call it when an enemy or bullet lets go
 member	unk502	releaseTimer	Player	playerRelease sets it to its argument; playerUpdate counts it down and clears gPlayerActor.owner at 0; enemies, bullets and cameos clear it when they take Glover again
+#
+# --- round 3 (2026-12-12, feat/names-b): player.c's data ---
+# States 37..44 are the frog form (playerRestoreGlove leaves it: "nmefrog.ndo"
+# freed, CHEAT_FROGGY cleared, NME_FLAG_CAPTURED dropped from every enemy);
+# state 44 (Z in state 37) fires bullet kind 29, a red sprite (gBulletKinds[29]
+# .spr[0] is 255,0,0), records the path out and draws it back with red
+# one-frame particles, pulling what it touched along: the tongue.
+var	D_8029020C	gTongue	-	the bullet state 44 fires (bulletFire(&gPlayerActor, 29, 0)) and steers out and back; enemies (NME_FLAG_CAPTURED) and garibs it touches are drawn along with it, NULLed and timed out when the state ends; playerRestoreGlove releases it
+var	D_8029F398	gTonguePath	-	Vec3f[]: state 44 stores the tongue's offset from the player per frame while it goes out (index gPlayer.stateFrames) and reads it back in reverse to bring it home; playerTongueDot draws the points between
+static	D_801EEC04	sTongueFrames	src/game/player.c	state 44: the frames the tongue goes out for (gTongueOutFrames with a target, gTongueMissFrames without); cut short to the frame it catches something; the state ends at twice it plus 2
+var	D_802901FC	gTongueCaught	-	state 44: cleared when the tongue is fired, set once it catches an enemy, a garib or a wall; while it is 0 the tongue still catches
+static	D_801EEC00	sTongueDotSteps	src/game/player.c	state 44: the particles playerTongueDot draws between two recorded points of gTonguePath (8)
+static	D_801EEC12	sTongueTipScale	src/game/player.c	state 44's entry: the tongue's sprite scale (scaleX/Y, desc.scaleStart/End)
+static	D_801EEC10	sTongueDotScale	src/game/player.c	playerTongueDot: the scale of each red trail particle
+static	func_80177888	playerTongueDot	src/game/player.c	state 44 calls it for every point along gTonguePath: a PCL_TRAIL particle at the point, green and blue 0 (red), one frame, scale sTongueDotScale
+var	D_8028FBCC	gPlayerDamping	-	the damping the player actor is given back when a state that changed it ends (playerSetState, input.c, nmetype.c, bullet.c, ballLetGo); 0.6 from playerInit, 0.92 on level 0x28; collect.c sets 0.6
+var	D_801EEC14	gPlayerSquash	-	f32[11]: [1..10] the scale steps the player's frame walks by gPlayer.unk510 (squash and stretch); [0] (10) is the largest enemy radius the tongue can catch (player.c and bullet.c)
+var	D_8028FBC0	gTakeBallFollow	-	TAKE_BALL: the camera's follow point (gCamera.follow = &it), the player's position with the height kept up to date each frame; playerSetState puts the camera back on the player if it still follows it
+var	D_802901F0	gTakeBallTarget	-	TAKE_BALL's entry: the ball's position (raised by twice the ball's growth over radius 9), which the body pulls the player toward
+var	D_8028FBA0	gLocateOrient	-	LOCATE's entry stores the player's orientation in it; nothing in the ROM reads it
+static	D_801EEBD8	sPlayerTargetOrient	src/game/player.c	playerUpdate's orientation the player is turned toward (quatTurnTowardLong): upright on the plane in the rolling states, carried with the platform's spin; else the player's own; reset to identity by playerInit
+static	D_801EEBE8	sRunLeanScale	src/game/player.c	playerUpdate: WALK above speed 2.5 leans the player (targetRot.z) by the turn still to make times it (-0.4)
+static	D_801EEBF2	sCrawlSfx	src/game/player.c	CRAWL: the sound played (sfxPlayAt) each time the animation passes sCrawlSfxFrame
+static	D_801EEBF4	sCrawlSfxFrame	src/game/player.c	CRAWL: the animation frame nmeAnimPassed tests for the crawl sound
+static	D_801EEBF8	sFrogHopForward	src/game/player.c	state 38 (A in the frog form): the hop's forward acceleration (actorAccelForward)
+static	D_801EEBFC	sFrogHopUp	src/game/player.c	state 38: the hop's vertical velocity
+var	D_801EF444	gRideAnimScale	-	RIDE: the stick's magnitude / 24 clamped to [sRideAnimScaleMin, sRideAnimScaleMax]; the ridden actor's animation speed is scaled by it (player.c, nmetype.c)
+static	D_801EF448	sRideAnimScaleMin	src/game/player.c	RIDE: the lower bound of gRideAnimScale
+static	D_801EF44C	sRideAnimScaleMax	src/game/player.c	RIDE: the upper bound of gRideAnimScale
+var	D_801EF474	gSteepSlopeY	-	a plane whose normal's y is at or below it is steep: input.c drops it as the plane under the player, playerCheckSlide sets unk530 and divides it by the surface's grip for unk570
+static	D_801EF468	sBallCopyOneHit	src/game/player.c	playerMakeBallCopy: when set the stand-in gets ACTOR_FLAG_ONE_HIT added to the ball's flags (1, nothing writes it)
+static	D_801EF478	sFootprintBlastScale	src/game/player.c	playerFootprintUpdate: the footprint's size and sizeTo times it are the blast's two radii
+var	D_8028FBB0	gShinTexWords	-	s32 *[2]: where the "GShinL"/"GShinR" materials keep their texture image word (objReloc records it at the G_SETTIMG ahead of a 0xF5 settile); powerUpStart/End store gGloveTex[]->pixels through it
+var	D_802902D0	gShinPalWords	-	s32 *[2]: the same materials' palette image word (G_SETTIMG ahead of 0xE8, the TLUT load); powerUpStart/End store gGloveTex[]->palette through it
+member	unk23	letGoFrames	Player	the frames a let-go takes: ballLetGo sets 7, playerLetGoRide 5; playerStateUpdate's head counts it down while the ball (or the player's owner) is still attached and drops the owner link at 0; while it runs the ball, though owned, is no longer held (playerHoldsBall, collide.c's hurt and bowling tests)
+member	unk508	restPlat	Player	the ObjRest platform the ball last reached (platRestUpdate stores it, LAND_OP_REST sets the level's first): the restart sequence (platRestSequence) puts the player there, ballUpdate reads its countdown
+member	unk518	ballCopy	Player	the ball's stand-in playerMakeBallCopy spawns (PCL_TRAJ) for the aim states; playerThrowLong/High launch it, particle.c clears it when the particle goes, landLoad zeroes it
+member	unk564	locateGaribs	Player	LOCATE's target: 0 the ball (B), 1 the garibs (the locator through R and the cast); picks the thought bubble's sprite, the sound (0xB2 - it) and which button holds the state
+member	unk504	blendTimer	Player	the blend's countdown: set to sBlendFrames - 1, 10 or by ball.c, bullet.c and a teleporter's shrink+grow; playerStateUpdate blends by it / sBlendFrames
+member	unk510	squashStep	Player	the step of gPlayerSquash the frame applies (1..10, then 0); powerUpStart and collect.c start it at 1
+member	unk55C	bubbleFlags	Player	bit 0: a BULLET_BUBBLE2 holds Glover (bulletBubble2Update sets it, main.c clears it); player.c, nmetype.c test it
+member	unk1F8	potionActor	Player	the actor of the potion Glover carries: powerUpStart loads the model of kinds 0..2 (not RBLADES) into it, powerUpEnd unlinks it; one of playerCompanionsUpdate's circling helpers
+member	unk2DC	fastActor	Player	the actor powerUpStart loads POWERUP_FAST's model into: the second circling helper of playerCompanionsUpdate
+member	unk3C0	bladesActor	Player	POWERUP_BLADES's actor (powerUpLoadModel kind 0, scale 0.15/0.05/0.15, owner the player): spun by bladeSpin over its owner; the evil glove carries one on level 0x26, cameo.c re-owns it
+member	unk50C	bladeSpin	Player	state 0x21 (the blades): the rotor's spin, wound up by A toward gGravity and decaying by 0.95, the lift and the sound's level and pitch; bladesActor turns by it, input.c scales the stick by it / gGravity
+member	unk556	castTime	Player	the time of the power-up being cast: a pickup sets its time on going into PLAYER_STATE_CAST, the ball-kind cast -1; bulletFire copies it into the bullet (Bullet.effectTime), which powerUpStart gets

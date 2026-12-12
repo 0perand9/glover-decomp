@@ -313,7 +313,7 @@ void meshAnimateAll(void) {
             meshWaveUv(a->model->root);
         }
     }
-    for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
+    for (plat = gPlatList.sentinel.next; plat != &gPlatList.sentinel; plat = plat->next) {
         if ((plat->flags & PLAT_FLAG_CARRIES) && plat->pull == 0.0f) {
             if (gModeFrames < 12 || plat->act.model->root->unk00 < gModeFrames) {
                 meshScrollUv(&plat->act, -plat->carry.z, -plat->carry.x);
@@ -364,8 +364,8 @@ void waterUpdate(void) {
             a->stats->waterState = WATER_OUT;
         }
     }
-    if (gPlayer.unk518 != NULL) {
-        gPlayer.unk518->act.stats->waterState = WATER_OUT;
+    if (gPlayer.ballCopy != NULL) {
+        gPlayer.ballCopy->act.stats->waterState = WATER_OUT;
     }
     for (w = gWaters.sentinel.prev; w != &gWaters.sentinel; w = w->prev) {
         if (w->level != w->levelTo) {

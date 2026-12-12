@@ -290,3 +290,25 @@ member	unk4C	carryPos	Actor	platCarry writes it (its second argument) as the pos
 # --- follow-up round (2026-12-10): requested by render (ActStats is physics') ---
 member	unk09	waterState	ActStats	a WaterState: waterActorUpdate (water.c) stores WATER_ABOVE / AFLOAT / UNDER / FLAGGED while the actor is in a water box, waterUpdate clears it every frame; player.c, levplat.c and shadow.c compare it with 1, 2 and 3
 var	gBallKindPotion	gBallKindPowerUp	-	indexed by the ball kind (BALL_KIND_*); its values are POWERUP_* kinds (7, 9, 12) that powerUpStart takes, -1 none (magic-number pass, group B report)
+#
+# --- round 3 (2026-12-12, feat/names-b) ---
+func	func_801B13CC	ballLetGo	-	called wherever the player stops carrying the ball (throws, HURT, leaving BALL/ON_BALL, bullet and enemy hits, the exit cutscene): the player's and the ball's shadows fade back in, the player's size back to 13, gPlayer.unk23 = 7, the camera back on the player if it was on the ball, gPlayerDamping restored
+func	func_801AEB0C	ballSproutSpheres	-	for `frames` frames (BallState.unk104) links the three actors of D_80297940 and gives the ball four collision spheres, the extra three grown in and out by ballUpdate; every ball material shows gTexRestart until ballUpdate restores the kind's texture
+var	D_8029F438	gGballTexWord	-	where the "gball" material keeps its texture image word (objReloc, G_SETTIMG ahead of 0xF5); ballUpdate / ballSproutSpheres store the look's pixels through it
+var	D_8029F96C	gGballPalWord	-	the "gball" material's palette image word (G_SETTIMG ahead of 0xE8, the TLUT load)
+var	D_8029F45C	gCballTexWord	-	the "cball" material's texture image word (as gGballTexWord)
+var	D_8029FA5C	gCballPalWord	-	the "cball" material's palette image word
+var	D_8029F968	gGblBtTexWord	-	the first "gbl_bt" material's texture image word (objReloc fills it only while NULL)
+var	D_8029F5D0	gGblBtPalWord	-	the first "gbl_bt" material's palette image word
+var	D_8029F5CC	gBallSpareModel	-	the ball model not in use: draw.c loads "crystalball.ndo" into it, ballSetKind swaps it with gBall.model going into and out of BALL_KIND_CBALL
+var	D_8029FA60	gBallBitModel	-	"ballbit.ndo" (draw.c's objFind): the pieces ballShatter throws
+var	D_8029F460	gSnowBitModel	-	"snowbit.ndo": the pieces a snow ball and the snowball bullet break into
+var	D_8029F43C	gBoulderBitModel	-	"boulderbit.ndo": the pieces of the boulder and fireball bullets
+var	D_8029F970	gFragModel	-	"frag.ndo": the pieces bulletPre1toothEnd throws
+static	D_801EEB64	sLowGripSlide	src/game/actor.c	actorCollideAndFall: while set, an actor slower than its minSpeed on a floor whose surface grip is below 1 is pushed down the plane (1; nothing writes it)
+var	D_80269F70	gActorSortList	-	ActorList: the third of actorListsInit's lists (sortNext/sortPrev); actorSortInsert keeps it ordered by eyeDistSq and draw.c walks it front to back and back to front
+member	unk020	powerUpActor	BallState	the ball's partner actor: powerUpStart loads POWERUP_BOOMER's and POWERUP_VANISH's models into it (collect.c), ballUpdate turns it with the ball
+member	unk104	extraSphereFrames	BallState	ballSproutSpheres sets it: the frames the three extra spheres last; ballUpdate counts it down, shrinks them away below 40 and restores the look at 0
+member	unk108	extraSphereScale	BallState	ballUpdate eases it up to 1 (+0.05) and back to 0 (-0.025) below 40 frames: the extra spheres' size factor
+member	unk1A	boomerFrames	BallState	with POWERUP_BOOMER a throw sets it to 1; ballUpdate counts it up and from 50 draws the ball back toward the player (nmeReleaseBall, no gravity); powerUpStart (BOOMER, VANISH) sets 50 when the player is not holding the ball, so it comes back at once
+member	unk22	liveState	Actor	0: not in play (puzzle.c brings an enemy in by setting 1; nme.c sets 0 at creation), 1: live (what the tongue, blasts and hits test for), 2: to be removed (actorUpdate unlinks it and sets 0, undoing a frog effect), 10: caught by the frog tongue (player state 44; playerRestoreGlove puts 1 back)

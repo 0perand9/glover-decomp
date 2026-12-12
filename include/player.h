@@ -82,7 +82,7 @@ struct Player {
     /* 0x020 */ s16    idleFrames;      /* case 0 opens by putting &it in $s1
                                     * (0x8016ACBC) and works off that base */
     /* 0x022 */ u8     hopCount;      /* case 39: la + lbu/sb 0($s2) */
-    /* 0x023 */ u8     unk23;      /* lbu/sb 0($a1) across 0x8016A7D0..0x8016A820 */
+    /* 0x023 */ u8     letGoFrames;      /* lbu/sb 0($a1) across 0x8016A7D0..0x8016A820 */
     /* 0x024 */ s16    bounceCount;      /* 80165340 (playerSetState): la + lh / sh 0($a0) at
                                     * 0x80167CD0..0x80167D18 (`slti 4`, then `addiu 1`),
                                     * `sh $zero` at 0x80168A64 */
@@ -92,9 +92,9 @@ struct Player {
     /* 0x02C */ s32    airJumpUsed;
     /* 0x030 */ Actor  unk030;
     /* 0x114 */ Actor  probe;
-    /* 0x1F8 */ Actor  unk1F8;     /* three more actor records: playerCompanionsUpdate works on each by */
-    /* 0x2DC */ Actor  unk2DC;     /* its members (their unkC8, unk78, unk9C, unkBC ...) off one */
-    /* 0x3C0 */ Actor  unk3C0;     /* base register each */
+    /* 0x1F8 */ Actor  potionActor;     /* three more actor records: playerCompanionsUpdate works on each by */
+    /* 0x2DC */ Actor  fastActor;     /* its members (their unkC8, unk78, unk9C, unkBC ...) off one */
+    /* 0x3C0 */ Actor  bladesActor;     /* base register each */
     /* 0x4A4 */ f32    ledgeDepth;
     /* 0x4A8 */ Vec3f   unk4A8;
     /* 0x4B4 */ s16    wallFrames;     /* 80165340 (playerCanEnterState): lhu / addiu 1 / sh 0($a1) at
@@ -131,13 +131,13 @@ struct Player {
     /* 0x500 */ s16    rideSphere;
     /* 0x502 */ s16    releaseTimer;     /* 80191120, 8019A990, 80165340 (playerRelease); sh at 0x8012BAE4,
                                     * 0x8017401C, 0x80194F5C */
-    /* 0x504 */ s16    unk504;     /* head: la $s0 + lh/sh 0($s0), 0x8016A708 */
+    /* 0x504 */ s16    blendTimer;     /* head: la $s0 + lh/sh 0($s0), 0x8016A708 */
     /* 0x506 */ u8     unk506[2];
-    /* 0x508 */ struct Plat *unk508;
-    /* 0x50C */ f32    unk50C;     /* la + lwc1 0($reg) at 0x8016DF74, 0x8016E048 */
-    /* 0x510 */ s32    unk510;     /* 80179810; lw at 0x80172024, sw at 0x80172044 */
+    /* 0x508 */ struct Plat *restPlat;
+    /* 0x50C */ f32    bladeSpin;     /* la + lwc1 0($reg) at 0x8016DF74, 0x8016E048 */
+    /* 0x510 */ s32    squashStep;     /* 80179810; lw at 0x80172024, sw at 0x80172044 */
     /* 0x514 */ s32    unk514;     /* 80165340 (playerUpdate): lw at 0x80172034, tested for zero */
-    /* 0x518 */ Pcl   *unk518;     /* playerMakeBallCopy stores pclSpawn's result here; 801B4010
+    /* 0x518 */ Pcl   *ballCopy;     /* playerMakeBallCopy stores pclSpawn's result here; 801B4010
                                     * reads it as an actor, which a Pcl opens with */
     /* 0x51C */ s16    unk51C;
     /* 0x51E */ u8     unk51E[2];
@@ -166,14 +166,14 @@ struct Player {
     /* 0x548 */ Vec3f  footprintPos;     /* playerMakeFootprint copies a particle's position here, three
                                     * words off &unk548 (0x80176E04..20) */
     /* 0x554 */ s16    footprintFrames;     /* playerMakeFootprint: sh at 0x80176E6C */
-    /* 0x556 */ s16    unk556;
+    /* 0x556 */ s16    castTime;
     /* 0x558 */ Footprint  *footprint;     /* playerMakeFootprint: sw at 0x80176E00; lw at 0x80176EE8,
                                     * 0x8017A030. 80179810 compares it with the nodes of the
                                     * list at 0x8029F170 as it walks them */
-    /* 0x55C */ s32    unk55C;
+    /* 0x55C */ s32    bubbleFlags;
     /* 0x560 */ s32    unk560;     /* 80165340 (playerUpdate): lw / addiu -1 / sw 0($v1) at
                                     * 0x80171E54..0x80171E60 */
-    /* 0x564 */ s32    unk564;
+    /* 0x564 */ s32    locateGaribs;
     /* 0x568 */ Spr   *thought[2]; /* the two sprites of the thought bubble (playerThoughtBubble) */
     /* 0x570 */ s16    unk570;     /* 80133E60 (lh at 0x80137F4C); playerCheckSlide: sh at 0x80175870 */
     /* 0x572 */ s16    unk572;     /* 80165340 (playerUpdate): sh at 0x80171DA8; lh / sh 0($a0) at
@@ -259,16 +259,15 @@ void playerLetGoRide(void);
 void playerRestoreGlove(void);
 void playerToIdle(void);
 
-extern f32 D_801EEC14[];
+extern f32 gPlayerSquash[];
 extern f32 gPlayerSizeScale;
-extern f32 D_801EF444;
-extern f32 D_801EF474;
-extern f32 D_801F00A0;
+extern f32 gRideAnimScale;
+extern f32 gSteepSlopeY;
 extern s32 D_8028F1FC[];
 
 /* Where Glover's left and right shin materials keep their palette words:
  * objReloc fills [0] for "GShinL" and [1] for "GShinR", once per
- * material kind (this pair for one, D_802902D0 below for the other), and
+ * material kind (this pair for one, gShinPalWords below for the other), and
  * src/game/collect.c writes the skin texture's words through them when a
  * power-up recolours him.
  * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM (powerUpStart, case 3):
@@ -285,25 +284,25 @@ extern s32 D_8028F1FC[];
  * read from objReloc (left and right of one material) and from
  * gGloveTex[2], the two skin textures these words come from.
  * LARGER STRUCT? Checked 2026-12-09 (notes/BLANKET_REVISIT.md), for this
- * pair and D_802902D0: none shown. Every instruction in the ROM that touches
+ * pair and gShinPalWords: none shown. Every instruction in the ROM that touches
  * either pair addresses it by its own symbol (%hi/%lo of the pair, [1] as
  * +4); nothing reaches it off a neighbour's base or a neighbour off its base.
- * The neighbours (gGloveTex[2] here, the Actor gPlayerActor behind D_802902D0)
+ * The neighbours (gGloveTex[2] here, the Actor gPlayerActor behind gShinPalWords)
  * are aggregates already, so their codegen could not tell a larger record
  * from separate globals either. The other materials' words that
- * dlRelocate records (D_8029F438/D_8029F96C for "gball", D_8029F45C/
- * D_8029FA5C for "cball", D_8029F968/D_8029F5D0 for "gbl_bt") sit at no
+ * dlRelocate records (gGballTexWord/gGballPalWord for "gball", gCballTexWord/
+ * gCballPalWord for "cball", gGblBtTexWord/gGblBtPalWord for "gbl_bt") sit at no
  * common offset from anything, so they show no per-character record. The
  * pair is the smallest aggregate the ROM requires and the largest its users
  * show. */
 /* player.c's .bss begins: a rotation. */
-extern Quat D_8028FBA0;
-extern s32 *D_8028FBB0[2];
+extern Quat gLocateOrient;
+extern s32 *gShinTexWords[2];
 /* Glover's two skin textures (collect.c binds into them). */
 extern Texture *gGloveTex[2];
-extern Vec3f D_8028FBC0;
+extern Vec3f gTakeBallFollow;
 
-extern f32 D_8028FBCC;
+extern f32 gPlayerDamping;
 extern s32 gSavedContactCount;
 
 /* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
@@ -324,14 +323,14 @@ extern Player gPlayer;
  * cross-jumps to 0x8016D88C.  [5..19] are fifteen counters walked as one run
  * (src/game/screen.c, src/game/bullet.c, src/game/ball.c). */
 extern s32 gPlayerStats[25];
-extern Vec3f D_802901F0;
-extern s32 D_802901FC;
+extern Vec3f gTakeBallTarget;
+extern s32 gTongueCaught;
 extern Vec3f gPlayerEdgePoint;
-extern Bullet *D_8029020C;
+extern Bullet *gTongue;
 extern Vec3f gSavedSpherePos[8];
 extern Vec3f gSavedSphereOffset[8];
 
-/* The second pair of shin palette words (see D_8028FBB0 above).
+/* The second pair of shin palette words (see gShinTexWords above).
  * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM, at two sites
  * (powerUpEnd 0x8018D698..0x8018D6DC, powerUpStart 0x8018C914..0x8018C958):
  * `if (p[0] != NULL) *p[0] = v; if (p[1] != NULL) *p[1] = v;` loads [0]
@@ -343,10 +342,10 @@ extern Vec3f gSavedSphereOffset[8];
  * back only when it is not a bare register, so at offset 0 the two loads
  * never meet, while at offset 4 the address is a sum, is folded, and they
  * do. The asymmetry between the two elements is that rule and nothing else
- * produces it. No larger struct is shown (see D_8028FBB0 above): in
+ * produces it. No larger struct is shown (see gShinTexWords above): in
  * particular nothing addresses gPlayerActor, the actor directly behind, from
  * this pair's base. */
-extern s32 *D_802902D0[2];
+extern s32 *gShinPalWords[2];
 
 /* An actor record: Glover, in actor.c's reading of actorTouchWarp
  * (the ROM does not name it). BASE: spBtweenUpdate (levplat.c)

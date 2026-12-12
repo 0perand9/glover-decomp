@@ -1441,7 +1441,7 @@ static void levelUpdate(void) {
             gCamera.prevYaw = gCamEye.rot.y;
         }
         actorUpdate(&gCamEye);
-        gPlayer.unk55C &= ~1;
+        gPlayer.bubbleFlags &= ~1;
         if (gCamera.shotTimer == 0 || (gCamera.shotFreeze & 2) == 0) {
             bulletUpdateAll();
         }

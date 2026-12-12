@@ -22,13 +22,13 @@ struct Bullet {
     /* 0x0EC */ Spr   sub[2];        /* addiu 0xEC at 0x80169F94; [0].unk18 is lh 0x104 at
                                       * 0x801A43C4, [1].unk18 lh 0x13C at 0x801A43E4 */
     /* 0x15C */ s16   age;        /* sh at 0x801AA694; lh at 0x801AB0F0 */
-    /* 0x15E */ s16   unk15E;        /* lh at 0x801ADABC (bulletHit) */
+    /* 0x15E */ s16   effectTime;        /* lh at 0x801ADABC (bulletHit) */
     /* 0x160 */ u8    homing;        /* sb at 0x801AA6C4; lbu at 0x801AC7F4 */
     /* 0x161 */ u8    kind;          /* bulletNew's argument: sb at 0x801AA698. lbu at
                                       * 0x801A8E88; it indexes the 0xC0-byte records at 0x801F0330 */
     /* 0x162 */ s8    effect;        /* SIGNED, by the ROM: lb at 0x801AD1F8 (bulletUpdateAll, still
                                       * assembly). The three files that name it only store */
-    /* 0x163 */ s8    unk163;        /* lb at 0x801A9530 (bulletFire, still assembly) */
+    /* 0x163 */ s8    castKind;        /* lb at 0x801A9530 (bulletFire, still assembly) */
     /* 0x164 */ Actor *target;       /* whose it is: 8019A990 compares it with the enemy and sets
                                       * it to the player. lw at 0x801AAFD8, 0x8019C884 */
     /* 0x168 */ SfxSlot sfx;         /* 8011C7F0; bulletFree passes its address to
@@ -41,7 +41,7 @@ struct BulletList {
     /* 0x184 */ s32    count;
 }; /* 0x188 */
 
-/* One palette entry, two colours (D_801F19C0; game.c and screen.c read it too). */
+/* One palette entry, two colours (gBulletPalette; game.c and screen.c read it too). */
 struct Rgb {
     /* 0x00 */ u8 r;
     /* 0x01 */ u8 g;
@@ -108,7 +108,7 @@ struct BulletKind {
     /* 0x91 */ u8  endPtcl;
     /* 0x92 */ u8  shots;
     /* 0x93 */ u8  pad93;
-    /* 0x94 */ f32 unk94;
+    /* 0x94 */ f32 mass;
     /* 0x98 */ f32 unk98;      /* 10.0 or 6.0 in five records of the table, 0 in the
                                 * rest; no instruction in the ROM reads it */
     /* 0x9C */ u16 life;
@@ -116,8 +116,8 @@ struct BulletKind {
     /* 0xA0 */ u8  homing;
     /* 0xA1 */ u8  padA1[3];
     /* 0xA4 */ u32 flags;
-    /* 0xA8 */ f32 unkA8;
-    /* 0xAC */ f32 unkAC;
+    /* 0xA8 */ f32 maxSpeed;
+    /* 0xAC */ f32 damping;
     /* 0xB0 */ f32 radius;
     /* 0xB4 */ u32 fireFlags;
     /* 0xB8 */ BulletEndFn onEnd;
@@ -151,7 +151,7 @@ void bulletFree(Bullet *n);
 /* Six files declared it: void *, Actor * or Nme * first, s32 for the other two, and one as returning void. The definition homes both s16 as halfwords (sh 0x26($sp), sh 0x2E($sp)). */
 Bullet *bulletFire(Actor *src, s16 kind, s16 flash);
 /* Six files declared (Bullet *, s32, s32); every call from another file passes 0, 0. The second is the actor that fired it (bulletFire passes its own), the third an s16 only case 0xE reads. */
-void bulletSetup(Bullet *b, Actor *src, s16 arg2);
+void bulletSetup(Bullet *b, Actor *src, s16 shot);
 /* s16: it sign-extends its argument itself before indexing the 0xC0-byte kind records (sll 16 / sra 16 at 0x801AA5C0). Seven files declared the parameter s32; every call passes a constant, and they build the same either way. */
 Bullet *bulletNew(s16 kind);
 void bulletMissileEnd(Actor *b);
@@ -167,11 +167,13 @@ void pclSpawnShort(s16 kind, Vec3f *pos, Vec3f *vel, s32 arg3);
 /* loadCommonModels's globals. The model handles are ActSkel * because that is what
  * objFind loads into (Actor.unkC8 is the same type). (draw.c) */
 extern BulletKind gBulletKinds[];
-extern s16 D_801F19B0;
+extern s16 gTongueOutFrames;
 extern s32 D_801F19B8;
 extern s32 D_801F19BC;
-extern Rgb D_801F19C0[];
-extern f32 D_801F1A6C;
+/* The bullets' sprite descriptions (bullet.c's .data). */
+extern WidgetDesc gBulletSprites[11];
+extern Rgb gBulletPalette[];
+extern f32 gBombBlastFrames;
 
 /* The list of bullets. Its count is a member, as two files' code shows
  * (notes/matching/bullet.md). */

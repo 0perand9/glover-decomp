@@ -38,8 +38,8 @@ struct Blur;            /* +0x58  the motion-blur trail, "Blur" to its allocator
                          * (worldobj.c); Trail in platform.c. sw at 0x801883F8 */
 
 struct Plat {
-    /* 0x000 */ struct Plat *unk00;  /* the links: see above. lw at 0x80179ECC, sw at 0x80179EF0 */
-    /* 0x004 */ struct Plat *unk04;  /* sw at 0x80179EFC; lw at 0x80179F28 (platUnlink) */
+    /* 0x000 */ struct Plat *next;  /* the links: see above. lw at 0x80179ECC, sw at 0x80179EF0 */
+    /* 0x004 */ struct Plat *prev;  /* sw at 0x80179EFC; lw at 0x80179F28 (platUnlink) */
     /* 0x008 */ Vec3f halfExt;         /* 80179810, 8012C5E0, 8019A990; read a float at a time (lwc1
                                       * at 0x80179A14); no whole copy found. 80182090 and
                                       * 80180A80 had an f32 at +0xC, its y */
@@ -411,9 +411,8 @@ extern s8 gEulerOrder[];
 
 /* platform.c's .bss: the rope table and the list of platforms. */
 extern Chain gPlatChains[10];
-/* The list of platforms: see PlatList in include/platform.h for why the count
- * and the sentinel are one object. Two held files still name the sentinel
- * as a symbol of its own, D_802904D4 (notes/reconcile/BLOCKERS.md). */
+/* The list of platforms: see PlatList above for why the count and the
+ * sentinel are one object. */
 extern PlatList gPlatList;
 
 #endif /* PLATFORM_H */

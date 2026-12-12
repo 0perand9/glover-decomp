@@ -310,8 +310,8 @@ static f32 gLandPlatLift = 0.0f;
 /* The checkpoint state: whether the ball is placed, how it was placed and
  * the level the checkpoint was taken in (-1: none). include/landload.h
  * declares the three. */
-s32 D_801EFCF8 = 0;
-s32 D_801EFCFC = 0;
+s32 gBallTaken = 0;
+s32 gBallInactive = 0;
 s32 gSavedBallLevel = -1;
 /* The level's "Buzzer" (landOpPlatAttach's ops 0xB5/0xB6). */
 static Buzzer *gLandBuzzer = NULL;
@@ -355,9 +355,9 @@ void landLoad(s32 level) {
     /* gLandRestCount is the s16 platform counter landOpPlatAttach bumps (see its
      * declaration for why it is a scalar). */
     gLandRestCount = 0;
-    D_801EFCFC = 0;
+    gBallInactive = 0;
     gNmeGaribGroup = 0;
-    gPlayer.unk518 = 0;
+    gPlayer.ballCopy = 0;
     D_801F19BC = 0;
     D_801F19B8 = 0;
     if (level == LEVEL_WAYROOM && gSavedBallLevel >= LEVEL_WAYROOM) {
@@ -365,24 +365,24 @@ void landLoad(s32 level) {
     }
     if (gSavedBallLevel == level) {
         gBall.pos = gSavedBallPos;
-        D_801EFCF8 = 0;
-        D_801EFCFC = 0;
+        gBallTaken = 0;
+        gBallInactive = 0;
     } else if (gSavedBallLevel != -1) {
-        D_801EFCFC = 2;
+        gBallInactive = 2;
         gBall.pos.x = 0.0f;
         gBall.pos.z = 0.0f;
         gBallStart.x = 0.0f;
         gBallStart.z = 0.0f;
         gBall.owner = 0;
-        D_801EFCF8 = 0;
+        gBallTaken = 0;
         gBall.pos.y = -5000.0f;
         gBallStart.y = -5000.0f;
     } else {
-        D_801EFCF8 = 1;
+        gBallTaken = 1;
     }
     if (level == LEVEL_ASSAULT_COURSE) {
         gSavedBallLevel = -1;
-        D_801EFCF8 = 1;
+        gBallTaken = 1;
     }
 
     p = loadLandscape(level);
@@ -567,7 +567,7 @@ void landLoad(s32 level) {
         }
     }
 
-    for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
+    for (plat = gPlatList.sentinel.next; plat != &gPlatList.sentinel; plat = plat->next) {
         if (plat->flags & PLAT_FLAG_STATIC) {
             plat->flags &= ~PLAT_FLAG_STATIC;
         } else if (plat->path == 0 && plat->spin == 0 && plat->orbit == 0 &&
@@ -889,7 +889,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         tip->pos.z = z;
         tip->unkB0 = randInt(100);
         tip->spr.flags |= SPR_FLAG_LATE;
-        tip->unk2C = 0xFF;
+        tip->shadowAlpha = 0xFF;
         if (gSaveSlots[gSaveSlotIndex].difficulty != DIFFICULTY_EASY || tip->hint != 0x1F) {
             tipAdd(tip);
             tip->spr.pic = gTipSprites[0];
@@ -939,17 +939,17 @@ static s32 landOpScenery(s16 op, u8 **pp) {
             if (shorts[0] != 2 || gSaveSlots[gSaveSlotIndex].hubLevelEarned == gSaveSlots[gSaveSlotIndex].hubLevel) {
                 landReadVec3f(&gBallStart, pp);
                 if (shorts[0] == 3 || (gSavedBallLevel != -1 && gSavedBallLevel != gGameState[0].level)) {
-                    D_801EFCFC = 2;
+                    gBallInactive = 2;
                 } else {
-                    D_801EFCFC = shorts[0];
+                    gBallInactive = shorts[0];
                 }
                 gBall.pos = gBallStart;
-                D_801EFCF8 = 0;
+                gBallTaken = 0;
                 gBall.owner = NULL;
             }
         }
-        if (gGameState[0].level == LEVEL_WAYROOM && D_801EFCFC == 0) {
-            D_801EFCF8 = 1;
+        if (gGameState[0].level == LEVEL_WAYROOM && gBallInactive == 0) {
+            gBallTaken = 1;
         }
         return 1;
     }
@@ -1659,7 +1659,7 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
 /* The opcodes that hang blocks and settings off the current platform:
  * "Buzzer", "Plat_Cat", "Plat_Tele", "Plat_Fan", "Plat_Magnet", "Plat_Rest",
  * "Plat_Crumb", "Plat_Push", "Plat_Conf", and flags. The store to
- * gPlayer.unk508 in LAND_OP_REST is a member store, which the ROM needs
+ * gPlayer.restPlat in LAND_OP_REST is a member store, which the ROM needs
  * (MEM_IN_STRUCT_P; the case, from three functions, is in
  * notes/matching/landload.md). */
 static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
@@ -1907,7 +1907,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
              * memory dependences sw D -> lw 0x54(s1) (needs D /s, see decl) and
              * sw 4(v0) -> lb 0x801E7531 (needs the array read below). With both, the
              * four insns form a dependence chain and sched1 cannot reorder them. */
-            gPlayer.unk508 = plat;
+            gPlayer.restPlat = plat;
             plat->rest->camPos.x = 0.0f;
             if (gGameState[0].level == LEVEL_SPACE_BONUS) {
                 plat->rest->camPos.y = 0.0f;
@@ -2280,7 +2280,7 @@ static s32 landOpPlatSpin(s16 op, u8 **pp, Plat *plat) {
             plat->blur->unk578 = floats[0];
             blurAdd(plat->blur);
             blurStart(plat->blur, &root, &tip, 0xFF, 0, 0x14, 0x14);
-            plat->blur->unk577 = 0xFF;
+            plat->blur->idleFrames = 0xFF;
         }
         return 1;
     }

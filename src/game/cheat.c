@@ -250,7 +250,7 @@ void cheatThrow(u8 id, u8 show) {
         break;
     case CHEAT_CONTROL_BALL:
         if (on) {
-            D_801EFCFC = 0;
+            gBallInactive = 0;
             gBall.flags = gActBehFlags[gBallState.kind].flags;
             gBall.pos = gPlayerActor.pos;
         } else {
@@ -516,13 +516,13 @@ static s32 cheatAllowed(s32 id) {
         }
         break;
     case CHEAT_CONTROL_BALL:
-        if (gBallState.holder != NULL || gPlayer.ridden != NULL || gGameState[0].level == LEVEL_CAVE || D_801EFCFC != 0) {
+        if (gBallState.holder != NULL || gPlayer.ridden != NULL || gGameState[0].level == LEVEL_CAVE || gBallInactive != 0) {
             return 0;
         }
         break;
     case CHEAT_BOOMERANG_BALL:
     case CHEAT_VANISH_BALL:
-        if (D_801EFCFC != 0 || gControlMode == CONTROL_MODE_BALL_CAM) {
+        if (gBallInactive != 0 || gControlMode == CONTROL_MODE_BALL_CAM) {
             return 0;
         }
         break;

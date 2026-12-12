@@ -287,7 +287,7 @@ extern s32 gFrameMtxCount;
  * unk08/unk0C and unk00/unk04 in that order. They are NOT contiguous: the
  * second ends at 0x8026A140 and the third starts at 0x8026A148, with two
  * symbols of their own, gRelocNode and gDrawUseStatMtx, between. */
-extern ActorList D_80269F70;
+extern ActorList gActorSortList;
 
 extern struct ActSkel *gExplosionModel;
 

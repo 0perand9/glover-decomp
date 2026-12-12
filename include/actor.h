@@ -104,14 +104,14 @@ struct Actor {
     /* 0x04 */ struct Actor *prev;      /* 801425D0 clears next */
     /* 0x08 */ struct Actor *planeNext; /* gPlaneActorList's links: actors whose planes */
     /* 0x0C */ struct Actor *planePrev; /* are collided with (not flag 4) */
-    /* 0x10 */ struct Actor *sortNext;  /* D_80269F70's links, kept sorted by eyeDistSq */
+    /* 0x10 */ struct Actor *sortNext;  /* gActorSortList's links, kept sorted by eyeDistSq */
     /* 0x14 */ struct Actor *sortPrev;  /* (actorSortInsert) */
     /* 0x18 */ f32   eyeDistSq;         /* squared distance to the eye, set by the render pass.
                                          * 801425D0, 8015C350, 801A6820 */
     /* 0x1C */ Mtx  *statMtx;           /* buildStatMtx: jalloc(0x40, 1, "statMtx"), guMtxF2L's output */
     /* 0x20 */ s16   kind;              /* 1 Glover, 2 the ball, 4 carried; an enemy's ActBeh index.
                                          * 8015C350, 80165340, 80182090, 80191120 */
-    /* 0x22 */ s8    unk22;             /* 2: actorUpdate unlinks it. 801425D0, 80165340, 80191120,
+    /* 0x22 */ s8    liveState;             /* 2: actorUpdate unlinks it. 801425D0, 80165340, 80191120,
                                          * 8019A990, 801B7B40 */
     /* 0x23 */ u8    unk23;             /* 80179810: `lbu 0xA3($s0)` at 0x8017D034, the actor at Obj+0x80.
                                          * 801B4010: `lbu $v1,0x23($s1)` at 0x801B4E18, a period in frames
@@ -208,7 +208,7 @@ enum ActSteer {
 
 /* A list of actors: a sentinel actor and the number linked to it. There are
  * three, chained through the three link pairs: gActors (next/prev),
- * gPlaneActorList (planeNext/planePrev) and D_80269F70 (sortNext/sortPrev,
+ * gPlaneActorList (planeNext/planePrev) and gActorSortList (sortNext/sortPrev,
  * sorted by eyeDistSq). That count and sentinel are one 0xE8 object is the
  * ROM's (notes/matching/actor.md). */
 struct ActorList {
