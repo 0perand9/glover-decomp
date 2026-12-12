@@ -1823,7 +1823,7 @@ sTextA = 0x801ED393; // defined:True
 // reach) are not written as numbers.
 D_801ED65A = 0x801ED65A; // defined:True
 gFog = 0x801ED400; // size:0x8
-D_801ED40C = 0x801ED40C; // size:0x20
+gHubBackdropTint = 0x801ED40C; // size:0x20
 // src/game/menu.c's .bss: gMenuFadeAlpha given its size so that its low byte
 // (D_801F652B, which hardcoded_syms.txt names as an offset) is not written as
 // a number.
@@ -1946,3 +1946,18 @@ firstTime = 0x801F4184;
 gFramebuffer0 = 0x80092030; // absolute:True
 gFramebuffer1 = 0x800B7830; // absolute:True
 gDepthBuffer = 0x80000430; // absolute:True
+gModeTicks = 0x80201004; // defined:True
+gHudBossBars = 0x8028DA40; // defined:True
+gHudHealthFull = 0x8028F5A0; // defined:True
+gHudHealthEmpty = 0x8028F618; // defined:True
+gHudLivesSpr = 0x8028F708; // defined:True
+gHudGaribSpr = 0x80289320; // defined:True
+gHudTubeSprs = 0x8028F3D0; // defined:True
+gSprViewProj = 0x8028DC88; // defined:True
+gSprFogScale = 0x8028DCC8; // defined:True
+gScreenSprDl1 = 0x80284E98; // defined:True
+gScreenSprDl0 = 0x80289398; // defined:True
+gScreenSprDl1Limit = 0x80289218; // defined:True
+gScreenSprDl0Limit = 0x8028D718; // defined:True
+gTextBitmaps = 0x8026A230; // defined:True
+gTextDl = 0x8026DE30; // defined:True

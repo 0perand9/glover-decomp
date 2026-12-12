@@ -1577,7 +1577,7 @@ void setFlythr2(void) {
     stopDrawing("setflythr2");
     textSetFont(TEXT_FONT_BIG);
     gGameState[0].exitFlags = 0;
-    D_80201004 = 0;
+    gModeTicks = 0;
     gModeFrames = 0;
     initLevelSystems();
     D_801EE8E4.x *= 2.0f;

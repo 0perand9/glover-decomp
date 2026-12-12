@@ -271,8 +271,8 @@ static FontInfo sFontHelp = { sFontHelpChars, sFontHelpGlyphs, 0, NULL, { -1 } }
 /* The sprite every string is laid out into (textLayout) and drawn as.
  * Its bitmap array and display-list buffer are .bss arrays sized by
  * nbitmaps and ndisplist. */
-extern Bitmap D_8026A230[960];
-extern Gfx D_8026DE30[11544];
+extern Bitmap gTextBitmaps[960];
+extern Gfx gTextDl[11544];
 Sprite gTextSprite = {
     0, 0,                   /* x, y */
     0, 0,                   /* width, height: textLayout sets them */
@@ -287,8 +287,8 @@ Sprite gTextSprite = {
     128, 208,               /* bmheight, bmHreal */
     G_IM_FMT_RGBA, G_IM_SIZ_16b, /* bmfmt, bmsiz */
     0,                      /* pad32 */
-    D_8026A230,             /* bitmap */
-    D_8026DE30,             /* rsp_dl */
+    gTextBitmaps,             /* bitmap */
+    gTextDl,             /* rsp_dl */
     NULL,                   /* rsp_dl_next */
     0, 0,                   /* frac_s, frac_t */
 };
@@ -322,7 +322,7 @@ void textLoadFonts(void) {
     s32 n;
     s32 i;
 
-    D_80201004 = 0;
+    gModeTicks = 0;
     gModeFrames = 0;
     texBankLoad(TEX_BANK_FONT);
     texFind(&sFontBigPic, crcString("bigfinal.bmp"), 0);
@@ -660,9 +660,9 @@ static void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
 
     sTextLen = strlen(text);
     if (gFrameIndex != 0) {
-        if (D_80284F58 + (0xB4 - sTextLen) * 0x60 < (u8 *)gScreenSprs.unk78) return;
+        if (D_80284F58 + (0xB4 - sTextLen) * 0x60 < (u8 *)gScreenSprs.dlNext) return;
     } else {
-        if (D_80289458 + (0xB4 - sTextLen) * 0x60 < (u8 *)gScreenSprs.unk78) return;
+        if (D_80289458 + (0xB4 - sTextLen) * 0x60 < (u8 *)gScreenSprs.dlNext) return;
     }
 
     gfx = *gfxp;
@@ -672,12 +672,12 @@ static void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
     ctx->height = sTextRows * 16 + 8;
     textLayout(ctx, text, info, sTextCols, sTextRows);
     ctx->expx = info->u10.h.unk12;
-    ctx->rsp_dl_next = gScreenSprs.unk78;
+    ctx->rsp_dl_next = gScreenSprs.dlNext;
     spMove(ctx, sTextX, sTextY);
     spColor(ctx, sTextR, sTextG, sTextB, sTextA);
     spScale(ctx, (f32)sTextScaleX, (f32)sTextScaleY);
     gSPDisplayList(gfx++, spDraw(ctx));
-    gScreenSprs.unk78 = ctx->rsp_dl_next;
+    gScreenSprs.dlNext = ctx->rsp_dl_next;
     *gfxp = gfx;
     ctx->expx = 0;
 }

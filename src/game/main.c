@@ -1007,7 +1007,7 @@ static void gameLoop(void *arg) {
                     gUpdatedSinceDraw = 1;
                     D_801EC818 = 0;
                     gModeFrames++;
-                    D_80201004++;
+                    gModeTicks++;
                     break;
                 case GAME_MODE_CUTSCENE:
                     if (!(gGameState[0].exitFlags & EXIT_FLAG_PENDING) && gGameState[0].level != LEVEL_OUTRO) {
@@ -1028,7 +1028,7 @@ static void gameLoop(void *arg) {
                     if (gPaused == 0) {
                         gModeFrames++;
                     }
-                    D_80201004++;
+                    gModeTicks++;
                     levelTransition();
                     if (gGameOverTick != 0) {
                         gameOverUpdate();
@@ -1176,9 +1176,9 @@ static void graphicsThread(s32 arg0) {
                 break;
             }
             if (gFrameIndex != 0) {
-                gScreenSprs.unk78 = D_80284E98;
+                gScreenSprs.dlNext = gScreenSprDl1;
             } else {
-                gScreenSprs.unk78 = D_80289398;
+                gScreenSprs.dlNext = gScreenSprDl0;
             }
             gGfxFrameCount++;
             profStart(PROF_GRAPHICS, "GRAPHICS");

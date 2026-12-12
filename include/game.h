@@ -243,10 +243,10 @@ extern u8 D_801F8490[0x740];
 extern ScreenSpr gPadSprites[11];
 extern Slide gEolSlides[7];
 extern ScreenSpr gMenuCursor;
-extern ScreenSpr D_801F9280;
+extern ScreenSpr gEolTrophySpr;
 extern ScreenSpr D_801F92F8;
 extern ScreenSpr D_801F9370[3];
-extern ScreenSpr D_801F9548;
+extern ScreenSpr gEolScoreSpr;
 extern ListC gBackdrops;
 /* The default best times, gBestTimes's backup: complete LevelBest records,
  * because records.c's memcpy of them needs the alignment (notes/matching/
@@ -254,7 +254,7 @@ extern ListC gBackdrops;
 extern LevelBest gBestTimesDefault[];
 
 extern s16 gExitWalkTimer;
-extern s16 D_801E7464;
+extern s16 gCanLocateGaribs;
 extern s32 gGameOverTick;
 extern s32 gScreenTick;
 extern Difficulty gDifficulties[];
@@ -272,15 +272,15 @@ extern s16 gSfxVolumeNow;
 
 extern u8 D_801ED403;
 
-extern s32 D_80201004;
+extern s32 gModeTicks;
 
 /* u8 in src/game/main.c. (game.c) */
 extern u8 gPadPort;
 extern ActorList gActors;
 
-/* The two frames' sprite display lists, which gScreenSprs.unk78 runs through. */
-extern Gfx D_80284E98[];
-extern Gfx D_80289398[];
+/* The two frames' sprite display lists, which gScreenSprs.dlNext runs through. */
+extern Gfx gScreenSprDl1[];
+extern Gfx gScreenSprDl0[];
 extern Fog D_8028D7E0;
 extern Actor gFadePlane;
 extern Actor gFadeStar;

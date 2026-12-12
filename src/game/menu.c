@@ -295,14 +295,14 @@ static s32 logoScreens(MenuInput *input, State *state) {
     }
     if (sLogoTick == 1) {
         gMenuBackdrop = jalloc(sizeof(Backdrop), 1, "Backdrop");
-        gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = 0xFF;
+        gMenuBackdrop->r = gMenuBackdrop->g = gMenuBackdrop->b = 0xFF;
         gMenuBackdrop->alpha = 0;
-        gMenuBackdrop->unk4C = 10;
+        gMenuBackdrop->x = 10;
         backdropLink(gMenuBackdrop);
         texFind(&gMenuBackdrop->tex,
                       crcString((D_80000300 == OS_TV_PAL) ? "n64.bmp" : "licence.bmp"), 1);
-        gMenuBackdrop->unk58 = 0x400;
-        gMenuBackdrop->unk5A = 0x400;
+        gMenuBackdrop->scaleX = 0x400;
+        gMenuBackdrop->scaleY = 0x400;
         gFog.r = 0;
         gFog.g = 0;
         gFog.b = 0;
@@ -738,11 +738,11 @@ void doMenu(void) {
             musicPlay(60);
             freeBackdrops();
             gMenuBackdrop = jalloc(sizeof(Backdrop), 1, "Backdrop");
-            gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = gMenuBackdrop->alpha = 0xFF;
+            gMenuBackdrop->r = gMenuBackdrop->g = gMenuBackdrop->b = gMenuBackdrop->alpha = 0xFF;
             backdropLink(gMenuBackdrop);
             texFind(&gMenuBackdrop->tex, crcString("backgr.bmp"), 1);
-            gMenuBackdrop->unk58 = 0x400;
-            gMenuBackdrop->unk5A = 0x400;
+            gMenuBackdrop->scaleX = 0x400;
+            gMenuBackdrop->scaleY = 0x400;
             gFog.r = 0;
             gFog.g = 0;
             gFog.b = 0;

@@ -88,7 +88,7 @@ static s16 gComboCount = 0;
 s16 gComboPitchStep = 8;
 /* The HUD's garib counter sprite (screen.c's ScreenSpr): garibsUpdate
  * bursts debris from its position. */
-extern Spr D_80289320;
+extern Spr gHudGaribSpr;
 int abs(int x);
 
 /* Three registries, each a circular list whose sentinel is a whole node in
@@ -348,14 +348,14 @@ static void garibsUpdate(void) {
                         p = pclSpawn(PCL_SCORE + 4, &s->spr.pos, &gVec3Zero, 0, 0);
                         scoreAdd(mult * 500);
                         gHudMeters[0].value = 0x800;
-                        debrisBurst(D_80289320.pos.x, D_80289320.pos.y, 6, DEBRIS_SPARK);
+                        debrisBurst(gHudGaribSpr.pos.x, gHudGaribSpr.pos.y, 6, DEBRIS_SPARK);
                         if (s->kind == GARIB_KIND_LIFE) {
                             gainLife();
                         } else {
                             garibCollected(&s->spr.pos, 0x80, SFX_GARIB);
                         }
                     } else {
-                        debrisBurst(D_80289320.pos.x, D_80289320.pos.y, 6, DEBRIS_SPARK);
+                        debrisBurst(gHudGaribSpr.pos.x, gHudGaribSpr.pos.y, 6, DEBRIS_SPARK);
                         pitch = (gComboCount - 1) * gComboPitchStep + 0x80;
                         switch (gComboCount) {
                         case 1:

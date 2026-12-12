@@ -481,3 +481,23 @@ static	D_801E760C	sEowWaveBounces	src/game/game.c	eowScn: its bounces (two)
 static	D_801E7680	sOutroCircleRate	src/game/game.c	outroUpdate: the frame counter is divided by it into the angle the fireball circles at
 static	D_801E7590	sSecretBankToggle	src/game/game.c	loadLevel: flipped at every load of level 0x13 while SECRET CHEAT is on, choosing texture bank 0x10 or 0x11
 static	D_801F94D0	sEolGaribSpr	src/game/game.c	eolScn: the "eolgb01.bmp" sprite on the garib line
+#
+# --- round 3 (2026-12-12): address names left in game.c, levelcode.c, cameo.c ---
+func	func_801282BC	u3dtg	-	the label it hands startDrawing ("u3dtg", gModeFrames >= 0x1A); a front-end driver with no caller: loads LEVEL_HUB_2 behind the menu state machine (menuRunState) and feeds it from the pad
+func	func_8011FD64	resetIdleAndPotion	-	its whole body: gPlayer.idleFrames = 0 and gPlayerStats[PSTAT_POTION] = POWERUP_NONE; out of line here, open-coded in stNewLevel
+static	D_801E7468	sEndingTick	src/game/game.c	the ending's frame counter: caveUpdate counts it from 0 while all seven crystals are in (the platforms rise 10 frames apart, the seventh exits to the outro); outroUpdate sets it to 1 when the "wizend2" backdrop is opaque and from then runs outroSummary, which steps it (save on 2, input from 20, fade on 200)
+static	D_801F842C	sCaveBoltSfx	src/game/game.c	caveUpdate: the sfx slot (sound 0x3C) started with the first bolt from platform 10 to the ball, re-levelled to 100 by each bolt and faded out by 5 a frame between them
+var	D_801F9548	gEolScoreSpr	-	eolScn: gEolSlides[6] (the score line, "%6d" of PSTAT_SCORE) points at it; its alpha is the score text's, its scale eases from 0x2000 to 0x400; nothing adds or draws it
+var	D_801F9280	gEolTrophySpr	-	eolScn: the "trop0001.bmp" sprite (frames gPclTex[30]) carried by gEolSlides[2], the best-time line; unlinked when the screen fades out
+static	D_801F8414	sGameOverText	src/game/game.c	gameOverUpdate: the two text entries "GAME" ([0], gMsgGame, from y -32) and "OVER" ([1], gMsgOver, from 288) it slides together to 104 / 120
+static	D_801F846C	sOutroFireballCentre	src/game/game.c	outroUpdate: the point the thrown fireball circles round, set to its position when thrown and moved by sOutroFireballSpeed towards gCamColSphs[0] each frame; the fireball is drawn 6 units off it
+static	D_801E766A	sU3dtgRepeat	src/game/game.c	u3dtg: the stick's repeat delay, set to 2 by a full deflection and counted down; up/down input is read only at 0 (as sTitleRepeat, sLangRepeat)
+static	D_801E7668	sU3dtgPrevFov	src/game/game.c	u3dtg: stores gViewFov on its first tick before setting 0x2D; nothing reads it
+var	D_801E7464	gCanLocateGaribs	-	stNewLevel sets it on easy or with all seven crystals in (slot unk13 == 7); player.c lets R cast with no potion (the garib locator) while it or CHEAT_LOCATE_GARIBS is on
+var	D_80201004	gModeTicks	-	zeroed with gModeFrames at every mode start (text.c, cameo.c, levelcode.c, game.c); main.c steps it every frame in the menu and level modes, also while paused, where gModeFrames stops; the pause menu blinks its rows on bit 2
+var	D_8028DA40	gHudBossBars	-	five "hitbar2.bmp" ScreenSprs loadLevel builds and colours per boss level; hudDrawStatus draws one per full boss-bar segment and the partly drained one scaled; freeLevel2 frees them
+var	D_8028F5A0	gHudHealthFull	-	the "health01.bmp" ScreenSpr loadLevel builds; hudDrawStatus draws it for each point below PSTAT_HEALTH (gHudHealthEmpty for the rest)
+var	D_8028F618	gHudHealthEmpty	-	the "health02.bmp" ScreenSpr loadLevel builds; hudDrawStatus draws it for each point at or above PSTAT_HEALTH
+var	D_8028F708	gHudLivesSpr	-	the "numlives01.bmp" ScreenSpr loadLevel builds; hudDrawStatus draws it at (280, 210) with gHudMeters[3] (the lives) as scale and alpha
+var	D_80289320	gHudGaribSpr	-	the "acard0001.bmp" ScreenSpr (frames gPclTex[12]) loadLevel builds; hudDrawStatus draws it with gHudMeters[0] (the garibs) while the level has garibs; collect.c bursts sparks from it on a collection
+var	D_8028F3D0	gHudTubeSprs	-	the "testube.bmp" ScreenSprs loadLevel builds; hudDrawStatus's second pass puts one on top of each power-up bar it drew
