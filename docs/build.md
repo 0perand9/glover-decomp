@@ -179,6 +179,27 @@ in mind that the main segment cannot grow past the asset region's start
 without moving it. That is a limitation of this layout, which reproduces
 the original exactly. It is not a limit of the hardware.
 
+## Compiler warnings that stay
+
+A clean build prints 138 cc1 warnings (2026-12-12; there were 416). IDO
+prints none for the three audio objects. (GNU `as` also prints "used $at
+without .set noat" for cc1's own output; that is the assembler, not the
+source.) Each that remains is either the ROM's or the original's most
+plausible spelling; none is silenced with a cast written only for that.
+
+| warnings | where | why it stays |
+|---|---|---|
+| 84 `passing arg 1 of jfree` | game.c 33, platform.c 18, actor.c 11, landload.c 6, nme.c 4, 12 more files | `jfree(void **p)` frees `*p` and clears it, and every caller passes the address of its own typed pointer (`jfree(&actor->anim)`). That warns in C with any `void **` API; the original most plausibly did the same |
+| 8 `declared inline after being called` | actorCapSpeed, ballSetLost, gainLife, initLevelSystems, landRead, nmeAnimPassed, playerLockInput, sfxSlotStop | each is called above its `__inline` definition and emitted out of line where it is defined. Moving the definition up moves the function in `.text` |
+| 6 `conflicting types for built-in function` | memcpy (main.c, objbank.c, sched.c, landload.c), strlen (landload.c, text.c) | the conflicting prototype is what keeps the call out of line; with `<string.h>`'s this cc1 expands it (notes/matching/sched.md, "memcpy") |
+| 5 for `platCarry` | actor.c | called unprototyped above its definition on purpose: byte-exact only so (include/README.md) |
+| 9 `passing arg 1 of mtxStackPush` | draw.c | draw.c works its matrices as flat `f32[16]` (`m0[12] = m2[12]`, its own `guMtxCatF`/`quatToMtx` declarations); `mtxStackPush` takes `MtxF *`. Respelling the locals as `MtxF` is a rewrite of draw.c's matrix code, not a declaration fix |
+| 7 frames from `gPclTex` | game.c 4, options.c 2, title.c 1 | a particle texture record (`PclTex`, 0x10) is handed to a sprite as its `WidgetSub *` (0x08, the record's head). The record is not unified with WidgetSub (its +6 is `fixedCount`, WidgetSub's padding), and four of the sites go through the offset names in `hardcoded_syms.txt` |
+| 6 `c->volume` | puzzle.c | `Condition.volume` is a box, a sphere or a cylinder; the loader's `CamCond` view (landload.c) and puzzle.c's are not unified |
+| 5 relocation view | objbank.c | the bank is relocated "all words" on purpose (notes/PORT.md: leave them) |
+| 3 `passing arg 3 of osCreateThread` | sched.c | the thread entries take `Sched *`; sched.c is `-O0`, where a `void *` parameter converted in a local adds code |
+| 1 each | game.c `gFadeTex[0].pixels` (Texture.pixels is the display-list word, owner's ruling), main.c `&D_80202260` (a Vec3f's x as a global of its own), screen.c `guMtxL2F` (the game's `MtxF` is a struct; `PR/gu.h`'s is an array), sound.c `sndPlaySongBank` (the song is bytes in the bank), debug.c `PCwrite` (the demo record is `s16`) | |
+
 ## Open questions
 
 - Whether the game's other files were built `-O2` with `inline` keywords or
