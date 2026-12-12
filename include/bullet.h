@@ -132,7 +132,8 @@ struct Blk {
     /* 0x004 */ u8 unk004[8];
     /* 0x00C */ Vec3f unk00C;
     /* 0x018 */ u8 unk018[0x18];
-    /* 0x030 */ u8 unk030[0x18];
+    /* 0x030 */ Vec3f unk030;
+    /* 0x03C */ u8 unk03C[0xC];
     /* 0x048 */ f32 unk048;
     /* 0x04C */ u8 unk04C[4];
     /* 0x050 */ f32 unk050;
@@ -141,7 +142,7 @@ struct Blk {
     /* 0x0A4 */ ActShad *unk0A4;
     /* 0x0A8 */ u8 unk0A8[4];
     /* 0x0AC */ struct Mode *unk0AC;
-    /* 0x0B0 */ u8 *unk0B0;
+    /* 0x0B0 */ ActCol *unk0B0;
 };
 
 void bulletListInit(void);

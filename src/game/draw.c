@@ -160,7 +160,7 @@ typedef struct Vec3fG {
 extern Chunk  *D_80269F68;
 extern RelocNode   *D_8026A140;
 
-extern u8      D_8028F914[];
+extern Vec3f   D_8028F914;
 /* D_80269F80, D_80269F84 and D_8026A054 are this object's fields at +0x10,
  * +0x14 and +0xE4. The target's `addiu $v0,$v0,-0xE4` is cc1's related-value
  * CSE, which only fires when the addresses share one symbol. */
@@ -518,7 +518,7 @@ void drawScene(void) {
     D_80269F70.sentinel.sortNext = &D_80269F70.sentinel;
     l2 = &gActors;
     for (p = l2->sentinel.next; p != &gActors.sentinel; p = p->next) {
-        p->eyeDistSq = vec3DistSq(&p->pos, D_8028F914);
+        p->eyeDistSq = vec3DistSq(&p->pos, &D_8028F914);
         actorSortInsert(p);
     }
     profStop(PROF_NEAR);

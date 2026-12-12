@@ -754,11 +754,11 @@ void func_801B13CC(void) {
     D_80290300.unk0A4->alphaStep = 30;
     gBall.shadow->alphaTo = 0xFF;
     gBall.shadow->alphaStep = 30;
-    playerScaleSize(D_80290300.unk0B0 + 0x74, 13.0f);
+    playerScaleSize(&D_80290300.unk0B0->spheres[0].unk1C, 13.0f);
     gPlayer.unk23 = 7;
-    if (gCamera.follow == (u8 *)&gBall.pos) {
+    if (gCamera.follow == &gBall.pos) {
         gCamera.follow = &D_80290300.unk00C;
-        gCamera.lead = D_80290300.unk030;
+        gCamera.lead = &D_80290300.unk030;
     }
     D_80290300.unk048 = D_8028FBCC;
     if (gBallState.unk160 > 0) {

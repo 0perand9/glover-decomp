@@ -867,7 +867,7 @@ static void sprDraw(Spr *spr) {
         return;
     }
 
-    d = vec3DistSq(&gCamEye.pos, &spr->pos.x);
+    d = vec3DistSq(&gCamEye.pos, &spr->pos);
     if (d > (f32)(gViewFar * gViewFar)) {
         return;
     }

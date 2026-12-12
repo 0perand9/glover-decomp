@@ -1112,7 +1112,7 @@ void nmeUpdateFrog(Nme *o) {
             o->actor.vel.z = o->actor.vel.z * 0.6;
         }
         if (o->ai.cooldown == 0) {
-            if (boxContainsXZ(&o->ai.bounds.pos, &o->actor.pos) == 0) {
+            if (boxContainsXZ(&o->ai.bounds, &o->actor.pos) == 0) {
                 centre.x = o->ai.bounds.pos.x + o->ai.bounds.size.x / 2.0f;
                 centre.z = o->ai.bounds.pos.z + o->ai.bounds.size.z / 2.0f;
                 vecXZSub(&dir, &centre, &o->actor.pos);

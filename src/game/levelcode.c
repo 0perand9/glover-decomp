@@ -452,7 +452,7 @@ static void carnivalBossUpdate(void) {
         vec3RotateY(&dir, &dir, p->spin->turn.y);
         vecXZSub(&push, &dir, &gBall.pos);
         VEC_SCALE_XZ(&push, VEC_LEN_XZ(&gBall.pos) / 300.0f);
-        velAddPush(&gBall.vel, &push);
+        velAddPush(&gBall.vel.x, &push.x);
     }
     if (gCameos.head.next->frame == 0) {
         sBossCamFollow = gPlayerActor.pos;

@@ -1916,7 +1916,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
                 plat->rest->camPos.y = 195.0f;
             }
             plat->rest->camPos.z = 169.0f;
-            vec3RotateY(&plat->rest->camPos.x, &plat->rest->camPos.x, plat->rest->facing);
+            vec3RotateY(&plat->rest->camPos, &plat->rest->camPos, plat->rest->facing);
             plat->rest->camPos.x += plat->act.pos.x;
             plat->rest->camPos.y += plat->act.pos.y;
             plat->rest->camPos.z += plat->act.pos.z;

@@ -934,7 +934,7 @@ static void bulletSnowballEnd(Actor *b) {
         playerRelease(1);
         blk = &D_80290300;
         gCamera.follow = &blk->unk00C;
-        gCamera.lead = blk->unk030;
+        gCamera.lead = &blk->unk030;
         blk->flags = blk->flags & ~0x4000;
         playerDamage(2, 1);
     }
