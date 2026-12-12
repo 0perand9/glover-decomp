@@ -257,8 +257,8 @@ static void gfxClearFramebuffer(void);
 static void gfxClearZBuffer(void);
 static void gfxSendTasks(void);
 static void gameLoop(void *arg0);
-static void controllerThread(s32 arg0);
-static void graphicsThread(s32 arg0);
+static void controllerThread(void *arg0);
+static void graphicsThread(void *arg0);
 static void measureRetrace(void);
 static void mainproc(void *arg0);
 void func_8013F2E4(void);
@@ -288,7 +288,7 @@ void boot(void) {
 
 static void idleproc(void *arg0) {
     osCreatePiManager(0x96, &gPiMgrMesgQ, &gPiMgrMesgBuf, 0xC);
-    osCreateThread(&gMainThread, 3, mainproc, (void *)arg0, &gMainThread, sMainThreadPri);
+    osCreateThread(&gMainThread, 3, mainproc, arg0, &gMainThread, sMainThreadPri);
     osStartThread(&gMainThread);
     osSetThreadPri(0, 0);
     for (;;) {
@@ -1057,7 +1057,7 @@ static void gameLoop(void *arg) {
     }
 }
 
-static void controllerThread(s32 arg0) {
+static void controllerThread(void *arg0) {
     OSMesgQueue mq;
     OSMesg mesgBuf[8];
     u8 client[8];
@@ -1126,7 +1126,7 @@ static void controllerThread(s32 arg0) {
     }
 }
 
-static void graphicsThread(s32 arg0) {
+static void graphicsThread(void *arg0) {
     s32 dlLen = 0;
     s16 *msg = NULL;
     f32 moved;
