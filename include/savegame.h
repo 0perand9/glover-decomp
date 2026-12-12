@@ -32,16 +32,16 @@ struct SaveSlot {
     /* 0x01 */ u8  unk01;
     /* 0x02 */ u8  unk02;
     /* 0x03 */ u8  pad03[1];
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  unk11;
-    /* 0x12 */ u8  unk12;
-    /* 0x13 */ u8  unk13;
-    /* 0x14 */ s32 unk14;
-    /* 0x18 */ s16 unk18;
-    /* 0x1A */ s16 unk1A;
+    /* 0x04 */ s32 levelsDone;
+    /* 0x08 */ s32 levelsAllGaribs;
+    /* 0x0C */ s32 score;
+    /* 0x10 */ u8  lives;
+    /* 0x11 */ u8  difficulty;
+    /* 0x12 */ u8  hubLevelEarned;
+    /* 0x13 */ u8  hubLevel;
+    /* 0x14 */ s32 levelsEntered;
+    /* 0x18 */ s16 sfxVolume;
+    /* 0x1A */ s16 musicVolume;
 }; /* 0x1C */
 
 /* HiScore: one definition for 2 files (80114740, 8011C7F0). The text is src/game/records.c's. */

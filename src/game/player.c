@@ -3415,16 +3415,16 @@ static void playerStateUpdate(void) {
                             VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
-                        if (((gSaveSlots[gSaveSlotIndex].unk04 >>
+                        if (((gSaveSlots[gSaveSlotIndex].levelsDone >>
                               ((gGameState[0].world - 1) * 5)) & 1) == 0) {
                             if (plat->exitKind == EXIT_TO_STAGE_1) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
-                        } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
+                        } else if (((gSaveSlots[gSaveSlotIndex].levelsDone >>
                                      ((gGameState[0].world - 1) * 5 + 1)) & 1) == 0) {
                             if (plat->exitKind == EXIT_TO_STAGE_2) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
-                        } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
+                        } else if (((gSaveSlots[gSaveSlotIndex].levelsDone >>
                                      ((gGameState[0].world - 1) * 5 + 2)) & 1) == 0) {
                             if (plat->exitKind == EXIT_TO_STAGE_3) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
-                        } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
+                        } else if (((gSaveSlots[gSaveSlotIndex].levelsDone >>
                                      ((gGameState[0].world - 1) * 5 + 3)) & 1) == 0) {
                             if (plat->exitKind == EXIT_TO_BOSS) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
                         } else if (plat->exitKind == EXIT_TO_BONUS) {

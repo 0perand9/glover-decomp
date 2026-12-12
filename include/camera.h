@@ -160,6 +160,9 @@ void camFaceLookAt(void);
 extern s32 gCamHeight;
 extern s32 gCamDist;
 extern s16 gCamZoom;
+/* The zoom factor of each step, and the factors main.c rescales it from. */
+extern f32 gCamZoomScale[3];
+extern f32 gCamZoomScaleBase[3];
 extern u8 gCamZoomLocked;
 
 /* An actor record; sound.c, the sound layer, uses it as the

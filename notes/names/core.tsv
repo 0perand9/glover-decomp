@@ -460,3 +460,28 @@ static	D_801EC77C	sRidePushScale	src/game/input.c	playerControls: scales the pus
 static	D_801EC780	sStickTurnDivisor	src/game/input.c	playerControls: stickX / it is added to the heading in states 5 and 0xB when D_801EC78C is 1
 static	D_801EC798	sPoundPushScale	src/game/input.c	playerControls: scales the push in PLAYER_STATE_POUND
 static	D_801EC79C	sStickTurnMin	src/game/input.c	playerControls: in states 5 and 0xB the stick sets the heading only when stickMag and stickMag2 exceed it
+#
+# --- round 3, group A (main, sched, input, savegame, debug) ---
+var	D_801EC7A7	gDrawBackdropsOnly	-	graphicsThread: while it is set the frame is built even with gDrawActive clear, and swaps right after backdropDrawAll (no scene, no HUD); slotsel.c sets it, startDrawing / menu.c / namescr.c clear it
+var	D_801EC7D9	gDrawScreenSprs	-	hudDraw and screenSprDrawOver (screen.c) draw gScreenSprs only while it is non-zero; 1 in .data, nothing writes it
+var	D_801EC7E4	gDrawPass3	-	drawScene (draw.c) sets it around the MDL_FLAG_PASS3 actors and clears it after; actorDraw skips its gRenderTexEdge toggling (MDL_FLAG_TOGGLE4) while it is set
+var	D_801EC7EC	gTexMirror	-	drawScene sets it around shadowsDraw, footprintsDraw, ribbonsDraw and blursDraw; texLoad (objbank.c) sets the tile's s and t mirror bits while it is set
+static	D_80292C10	sPalViMode	src/game/sched.c	schedCreate: on a PAL TV the VI mode whose field record it patched (viMode); the pre-NMI handler restores that mode's field record from gPalViField
+var	D_80292C18	gPalViField	-	schedCreate: on a PAL TV the 0x14-byte field record of the VI mode it patches, saved before the patch; the pre-NMI handler copies it back
+var	D_801FAA18	gDemoFile	-	the host file PCopen returns when debugControls (debug.c) saves a demo record; PCwrite and PCclose take it, and game.c closes it when gDemoMode is 1
+func	func_80180A80	levelLateUpdate	-	called by the game loop's frame handler right after levelUpdate in the level and cutscene modes: debugControls, pauseMenuUpdate, cheatCodeDraw, the ball camera, then the look-at point 100 units ahead of the eye
+func	func_80181DC8	colourTintGreen	-	takes three u8 channels by pointer: darkens the first and third (t / (k(1 - t/255) + 1), k 0.086 and 0.06), brightens the second (t + 0.04(1 - t/255)t), clamped to 255; landload.c applies it to the fog colour
+static	func_80181FC4	mdlSetTranslucent	src/game/debug.c	sets MDL_FLAG_TRANSLUCENT (flags.h.h32 |= 2) on a node and, recursively, its children and following siblings
+static	func_80182018	actorSetTranslucent	src/game/debug.c	unlinks the actor, makes its model's whole tree translucent (mdlSetTranslucent on the root) and links it again
+var	D_80297940	gBallSphereActors	-	three actors (draw.c loads "gball.ndo" into each) that ball.c links for gBallState.unk104 frames and places on the ball's collision spheres 1..3 (vel holds each sphere's rest offset), unlinked when the count runs out
+var	D_802B0D10	gHeap	-	the heap: every jallocInit call hands it the RAM from here (main_BSS_END) to 0x80400000 (main.c, game.c, menu.c)
+member	unk04	levelsDone	SaveSlot	a bit per level (1 << gLevels[].progressIndex): game.c sets it when a counting exit finishes the level; gameInitFromSlot marks a world done from its bit (i - 1) * 5 + 3
+member	unk08	levelsAllGaribs	SaveSlot	the same bits, set beside levelsDone when the player's garibs reached the level's total (gLastGaribTotal[1])
+member	unk0C	score	SaveSlot	saveRecordSlot and game.c store gPlayerStats[PSTAT_SCORE] + garibs * 10 into it; gameInitFromSlot restores PSTAT_SCORE from it
+member	unk10	lives	SaveSlot	saveRecordSlot stores PSTAT_LIVES into it; gameInitFromSlot restores the lives from it (at least 3)
+member	unk11	difficulty	SaveSlot	compared with DIFFICULTY_EASY / NORMAL / TIME_TRIAL and used to index gDifficulties (ball.c, collect.c, game.c, input.c, landload.c, levelcode.c)
+member	unk12	hubLevelEarned	SaveSlot	game.c: counted up when a world is first finished (EXIT_WORLD_DONE with the level's levelsDone bit clear), at least 1 on entering the cave; the cave raises platforms and hubLevel until hubLevel reaches it
+member	unk13	hubLevel	SaveSlot	game.c: the hub level (LEVEL_HUB_1 + n) the player returns to (gGameState[0].level = it on EXIT_TO_HUB, EXIT_WORLD_DONE and gameInitFromSlot); the cave counts it up as it raises a platform
+member	unk14	levelsEntered	SaveSlot	the level's bit (1 << progressIndex), set by the level setup in game.c every time the level is entered
+member	unk18	sfxVolume	SaveSlot	game.c saves gSfxVolume into it and gameInitFromSlot restores gSfxVolume from it
+member	unk1A	musicVolume	SaveSlot	game.c saves gMusicVolume into it and gameInitFromSlot restores gMusicVolume from it

@@ -116,7 +116,7 @@ OSMesgQueue gContMesgQ;
 OSContStatus gContStatus[4];   /* what osContInit fills: one per port */
 /* The demo record's host file: debug.c stores PCopen's result here and
  * game.c reads it. This file's by position. */
-s32 D_801FAA18;
+s32 gDemoFile;
 f32 gLookSavedYaw;
 /* gSiMesgQ's messages. */
 OSMesg gSiMesgBuf[8];
@@ -442,7 +442,7 @@ static void lookViewEnter(void) {
 void lookViewExit(void) {
     Vec3f dir;
 
-    dir.z = sLookAtDistance * MIN(MAX(0.5, D_801EEB84), 1.0);
+    dir.z = sLookAtDistance * MIN(MAX(0.5, gCamZoomScale[2]), 1.0);
     dir.x = dir.y = 0.0f;
     vec3RotateAxis(&dir, &dir, -gCamEye.rot.x, AXIS_X);
     vec3RotateY(&dir, &dir, gCamEye.rot.y);
@@ -842,7 +842,7 @@ void playerControls(void) {
         vec.z *= 0.32;
         vec3Negate(&vec);
         speed = VEC_LEN_XZ(&gBall.vel);
-        if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_EASY) {
+        if (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_EASY) {
             gBall.vel.x -= vec.x;
             gBall.vel.y -= vec.y;
             gBall.vel.z -= vec.z;

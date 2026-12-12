@@ -185,7 +185,7 @@ struct MdlMesh {
 #define MDL_FLAG_UNLIT       0x08 /* G_LIGHTING cleared, no lightsEmit */
 #define MDL_FLAG_UV_ANIM     0x20 /* its mesh's UVs animate (meshWaveUv) */
 #define MDL_FLAG_SPIN        0x40 /* rotation track driven by the frame counter */
-#define MDL_FLAG_PASS3       0x80 /* drawn in the third pass, D_801EC7E4 set */
+#define MDL_FLAG_PASS3       0x80 /* drawn in the third pass, gDrawPass3 set */
 
 struct MdlNode {
     /* 0x00 */ s32      unk00;       /* the frame meshAnimateAll last deformed it on */

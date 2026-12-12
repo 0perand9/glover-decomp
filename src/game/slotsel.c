@@ -132,30 +132,30 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
     gFgObjs[2]->scale.z = 1.0f;
     if (sSlotPicking != 0) {
         for (k = 0; k < 6; k++) {
-            if ((gSaveSlots[gSaveSlotIndex].unk04 >> (k * 5)) & 1) {
+            if ((gSaveSlots[gSaveSlotIndex].levelsDone >> (k * 5)) & 1) {
                 count += 2;
             }
-            if ((gSaveSlots[gSaveSlotIndex].unk04 >> (k * 5 + 1)) & 1) {
+            if ((gSaveSlots[gSaveSlotIndex].levelsDone >> (k * 5 + 1)) & 1) {
                 count += 2;
             }
-            if ((gSaveSlots[gSaveSlotIndex].unk04 >> (k * 5 + 2)) & 1) {
+            if ((gSaveSlots[gSaveSlotIndex].levelsDone >> (k * 5 + 2)) & 1) {
                 count += 2;
             }
-            if ((gSaveSlots[gSaveSlotIndex].unk04 >> (k * 5 + 3)) & 1) {
+            if ((gSaveSlots[gSaveSlotIndex].levelsDone >> (k * 5 + 3)) & 1) {
                 count += 3;
             }
-            if ((gSaveSlots[gSaveSlotIndex].unk04 >> (k * 5 + 4)) & 1) {
+            if ((gSaveSlots[gSaveSlotIndex].levelsDone >> (k * 5 + 4)) & 1) {
                 count += 2;
             }
-            count += (gSaveSlots[gSaveSlotIndex].unk08 >> (k * 5)) & 1;
-            count += (gSaveSlots[gSaveSlotIndex].unk08 >> (k * 5 + 1)) & 1;
-            count += (gSaveSlots[gSaveSlotIndex].unk08 >> (k * 5 + 2)) & 1;
-            count += (gSaveSlots[gSaveSlotIndex].unk08 >> (k * 5 + 4)) & 1;
+            count += (gSaveSlots[gSaveSlotIndex].levelsAllGaribs >> (k * 5)) & 1;
+            count += (gSaveSlots[gSaveSlotIndex].levelsAllGaribs >> (k * 5 + 1)) & 1;
+            count += (gSaveSlots[gSaveSlotIndex].levelsAllGaribs >> (k * 5 + 2)) & 1;
+            count += (gSaveSlots[gSaveSlotIndex].levelsAllGaribs >> (k * 5 + 4)) & 1;
         }
         count = count * 100 / 90;
         textSetFont(TEXT_FONT_HELP);
-        sprintf(buf, gMsgSlot[MSG_SLOT_SCORE][gGameState[0].language], gSaveSlots[gSaveSlotIndex].unk0C,
-                (gSaveSlots[gSaveSlotIndex].unk10 < 3) ? 3 : gSaveSlots[gSaveSlotIndex].unk10);
+        sprintf(buf, gMsgSlot[MSG_SLOT_SCORE][gGameState[0].language], gSaveSlots[gSaveSlotIndex].score,
+                (gSaveSlots[gSaveSlotIndex].lives < 3) ? 3 : gSaveSlots[gSaveSlotIndex].lives);
         textPrint(160, 80, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, buf, TEXT_ALIGN_CENTER);
         sprintf(buf, gMsgSlot[MSG_SLOT_COMPLETE][gGameState[0].language], count);
         textPrint(160, 90, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, buf, TEXT_ALIGN_CENTER);
@@ -526,7 +526,7 @@ s32 slotSelDone(MenuInput *input, State *state) {
         return 0;
     }
     if (gMenuNextState != MENU_CONTINUE) {
-        D_801EC7A7 = 1;
+        gDrawBackdropsOnly = 1;
     }
     stopDrawing("slotseldone");
     screenSprFree(&sSlotSprites[0]);

@@ -1039,7 +1039,7 @@ void meshDrawColour2(MdlNode *node) {
 
 /* gDPLoadTextureBlock by the texture's pixel size, a 16-bit block load or an
  * 8- or 4-bit one behind a gDPLoadTLUT of its palette; the tile mirrors in s
- * and t while D_801EC7EC is set. */
+ * and t while gTexMirror is set. */
 void texLoad(Texture *tex) {
     Gfx *gfx;
 
@@ -1052,7 +1052,7 @@ void texLoad(Texture *tex) {
         gfx = gDisplayListHead++;
         gfx->w0 = (G_SETOTHERMODE_H << 24) | 0x000E02;
         gfx->w1 = 0;
-        if (D_801EC7EC != 0) {
+        if (gTexMirror != 0) {
             gfx = gDisplayListHead++;
             gfx->w0 = (G_SETTIMG << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = tex->pixels;
@@ -1120,7 +1120,7 @@ void texLoad(Texture *tex) {
         gfx = gDisplayListHead++;
         gfx->w0 = G_RDPPIPESYNC << 24;
         gfx->w1 = 0;
-        if (D_801EC7EC != 0) {
+        if (gTexMirror != 0) {
             gfx = gDisplayListHead++;
             gfx->w0 = (G_SETTIMG << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = tex->pixels;
@@ -1188,7 +1188,7 @@ void texLoad(Texture *tex) {
         gfx = gDisplayListHead++;
         gfx->w0 = G_RDPPIPESYNC << 24;
         gfx->w1 = 0;
-        if (D_801EC7EC != 0) {
+        if (gTexMirror != 0) {
             gfx = gDisplayListHead++;
             gfx->w0 = (G_SETTIMG << 24) | ((tex->fmt & 7) << 21) | (G_IM_SIZ_16b << 19);
             gfx->w1 = tex->pixels;
@@ -1264,6 +1264,6 @@ void startDrawing(s32 requester) {
         }
     }
     gDrawStopped = 0;
-    D_801EC7A7 = 0;
+    gDrawBackdropsOnly = 0;
 }
 

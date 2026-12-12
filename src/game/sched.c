@@ -162,13 +162,13 @@ typedef struct Obj_80180024 {
 
 extern Obj_80180024 gSched;
 
-/* .bss, in definition order (sched.h declares none of them). D_80292C10 is
- * also the top of the third thread's stack, which lies below it; D_80292C18
+/* .bss, in definition order (sched.h declares none of them). sPalViMode is
+ * also the top of the third thread's stack, which lies below it; gPalViField
  * is the VI field record schedCreate saves and the pre-NMI restores; then the
- * audio and event threads' stacks. D_80292C18 and gSchedAudioStack are
+ * audio and event threads' stacks. gPalViField and gSchedAudioStack are
  * global because the ROM places them as globals: notes/matching/sched.md. */
-static u8 D_80292C10;
-u8  D_80292C18[0x14];
+static u8 sPalViMode;
+u8  gPalViField[0x14];
 u64 gSchedAudioStack[SCHED_STACK_SIZE / sizeof(u64)];
 static u64 sSchedEventStack[SCHED_STACK_SIZE / sizeof(u64)];
 extern ModeEntry osViModeTable[];
@@ -246,11 +246,11 @@ void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount) {
 
     if (D_80000300 == OS_TV_PAL) {
         memcpy(&fld, &D_801F47B8[viMode], sizeof(ModeInfo));
-        memcpy(D_80292C18, &D_801F47B8[viMode], 0x14);
+        memcpy(gPalViField, &D_801F47B8[viMode], 0x14);
         fld.vStart = (firstLine << 16) + lastLine;
         memcpy(&D_801F47B8[viMode], &fld, 0x14);
         osViSetYScale(yScale);
-        D_80292C10 = viMode;
+        sPalViMode = viMode;
     }
 
     osViSetEvent(ctx->eventQ, VIDEO_MSG, retraceCount);
@@ -262,7 +262,7 @@ void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount) {
     osStartThread(ctx->eventThread);
     osCreateThread(ctx->audioThread, 0x12, schedAudioThread, ctx, gSchedAudioStack + SCHED_STACK_SIZE / sizeof(u64), 0x6E);
     osStartThread(ctx->audioThread);
-    osCreateThread(ctx->gfxThread, 0x11, schedGfxThread, ctx, &D_80292C10, 0x64);
+    osCreateThread(ctx->gfxThread, 0x11, schedGfxThread, ctx, &sPalViMode, 0x64);
     osStartThread(ctx->gfxThread);
 }
 
@@ -308,7 +308,7 @@ static void schedEventThread(void *sc) {
                     osStopThread(gControllerThread);
                     osStopThread(D_80200168);
                     if (D_80000300 == OS_TV_PAL) {
-                        memcpy(&D_801F47B8[D_80292C10], D_80292C18, 0x14);
+                        memcpy(&D_801F47B8[sPalViMode], gPalViField, 0x14);
                         osViSetYScale(1.0f);
                     }
                 }

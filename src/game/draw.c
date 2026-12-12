@@ -165,7 +165,7 @@ extern u8      D_8028F914[];
  * +0x14 and +0xE4. The target's `addiu $v0,$v0,-0xE4` is cc1's related-value
  * CSE, which only fires when the addresses share one symbol. */
 extern u8      gMicrocodeDefault;
-extern u8      D_801EC7E4;
+extern u8      gDrawPass3;
 extern u8      gVtxBufs[];
 extern u8     *gVtxHead;
 extern Gfx    *gDisplayListHead;
@@ -402,7 +402,7 @@ void loadCommonModels(void) {
     objFind(&gNmeFrogModel, handle, buf, 0);
 
     for (i = 0; i < 3; i++) {
-        p = &D_80297940[i];
+        p = &gBallSphereActors[i];
         p->next = 0;
         p->flags |= ACTOR_FLAG_NO_PLANES;
         loadModel(p, "gball.ndo");
@@ -588,7 +588,7 @@ void drawScene(void) {
     }
     if (gGameState[0].mode >= GAME_MODE_LEVEL && gGameState[0].mode <= GAME_MODE_CUTSCENE) {
         drawResetState();
-        D_801EC7E4 = 1;
+        gDrawPass3 = 1;
         for (q = D_80269F70.sentinel.sortNext; q != &D_80269F70.sentinel; q = q->sortNext) {
             fl = q->model->root->flags.h.h32;
             if ((fl & MDL_FLAG_PASS3) != 0) {
@@ -599,13 +599,13 @@ void drawScene(void) {
                 actorDraw(q);
             }
         }
-        D_801EC7E4 = 0;
-        D_801EC7EC = 1;
+        gDrawPass3 = 0;
+        gTexMirror = 1;
         shadowsDraw();
         footprintsDraw();
         ribbonsDraw();
         blursDraw();
-        D_801EC7EC = 0;
+        gTexMirror = 0;
     }
     gfxSetupViewOrigin();
     D_801EC866 = 1;
@@ -714,7 +714,7 @@ extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *
  * scan func_80145298 has on its own -- and composed into
  * translate * rotate * scale on the matrix stack. Then the render state the
  * node's flags ask for is brought up to date (or, in the reflection pass
- * D_801EC7E4, just the node's alpha set as the primitive colour), the matrix
+ * gDrawPass3, just the node's alpha set as the primitive colour), the matrix
  * is converted and loaded, and the node's display list or its deform mesh is
  * drawn. After that the points riding the node (Sub, unk3C) are given their
  * size, alpha and world position, and the matrix is popped again. With
@@ -900,7 +900,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
     }
 
     gDrawStateDirty = 0;
-    if (D_801EC7E4 == 0) {
+    if (gDrawPass3 == 0) {
         if (m->flags.h.h32 & MDL_FLAG_TOGGLE4) {
             if (gRenderTexEdge == 0) {
                 gRenderTexEdge = 1;

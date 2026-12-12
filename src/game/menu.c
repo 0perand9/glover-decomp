@@ -170,7 +170,7 @@ static s32 practiceStart(MenuInput *input, State *state) {
     killTitle();
     gSaveSlotIndex = 6;
     memZero(&gSaveSlots[gSaveSlotIndex], sizeof(SaveSlot));
-    gSaveSlots[gSaveSlotIndex].unk11 = DIFFICULTY_NORMAL;
+    gSaveSlots[gSaveSlotIndex].difficulty = DIFFICULTY_NORMAL;
     gameInitNew();
     stNewLevel(LEVEL_ASSAULT_COURSE);
     gMenuState = MENU_TITLE;
@@ -439,7 +439,7 @@ void killTitle(void) {
     textLoadFonts();
     actorFree(&gCamEye);
     actorFree(&gCamera.lookAt);
-    jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
+    jallocInit(&gHeap, 0x80400000 - (s32)&gHeap);
     objBankLoad(OBJ_BANK_SYSTEM);
     camInit();
 }
@@ -652,7 +652,7 @@ void menuRunState(MenuInput *input) {
 
 /* Continue-game entry: tears the front end down and starts the saved level. */
 void actContGame(void) {
-    D_801EC7A7 = 0;
+    gDrawBackdropsOnly = 0;
     killTitle();
     stopDrawing("actcontgame");
     gameInitFromSlot();

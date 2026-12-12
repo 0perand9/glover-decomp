@@ -253,7 +253,7 @@ void levelCodeUpdate(void) {
         } else {
             sClockFrames = 20;
         }
-        if (gClock == -1 && gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL && gGameState[0].world != WORLD_HUB && gGameState[0].level < LEVEL_INTRO && gGameState[0].level != LEVEL_WAYROOM && gDemoMode == 0) {
+        if (gClock == -1 && gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_TIME_TRIAL && gGameState[0].world != WORLD_HUB && gGameState[0].level < LEVEL_INTRO && gGameState[0].level != LEVEL_WAYROOM && gDemoMode == 0) {
             gClock = gClockDelay = 4;
         } else if (gClock != -1) {
             gClockDelay = 0;
@@ -261,7 +261,7 @@ void levelCodeUpdate(void) {
     }
     if (gModeFrames == gClockDelay * sClockFrames) {
         gClock = gLevels[gGameState[0].level].timeLimit;
-        if (gClock == -1 && gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL && gGameState[0].world != WORLD_HUB && gGameState[0].level < LEVEL_INTRO && gGameState[0].level != LEVEL_WAYROOM && gDemoMode == 0) {
+        if (gClock == -1 && gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_TIME_TRIAL && gGameState[0].world != WORLD_HUB && gGameState[0].level < LEVEL_INTRO && gGameState[0].level != LEVEL_WAYROOM && gDemoMode == 0) {
             gClock = gBestTimes[gLevels[gGameState[0].level].progressIndex].score;
         }
         if (gClock == -1) {
@@ -324,7 +324,7 @@ void levelCodeUpdate(void) {
     if (gTimeUpTimer != 0) {
         gTimeUpTimer--;
         if (gTimeUpTimer == 0) {
-            if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) {
+            if (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_TIME_TRIAL) {
                 levelExitRequest(EXIT_TIME_TRIAL_UP, 0, 0);
             } else {
                 levelExitRequest(EXIT_DONE_TO_WAYROOM, 0, 0);
@@ -1159,7 +1159,7 @@ static void wayroomUpdate(void) {
     if (gModeFrames == 0) {
         for (i = 0; i < 5; i++) {
             if (i == 3) {
-                if ((gSaveSlots[gSaveSlotIndex].unk04 >> ((gGameState[0].world - 1) * 5 + 3)) & 1) {
+                if ((gSaveSlots[gSaveSlotIndex].levelsDone >> ((gGameState[0].world - 1) * 5 + 3)) & 1) {
                     a = platFind(0xE);
                     b = platFind(0x18);
                     tmp = a->act.pos;
@@ -1167,7 +1167,7 @@ static void wayroomUpdate(void) {
                     b->act.pos = tmp;
                 }
             } else {
-                if ((gSaveSlots[gSaveSlotIndex].unk08 >> ((gGameState[0].world - 1) * 5 + i)) & 1) {
+                if ((gSaveSlots[gSaveSlotIndex].levelsAllGaribs >> ((gGameState[0].world - 1) * 5 + i)) & 1) {
                     a = platFind(i + 0xB);
                     b = platFind(i + 0x15);
                     tmp = a->act.pos;
@@ -1519,7 +1519,7 @@ static void flythru2Update(void) {
         for (i = 0; i < 6; i++) {
             sCheatShowOff = 0;
             mask = 1 << (i * 5 + 4);
-            if ((gSaveSlots[gSaveSlotIndex].unk08 & mask) == 0) {
+            if ((gSaveSlots[gSaveSlotIndex].levelsAllGaribs & mask) == 0) {
                 sCheatShowOff = 1;
             }
         }

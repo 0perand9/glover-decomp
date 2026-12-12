@@ -140,14 +140,6 @@ D_801F1760 = gBulletKinds + 0x1430; /* bullet.c: gBulletKinds[26].unkB0 */
 D_801F18CE = gBulletKinds + 0x159E; /* bullet.c: gBulletKinds[28].unk9E */
 D_801F1998 = gBulletKinds + 0x1668; /* bullet.c: gBulletKinds[29].unkA8 */
 
-/* Names for elements of src/game/camera.c's zoom tables (its .data), which
- * main.c and input.c declare as globals of their own.
- * Offsets, not numbers; each is a debt of the file named. */
-D_801EEB80 = gCamZoomScale + 0x4; /* main.c: gCamZoomScale[1] */
-D_801EEB84 = gCamZoomScale + 0x8; /* input.c, main.c: gCamZoomScale[2] */
-D_801EEB98 = gCamZoomScaleBase + 0x4; /* main.c: gCamZoomScaleBase[1] */
-D_801EEB9C = gCamZoomScaleBase + 0x8; /* main.c: gCamZoomScaleBase[2] */
-
 /* src/game/player.c reads the last element of its own squash table
  * D_801EEC14[11] (its .data) by a name of its own. An offset; a debt of that
  * file. */
@@ -217,16 +209,6 @@ D_80290374 = gPlayerActor + 0x9C;  /* draw.c: the player actor's unk9C */
  * chose, as for sqrtf above -- a second name, not a second definition. */
 memset = memFill;
 
-/* A MEMBER OF gSaveSlots (src/game/savegame.c defines it: SaveSlot[7]).
- * src/game/debug.c declares 0x801EAA48, the slot's unk04, as an array of
- * its own (`Rec D_801EAA48[]`, stride 0x1C). An offset from the object, not a
- * number, so it moves with the definition. The line is that file's debt and
- * goes when it spells gSaveSlots[i].unk04. */
-D_801EAA48 = gSaveSlots + 0x4;
-/* The same for src/game/landload.c's `u8 D_801EAA55[]`, read as
- * D_801EAA55[slot * 0x1C]: the slot's unk11. */
-D_801EAA55 = gSaveSlots + 0x11;
-
 /* A BYTE OF gDrawAlpha (src/game/draw.c defines it: an s16, which
  * main.c reads with lhu). texbank.c and objbank.c read its low
  * byte as `u8 D_801EC879` (include/objbank.h). An offset from the
@@ -274,10 +256,10 @@ gFramebuffer1 = 0x800B7830;   /*   0x25800 bytes each, back to back */
 gFontTexBank = 0x800DD030; /* texbank.c: the font texture bank, right
                             * behind the second framebuffer */
 
-/* The heap above .bss. jallocInit(&D_802B0D10, 0x80400000 - &D_802B0D10)
+/* The heap above .bss. jallocInit(&gHeap, 0x80400000 - &gHeap)
  * hands everything from the end of .bss to the top of the 4 MiB RAM to the
  * allocator, so the name is the layout's end of .bss, not a number: it
  * follows .bss if .bss changes size. func_8013F2E4 (main.c) clears
  * the megabyte from 0x30 bytes above it. */
-D_802B0D10 = main_BSS_END;
+gHeap = main_BSS_END;
 D_802B0D40 = main_BSS_END + 0x30;

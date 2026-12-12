@@ -167,9 +167,9 @@ void ballInit(void) {
     Quat q;
     s32 i;
 
-    if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_EASY) {
+    if (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_EASY) {
         gBallState.maxHits = 4;
-    } else if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_NORMAL) {
+    } else if (gSaveSlots[gSaveSlotIndex].difficulty == DIFFICULTY_NORMAL) {
         gBallState.maxHits = 3;
     } else {
         gBallState.maxHits = 2;
@@ -222,19 +222,19 @@ void ballInit(void) {
     gBall.col->spheres[1].unk18 = gBall.col->spheres[1].unk1C = 4.0f;
     gBall.col->spheres[1].unk00.y = 7.5f;
     gBall.col->spheres[1].unk1C = 5.6f;
-    D_80297940[0].vel = gBall.col->spheres[1].unk00;
+    gBallSphereActors[0].vel = gBall.col->spheres[1].unk00;
     gBall.col->spheres[2].unk18 = gBall.col->spheres[2].unk1C = 4.0f;
     gBall.col->spheres[2].unk00.x = 4.0f;
     gBall.col->spheres[2].unk00.y = -2.0f;
     gBall.col->spheres[2].unk00.z = 3.0f;
     gBall.col->spheres[2].unk1C = 5.7f;
-    D_80297940[1].vel = gBall.col->spheres[2].unk00;
+    gBallSphereActors[1].vel = gBall.col->spheres[2].unk00;
     gBall.col->spheres[3].unk18 = gBall.col->spheres[3].unk1C = 4.0f;
     gBall.col->spheres[3].unk00.x = -2.0f;
     gBall.col->spheres[3].unk00.y = 0.0f;
     gBall.col->spheres[3].unk00.z = -5.5f;
     gBall.col->spheres[3].unk1C = 6.5f;
-    D_80297940[2].vel = gBall.col->spheres[3].unk00;
+    gBallSphereActors[2].vel = gBall.col->spheres[3].unk00;
     gBall.col->sphereCount = 1;
     gBall.shadow->size = gBall.col->spheres[0].unk18 * 0.85;
     gBall.shadow->groundDist = -1.0f;
@@ -257,7 +257,7 @@ void func_801AEB0C(s32 frames) {
     s32 i;
 
     for (i = 0; i < 3; i++) {
-        actorLink(&D_80297940[i]);
+        actorLink(&gBallSphereActors[i]);
     }
     gBallState.unk104 = frames;
     gBallState.unk108 = 0.0f;
@@ -508,12 +508,12 @@ void ballUpdate(void) {
             gBall.col->spheres[i + 1].unk18 =
                 (gBall.col->spheres[i + 1].unk1C + sineWave(i / 2 + 3, i, gModeFrames) * 1.2) *
                 gBall.scale.x * gBallState.unk108 / 0.05;
-            VCOPY(&gBall.col->spheres[i + 1].unk00, &D_80297940[i].vel);
+            VCOPY(&gBall.col->spheres[i + 1].unk00, &gBallSphereActors[i].vel);
             VSCALE(&gBall.col->spheres[i + 1].unk00, gBall.scale.x * gBallState.unk108 * 1.2 / 0.05);
             vec3RotateQuat(&v, &gBall.col->spheres[i + 1].unk00, &gBall.orient);
-            VADD(&D_80297940[i].pos, &gBall.pos, &v);
-            D_80297940[i].orient = gBall.orient;
-            D_80297940[i].scale.x = D_80297940[i].scale.y = D_80297940[i].scale.z =
+            VADD(&gBallSphereActors[i].pos, &gBall.pos, &v);
+            gBallSphereActors[i].orient = gBall.orient;
+            gBallSphereActors[i].scale.x = gBallSphereActors[i].scale.y = gBallSphereActors[i].scale.z =
                 gBall.col->spheres[i + 1].unk18 * 0.05 / 9.0;
         }
         gBallState.unk104--;
@@ -526,7 +526,7 @@ void ballUpdate(void) {
             *D_8029F5D0 = gBallTextures[gBallState.kind]->palette;
             gBall.col->sphereCount = 1;
             for (i = 0; i < 3; i++) {
-                actorUnlink(&D_80297940[i]);
+                actorUnlink(&gBallSphereActors[i]);
             }
         }
     }

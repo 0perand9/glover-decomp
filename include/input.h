@@ -115,7 +115,6 @@ extern s32 gControlMode;
 extern u8 gPauseBlocked;
 extern u8 gPad0Present;
 extern s16 *gDemoRecord;
-extern f32 D_801EEB84;
 
 /* THE .bss OF src/game/input.c, WHOLE AND IN ORDER (the rule at the top of
  * this file): fourteen lines, gPadRecordFrame to gContPads. Do not remove one,
@@ -127,7 +126,7 @@ extern u16 gDemoButtons;
 extern s32 gDemoReadFrame;
 extern OSMesgQueue gContMesgQ;
 extern OSContStatus gContStatus[4];
-extern s32 D_801FAA18;
+extern s32 gDemoFile;
 extern f32 gLookSavedYaw;
 extern OSMesg gSiMesgBuf[8];
 extern u8 D_801FAA40[0x50];

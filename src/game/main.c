@@ -83,7 +83,7 @@ f32 gViewFarSq = 40000.0f;
 u8 gStatMtxBuilt = 0;
 u8 gDrawRequest = 1;
 u8 gDrawActive = 0;
-u8 D_801EC7A7 = 0;
+u8 gDrawBackdropsOnly = 0;
 u8 gGfxFreeze = 0;
 /* UNKNOWN: a byte holding 0x79 that nothing references. */
 static u8 D_801EC7A9 = 0x79;
@@ -102,14 +102,14 @@ u8 gWorldFrozen = 0;
 u8 gPaused = 0;
 static s32 sGfxFifoLen = 0x1000;
 u8 gDrawStopped = 0;
-u8 D_801EC7D9 = 1;
+u8 gDrawScreenSprs = 1;
 s16 gViewFar = 2000;
 s16 gViewNear = 6;
 s16 gViewFov = 45;
 s16 gViewFovTarget = 45;
 u8 gRenderTexEdge = 0;
 u8 gRenderXlu = 0;
-u8 D_801EC7E4 = 0;
+u8 gDrawPass3 = 0;
 static u8 sRenderAAMode = 0;
 u8 gRenderZBuffer = 1;
 static u8 sClipRatio = 4;
@@ -117,7 +117,7 @@ static u8 sTextureMode = 1;
 static u8 sShadingMode = 2;
 u8 D_801EC7EA = 1;
 u8 gMicrocode = 4;
-u8 D_801EC7EC = 0;
+u8 gTexMirror = 0;
 s32 gDemoMode = 0;
 u8 gFrameIndex = 0;
 static s16 sControllerBusy = 0;
@@ -182,11 +182,6 @@ extern TextEntry *gCheatText;
 extern f32 D_8028D8A4;
 extern f32 D_8028D8A8;
 extern f32 D_8028D8AC;
-extern f32 gCamZoomScale;
-extern f32 D_801EEB80;
-extern f32 gCamZoomScaleBase;
-extern f32 D_801EEB98;
-extern f32 D_801EEB9C;
 
 extern Vec3f  gViewEye[];
 extern f32 D_80202260;
@@ -1022,7 +1017,7 @@ static void gameLoop(void *arg) {
                         startDrawing("doPolu");
                     }
                     levelUpdate();
-                    func_80180A80();
+                    levelLateUpdate();
                     gUpdatedSinceDraw = 1;
                     D_801EC818 = 1;
                     if (gPaused == 0) {
@@ -1192,7 +1187,7 @@ static void graphicsThread(s32 arg0) {
             gfxClearZBuffer();
             gfxClearFramebuffer();
             gfxCloseTask(0, 0);
-            if (gDrawActive == 0 && D_801EC7A7 == 0) {
+            if (gDrawActive == 0 && gDrawBackdropsOnly == 0) {
                 goto swap;
             }
             profStop(PROF_GRAPHICS);
@@ -1208,7 +1203,7 @@ static void graphicsThread(s32 arg0) {
             backdropDrawAll();
             gfxCloseTask(1, 0);
             profStop(PROF_GRAPHICS);
-            if (D_801EC7A7 != 0) {
+            if (gDrawBackdropsOnly != 0) {
                 goto swap;
             }
             if (gGameState[0].mode != GAME_MODE_ERROR) {
@@ -1302,7 +1297,7 @@ static void mainproc(void *arg0) {
     gGfxTaskQ = schedGetGfxTaskQ(&gSched);
     gGfxDoneMsg = GFX_DONE_MSG;
     osViSetSpecialFeatures(OS_VI_GAMMA_OFF | OS_VI_GAMMA_DITHER_ON | OS_VI_DIVOT_OFF | OS_VI_DITHER_FILTER_ON);
-    jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
+    jallocInit(&gHeap, 0x80400000 - (s32)&gHeap);
 
     gGfxTasks = gGfxTaskPtrs;
     i = 0;
@@ -1397,9 +1392,9 @@ static void levelUpdate(void) {
             D_8028D8A4 = D_8028D8A8 = D_8028D8AC = 1.0f;
         }
         zoom = 301.87 / sqrtf((f32)(gViewFov * gViewFov * gViewFov));
-        gCamZoomScale = gCamZoomScaleBase * zoom;
-        D_801EEB80 = (D_801EEB98 * zoom < 0.3) ? 0.3f : D_801EEB98 * zoom;
-        D_801EEB84 = (D_801EEB9C * zoom < 0.5) ? 0.5f : D_801EEB9C * zoom;
+        gCamZoomScale[0] = gCamZoomScaleBase[0] * zoom;
+        gCamZoomScale[1] = (gCamZoomScaleBase[1] * zoom < 0.3) ? 0.3f : gCamZoomScaleBase[1] * zoom;
+        gCamZoomScale[2] = (gCamZoomScaleBase[2] * zoom < 0.5) ? 0.5f : gCamZoomScaleBase[2] * zoom;
         debrisUpdateAll();
         texAnimatePalettes();
         texBlur((u8 *)gTexRestart->pixels, gTexRestart->width, gTexRestart->height);

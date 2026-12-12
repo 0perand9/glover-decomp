@@ -644,3 +644,12 @@ func_801B1498 was edited in place, so a branch that still spells
 `ballPushSpeed` for 0x801B1498 must be renamed by hand before
 `rename.py apply --merge` (which would otherwise read it as the new
 ballPushSpeed).
+
+Naming round 3, group A (feat/names-a, 2026-12-12): the rows under "round 3,
+group A" in notes/names/core.tsv, render.tsv and audio.tsv. Shared
+declarations renamed in include/ (main.h, draw.h, debug.h, input.h, game.h,
+savegame.h's SaveSlot members, camera.h, ...); a branch that still spells an
+old name: `rename.py apply --merge notes/names/*.tsv`. Offset lines retired
+from hardcoded_syms.txt in the same branch (the users spell the member or
+element now): D_801EAA48 and D_801EAA55 (gSaveSlots), D_801EEB80/84/98/9C
+(gCamZoomScale / gCamZoomScaleBase, now declared in camera.h).

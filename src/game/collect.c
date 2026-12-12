@@ -947,7 +947,7 @@ void garibCollected(Vec3f *pos, s16 pitch, s16 sound) {
         gPlayerStats[PSTAT_HEALTH]++;
         gHudMeters[2].value = 0x800;
     }
-    if (gPlayerStats[PSTAT_GARIBS] % gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].garibsPerLife == 0) {
+    if (gPlayerStats[PSTAT_GARIBS] % gDifficulties[gSaveSlots[gSaveSlotIndex].difficulty].garibsPerLife == 0) {
         gainLife();
     }
     gHudMeters[0].value = 0x800;
@@ -975,7 +975,7 @@ void scoreAdd(s32 points) {
     s32 interval;
     s32 score;
 
-    interval = gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].scorePerLife;
+    interval = gDifficulties[gSaveSlots[gSaveSlotIndex].difficulty].scorePerLife;
     score = gPlayerStats[PSTAT_SCORE] + points;
     if (score / interval > gPlayerStats[PSTAT_SCORE] / interval) {
         gainLife();
