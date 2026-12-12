@@ -151,7 +151,7 @@ TIMING = [
      "CPU clock reads / conversions"),
     (r"\bosSetTimer\b|\bOS_EVENT_VI\b|\bosViSetEvent\b|\bmeasureRetrace\b|\bgRetrace\w*",
      "retrace / timer events"),
-    (r"\bgModeFrames\b|\bD_80201004\b|\bgGfxFrameCount\b|\bgFrameCount\b",
+    (r"\bgModeFrames\b|\bgModeTicks\b|\bgGfxFrameCount\b|\bgFrameCount\b",
      "frame counters"),
     (r"\bgSndFieldRate\b|\bgSndFieldUs\b|\bframesPerField\b|\boutputRate\b|\b22050\b|\bosAiSetFrequency\b|\bosAiGetLength\b",
      "audio rate / field timing"),
