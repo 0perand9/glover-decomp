@@ -122,9 +122,9 @@ the drawn ones.
   empty stubs, named for where they are used (refactor step 2).
 - D_801E58B0 (written, never read), D_801F69D0 (six ScreenSpr only
   stepped), title.c's D_801E65E8/D_801E65F8 (eased, never used), records.c's
-  D_801F6CBC and D_801E6690 (computed, never read), the HUD settings
-  D_801ED640..D_801ED668, and the words nothing references (marked UNKNOWN
-  at their definitions).
+  D_801F6CBC and D_801E6690 (computed, never read), and the words nothing
+  references (marked UNKNOWN at their definitions). The HUD settings
+  D_801ED640..D_801ED668 are named in round 3 (below).
 - (Named in the follow-up round: D_801E58B8 gMenuKeepBanks, D_801F6CB0
   gCreditsLine, and messages.c's tables, gMsgPressStart .. gMsgGo,
   gBuildTag, gCreditsList, gTipsEnglish/French/German; frontend.tsv.)
