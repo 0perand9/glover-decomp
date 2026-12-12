@@ -200,19 +200,19 @@ void ballInit(void) {
         axisAngleToQuat(&gBallHitMarks[i].spin, &q);
     }
     sprintf(name, "newball2.bmp");
-    texFind((void **)&gBallTextures[BALL_KIND_NORMAL], crcString(name), 1);
+    texFind(&gBallTextures[BALL_KIND_NORMAL], crcString(name), 1);
     sprintf(name, "bowling.bmp");
-    texFind((void **)&gBallTextures[BALL_KIND_BOWLING], crcString(name), 1);
+    texFind(&gBallTextures[BALL_KIND_BOWLING], crcString(name), 1);
     sprintf(name, "power.bmp");
-    texFind((void **)&gBallTextures[BALL_KIND_POWER], crcString(name), 1);
+    texFind(&gBallTextures[BALL_KIND_POWER], crcString(name), 1);
     sprintf(name, "beach.bmp");
-    texFind((void **)&gBallTextures[BALL_KIND_BEACH], crcString(name), 1);
+    texFind(&gBallTextures[BALL_KIND_BEACH], crcString(name), 1);
     sprintf(name, "bearing.bmp");
-    texFind((void **)&gBallTextures[BALL_KIND_BEARING], crcString(name), 1);
+    texFind(&gBallTextures[BALL_KIND_BEARING], crcString(name), 1);
     sprintf(name, "snow2.bmp");
-    texFind((void **)&gBallTextures[BALL_KIND_SNOW], crcString(name), 1);
+    texFind(&gBallTextures[BALL_KIND_SNOW], crcString(name), 1);
     sprintf(name, "cball.bmp");
-    texFind((void **)&gBallTextures[BALL_KIND_CBALL], crcString(name), 1);
+    texFind(&gBallTextures[BALL_KIND_CBALL], crcString(name), 1);
     gBall.beh = gActBeh;
     gBall.damping = gBall.beh->damping;
     gBall.kind = ACTOR_KIND_BALL;

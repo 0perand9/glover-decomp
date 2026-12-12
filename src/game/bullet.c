@@ -70,6 +70,9 @@ extern Unk801F1B24 gPclTex[];
 /* The particle kinds' sprite descriptions (src/game/particle.c). */
 extern WidgetDesc gPclSprites[];
 
+extern f32 sinf(f32);
+extern f32 cosf(f32);
+
 /* The kinds' per-frame and on-hit routines, defined below. */
 static void bulletBoltEnd(Actor *b);
 static void bulletGball25End(Actor *b);

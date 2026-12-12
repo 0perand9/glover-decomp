@@ -1081,7 +1081,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         bd = jalloc(sizeof(Backdrop), 1, "Backdrop");
         backdropLink(bd);
         landReadS32(&key, pp);
-        texFind((void **)&bd->tex, key, 1);
+        texFind(&bd->tex, key, 1);
         bd->tex->height--;
         landReadS16s(shorts, pp, 3);
         bd->unk0C = shorts[0];

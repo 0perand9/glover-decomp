@@ -60,7 +60,7 @@ typedef struct PclKind {
 /* One animated texture of the particle system: the frames' pictures, how
  * many, and the base name they are found by. */
 typedef struct PclTex {
-    /* 0x00 */ s32 *frames;
+    /* 0x00 */ Texture **frames;
     /* 0x04 */ s16  count;
     /* 0x06 */ s16  fixedCount;     /* set when count is given and not to be counted */
     /* 0x08 */ char name[8];
@@ -181,7 +181,7 @@ int sprintf(char *dst, const char *fmt, ...);
  * each its ActBeh. (The loop forms: notes/matching/particle.md.) */
 void pclInit(void) {
     char name[0x100];
-    s32 pic;
+    Texture *pic;
     s32 i;
     s32 n;
     s32 total;
@@ -196,7 +196,7 @@ void pclInit(void) {
             n = 0;
             while (more == 1) {
                 sprintf(name, "%s%02d.bmp", gPclTex[i].name, n + 1);
-                texFind((void **)&pic, crcString(name), 0);
+                texFind(&pic, crcString(name), 0);
                 if (pic == 0) {
                     more = 0;
                 } else {
@@ -215,7 +215,7 @@ void pclInit(void) {
         if (gPclTex[i].count != 0) {
             for (n = 0; n < gPclTex[i].count; n++) {
                 sprintf(name, "%s%02d.bmp", gPclTex[i].name, n + 1);
-                texFind((void **)&pic, crcString(name), 1);
+                texFind(&pic, crcString(name), 1);
                 gPclTex[i].frames[n] = pic;
             }
         }

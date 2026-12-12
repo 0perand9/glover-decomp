@@ -758,7 +758,7 @@ static void fearBossUpdate(void) {
     f32 best;
     Vec3f at;
     Vec3f point;
-    void *handsTex;
+    Texture *handsTex;
 
     if (gModeFrames == 0) {
         sFearDeathTimer = 0;

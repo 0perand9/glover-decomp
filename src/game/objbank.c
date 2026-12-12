@@ -140,7 +140,7 @@ static void dlRelocate(u8 *dl, s32 base, Obj *node) {
     u8 *p;
     s32 t;
     s32 *pp;
-    S3 *q;
+    Texture *q;
 
     p = dl;
     for (;;) {
@@ -161,7 +161,7 @@ static void dlRelocate(u8 *dl, s32 base, Obj *node) {
                 t = *pp;
                 texFind(&q, t, 1);
                 if (q != 0) {
-                    *pp = q->unk1C;
+                    *pp = q->pixels;
                 }
                 p = p + 0x38;
                 if (node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'a' && node->name[3] == 'l' && node->name[4] == 'l' && node->name[5] == 0) {
@@ -180,7 +180,7 @@ static void dlRelocate(u8 *dl, s32 base, Obj *node) {
                 t = *pp;
                 texFind(&q, t, 1);
                 if (q != 0) {
-                    *pp = q->unk20;
+                    *pp = q->palette;
                 }
                 p = p + 0x30;
                 if (node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'a' && node->name[3] == 'l' && node->name[4] == 'l' && node->name[5] == 0) {
@@ -230,9 +230,9 @@ static void mdlRelocate(Obj *node, s32 base) {
                 node->unk14->unk1C = objReloc(node->unk14->unk1C, base);
             }
             if (node->unk14->unk20 != 0) {
-                node->unk14->unk20 = (s32 *) objReloc((s32) node->unk14->unk20, base);
+                node->unk14->unk20 = (Texture **) objReloc((s32) node->unk14->unk20, base);
                 for (i = 0; i < node->unk14->unk00; i++) {
-                    texFind(&node->unk14->unk20[i], node->unk14->unk20[i], 1);
+                    texFind(&node->unk14->unk20[i], (s32) node->unk14->unk20[i], 1);
                 }
             }
         }
@@ -244,7 +244,7 @@ static void mdlRelocate(Obj *node, s32 base) {
     if (sp != 0) {
         node->unk2C = (MdlSpr *) objReloc((s32) node->unk2C, base);
         for (i = 0; i < node->unk28; i++) {
-            texFind(&node->unk2C[i], node->unk2C[i].unk00, 1);
+            texFind(&node->unk2C[i].unk00, (s32) node->unk2C[i].unk00, 1);
         }
     }
     sp = node->unk18;

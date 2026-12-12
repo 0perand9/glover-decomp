@@ -4851,9 +4851,9 @@ void playerInit(s32 reset) {
     sPlayerBlur = NULL;
     sRideBlur = NULL;
     sprintf(name, "white.bmp");
-    texFind((void **)&gGloveTex[0], crcString(name), 1);
+    texFind(&gGloveTex[0], crcString(name), 1);
     sprintf(name, "whitered.bmp");
-    texFind((void **)&gGloveTex[1], crcString(name), 1);
+    texFind(&gGloveTex[1], crcString(name), 1);
     memZero(gPlayerActor.beh, sizeof(ActBeh));
     gPlayerActor.damping = 0.6f;
     gPlayerActor.beh->unk2C = 1.0f;
@@ -5331,7 +5331,7 @@ static void playerThoughtBubble(void *widget) {
             gPlayer.thought[i]->offsetX = -0xE;
             gPlayer.thought[i]->offsetY = -0x15;
         } else {
-            texFind((void **)&gPlayer.thought[i]->pic, crcString("thought.bmp"), 1);
+            texFind(&gPlayer.thought[i]->pic, crcString("thought.bmp"), 1);
             gPlayer.thought[i]->offsetX = -gPlayer.thought[i]->pic->width / 2;
             gPlayer.thought[i]->offsetY = -gPlayer.thought[i]->pic->height / 2;
         }

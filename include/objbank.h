@@ -112,14 +112,7 @@ struct S1 {
     s32 unk14;
     s32 unk18;
     s32 unk1C;
-    s32 *unk20;
-};
-
-/* S3: one definition for 2 files (8014F400, 80150110). The text is src/game/objbank.c's. */
-struct S3 {
-    s8  pad00[0x1C];
-    s32 unk1C;
-    s32 unk20;
+    Texture **unk20;
 };
 
 /* Unk80151EC0: one definition for 2 files (8014F400, 80150110). The text is src/game/objbank.c's. */

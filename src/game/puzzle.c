@@ -297,7 +297,7 @@ static void actionDo(Action *a) {
         D_8028D7E0 = gFog;
         break;
     case ACTION_BACKDROP:
-        texFind((void **)&gBackdrops.sentinel.next->tex, *(s32 *)a->cam, 1);
+        texFind(&gBackdrops.sentinel.next->tex, *(s32 *)a->cam, 1);
         gBackdrops.sentinel.next->tex->height--;
         break;
     case ACTION_SOUND:

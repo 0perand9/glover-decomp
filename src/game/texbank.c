@@ -254,7 +254,7 @@ void texBankLoad(s32 bank) {
 
 /* Find the texture whose id is `key` in the loaded banks, newest slot first;
  * NULL if none (and a message when `verbose`). */
-void texFind(void **out, s32 key, s32 verbose) {
+void texFind(Texture **out, s32 key, s32 verbose) {
     s32 i;
     s32 j;
     Texture *tex;
