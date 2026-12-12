@@ -1283,7 +1283,7 @@ static s32 bulletBombUpdate(Bullet *b) {
             sfxPlayAt(0x63, &b->act.pos, 0xFF, 0x80);
             quakeStartAt(&b->act.pos, 0x32, 3000.0f, 0.0f, 1, 6);
             b->act.scale.x = b->act.scale.y = b->act.scale.z = 0.0f;
-            b->act.model = D_8029F0F0;
+            b->act.model = gExplosionModel;
             b->act.flags &= ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD);
         }
         if (D_801F1A6C / 2.0f < b->act.timer) {

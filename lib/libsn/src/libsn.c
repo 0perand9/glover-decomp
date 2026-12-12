@@ -52,10 +52,10 @@ extern u32 sn_get_sr(void);
 extern void sn_set_sr(u32 sr);
 extern void sn_install_vectors(void);
 extern volatile s32 gSnDelayCount;
-extern u8 D_801F5690[];
-extern u8 D_801F59B0;
-extern u8 D_801F59B2;
-extern s32 D_801F5808;
+extern u8 gSnSaveArea[];
+extern u8 gSnStopCode;
+extern u8 gSnRunState;
+extern s32 gSnSavedStatus;
 
 /* The memory map snMemTransfer checks a host request against: defined in
  * memmap.c (MemRegion is in memmap.h). */
@@ -219,7 +219,7 @@ void snMemTransfer(s32 mode) {
     s32 i;
 
     if (addr > 0xEFFFFFFF) {
-        addr += (u32)D_801F5690 - 0xF1000000;
+        addr += (u32)gSnSaveArea - 0xF1000000;
     }
     while (len != 0) {
         for (i = 0; gSnMemMap[i].end < addr; i++) {
@@ -259,8 +259,8 @@ void snInit(void) {
     sn_install_vectors();
     snPiWrite(SN_DBG_CMD, 0);
     snPiWrite(SN_DBG_ACK, 0);
-    D_801F59B0 = 1;
-    D_801F59B2 = 0xFF;
+    gSnStopCode = 1;
+    gSnRunState = 0xFF;
     snIntRestore(ie);
 }
 
@@ -301,23 +301,23 @@ void snCommandLoop(void) {
             stay = 0;
             break;
         case 0x12:
-            D_801F59B0 = 0;
-            D_801F59B2 = 0;
-            D_801F5808 &= ~1;
+            gSnStopCode = 0;
+            gSnRunState = 0;
+            gSnSavedStatus &= ~1;
             sn_set_sr(sn_get_sr() & ~1);
             break;
         case 0x13:
-            D_801F59B2 = 0;
-            D_801F59B0 = 0;
+            gSnRunState = 0;
+            gSnStopCode = 0;
             break;
         case 0x14:
-            D_801F59B2 = 0xFF;
+            gSnRunState = 0xFF;
             break;
         case 0x15:
-            D_801F59B2 = 0;
+            gSnRunState = 0;
             break;
         case 0x16:
-            snPiWrite(SN_DBG_BUF, (D_801F59B2 << 24) | (D_801F59B0 << 16));
+            snPiWrite(SN_DBG_BUF, (gSnRunState << 24) | (gSnStopCode << 16));
             break;
         case 0x17:
             snMemTransfer(MEMMAP_WRITE);
@@ -330,7 +330,7 @@ void snCommandLoop(void) {
         while (snPiRead(SN_DBG_CMD) == 1) {
             snDelay(500);
         }
-    } while (stay || D_801F59B2 == 0);
+    } while (stay || gSnRunState == 0);
 }
 
 s32 snHostCommand(s32 cmd, s32 arg0, s32 arg1, s32 arg2) {

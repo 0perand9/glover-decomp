@@ -488,7 +488,7 @@ static void carnivalBossUpdate(void) {
             VSCALE(&dir, VEC_LEN_XZ(&push) / 12.0f);
             dir.y = 8.0f;
             c->act.vel = dir;
-            VSUB(&push, &gPlayerActor.pos, &D_8025D678);
+            VSUB(&push, &gPlayerActor.pos, &gPlayerPrevPos);
             VSCALE(&push, 1.5);
             VADD(&c->act.vel, &c->act.vel, &push);
             sfxPlayAt(0xA7, &c->act.pos, 0x64, 0x64);

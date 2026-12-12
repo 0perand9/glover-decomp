@@ -163,7 +163,7 @@ typedef struct {
 } SchedMsg;
 
 extern s32  gRetraceTicks;
-extern f32  D_80201000;
+extern f32  gCountsPerSecond;
 
 extern OSMesgQueue gGameMesgQ;
 extern OSMesg gGameMesgBuf[8];
@@ -184,9 +184,9 @@ extern f32 D_8028D8A8;
 extern f32 D_8028D8AC;
 
 extern Vec3f  gViewEye[];
-extern f32 D_80202260;
-extern f32 D_80202264;
-extern f32 D_80202268;
+extern f32 gLookUpX;
+extern f32 gLookUpY;
+extern f32 gLookUpZ;
 extern Vec3f  gViewAt[];
 extern void guLookAtHilite(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h, f32 i, f32 j, f32 k, f32 l, s32 m, s32 n, f32 o, s32 p, s32 q, f32 r, s32 s, s32 t);
 
@@ -206,7 +206,7 @@ extern void osCreatePiManager(s32 arg0, void *arg1, void *arg2, s32 arg3);
 extern u8 gPiMgrMesgQ;
 extern u8 gPiMgrMesgBuf;
 extern u8 gMainThread;
-extern OSMesg D_802586EC;
+extern OSMesg gDmaMesgBuf;
 extern OSMesgQueue D_80201C40;
 extern OSMesg D_80258EF8;
 extern OSMesgQueue D_80201C28;
@@ -222,11 +222,10 @@ extern OSMesgQueue gGfxMesgQ;
 extern OSMesg gGfxMesgBuf[8];
 extern u8    gGfxClient;
 extern s16   gGfxDoneMsg;
-extern GfxTask *gGfxTaskPtrs[10];
-extern GfxTask *D_8025D118[10];
-extern GfxTask  gGfxTaskRecords[10];
-extern GfxTask  D_80200C90[10];
-extern u8    D_802004F7;
+/* Two frames' worth of each, GFX_TASKS per frame (gFrameIndex picks the half). */
+extern GfxTask *gGfxTaskPtrs[2 * GFX_TASKS];
+extern GfxTask  gGfxTaskRecords[2 * GFX_TASKS];
+extern u8    gDramStack;
 extern u8    D_801F6030;
 extern u8    gGfxYieldBuf;
 extern GfxFrame gGfxFrames[];
@@ -293,7 +292,7 @@ static void idleproc(void *arg0) {
 }
 
 static void createMesgQueues(void) {
-    osCreateMesgQueue(&gDmaMesgQ, &D_802586EC, 1);
+    osCreateMesgQueue(&gDmaMesgQ, &gDmaMesgBuf, 1);
     osCreateMesgQueue(&D_80201C40, &D_80258EF8, 1);
     osCreateMesgQueue(&D_80201C28, &D_802586F0, 1);
     osCreateMesgQueue(&D_801FFE48, &D_8020226C, 1);
@@ -331,7 +330,7 @@ void gfxSetupView(void) {
 
     guPerspective(gGfxFrame, &perspNorm, (f32)gViewFov, 1.3333334f,
                   (f32)gViewNear, (f32)gViewFar, 1.0f);
-    vec3RotateY(&D_80202260, &gViewUp, gCamEye.rot.y);
+    vec3RotateY(&gLookUpX, &gViewUp, gCamEye.rot.y);
     if (sShadingMode == 2) {
         guLookAtHilite(gGfxFrame + 0x4080, gGfxFrame + 0x2B200, gGfxFrame + 0x2B220,
                       gViewEye[gFrameIndex].x,
@@ -340,7 +339,7 @@ void gfxSetupView(void) {
                       gViewAt[gFrameIndex].x,
                       gViewAt[gFrameIndex].y,
                       gViewAt[gFrameIndex].z,
-                      D_80202260, D_80202264, D_80202268,
+                      gLookUpX, gLookUpY, gLookUpZ,
                       0, 0, 127.0f, 0, 0, 127.0f, 0x20, 0x20);
     } else {
         guLookAt(gGfxFrame + 0x4080,
@@ -350,7 +349,7 @@ void gfxSetupView(void) {
                       gViewAt[gFrameIndex].x,
                       gViewAt[gFrameIndex].y,
                       gViewAt[gFrameIndex].z,
-                      D_80202260, D_80202264, D_80202268);
+                      gLookUpX, gLookUpY, gLookUpZ);
     }
     gSPMatrix(gDisplayListHead++, OS_K0_TO_PHYSICAL(gGfxFrame), G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
     gSPMatrix(gDisplayListHead++, OS_K0_TO_PHYSICAL(gGfxFrame + 0x4080), G_MTX_PROJECTION | G_MTX_MUL | G_MTX_NOPUSH);
@@ -1171,9 +1170,9 @@ static void graphicsThread(s32 arg0) {
                 break;
             }
             if (gFrameIndex != 0) {
-                gScreenSprs.unk78 = D_80284E98;
+                gScreenSprs.unk78 = gScreenSprDl1;
             } else {
-                gScreenSprs.unk78 = D_80289398;
+                gScreenSprs.unk78 = gScreenSprDl0;
             }
             gGfxFrameCount++;
             profStart(PROF_GRAPHICS, "GRAPHICS");
@@ -1268,7 +1267,7 @@ static void measureRetrace(void) {
         }
     }
 
-    D_80201000 = (D_80000300 == OS_TV_PAL) ? (delta * 50.0) : (delta * 60.0);
+    gCountsPerSecond = (D_80000300 == OS_TV_PAL) ? (delta * 50.0) : (delta * 60.0);
 }
 
 static void mainproc(void *arg0) {
@@ -1307,7 +1306,7 @@ static void mainproc(void *arg0) {
         gGfxTasks[i]->taskFlags = 0;
         gGfxTasks[i]->ucodeSize = 0x1000;
         gGfxTasks[i]->ucodeDataSize = 0x800;
-        gGfxTasks[i]->dramStack = (void *)((s32)&D_802004F7 & ~0xF);
+        gGfxTasks[i]->dramStack = (void *)((s32)&gDramStack & ~0xF);
         gGfxTasks[i]->dramStackSize = 0x400;
         gGfxTasks[i]->outputBuff = gGfxFifo;
         gGfxTasks[i]->outputBuffSize = &D_801F6030;
@@ -1320,15 +1319,15 @@ static void mainproc(void *arg0) {
         i++;
     }
 
-    gGfxTasks = D_8025D118;
+    gGfxTasks = &gGfxTaskPtrs[GFX_TASKS];
     i = 0;
     while (i < GFX_TASKS) {
-        gGfxTasks[i] = &D_80200C90[i];
+        gGfxTasks[i] = &gGfxTaskRecords[GFX_TASKS + i];
         gGfxTasks[i]->type = 1;
         gGfxTasks[i]->taskFlags = 0;
         gGfxTasks[i]->ucodeSize = 0x1000;
         gGfxTasks[i]->ucodeDataSize = 0x800;
-        gGfxTasks[i]->dramStack = (void *)((s32)&D_802004F7 & ~0xF);
+        gGfxTasks[i]->dramStack = (void *)((s32)&gDramStack & ~0xF);
         gGfxTasks[i]->dramStackSize = 0x400;
         gGfxTasks[i]->outputBuff = gGfxFifo;
         gGfxTasks[i]->outputBuffSize = &D_801F6030;
@@ -1432,7 +1431,7 @@ static void levelUpdate(void) {
         profStart(PROF_MAIN, "Main");
         gPlayer.unk532 = 0;
         ballVel = gBall.vel;
-        D_8025D678 = gPlayerActor.pos;
+        gPlayerPrevPos = gPlayerActor.pos;
         gBallState.unk10C &= ~8;
         gBall.flags &= ~ACTOR_FLAG_TOUCHED_PLAYER;
         actorUpdate(&gPlayerActor);

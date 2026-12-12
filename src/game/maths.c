@@ -859,8 +859,8 @@ void mtxStackPop(void) {
 }
 
 /* Copy the top-of-stack matrix out to the "current" matrix:
- * s.cur = s.stack[s.top]. (D_80284D74, s.cur, is what the still-asm
- * renderers in draw.c hand on.)
+ * s.cur = s.stack[s.top]. (gMtxStack.cur is what the renderers in
+ * draw.c hand on.)
  * More: notes/matching/maths.md. */
 void mtxStackCopyTop(void) {
     Vec3f unused;

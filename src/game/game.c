@@ -469,9 +469,9 @@ static void freeLevel2(s32 all) {
         playerRestoreGlove();
     }
     if (gFrameIndex != 0) {
-        gScreenSprs.unk78 = D_80284E98;
+        gScreenSprs.unk78 = gScreenSprDl1;
     } else {
-        gScreenSprs.unk78 = D_80289398;
+        gScreenSprs.unk78 = gScreenSprDl0;
     }
     powerUpEndAll();
     ambSndStopAll();

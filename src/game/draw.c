@@ -152,8 +152,8 @@ typedef struct Vec3fG {
     /* 0x08 */ f32 z;
 } Vec3fG;
 
-extern Chunk  *D_80269F68;
-extern RelocNode   *D_8026A140;
+extern Chunk  *gRelocBase;
+extern RelocNode   *gRelocNode;
 
 /* D_80269F80, D_80269F84 and D_8026A054 are this object's fields at +0x10,
  * +0x14 and +0xE4. The target's `addiu $v0,$v0,-0xE4` is cc1's related-value
@@ -191,7 +191,7 @@ void playerOrientFromNode(Anim *o, f32 t, s16 lo, s16 hi, f32 dt);
 static s32 actorInRange(Actor *a);
 
 /* Relocation pass over one freshly DMA'd object and its two children.
- * D_80269F68 is the bump pointer into the staging buffer and the base every
+ * gRelocBase is the bump pointer into the staging buffer and the base every
  * stored offset is fixed up by; it advances past this object before the
  * recursion. Nothing calls it. (The spellings: notes/matching/draw.md.) */
 static s32 mdlNodeReloc(RelocNode **pp, s16 arg) {
@@ -199,22 +199,22 @@ static s32 mdlNodeReloc(RelocNode **pp, s16 arg) {
     s32 size;
     u32 base;
 
-    c = D_80269F68;
+    c = gRelocBase;
     size = c->size;
-    D_8026A140 = &c->node;
+    gRelocNode = &c->node;
     *pp = &c->node;
     if (c->node.relocated != 0) {
         return 0;
     }
     c->node.flags = arg;
-    base = (u32)D_80269F68;
+    base = (u32)gRelocBase;
     (*pp)->mesh = base + (*pp)->mesh;
     (*pp)->scale = base + (*pp)->scale;
     (*pp)->pos = base + (*pp)->pos;
     (*pp)->rot = base + (*pp)->rot;
     ((RelocNodeSub *)(*pp)->mesh)->verts = base + ((RelocNodeSub *)(*pp)->mesh)->verts;
     ((RelocNodeSub *)(*pp)->mesh)->tris = base + ((RelocNodeSub *)(*pp)->mesh)->tris;
-    D_80269F68 = (Chunk *)(base + size);
+    gRelocBase = (Chunk *)(base + size);
     if ((*pp)->child != NULL) {
         mdlNodeReloc(&(*pp)->child, arg);
     }
@@ -388,7 +388,7 @@ void loadCommonModels(void) {
     objFind(&D_8029F970, handle, buf, 0);
     sprintf(buf, "explosion.ndo");
     handle = crcString(buf);
-    objFind(&D_8029F0F0, handle, buf, 0);
+    objFind(&gExplosionModel, handle, buf, 0);
     sprintf(buf, "nmefrog.ndo");
     handle = crcString(buf);
     objFind(&gNmeFrogModel, handle, buf, 0);
@@ -436,9 +436,8 @@ void loadCommonModels(void) {
     }
 }
 
-/* The matrix stack of src/game/maths.c (its MtxStack, private to that
- * file; the layout is argued there). This file needs the current matrix,
- * the member at +0x504, which the disassembly labels D_80284D74. */
+/* The current matrix this file hands on is the matrix stack's (gMtxStack,
+ * src/game/maths.c): gMtxStack.cur, which mtxStackCopyTop fills. */
 
 
 extern void mtxStackCopyTop(void);
@@ -693,7 +692,6 @@ void actorDraw(Actor *a) {
 
 /* The matrix stack's current matrix: `cur` of the MtxStack that
  * src/game/maths.c declares at gMtxStack. */
-extern MtxF    D_80284D74;
 
 extern void mtxStackCopyTop(void);
 extern void meshDrawColour2(MdlNode *m);
@@ -937,9 +935,9 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
 
     if (sDrawNoStatMtx == 1 || gDrawUseStatMtx == 0) {
         mtxStackCopyTop();
-        guMtxF2L(D_80284D74.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);
+        guMtxF2L(gMtxStack.cur.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);
         if (sDrawNoStatMtx == 1 && gDrawStatMtx != NULL) {
-            guMtxF2L(D_80284D74.m, gDrawStatMtx);
+            guMtxF2L(gMtxStack.cur.m, gDrawStatMtx);
         }
         gSPMatrix(gDisplayListHead++, OS_K0_TO_PHYSICAL((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++),
                   G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
@@ -984,7 +982,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
                 } else {
                     m->sub[k].spr->flags = m->sub[k].spr->flags | SPR_FLAG_LATE;
                 }
-                guMtxXFMF(D_80284D74.m, (f32)m->sub->x, (f32)m->sub->y, (f32)m->sub->z,
+                guMtxXFMF(gMtxStack.cur.m, (f32)m->sub->x, (f32)m->sub->y, (f32)m->sub->z,
                           &pos.x, &pos.y, &pos.z);
                 part->pos = pos;
             }
@@ -992,7 +990,7 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
     }
 
     if (m->hit != NULL) {
-        guMtxXFMF(D_80284D74.m, 0.0f, 0.0f, 0.0f, &pos.x, &pos.y, &pos.z);
+        guMtxXFMF(gMtxStack.cur.m, 0.0f, 0.0f, 0.0f, &pos.x, &pos.y, &pos.z);
         m->hit->prevPos = m->hit->pos;
         m->hit->pos = pos;
         if (m->hit->posPlat != 0) {

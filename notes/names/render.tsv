@@ -430,3 +430,6 @@ member	unk18	anim	Unk80150EA4Obj	ActSkel.anim as an offset, relocated when non-z
 member	unk48	segs	Unk80150EA4Obj	ActAnim.segs, read through the relocated anim with the same view: relocated when non-zero
 member	unk00	key	Unk80152220	mdlFindNode returns the node whose first word equals its key
 member	unk08	actor	Pool	Water.actor, as shadow.c reaches it: shadowsDraw takes the water's height from its pos.y
+var	D_80269F68	gRelocBase	-	mdlNodeReloc's bump pointer into the staging buffer and the base every stored offset is fixed up by; advanced past each chunk
+var	D_8026A140	gRelocNode	-	mdlNodeReloc stores the node it is relocating into it
+var	D_8029F0F0	gExplosionModel	-	loadCommonModels (draw.c) objFind's "explosion.ndo" into it; bullet.c gives it to a bullet as its model

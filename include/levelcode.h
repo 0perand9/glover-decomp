@@ -26,6 +26,6 @@ extern s16 gClock;
 extern Actor gBossWeapon;
 extern Spr *gFearHands[2];
 
-extern Vec3f D_8025D678;
+extern Vec3f gPlayerPrevPos;
 
 #endif /* LEVELCODE_H */

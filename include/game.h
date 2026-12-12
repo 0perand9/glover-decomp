@@ -279,8 +279,8 @@ extern u8 gPadPort;
 extern ActorList gActors;
 
 /* The two frames' sprite display lists, which gScreenSprs.unk78 runs through. */
-extern Gfx D_80284E98[];
-extern Gfx D_80289398[];
+extern Gfx gScreenSprDl1[];
+extern Gfx gScreenSprDl0[];
 extern Fog D_8028D7E0;
 extern Actor gFadePlane;
 extern Actor gFadeStar;

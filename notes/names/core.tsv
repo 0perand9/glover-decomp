@@ -486,3 +486,18 @@ member	unk14	levelsEntered	SaveSlot	the level's bit (1 << progressIndex), set by
 member	unk18	sfxVolume	SaveSlot	game.c saves gSfxVolume into it and gameInitFromSlot restores gSfxVolume from it
 member	unk1A	musicVolume	SaveSlot	game.c saves gMusicVolume into it and gameInitFromSlot restores gMusicVolume from it
 member	unk00	flags	Slot	debug.c's view of gActBehFlags (ActBeh.flags, 0x50-byte stride): debugControls resets gBall.flags from the ball kind's entry
+# .bss the C does not define yet (src/bss_unowned.s), owned by core in OWNERS.md or used only by group A
+var	D_80202260	gLookUpX	-	gfxSetupView (main.c): vec3RotateY(&it, &gViewUp, gCamEye.rot.y), then it and the next two are guLookAt's / guLookAtHilite's up vector
+var	D_80202264	gLookUpY	-	see gLookUpX
+var	D_80202268	gLookUpZ	-	see gLookUpX
+var	D_802586EC	gDmaMesgBuf	-	createMesgQueues: osCreateMesgQueue(&gDmaMesgQ, &it, 1), the DMA queue's one message
+var	D_802004F7	gDramStack	-	mainproc: every graphics task's dramStack is its address rounded down to 16, dramStackSize 0x400
+var	D_80201000	gCountsPerSecond	-	main.c: one retrace's osGetCount ticks (between two gGfxMesgQ messages) times 50 on PAL, 60 otherwise; nothing reads it
+var	D_8025D678	gPlayerPrevPos	-	levelUpdate (main.c) copies gPlayerActor.pos into it just before actorUpdate(&gPlayerActor); levelcode.c takes pos - it as the player's motion this frame
+var	D_80289398	gScreenSprDl0	-	graphicsThread hands it to gScreenSprs.unk78 (the sprite draws' display list cursor) when gFrameIndex is 0; game.c likewise
+var	D_80284E98	gScreenSprDl1	-	the same for gFrameIndex 1
+var	D_801F5690	gSnSaveArea	-	SN's exception save area (exception.s: base $k0, the registers, COP0, FPU, the stop state); snMemTransfer maps the host's addresses from 0xF1000000 onto it
+var	D_801F59B0	gSnStopCode	-	gSnSaveArea + 0x320 (exception.s SAVE_STOP: the stop code, 1 running): snInit sets 1, the debugger's commands 0x12 / 0x13 clear it, 0x16 reports it
+var	D_801F59B2	gSnRunState	-	gSnSaveArea + 0x322 (exception.s SAVE_STATE, cleared on a stop): snInit sets 0xFF; snCommandLoop leaves only while it is non-zero; commands 0x12..0x15 set it, 0x16 reports it
+var	D_801F5808	gSnSavedStatus	-	gSnSaveArea + 0x178, SAVE_C0(12): the saved COP0 Status; the debugger's command 0x12 clears its IE bit
+var	D_801F6010	gSnStackTop	-	exception.s loads $sp with its address before entering snCommandLoop: the top of the debugger's stack

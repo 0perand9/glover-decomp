@@ -286,9 +286,9 @@ extern s32 gFrameMtxCount;
  * that each is one object with its count): chained through unk10/unk14,
  * unk08/unk0C and unk00/unk04 in that order. They are NOT contiguous: the
  * second ends at 0x8026A140 and the third starts at 0x8026A148, with two
- * symbols of their own, D_8026A140 and gDrawUseStatMtx, between. */
+ * symbols of their own, gRelocNode and gDrawUseStatMtx, between. */
 extern ActorList D_80269F70;
 
-extern struct ActSkel *D_8029F0F0;
+extern struct ActSkel *gExplosionModel;
 
 #endif /* DRAW_H */
