@@ -14,30 +14,27 @@ enemies, rendering, audio, menus, the save format, assets, the build), read
 ## Status
 
 **97.17% of the code segment is C**, byte-for-byte identical to the original ROM
-(`make progress`, 2026-12-10). **99.99%** of what can be C is. The rest of the
-code segment is not work, in two categories that `tools/progress.py` shows on
-their own lines (the rules are in its docstring):
+(`make progress`, 2026-12-12), and **100%** of what can be C is. The rest of
+the code segment is not work, in two categories that `tools/progress.py` shows
+on their own lines (the rules are in its docstring):
 
-* **original assembly**, 24,464 B: assembly in the original too, built here
+* **original assembly**, 24,528 B: assembly in the original too, built here
   from source that will never be C (the RSP microcode, libultra's `.s`
-  objects, SN's exception code, the crt0);
+  objects, SN's exception code, the crt0, the cartridge header);
 * **linker output (fill and debris)**, 3,908 B: what the original linker put
   between objects -- 16-byte alignment zeros, which the build makes with a
   rule, and fragments of its own memory, copied into
   `src/linker_debris.s` with the documented unowned items
   (`notes/LINKER_FILL.md`).
 
-What is left is 80 B: the 64-byte ROM header and seven variables still
-placed from `src/linker_debris.s` that their `.c` files can now define.
-
 ```
-built from C                          976,796 B   97.17%
-built from assembly                    28,452 B    2.83%
-  of which original assembly           24,464 B
+built from C                          976,812 B   97.17%
+built from assembly                    28,436 B    2.83%
+  of which original assembly           24,528 B
   of which linker output                3,908 B
 code segment total                  1,005,248 B
 C, excluding original assembly
-  and linker output                 976,796 of 976,876 B   99.99%
+  and linker output                 976,812 of 976,812 B   100.00%
                                     (+ 7,379,328 B of assets, built from 233
                                        extracted files and excluded below)
 ```
@@ -56,25 +53,12 @@ C, excluding original assembly
 Run `make progress` for live numbers.
 
 The last large step was one session on 2026-12-07, which took the tree from
-63.18% with 62 functions and 86 data blobs still pulled in as assembly to the
-figures above, and wrote C for twelve functions that had no source file at all
-(the frame profiler, six animation functions, `__udivmoddi4`, `__umoddi3`).
-Every SDK and compiler-runtime object is now complete.
-
-What the assembly was at 19.48% (an earlier measurement; the data rows have
-shrunk since), from the linker map:
-
-| bytes | what | is it decompilation work? |
-|---|---|---|
-| 152,264 | data blobs under `asm/data/`: the game's initialised `.data` (about 135 KB) and the `.rodata` not yet owned by a C file, chiefly the 14.7 KB localised string table | **yes** -- these are C variable definitions in the original. `src/game/input.c` shows the recipe (`notes/STITCH_FREE.md`) |
-| 18,480 | IDO-compiled audio code, three objects carved out of what was counted as microcode (`lib/audiodrv/src/sequencer.c`, `audiomgr.c`, `synth.c`, all `GLOBAL_ASM`) | **yes**, but needs IDO in the build -- `notes/FUNCTION_REGIONS.md` |
-| 12,736 | RSP microcode: rspboot, F3DEX 1.21 (fifo), Sprite2D, aspMain text, built from armips source in `lib/ucode/src/` (`notes/MICROCODE.md`); their 4,800 bytes of DMEM data likewise | no -- assembly in the original |
-| 2,160 | SN's hand-written exception code, built from readable source in `lib/libsn/src/exception.s` (`notes/FUNCTION_REGIONS.md`, section 6) | no -- assembly in the original |
-| 4,448 | libultra's hand-written `.s` objects | no -- assembly in the original |
-| 1,228 | linker fill and seam records (since 2026-12-10 an alignment rule plus `src/linker_debris.s`, `notes/LINKER_FILL.md`) | no |
-| 536 | `func_80191284` (landed 2026-12-10, now C) | yes |
-
-So the game's GCC functions are done (`func_80191284`, the last, landed on 2026-12-10); the data is the job that is left.
+63.18% with 62 functions and 86 data blobs still pulled in as assembly to all
+of the game's GCC functions but one; the last, `func_80191284`, landed on
+2026-12-10, and the remaining data blobs became C definitions the same week
+(`notes/STITCH_FREE.md` has the recipe). What is still open is understanding
+rather than matching: the names (`notes/NAMING.md`) and the questions
+`HANDOFF.md`, "Where it stands", lists.
 
 The 7.4 MB asset region — textures, audio, level data — is **not** decompilation
 work. It is built from the extracted asset files (below, "Editing assets"), not
@@ -192,7 +176,8 @@ code is wrong regardless of its score.
 
 Where the test cannot settle a case, the candidate is held as a pragma with a
 `_NEEDS_RULING.c` body in `notes/nearmiss/` and the project owner decides
-(the matching era's near-misses are archived in `notes/history/nearmiss/`). The
+(the matching era's near-misses are archived in `notes/history/nearmiss/`).
+`HANDOFF.md`, "The contract", has every owner ruling in full. The
 standing decisions so far:
 
 - **A read of an unassigned local is recovered source when the ROM itself
@@ -342,7 +327,7 @@ is noise, not a lower bound — on one object, 32/813 versus 652/813.
 Note the boundary is `0x801C4030`, not `0x801BF918`: the band between them is the
 audio front end, which is game code. That has caught two separate contributors.
 
-The SDK half is finished: every one of its 121 objects is C, with libultra's
+The SDK half is finished: every one of its objects is C, with libultra's
 hand-written `.s` files left as the assembly they always were.
 
 ## Compiler
@@ -522,8 +507,10 @@ raw blob (.bin)  ->  disassembled (.s)  ->  decompiled (.c)
        so it matches         to same bytes       the same bytes
 ```
 
-Anything not yet understood stays a raw blob that links in verbatim. Each
-promotion of a region is only accepted if `make verify` still passes.
+Anything not yet understood stayed a raw blob that linked in verbatim, and each
+promotion of a region was only accepted if `make verify` still passed. Every
+region has now been promoted; only the IPL3 boot code is linked as extracted
+bytes.
 
 ### Tools
 
@@ -574,26 +561,17 @@ than one place, 67 of them with types that disagree. `UNIFY_LOG.md` and
 
 ### Globals defined in C
 
-This is the part of the job that is still open. For most of the project no game
-`.c` defined a variable; every global sat at a hand-held address and its
-initialised bytes came from a disassembled blob. That is still true of about
-152 KB: the game's `.data` (about 135 KB under `asm/data/main_data*.s`) and the
-`.rodata` runs no C file owns yet, chiefly the 14.7 KB of message strings in
-rcsid run 15, which no instruction references.
-
-What has been done shows the way:
-
-- `src/game/input.c` defines all 34 globals it owns, and a shift test shows
-  all 667 references follow when its `.data`/`.bss` move.
-- `src/game/landload.c` and `src/game/nme.c` define their model-name
-  tables (`D_801EFD08[15]`, `D_801F00A8[59]`), which is what let their strings
-  and `$Revision` pairs come out of C.
-- Wherever a game object owns its rodata run, the unreferenced `$Revision`
-  pair is two `#ident` lines at the head of the file and its pooled constants
-  and strings are literals at their use sites: no `.c` pulls a data blob in
-  through a pragma any more.
-- Seven libultra objects own their `.bss`, and `libgcc/udivmoddi4.c` and
-  `libaudio/drvrnew.c` their `.rodata`/`.data`.
+For most of the project no game `.c` defined a variable; every global sat at a
+hand-held address and its initialised bytes came from a disassembled blob.
+Now every object's `.rodata` and `.data` is defined in its C: the unreferenced
+`$Revision` pair is two `#ident` lines at the head of the file, pooled
+constants and strings are literals at their use sites, and each object's
+initialised globals are definitions in the ROM's order. The evidence for each
+object's extents is in `notes/data/`, `notes/DATA_HIGH_EXTENTS.md` and
+`notes/SDK_DATA.md`; shift tests (`notes/stitchfree/`) show the references
+follow when the data moves. What is not yet C is `.bss` only: 303 variables
+reserved by name in `src/bss_unowned.s`, each of which can become a definition
+in its object's `.c`.
 
 The recipe, and the four limits on it (GNU ld's common ordering, header
 declaration order, splat's address pins, inferred boundaries), are in
@@ -657,41 +635,34 @@ comment on the segment says what would decide it.
 ## Matching constraints (do not break these)
 
 Each was found by `make verify` reporting a mismatch, and changing any of them
-silently breaks the byte-exact build.
+silently breaks the byte-exact build. Since 2026-12-10 the link is
+`linker_scripts/rom.ld`, whose header writes out the original linker's rules
+(every object's sections on a 16-byte line, `SUBALIGN(1)`, the debris pieces,
+each object's `.bss` followed by its COMMON); the build flags that go with it:
 
-1. **`section_order: [".data", ".text", ".rodata"]`** — the main segment is
-   physically data, then code, then data. The default emits `.text` first, which
-   reorders the ROM.
-
-2. **`ld_align_section_vram_end: False` / `ld_align_segment_vram_end: False`** —
-   otherwise `. = ALIGN(., 16)` is emitted at each section end. `.text` ends at
-   `0x801D41CC`, so that pads 4 bytes and shifts everything after it.
-
-3. **`as -no-pad-sections`** — without it the assembler rounds each section's
+1. **`as -no-pad-sections`** — without it the assembler rounds each section's
    *size* up to its alignment, adding 4 bytes to both `.text` and `.rodata`.
 
-4. **`subalign: 1` plus the rodata split at `0xD51D0`** — GNU `as` resolves
-   `.align` **relative to the section start**, not the absolute address.
-   `.rodata` begins at `0x801D41CC` (= 4 mod 8), so an `.align 3` before a
-   `double` that is 8-aligned in the ROM lands 4 bytes off and `as` inserts
-   padding. Splitting the first 4 bytes into their own section makes the main
-   section start 16-aligned, so section-relative and absolute alignment agree.
-
-5. **`bss_contains_common: True`** — emits each object's `.bss` input statement
-   as `<obj>(.bss COMMON .scommon)`, which is the only way to place a specific
-   object's commons. Without it the linker gathers all commons into one orphan
-   run after `.main_bss`.
-
-6. **`-G 0` on the link** — the default is `-G 8`, and the MIPS backend then
+2. **`-G 0` on the link** — the default is `-G 8`, and the MIPS backend then
    moves small commons into a synthetic `.scommon` laid out *ahead* of the
    object's COMMON block, putting one queue 4 bytes past its buffer instead of
    16.
 
-7. **`--sort-common=ascending`** — the linker's default is *no sort*, i.e.
+3. **`--sort-common=ascending`** — the linker's default is *no sort*, i.e.
    hash-table order, which happened to match the ROM in one object and reversed
    an identically-declared pair in another. This is **not** a claim the original
    linker sorted; it allocated in order of appearance, and ascending coincides
    with that for objects declared smallest-alignment-first.
+
+4. **COMMON named in each object's own `.bss` statement**
+   (`<obj>(.bss COMMON .scommon)`) — the only way to place a specific object's
+   commons. A single `*(COMMON)` gathers all of them into one run.
+
+`glover.yaml` is splat's input for the development disassembly only; its
+options (`section_order`, `subalign: 1`, `bss_contains_common`,
+`ld_align_section_vram_end: False`, ...) shape `asm/` and the comparison
+script in `build/splat/`, and its object order must match `rom.ld`'s
+(`make layout-check`).
 
 ## Diagnostics lie about location
 
