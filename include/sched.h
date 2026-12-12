@@ -12,7 +12,7 @@
 /* The message code a client's queue gets once a frame (gSchedFrameMsg). */
 #define SCHED_FRAME_MSG 9
 
-void *schedGetGfxTaskQ(void *arg0);
+void *schedGetGfxTaskQ(void *sc);
 
 extern u8 gFrameInterval;
 

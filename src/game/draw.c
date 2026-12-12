@@ -278,10 +278,10 @@ void actorAllocParts(Actor *actor, s32 flags) {
 /* Load a model by name into an actor and place it. The chained assignment on
  * unkBC/unkC0/unkC4 is required: it emits the stores in C4, C0, BC order off
  * one register, which three separate statements do not. */
-void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
+void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 parts) {
     objFind(&actor->model, crcString(name), name, 1);
     if (actor->model != NULL) {
-        actorAllocParts(actor, arg5);
+        actorAllocParts(actor, parts);
         actor->pos.x = x;
         actor->pos.y = y;
         actor->pos.z = z;

@@ -201,7 +201,7 @@ extern void osSpTaskStartGo(OSTask *tp);
 
 static void schedSetRetraceCount(GameCtx *ctx, u8 retraceCount);
 void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount);
-void *schedGetAudioTaskQ(void *arg0);
+void *schedGetAudioTaskQ(void *sc);
 static void schedEventThread(void *sc);
 void schedAddClient(Sched *sc, OSScClient *client, OSMesgQueue *msgQ);
 static void schedRemoveClient(Sched *sc, OSScClient *client);
@@ -266,13 +266,13 @@ void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount) {
     osStartThread(ctx->gfxThread);
 }
 
-void *schedGetAudioTaskQ(void *arg0) {
-    return (void *)((u8 *)arg0 + 4);
+void *schedGetAudioTaskQ(void *sc) {
+    return (void *)((u8 *)sc + 4);
 }
 
 
-void *schedGetGfxTaskQ(void *arg0) {
-    return (void *)((u8 *)arg0 + 0x3C);
+void *schedGetGfxTaskQ(void *sc) {
+    return (void *)((u8 *)sc + 0x3C);
 }
 
 

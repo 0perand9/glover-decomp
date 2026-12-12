@@ -242,7 +242,7 @@ extern u8  gspF3DEX_fifoTextStart;
 extern u8 D_430;
 
 void boot(void);
-static void idleproc(void *arg0);
+static void idleproc(void *arg);
 static void createMesgQueues(void);
 static void gfxTaskSetMicrocode(s32 task, s32 sprite);
 static void gfxSetClipRatio(void);
@@ -252,11 +252,11 @@ static void gfxRdpInit(void);
 static void gfxClearFramebuffer(void);
 static void gfxClearZBuffer(void);
 static void gfxSendTasks(void);
-static void gameLoop(void *arg0);
+static void gameLoop(void *arg);
 static void controllerThread(s32 arg0);
 static void graphicsThread(s32 arg0);
 static void measureRetrace(void);
-static void mainproc(void *arg0);
+static void mainproc(void *arg);
 void func_8013F2E4(void);
 static void levelUpdate(void);
 
@@ -264,27 +264,27 @@ static void levelUpdate(void);
 void debugPrint(s32 arg0) {
 }
 
-void debugCrash(s32 arg0) {
-    debugPrint(sprintf(&gDebugBuf, "\n\nCRASHED %s!!!!!!!!!!!!!!!\n", arg0));
+void debugCrash(s32 label) {
+    debugPrint(sprintf(&gDebugBuf, "\n\nCRASHED %s!!!!!!!!!!!!!!!\n", label));
 }
 
 void boot(void) {
     u32 i;
     s32 *p;
-    s32 sp20[16];
+    s32 words[16];
 
     osInitialize();
     p = (s32 *)0xFFB000;
     for (i = 0; i < 0x10; i++, p++) {
-        osPiRawReadIo((u32)p, (u32 *)&sp20[i]);
+        osPiRawReadIo((u32)p, (u32 *)&words[i]);
     }
     osCreateThread(&gIdleThread, 1, idleproc, 0, &gPiMgrMesgBuf, sIdleThreadPri);
     osStartThread(&gIdleThread);
 }
 
-static void idleproc(void *arg0) {
+static void idleproc(void *arg) {
     osCreatePiManager(0x96, &gPiMgrMesgQ, &gPiMgrMesgBuf, 0xC);
-    osCreateThread(&gMainThread, 3, mainproc, (void *)arg0, &gMainThread, sMainThreadPri);
+    osCreateThread(&gMainThread, 3, mainproc, (void *)arg, &gMainThread, sMainThreadPri);
     osStartThread(&gMainThread);
     osSetThreadPri(0, 0);
     for (;;) {
@@ -1270,7 +1270,7 @@ static void measureRetrace(void) {
     gCountsPerSecond = (D_80000300 == OS_TV_PAL) ? (delta * 50.0) : (delta * 60.0);
 }
 
-static void mainproc(void *arg0) {
+static void mainproc(void *arg) {
     s32 i;
     s32 mode;
 
@@ -1356,7 +1356,7 @@ static void mainproc(void *arg0) {
     audioInit();
     stopDrawing("main");
     objBankLoad(OBJ_BANK_SYSTEM);
-    gameLoop(arg0);
+    gameLoop(arg);
 }
 
 void func_8013F2E4(void) {

@@ -266,7 +266,7 @@ struct ActCol {
 #define ACTOR_PART_STATS  0x10
 
 void actorAllocParts(Actor *actor, s32 flags);
-void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
+void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 parts);
 void loadCommonModels(void);
 void buildStatMtx(void);
 void drawScene(void);

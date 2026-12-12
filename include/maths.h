@@ -208,8 +208,8 @@ void vec3RotateQuat(Vec3f *dst, Vec3f *src, Quat *q);
 f32 atan2Table(f32 y, f32 x);
 void quatToAxisAngle(Quat *dst, Quat *src);
 void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
-void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 attr);
+void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 attr);
 
 /* The zero vector (.data, all zeros): passed as the velocity of a particle
  * that starts at rest, and copied whole. Its members are floats:
