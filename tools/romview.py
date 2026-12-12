@@ -4,8 +4,8 @@ romview.py -- browse every function in the Glover ROM.
 
     python3 tools/romview.py [port]       (run from the glover repo root)
 
-notes/func_8016A058/viewer.py builds a side-by-side ROM-vs-built page for one
-function.  This is the same idea widened to the whole binary: one program that
+The func_8016A058 workspace's viewer.py (removed; git history) built a
+side-by-side ROM-vs-built page for one function.  This is the same idea widened to the whole binary: one program that
 indexes every function the linker knows about and serves, for each of them, the
 ROM disassembly with resolved branch targets, its callers and callees, and the
 C source when it has been decompiled.
@@ -29,8 +29,7 @@ ROOT  = os.path.dirname(HERE)
 MAP   = os.path.join(ROOT, 'build', 'glover.map')
 BASE  = os.path.join(ROOT, 'baserom.z64')
 BUILT = os.path.join(ROOT, 'build', 'glover.z64')
-# candidate C written from the browser.  Deliberately NOT notes/func_8016A058 --
-# that workspace is hand-maintained and stays untouched.
+# candidate C written from the browser (created on the first save).
 CAND  = os.path.join(ROOT, 'notes', 'romview')
 import glob as _glob
 MAKE_ENV = dict(os.environ, PATH=':'.join(sorted(
@@ -251,8 +250,8 @@ TRAIL = re.compile(r'(?:\. \+ 4 \+ \(0x[0-9A-Fa-f]+ (?:&lt;&lt;|<<) 2\)'
 
 # ------------------------------------------------- diffing a candidate build
 # Row classification and the LCS alignment are lifted from
-# notes/func_8016A058/viewer.py so a candidate scores the same here as it does
-# in that workspace.  `key` is deliberately lossy: it ignores the operands that
+# the func_8016A058 workspace's viewer.py (git history), so a candidate scored
+# the same here as it did there.  `key` is deliberately lossy: it ignores the operands that
 # register allocation is free to move, so a misallocated-but-otherwise-right
 # instruction aligns with its ROM counterpart instead of desynchronising
 # everything below it.
@@ -690,7 +689,7 @@ tr.diff td{color:var(--diff)}
 tr:target{outline:2px solid #1f6feb;outline-offset:-2px}
 tr:target td{background:#0d2d5e !important}
 .mark{display:inline-block;width:10px;color:var(--dim)}
-/* candidate-vs-ROM row classes, same palette as notes/func_8016A058 */
+/* candidate-vs-ROM row classes, same palette as the func_8016A058 workspace */
 tbody tr.r-ok{background:#161b22}
 tbody tr.r-regs{background:#3d2e00}
 tbody tr.r-miss{background:#3d1417}

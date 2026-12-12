@@ -888,7 +888,7 @@ s32 menuNavigate(MenuInput *input, State *state) {
 }
 
 /* The object's .data, 0x801E5890..0x801E659C, in the ROM's order
- * (notes/code_8010E0D0_DATA.md). Every slot of the state table is a
+ * (notes/data/frontend.md). Every slot of the state table is a
  * MenuHandler; titleEnter (title, slot 0) takes and returns nothing and is
  * not cast (the ROM cannot show a cast).
  * Pieces nothing references are marked UNKNOWN where they stand. */

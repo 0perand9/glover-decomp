@@ -19,7 +19,7 @@ and every function of that file that uses the symbol, marked:
 
     UNMATCHED a function that is still a GLOBAL_ASM pragma (in any file)
               references that address in its assembly; the ones with a file
-              under notes/nearmiss/ are marked near-miss
+              under notes/history/nearmiss/ are marked near-miss
     C         only matched C uses it
 
 Entries with an unmatched user come first: those are the ones that may be

@@ -344,7 +344,7 @@ cannot say -- flow deletes the dead store before any code is emitted -- and
 advancing the cursor past the vertices just loaded, as the other arm does
 with `i += 28;`, is the reading taken. Owner ruling, 2026-11-26: "i += nv;
 does seem like it would be added by a developer". Ten alternatives are
-scored in notes/code_801B7B40_NOTES.md.
+scored in notes/history/objects/worldobj.md.
 
 The first arm looks unreachable: this object keeps both ring indices below
 15 (blurStart, blurAddSeg and SEG wrap them), so at most fourteen

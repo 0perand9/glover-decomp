@@ -88,7 +88,7 @@ The fill is eight bytes, `24360000 00000000`, after `func_80179524`'s
 `addiu $s6, $at, 0` — a perfectly legal instruction — so the tool's
 `is_code()` accepts the word, rule 2 concludes the "fill" looks like code, and
 the fill is discarded with it. **This is the same bug
-`notes/BOUNDARY_CANDIDATES.md` already records for `0x8019A990` in `main1f`**,
+`notes/history/BOUNDARY_CANDIDATES.md` already records for `0x8019A990` in `main1f`**,
 where the fill was `0000C800 00000000`. The reserved-field patch proposed
 there does *not* fix this one either, since `addiu` has no reserved fields.
 
@@ -297,7 +297,7 @@ Two smaller facts:
 ## Blocked, and by what
 
 **`func_80173CE8` — 4/16, preserved at
-`notes/nearmiss/func_80173CE8_4of16.c` with its body and full diagnosis.**
+`notes/history/nearmiss/func_80173CE8_4of16.c` with its body and full diagnosis.**
 The instruction multiset and the length are right. The ROM keeps
 `&D_8028FBF4` in `$a1` and dereferences it twice at offset zero, which by the
 rule established in fact 1 above means **`D_8028FBF4` is an aggregate member,

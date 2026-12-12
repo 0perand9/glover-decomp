@@ -16,7 +16,7 @@ the tables of pointers to them). Nothing else is in it.
 WHY IT IS A FILE. Rodata has three "$Revision:" pairs between
 levelcode.c's run 12 and anim.c's run 16, and only two objects
 with text there (audioinit.c, savegame.c) to own them, so the link
-had a third object with no .text (notes/code_80133E60_GLOBALS.md). Run 13
+had a third object with no .text (notes/data/input.md). Run 13
 is audioinit.c's bare pair; run 14 is savegame.c's pair and "GVR8",
 the string its gSaveSignature points at; run 15 is this. The file name
 follows the code_XXXXXXXX convention with the only address the object
@@ -55,6 +55,6 @@ The 14 bytes behind the last string (0x80105902..0x80105910, 7110 0300
 .align supplies them, and they are carried as glover.yaml's
 main_rdata1b_r15z, like the debris behind every other run.
 
-notes/code_801EAB30_DATA.md has the extents, the reference table and the
+notes/data/messages.md has the extents, the reference table and the
 measurements.
 ```

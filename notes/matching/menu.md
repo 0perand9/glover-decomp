@@ -36,7 +36,7 @@ Four things found here that are not this object's alone:
   - tools/try_match.sh reported menuFadeLoad as a full match with two
     store chains in the wrong order: the six `sb` differ only in their
     relocation addends, which it masks. The linked verify caught it.
-    notes/code_8010E0D0/rcmp.py resolves D_/func_ relocations against the
+    A relocation-aware compare (rcmp.py, git history) resolves D_/func_ relocations against the
     ROM before comparing and was used for everything after that.
 
 notes/MAIN_CARVE.md investigated this region and DECLINED it, naming
@@ -111,7 +111,7 @@ come out of assembly in text order.
 ## The .bss block
 
 ```text
-The object's .bss, 0x801F6040..0x801F652C (notes/code_8010E0D0_DATA.md),
+The object's .bss, 0x801F6040..0x801F652C (notes/data/frontend.md),
 in address order. Its statics need the block ahead of include/menu.h,
 which declares the globals (the header's .bss rule), and so ahead of
 game.h, which includes it. A static is aligned on the largest power of
@@ -329,7 +329,7 @@ wrap stores `count`, not count - 1, as the ROM does.
 ```text
 THIS OBJECT'S .data, vram 0x801E5890..0x801E659C (ROM 0xE6890..0xE759C),
 defined here in the ROM's order, below every function it names
-(notes/code_8010E0D0_DATA.md). It starts behind asm/main.s's memory map
+(notes/data/frontend.md). It starts behind asm/main.s's memory map
 (gSnMemMap, 0x50 bytes); "@@8" debris at 0x801E659C ends it. Every slot
 of the state table is called as a MenuHandler, (MenuInput *, State *),
 and the screens' handlers are declared so in their headers. Two are
@@ -368,7 +368,7 @@ Nothing contradicts it: with the record every handler of the five screen
 objects, menuNavigate and the two callers that own the word
 (doMenu's `input`, func_801282BC's `mode`) are byte-identical
 (make objcheck, 170 of 170 objects; recordsUpdate's two store pairs
-included), and so are the two complete bodies held in notes/nearmiss
+included), and so are the two complete bodies held in notes/history/nearmiss
 (optionsUpdate, titleUpdate).
 Only the first word is shown: no handler reads past it.
 ```

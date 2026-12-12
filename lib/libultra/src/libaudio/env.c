@@ -8,7 +8,7 @@
  *     _ldexpf         _getRate         _getVol
  *
  * i.e. exactly 2.0I's env.c, in exactly 2.0I's order, with nothing split out.
- * The "_getRate and _getVol are not in env.c" finding in notes/LIBAUDIO.md is
+ * The "_getRate and _getVol are not in env.c" finding in notes/history/LIBAUDIO.md is
  * wrong, and so is the rodata-alignment argument behind it: env.c's own pool
  * at 0x8010C4D8 is three doubles, 0x18 bytes, and 0x8010C4D8 + 0x18 is
  * 0x8010C4F0 exactly. The log2 table starting on a 16-byte line is arithmetic,
@@ -32,13 +32,13 @@
  * (a static helper called once still gets a `jal`), and `static __inline__`
  * inlines but emits no out-of-line body, which loses 0x801C9D00's nine words.
  *
- * ONE TOOL CHANGE IS NEEDED: notes/fixup_asm-mulmul-label.patch, two lines, so
+ * ONE TOOL CHANGE IS NEEDED: notes/history/patches/fixup_asm-mulmul-label.patch, two lines, so
  * that pass 1b's multiply->multiply nop crosses a label. Without it the object
  * is one word short at 0x801C9F40 and reads 784/841.
  *
  * This file is a candidate, not a merge: dropping it in means retiring the
  * planned cents2ratio.c object and the 0x801C9D00 split in glover.yaml, which
- * is the coordinator's call. notes/nearmiss/cents2ratio_202of202_REJECTED_BOUNDARY.c is the same three functions
+ * is the coordinator's call. notes/history/nearmiss/cents2ratio_202of202_REJECTED_BOUNDARY.c is the same three functions
  * carved as a separate object if the split is kept; it also reaches 202/202,
  * at the cost of a second copy of _frexpf.
  *

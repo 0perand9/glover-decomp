@@ -48,7 +48,7 @@ split:
 
 | commit | what |
 |---|---|
-| 7eeb229 | `notes/code_80133E60_GLOBALS.md`: the extents and their evidence |
+| 7eeb229 | `notes/data/input.md`: the extents and their evidence |
 | 85d1b22 | `.data` defined (43.42%) |
 | 0ff93dd | `.bss` defined |
 | 1d6f89c | the four generated pins removed; the shift test and its tools |
@@ -83,7 +83,7 @@ multiple of 16 with nothing referencing it (the original link started each
 object's section on a 16-byte boundary: three of six boundaries here show
 that pad), and does the block's interior fit the layout rule below with no
 slack. Write it down before changing anything
-(`notes/code_80133E60_GLOBALS.md` is the form). Claim only what you define;
+(`notes/data/input.md` is the form). Claim only what you define;
 leave the pad bytes in the fillers. Check the ROM for raw words holding an
 address in the range (every byte offset): they are references no relocation
 shows.
@@ -188,7 +188,7 @@ build.
     Q18 e1; int n1; u8 e2; int e3;
 
 the `.comm` lines come out `e3`, `e1`, `e2`, `n1` (this agrees with what
-`notes/IO_REST_NOTES.md` measured on the SDK).
+`notes/history/IO_REST_NOTES.md` measured on the SDK).
 
 ### What fixup_asm.py does with them
 

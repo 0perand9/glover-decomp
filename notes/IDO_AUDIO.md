@@ -130,7 +130,7 @@ Not the game's rules (`notes/STITCH_FREE.md`): cc1's objects put commons in
 | code_801C2C10 | 7 of 7 | -- |
 | code_801C3710 | 9 of 9 | -- (func_801C3758 landed on the owner's ruling) |
 
-Near-misses and their diagnoses: `notes/nearmiss/ido_audio/`.
+Near-misses and their diagnoses: `notes/history/nearmiss/ido_audio/`.
 
 Things found on the way that the C relies on:
 

@@ -476,7 +476,7 @@ func_/D_ names in step 2.4).
  *                  0x8015C7A0 addiu $v0,$v0,-0xE4   &0x8026A054 -> 0x80269F70
  *   actorSortInsert  0x8015C7D4 addiu $a1,$v1,-0xE4   &0x8026A054 -> 0x80269F70
  *   drawScene  0x80143204 addiu $v0,$v0,-0xE4   &0x8026A054 -> 0x80269F70
- * (notes/playerStateUpdate/addrscan.py 0x80269F70 0x8026A240 lists them.)
+ * (notes/history/func_8016A058/addrscan.py 0x80269F70 0x8026A240 lists them.)
  *
  * What the ROM does NOT show is that the first 0xE4 bytes are a whole Actor.
  * Only the link members and eyeDistSq of a sentinel are ever touched; it is

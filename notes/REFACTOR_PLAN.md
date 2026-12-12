@@ -239,7 +239,7 @@ code_8015B524, code_80181A40, code_8014FE88, code_8014F510, stay as written).
 Rules, in this order: `build/src/code_X.c.o` -> `build/src/game/x.c.o`;
 `src/code_X.c` -> `src/game/x.c`; `code_X.c` -> `x.c`; bare `code_X` -> `x.c`
 in prose and `game/x` in glover.yaml segment names. Never inside a
-`notes/...` path (notes/code_8010E0D0_DATA.md and the per-file notes
+`notes/...` path (notes/data/frontend.md and the per-file notes
 directories keep their names: they are history, and source comments cite
 them).
 

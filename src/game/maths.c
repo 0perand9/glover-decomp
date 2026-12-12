@@ -40,7 +40,7 @@ extern void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 
-/* .data, in the ROM's order (notes/code_80147000_DATA.md): the zero vector,
+/* .data, in the ROM's order (notes/data/maths.md): the zero vector,
  * the identity quaternions and the random-number state. This object's by
  * position and subject (owner ruling of 2026-12-09, fourth set). */
 /* Unreferenced. */

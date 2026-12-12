@@ -26,7 +26,7 @@ LOWER SEAM 0x8018B310.  FILL -- 0x5C8B0200 at 0x8018B30C, see wind.c.
   tools/find_boundaries.py does NOT report this boundary: its is_code()
   tests only the primary opcode, so a word with a legal opcode and an
   illegal reserved field reads as code and the fill is discarded. The
-  measurement and the proposed fix are in notes/BOUNDARY_CANDIDATES.md.
+  measurement and the proposed fix are in notes/history/BOUNDARY_CANDIDATES.md.
   collectAdd and collectFree are declared by hand in
   linker_scripts/symbol_addrs.txt: because the fill word ahead of them is
   not an instruction, spimdisasm gave up on the whole stretch and emitted

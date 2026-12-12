@@ -44,7 +44,7 @@ Run 14's "$Revision:" pair, written as the two `#ident` lines it came from
 
 ## .data
 
-THIS OBJECT'S DATA, defined here (notes/code_80132940_DATA.md has the
+THIS OBJECT'S DATA, defined here (notes/data/savegame.md has the
 extents and the evidence). .data, vram 0x801EA9E0..0x801EAB30, in the
 ROM's order; every value is the ROM's.
 

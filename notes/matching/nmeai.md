@@ -47,7 +47,7 @@ The measurements and history that used to stand in the source's comments, moved 
  * current instruction with nmeExecInstruction, then run the routine of the
  * enemy's kind), and twelve of those per-kind routines; the
  * rest are src/game/nmetype.c's.  All 22 functions are C.  What the object
- * added to the method is in notes/code_80197360_NOTES.md.
+ * added to the method is in notes/history/objects/nmeai.md.
  */
 ```
 

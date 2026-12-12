@@ -458,7 +458,7 @@ running before acting on it.
 
 `src/code_8014A5C0.c` is under active work (the HUD remainder, and the
 `func_8014B110` / FP-pool question from the sprite TU). The split is written
-out ready to run in `notes/TU_BOUNDARY_PLANS.md`; it does not touch
+out ready to run in `notes/history/TU_BOUNDARY_PLANS.md`; it does not touch
 `func_8014B110`, which stays in the lower object.
 
 ## Boundaries are now machine-checked: `tools/check_boundaries.py`
@@ -560,7 +560,7 @@ Executed. `src/code_80180A80.c` is the lower object and `src/code_80182090.c`
 the upper; the ROM is byte-for-byte identical and all 18 previously byte-exact
 functions of the old file are still C and still byte-exact. The derivation
 below stood up unchanged; what the *mechanics* got wrong is written up in
-`notes/TU_BOUNDARY_PLANS.md` under "What the plan got wrong", and one of its
+`notes/history/TU_BOUNDARY_PLANS.md` under "What the plan got wrong", and one of its
 four items (splat only writes a standalone `D_*.s` for an unreferenced symbol
 if the `.c` already names it) applies to every future carve.
 

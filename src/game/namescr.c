@@ -46,7 +46,7 @@ extern Level     gLevels[];
 extern LevelBest gBestTimes[];
 extern u8  gFramebuffer0[];
 extern u8  gFramebuffer1[];
-/* THIS OBJECT'S DATA, defined here (notes/code_80118B70_DATA.md).
+/* THIS OBJECT'S DATA, defined here (notes/data/namescr.md).
  *
  * .data, vram 0x801E66C0..0x801E6730, in the ROM's order: 16-aligned behind
  * "f_it" debris; flush against levplat.c's first word above (the seam

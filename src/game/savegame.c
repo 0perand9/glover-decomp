@@ -55,7 +55,7 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* .data, in the ROM's order (notes/code_80132940_DATA.md). */
+/* .data, in the ROM's order (notes/data/savegame.md). */
 
 /* osEepromProbe's result: every EEPROM access is guarded by it. */
 static s16 sEepromPresent = 0;

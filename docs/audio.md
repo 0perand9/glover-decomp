@@ -15,7 +15,7 @@ layer), [`../src/game/sfxdata.c`](../src/game/sfxdata.c) (the sound effects'
 streams), [`../src/libaudio/`](../src/libaudio/) (the SDK library). Notes:
 [`../notes/subsystems/audio.md`](../notes/subsystems/audio.md),
 [`../notes/IDO_AUDIO.md`](../notes/IDO_AUDIO.md),
-[`../notes/LIBAUDIO.md`](../notes/LIBAUDIO.md).
+[`../notes/history/LIBAUDIO.md`](../notes/history/LIBAUDIO.md).
 
 The three files in `lib/audiodrv/src/` were compiled with SGI's IDO 7.1, not the
 SN compiler the rest of the game used

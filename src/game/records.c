@@ -29,7 +29,7 @@
 #include "text.h"
 #include "wind.h"
 
-/* The object's .bss, 0x801F6C90..0x801F6DB4 (notes/code_80114740_DATA.md),
+/* The object's .bss, 0x801F6C90..0x801F6DB4 (notes/data/frontend.md),
  * in address order. One global, which include/records.h declares (the
  * header's .bss rule), so the block stands ahead of that header and of
  * game.h, which includes it. */
@@ -66,7 +66,7 @@ extern HiScore     gHiScores[];
 
 /* THIS OBJECT'S .data, vram 0x801E6630..0x801E66A4 (ROM 0xE7630..0xE76A4),
  * in the ROM's order: 16-aligned behind title.c's "amb" debris;
- * "ey_get@G$0A@" debris above. notes/code_80114740_DATA.md. */
+ * "ey_get@G$0A@" debris above. notes/data/frontend.md. */
 static f32 sRightArrowScale = 1024.0f;
 static f32 sLeftArrowScale = 1024.0f;
 static f32 sRecordsBoxScale = 1.0f;

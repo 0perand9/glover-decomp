@@ -49,7 +49,7 @@
  *                     tentative definition (`OSPiHandle CartRomHandle;`) is a
  *                     .comm and lives in no input section, and a single
  *                     `*(COMMON)` at the end puts every object's commons in
- *                     one run at the wrong address (notes/IO_REST_NOTES.md).
+ *                     one run at the wrong address (notes/history/IO_REST_NOTES.md).
  *   bss_unowned       the .bss ranges whose variables the C does not define
  *                     yet (still `extern` there), reserved by name in
  *                     src/bss_unowned.s, one section per range, placed

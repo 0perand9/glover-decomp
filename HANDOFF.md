@@ -33,7 +33,7 @@ authority. Two rules govern what may land:
      outright — the honest declaration was reachable, and holding the line for
      it cost one function's delay and bought a correct one. `func_80186420`
      now has a byte-exact candidate rejected for the same move, kept as
-     `notes/nearmiss/func_80186420_1033of1033_INADMISSIBLE.c`.
+     `notes/history/nearmiss/func_80186420_1033of1033_INADMISSIBLE.c`.
 
    Forbidden: uninitialised reads, dead branches, no-op constructs to steer the
    register allocator or defeat cse, scalar-as-array to flip aliasing,
@@ -457,7 +457,7 @@ last of the game's GCC functions. Five rounds had assumed func_80191120 copies
 into a `dst` local; the original reused its parameter (`src = node; node =
 alloc; *node = *src; ... return node;`), which is byte-identical out of line and,
 inlined, takes the parameter's pseudo out of cse's equivalence class at the
-allocation. `notes/nearmiss/func_80191284_124of134_LCS.c` has the dump trace at
+allocation. `notes/history/nearmiss/func_80191284_124of134_LCS.c` has the dump trace at
 its head and the five rounds below it. Another entry for "Closed questions":
 the compiler analysis was right and the assumed source was wrong.
 
@@ -531,7 +531,7 @@ of play:
   object emits no `$Revision:` pair, the first such case in the ROM.** If
   anyone finds a member spelling that yields the ROM's four-word head load, the
   verdict flips. Run that experiment before relying on it. **The split is
-  planned but NOT executed**; see `notes/TU_BOUNDARY_PLANS.md`.
+  planned but NOT executed**; see `notes/history/TU_BOUNDARY_PLANS.md`.
 - **`code_80181A40` was two source files — fixed.** Split at `0x80182090`
   into `src/game/debug.c` (7 functions, owns rcsid run 34) and
   `src/game/landload.c` (owns run 35); `func_80180A80` and `func_80180B78`
@@ -539,7 +539,7 @@ of play:
   record at `0x80180A7C`. `func_801C9D24`'s apparent reference into run 34 was
   verified to be a `%hi`/`%lo` tracker artefact. All 18 previously byte-exact
   functions survived the move byte-exact. **Two findings from the execution
-  generalise** and are written up in `notes/TU_BOUNDARY_PLANS.md`:
+  generalise** and are written up in `notes/history/TU_BOUNDARY_PLANS.md`:
   splat writes a standalone `D_*.s` for an unreferenced symbol only if the
   `.c` **already names it in a pragma**, so for any pre-existing `.c` the
   pragma must be hand-written *before* the split that generates it and
@@ -726,7 +726,7 @@ a piece left behind, `verify` the rest.
   `sirawdma.c`'s pool is 15 bytes and its one padding byte can only come from
   an `.align` belonging to `pirawread.c`'s own string, so exactly one of the
   two may own its run. `func_801CF710` is byte-exact at 46/46 and held back
-  for that reason alone; the swap steps are in `notes/nearmiss/`.
+  for that reason alone; the swap steps are in `notes/history/nearmiss/`.
 - **splat's linker-script `.rodata` order** is the text-segment order, with
   each standalone `rodata` subsegment flushed immediately before the next
   `.rodata`-owning `c` segment. Not visible from the yaml.
@@ -770,7 +770,7 @@ The method generalises to `main1d` and `main1f` and is written up in
   0x80100070** -- but that is because the table is a DIFFERENT object's
   (libsn.c, SN's library code, which emits no pair), not because jump
   tables precede pairs: cc1 writes `#ident` at the head of `.rdata`, ahead of
-  any table (corrected 2026-12-09, notes/code_801EAB30_DATA.md's sibling
+  any table (corrected 2026-12-09, notes/data/messages.md's sibling
   work; glover.yaml's libsn.c .rodata entry). So the run's head is
   still not reliably `pair - 0xC`. Dumping
   `pair - 0xC` for all 18 runs in the first region: zeros twice, PE debris five
@@ -807,7 +807,7 @@ The method generalises to `main1d` and `main1f` and is written up in
    0x801A6820..0x801BB710, `actor.c`, `screen.c`, `draw.c`,
    `camera.c`, `player.c`, `slotsel.c`) is byte-identical both
    ways. If the project takes `-O3`, the `inline` keywords can go;
-   `notes/allc-8018_o3check.py` and `notes/code_80147000/intra_object_calls.py`
+   `tools/o3check.py` and `tools/intra_object_calls.py`
    are the checks.
 5. **Declarations left inconsistent by the merge**, each harmless to the bytes:
    `D_801EC878` is `s16` in `draw.c` and `u16` in `main.c`;
@@ -823,9 +823,9 @@ The method generalises to `main1d` and `main1f` and is written up in
    `src/header.s`.) The same goes for the 303 `.bss` variables of
    `src/bss_unowned.s`: each can be defined in its object's `.c`.
 7. **`tools/MATCHING_GUIDE.md`** has a new closing section with the mechanisms
-   found this round; the per-agent notes (`notes/ALLC_MID_NOTES.md`,
-   `notes/ALLC_MID2_NOTES.md`, `notes/allc-8018_NOTES.md`,
-   `notes/ALLC_LOW_REPORT.md`) have the detail and have not been folded in.
+   found this round; the per-agent notes (`notes/history/ALLC_MID_NOTES.md`,
+   `notes/history/ALLC_MID2_NOTES.md`, `notes/history/allc-8018_NOTES.md`,
+   `notes/history/ALLC_LOW_REPORT.md`) have the detail and have not been folded in.
 
 ### Earlier list (historical; every count in it is stale)
 
@@ -860,7 +860,7 @@ Two emission-order rules decide whether a chain is expressible, and neither is
 visible from the yaml: a `.bss`/`.data` **sibling is emitted at its `c`
 subsegment's TEXT position**, and a standalone filler is **hoisted to just
 before the next sibling**. So the objects' required addresses must ascend in
-the same order as their text. Full derivation in `notes/IO_REST_NOTES.md`.
+the same order as their text. Full derivation in `notes/history/IO_REST_NOTES.md`.
 
 **2. The remaining boundary questions.** ~~Three declared object starts are
 UNALIGNED~~ — **ALL THREE ARE NOW FIXED and `tools/check_boundaries.py`
@@ -900,10 +900,10 @@ oracles should be read:**
   `screen.c`, whose reversal rested on `__inline`, but the premise must
   not be used again as if established.
 
-`screen.c`'s split is Plan B in `notes/TU_BOUNDARY_PLANS.md` but the
+`screen.c`'s split is Plan B in `notes/history/TU_BOUNDARY_PLANS.md` but the
 verdict FLIPPED, so the split must NOT be executed; the plan is superseded.
 
-**3. The documented near-misses**, all preserved in `notes/nearmiss/` with
+**3. The documented near-misses**, all preserved in `notes/history/nearmiss/` with
 their diagnoses and scores — do not rebuild them from scratch:
 `func_80186420` 1027/1033, `func_8014D66C` 992/1085, `func_8018A050` 598/606
 LCS (exact length, and the note says what NOT to retry), `func_8014C6B0`
@@ -938,7 +938,7 @@ functions", has the mechanisms.
   said "71/72, one bit: ROM has `beql`, cc1 emits `beqz`. Proven unreachable
   from C". It was a fact about the source: the else arm leaves with
   `continue` and the matrix work stands behind the if/else. The comment at
-  the function and `notes/ALLC_MID2_NOTES.md` have the mechanism (reorg's
+  the function and `notes/history/ALLC_MID2_NOTES.md` have the mechanism (reorg's
   liveness scan is overruled only by an unconditional jump on the path).
 - **`func_801877C0`** was closed at 818/825 *until* rodata ownership landed,
   then matched 825/825. Its constants were its own compiler pool. This is the
@@ -1084,7 +1084,7 @@ worktrees under `.claude/worktrees/` are fully merged and can be deleted; so
 can `feat/tu-801B4010`, which has no commit of its own. `feat/reconcile` is
 BEHIND `main` with nothing ahead.
 
-Near-misses live in `notes/nearmiss/` on `main`. Most of what is there now is
+Near-misses live in `notes/history/nearmiss/` on `main`. Most of what is there now is
 historical: a file for a function that has landed is kept only where its
 measurements say something the site comment does not.
 

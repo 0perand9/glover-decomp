@@ -36,7 +36,7 @@
 
 extern Unk801F1B24 gPclTex[];
 
-/* THIS OBJECT'S DATA, defined here (notes/code_80117020_DATA.md).
+/* THIS OBJECT'S DATA, defined here (notes/data/options.md).
  *
  * .data, vram 0x801E66B0..0x801E66BC: three words between two runs of linker
  * debris ("ey_get@G$0A@" below, "f_it" above). Only the middle one is

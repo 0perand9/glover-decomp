@@ -10,7 +10,7 @@
  * last frame's to the scheduler.
  *
  * Records: GfxTask (the SDK's OSScTask, flattened), GfxFrame (gGfxFrames[2]).
- * Notes: notes/matching/main.md, notes/code_80139D70_DATA.md.
+ * Notes: notes/matching/main.md, notes/data/main.md.
  */
 /* The rcsid pair stays ahead of everything that emits rodata. */
 #ident "$Revision: 1.17 $"
@@ -77,7 +77,7 @@
 #define RENDER_AA_REDUCED 1
 #define RENDER_AA_NONE    2
 
-/* .data, in the ROM's order (notes/code_80139D70_DATA.md). gViewFarSq is
+/* .data, in the ROM's order (notes/data/main.md). gViewFarSq is
  * this object's by position only. */
 f32 gViewFarSq = 40000.0f;
 u8 gStatMtxBuilt = 0;

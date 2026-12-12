@@ -277,7 +277,7 @@ used to leave a multiply there alone. The period assembler did not:
     mul.s $f0,$f20,$f0               lui/lwc1 $f0          (4.0)
     $L953:                           mul.s  $f0,$f20,$f0
 
-**The count** (`notes/code_80165340/scan_mul_likely_slot.py`, the game's
+**The count** (`notes/fixup_asm/scan_mul_likely_slot.py`, the game's
 `.text`): 1033 likely branches, 533 integer and 500 FP.
 
 | | sites |
@@ -343,7 +343,7 @@ An assembler expanding the macro itself has no such switch to make. gas's own
 adds nothing. So the two nops were an artifact of how this tool spells a pool
 entry, not something either period tool did.
 
-**The scope, measured** (`notes/code_80197360/probe_pool_switch.py`; words
+**The scope, measured** (`notes/fixup_asm/probe_pool_switch.py`; words
 added by the switch with 0, 1 and 2 plain instructions between the named
 instruction and the switch):
 
@@ -359,7 +359,7 @@ Measure this kind of thing by `.text` size or with `objdump -d -z`: plain
 `objdump -d` hides a run of two or more zero words, and the first version of
 the table read "0 nops behind `mfhi`" because of it.
 
-**The ROM** (`notes/code_80197360/scan_pool_after_hilo.py`): of the 3760 pooled
+**The ROM** (`notes/fixup_asm/scan_pool_after_hilo.py`): of the 3760 pooled
 FP-literal loads in the game's `.text`, four stand directly behind an
 `mfhi`/`mflo` and none of the four is padded; no load has one with a single
 instruction between.
@@ -403,7 +403,7 @@ multiply behind it:
 One site, so this rule (7a) is thinner than the others here, and it is in for
 two reasons: it extends a measured rule to the one further instruction the
 same hazard covers, and the ROM has the asymmetry a hazard predicts.
-`notes/code_8012C5E0/scan_fmul_imul.py`, over the game's `.text`:
+`notes/fixup_asm/scan_fmul_imul.py`, over the game's `.text`:
 
 | | back-to-back | with a nop |
 |---|---|---|
@@ -554,7 +554,7 @@ byte-exact when the C does not compile to the ROM under the real toolchain --
 only under our patched fixup. The number would stop meaning what every other
 number in this project means, which is worse than a pragma.
 
-See `notes/REJECTED-fixup_asm-sdk-narrow-shift.patch`.
+See `notes/history/patches/REJECTED-fixup_asm-sdk-narrow-shift.patch`.
 
 **RETRACTED (2026-12-07): this paragraph used to say the patch was evidence
 that `cc1-sn0001` is not exactly the compiler that built the SDK objects.** It
@@ -673,7 +673,7 @@ as a scalar. Reading the target's frame layout against this rule is the
 fastest way to recover the original's declaration order.
 
 **Both halves of that rule are now measured, and the second half is the
-counter-intuitive one.** `notes/nearmiss/probe_stack_slots.c`: with
+counter-intuitive one.** `notes/history/nearmiss/probe_stack_slots.c`: with
 `s32 x; s16 h[8]; f32 v[3];` and `&x` used *first*, `x` still lands *above*
 both arrays (`h` at vars+0, `v` at vars+16, `x` at vars+32) — declaration
 order does not promote a scalar into the BLK phase. And with two scalars
@@ -698,7 +698,7 @@ object at vars+0 the address IS the bare virtual-stack-vars REG, which
 instantiates its own `addiu $r,$sp,off`. For any later object the address is
 `(plus (reg 69) off)`, a pseudo is allocated, and cse merges the second
 reference intra-block unconditionally -- which also costs a callee-saved
-register. Measured both ways in `notes/nearmiss/probe_addr_pseudo.c`, with a
+register. Measured both ways in `notes/history/nearmiss/probe_addr_pseudo.c`, with a
 conditional branch and a call between the two uses so it isolates the pseudo
 rather than the block structure:
 
@@ -1085,7 +1085,7 @@ build it -- the `.cse` dump shows `(mem (plus (reg 233) 4))` with reg 233 at
 four uses, so combine cannot fold it -- and cse2 takes it apart again, so the
 symbolic macro is what comes out. Measured over struct members and array
 elements, with and without the base address already live, with and without an
-intervening call and branch: `notes/nearmiss/probe_cse2_shared_base.c`.
+intervening call and branch: `notes/history/nearmiss/probe_cse2_shared_base.c`.
 
 cc1-sn0006, gcc281pm and the sn64gcc 2.7.2-970404 recreation all KEEP the
 shared base. That is tempting, and it is wrong: func_8011BCB8 needs sn0001's
@@ -1235,7 +1235,7 @@ never one of them — `reorg`'s backward scan always takes it. The four: a
 preceding store already consumed by a *preceding call's* slot; a preceding
 store that is a two-instruction global macro (`eligible_for_delay` rejects it);
 or an empty predecessor. Reusable probes:
-`notes/nearmiss/probe_reorg_delay_slot{,2}.py`.
+`notes/history/nearmiss/probe_reorg_delay_slot{,2}.py`.
 
 **But do not conclude from a trapping insn that the *thread* scan gave up.**
 `fill_slots_from_thread`'s loop condition is `(! lose || own_thread)`, and for
@@ -1297,7 +1297,7 @@ already written down in a different source file.
 ### sched1: what gcc 2.7's scheduler actually does
 
 Settled against `gcc-2.7.2.x/sched.c` and measured on `cc1-sn0001`. The probe is
-`notes/nearmiss/probe_sched1_model.py` — **run it before trusting anything
+`notes/history/nearmiss/probe_sched1_model.py` — **run it before trusting anything
 here.**
 
 **Direction.** `priority()` walks **`LOG_LINKS`** — the insns an insn depends
@@ -1812,8 +1812,8 @@ comment has the measurement:
   An expansion brings its own pseudos and statement order, so a hand copy sits
   a few words off in register names. A dead-looking store in the ROM (three
   components written to a vector nothing reads, `func_8018BFA4`) is the trace
-  of one. `notes/code_80147000/intra_object_calls.py` lists an object's calls
-  into itself; `notes/allc-8018_o3check.py` compares an object at `-O2` and
+  of one. `tools/intra_object_calls.py` lists an object's calls
+  into itself; `tools/o3check.py` compares an object at `-O2` and
   `-O3`.
 - **A block at the end of BOTH arms of an if/else, not once behind it.**
   `func_80143AFC`'s "14 instructions unreachable from cse.c" were a display-list
@@ -1828,8 +1828,8 @@ comment has the measurement:
   standing BEHIND the if/else, gives `beql` where the work inside the arm gives
   `beqz`. `func_801857D4` and `func_801835F4`: one `return` behind an `if`
   block, not an early `return`, changes which return tail jump2 picks and with
-  it the annul bit of far branches. `notes/ALLC_MID2_NOTES.md`,
-  `notes/allc-8018_NOTES.md`.
+  it the annul bit of far branches. `notes/history/ALLC_MID2_NOTES.md`,
+  `notes/history/allc-8018_NOTES.md`.
 - **`fold` runs before any RTL exists.** `func_80110598`: `fold` distributes `+`
   over a conditional operand through a `SAVE_EXPR`, so
   `a + 2 + (a ? (b == c) : 0)` gives a multiply in each arm on different

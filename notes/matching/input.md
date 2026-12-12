@@ -18,7 +18,7 @@ actorCapSpeedXZ; padABStartHeld / padABStartPressed ask whether one of three
 buttons is down / was just pressed. src/game/main.c's main loop calls
 the first, the per-frame pair and playerControls.
 
-notes/code_80133E60_NOTES.md has the frame tables, the Pad evidence
+notes/history/objects/input.md has the frame tables, the Pad evidence
 table and what -O0 does and does not let the ROM say about the source.
 
 This is one of the two seams notes/MAIN_CARVE.md investigated and DECLINED,
@@ -136,7 +136,7 @@ place on the false side (0x80136FDC..0x80137018).
 
 THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EC740, 0x801EC7A0),
 0x60 bytes, DEFINED here in the ROM's order (glover.yaml carves the range
-out of main_data; notes/code_80133E60_GLOBALS.md has the extent's evidence,
+out of main_data; notes/data/input.md has the extent's evidence,
 notes/STITCH_FREE.md the rules). cc1 writes an initialised global into .data where its definition
 stands, in definition order, static or not, so the order of these lines IS
 the layout: do not sort or regroup them. The two zero bytes at 0x801EC74A
@@ -202,7 +202,7 @@ bytes and its neighbours say: one more f32 of this run that nothing uses.
 
 THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x801FA9E0, 0x801FB298),
 0x8B8 bytes, DEFINED here in the ROM's order (glover.yaml carves the range
-out of main_bss; notes/code_80133E60_GLOBALS.md has the extent's evidence,
+out of main_bss; notes/data/input.md has the extent's evidence,
 notes/STITCH_FREE.md the rules). The ROM lays the block out as ONE list,
 each variable after the one before, aligned to 8 if it is 8 bytes or more,
 to 4 if 4 or more, to 2 if 2 or more; and cc1 writes a file's `.comm` /

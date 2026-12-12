@@ -95,7 +95,7 @@ segments:
     # COMMON inside each object's own statement gives every object's commons
     # their own slot in the .bss chain, which is what the original linker did.
     # A bare `*(COMMON)` at the end of .main_bss is NOT equivalent and does not
-    # work; see notes/IO_REST_NOTES.md.
+    # work; see notes/history/IO_REST_NOTES.md.
     bss_contains_common: True
     subsegments:
       # lib/libsn/src/libsn.c's .rodata, ROM 0x1040..0x1064 (vram
@@ -267,7 +267,7 @@ segments:
       # 0x2FD0..0x6902, vram 0x80101FD0..0x80105902): its pair and the
       # strings of every message table, which that file's initialisers emit
       # in this order. Its .data is the sibling at 0xEBB30 below. Cut AT the
-      # pair, which is 16-aligned. notes/code_801EAB30_DATA.md.
+      # pair, which is 16-aligned. notes/data/messages.md.
       - [0x2FD0, .rodata, src/game/messages]
       # Run 16 -- src/game/anim.c (ROM 0x6910..0x6938, vram
       # 0x80105910..0x80105938), cut AT the "$Revision:" pair, which is
@@ -1169,7 +1169,7 @@ segments:
       # For reading 3 speaks coherence and no measurement: the six are one
       # module by any reading (init / play / set speed / clear queue / tick /
       # query, all on Actor.unkDC), neither seam leaves the string table in a
-      # file with code that names a string, and notes/code_80133E60_GLOBALS.md
+      # file with code that names a string, and notes/data/input.md
       # arrived independently at "an object with no text" for run 15 from the
       # .data side (the three string-pointer tables D_801EB538, D_801EBB30,
       # D_801EC130 sit in .data where an object linked below 0x80133900 would
@@ -1392,7 +1392,7 @@ segments:
       # func_8014AB20 and func_8014E9F4 -- one string, one copy, therefore one
       # object, which is what this comment said in the first place.
       # Full record in notes/TU_MAP.md and
-      # notes/nearmiss/README_split_code_8014A5C0.md section 5.
+      # notes/history/nearmiss/README_split_code_8014A5C0.md section 5.
       - [0x04B5C0, c, src/game/screen]
       # RUN 24'S OBJECT, WHOLE: [0x8014F400, 0x80150110), 4 functions --
       # func_8014F400, func_8014F510, func_8014FCF8, func_8014FE88.
@@ -2834,13 +2834,13 @@ segments:
       - [0xE6840, .data, lib/libsn/src/memmap]
       # src/game/lzss.c's .data, ROM 0xE86C0..0xE86C8: the LZSS output
       # cursor and length, two zero words. Debris on both sides; the eight
-      # bytes above ("p@locale") are main_data_r11d. notes/code_8012C2B0_DATA.md.
+      # bytes above ("p@locale") are main_data_r11d. notes/data/lzss.md.
       # src/game/menu.c's .data, ROM 0xE6890..0xE759C (behind asm/main.s's
       # memory map at 0xE6840, in main_data), "@@8" debris above, then
       # src/game/slotsel.c's, ROM 0xE75A0..0xE75BC, an unclaimed word, then
       # src/game/title.c's, ROM 0xE75C0..0xE762D, which ends with a u8 so
       # its "amb" debris is a bin in .data order, then src/game/records.c's,
-      # ROM 0xE7630..0xE76A4. notes/code_8010E0D0_DATA.md and the three
+      # ROM 0xE7630..0xE76A4. notes/data/frontend.md and the three
       # others; notes/LOWER_DATA_SEAMS.md has the seams.
       - [0xE6890, .data, src/game/menu]
       - [0xE75A0, .data, src/game/slotsel]
@@ -2848,13 +2848,13 @@ segments:
       - [0xE7630, .data, src/game/records]
       # src/game/options.c's .data, ROM 0xE76B0..0xE76BC: three words between
       # debris ("ey_get@G$0A@" below; "f_it" above, main_data_r6d).
-      # notes/code_80117020_DATA.md.
+      # notes/data/options.md.
       - [0xE76B0, .data, src/game/options]
       # src/game/namescr.c's .data, ROM 0xE76C0..0xE7730, and
       # src/game/levplat.c's, ROM 0xE7730..0xE7784: flush against each
       # other on the 16-byte boundary (no debris; the two objects' references
       # do not overlap); "streambuf_it" debris above, main_data_r8d.
-      # notes/code_80118B70_DATA.md, notes/code_8011AB30_DATA.md.
+      # notes/data/namescr.md, notes/data/levplat.md.
       - [0xE76C0, .data, src/game/namescr]
       - [0xE7730, .data, src/game/levplat]
       # src/game/game.c's .data, ROM 0xE7790..0xE86A6, vram 0x801E6790..
@@ -2865,16 +2865,16 @@ segments:
       # bytes of debris behind it ("@AAEXW4eve") start there, which no
       # `data` subsegment can (splat works in whole words): they are a `bin`
       # in .data order, as main_rdata1b_r12z is in .rodata.
-      # notes/code_8011C7F0_DATA.md.
+      # notes/data/game.md.
       - [0xE7790, .data, src/game/game]
       # src/game/cameo.c's .data, ROM 0xE86B0..0xE86B4: one pointer,
       # between debris ("AEXW4eve" below, "@@Z?_Clocpt" above, main_data_r10d).
-      # notes/code_8012ACC0_DATA.md.
+      # notes/data/cameo.md.
       - [0xE86B0, .data, src/game/cameo]
       - [0xE86C0, .data, src/game/lzss]
       # src/game/levelcode.c's .data, ROM 0xE86D0..0xE874C: debris on both
       # sides ("p@locale" below, "ng@G" above, main_data_r12d).
-      # notes/code_8012C5E0_DATA.md.
+      # notes/data/levelcode.md.
       - [0xE86D0, .data, src/game/levelcode]
       # src/game/audioinit.c's .data, ROM 0xE8750..0xE8754: D_801E7750, one
       # s32. 16-aligned; the twelve bytes behind it ("har_traits@G") are
@@ -2883,7 +2883,7 @@ segments:
       # src/game/sfxdata.c, the sound effects' streams and tables, a
       # text-less object: ROM 0xE8760..0xEB9D4, vram 0x801E7760..0x801EA9D4.
       # Debris on both sides (twelve bytes each), so its own object; see
-      # that file and notes/code_801E7760_DATA.md. The twelve bytes above it
+      # that file and notes/data/sfxdata.md. The twelve bytes above it
       # ("V?$allocator") are main_data_r14d.
       - [0xE8760, .data, src/game/sfxdata]
       # src/game/savegame.c's .data, ROM 0xEB9E0..0xEBB30, vram
@@ -2892,7 +2892,7 @@ segments:
       # default, the slot in play, the command count, the signature flag and
       # pointer). 16-aligned below, behind twelve bytes of linker debris
       # ("V?$allocator"); flush against messages.c's above.
-      # notes/code_80132940_DATA.md.
+      # notes/data/savegame.md.
       - [0xEB9E0, .data, src/game/savegame]
       # src/game/messages.c's .data, ROM 0xEBB30..0xED740, vram
       # 0x801EAB30..0x801EC740: the message tables (pointers into run 15)
@@ -2903,20 +2903,20 @@ segments:
       # file, and the link places it the way it places a filler -- in list
       # order, hoisted with main_data to just in front of the next sibling
       # with text (input.c's). Measured in build/glover.map: main_data,
-      # then this object, then input.c. notes/code_801EAB30_DATA.md.
+      # then this object, then input.c. notes/data/messages.md.
       - [0xEBB30, .data, src/game/messages]
       # src/game/input.c's .data, ROM 0xED740..0xED7A0, vram
       # 0x801EC740..0x801EC7A0: the first GAME object to define its own
       # initialised globals (twenty of them, 0x60 bytes, in the ROM's order;
       # the definitions are at the top of the .c). The extent and what each
-      # boundary rests on are in notes/code_80133E60_GLOBALS.md: below it the
+      # boundary rests on are in notes/data/input.md: below it the
       # three string tables of an object linked lower end exactly here; above
       # it D_801EC7A0 is referenced by two other objects and not by this one,
       # so the smaller claim is made and that word stays in the blob.
       # Nothing pads either end: cc1's own `.align` directives make the two
       # internal gaps (0x801EC74A, 0x801EC776) and the run is a whole 0x60.
       # The chain works by the two rules the SDK objects below established
-      # (notes/IO_REST_NOTES.md): this `.data` sibling is emitted at its `c`
+      # (notes/history/IO_REST_NOTES.md): this `.data` sibling is emitted at its `c`
       # subsegment's TEXT position, and a `data` filler is hoisted to sit
       # just ahead of the next sibling, so main_data lands in front of this
       # object and main_data_r18 in front of gu/rotate. That is expressible
@@ -2925,24 +2925,24 @@ segments:
       - [0xED740, .data, src/game/input]
       # src/game/main.c's .data, ROM 0xED7A0..0xED7FC: flush behind
       # input.c's, "aits..llocator" debris above it (main_data_r18).
-      # notes/code_80139D70_DATA.md.
+      # notes/data/main.md.
       - [0xED7A0, .data, src/game/main]
       # src/game/draw.c's .data, ROM 0xED810..0xED8F4, between debris
       # ("aits..llocator" below, "00V?$ostream" above, main_data_r20d).
-      # notes/code_801425D0_DATA.md.
+      # notes/data/draw.md.
       - [0xED810, .data, src/game/draw]
       # src/game/text.c's .data, ROM 0xED900..0xEE3C0: the two fonts
       # (character maps, glyph offsets, Bitmap tables, FontInfo), the text
       # sprite and its settings, behind the debris "$ostream" and in front of
-      # 0x801ED3C0 (notes/code_80145680_DATA.md).
+      # 0x801ED3C0 (notes/data/text.md).
       - [0xED900, .data, src/game/text]
       # src/game/maths.c's .data, ROM 0xEE3C0..0xEE3F4: the maths layer's
       # zero vector, identity and +Y quaternions, and the random-number
-      # state, up to the debris at 0x801ED3F8 (notes/code_80147000_DATA.md).
+      # state, up to the debris at 0x801ED3F8 (notes/data/maths.md).
       - [0xEE3C0, .data, src/game/maths]
       # src/game/screen.c's .data, ROM 0xEE400..0xEE66C: the fog, a colour
       # table, eight render-state display lists and the HUD's settings,
-      # between the debris "DD@Z..?do" and "@?$c" (notes/code_8014A5C0_DATA.md).
+      # between the debris "DD@Z..?do" and "@?$c" (notes/data/screen.md).
       - [0xEE400, .data, src/game/screen]
       # src/game/landload.c's power-up model-name table, ROM 0xF0D08..0xF0D44,
       # vram 0x801EFD08..0x801EFD44: fifteen `char *` into the fourteen
@@ -3250,7 +3250,7 @@ segments:
       # To carve another object's .bss, split the filler either side of it and
       # insert a `.bss` sibling, keeping the total across the chain unchanged.
       - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
-      # The four front-end objects' .bss (notes/code_8010E0D0_DATA.md and
+      # The four front-end objects' .bss (notes/data/frontend.md and
       # its three neighbours'). The 16 bytes at 0x801F6030 in front of the
       # first (D_801F6030, which only main.c uses) stay in main_bss with
       # asm/main.s's boot stack; the stretches between the objects, which
@@ -3276,12 +3276,12 @@ segments:
       # src/game/game.c's .bss, vram 0x801F7D90..0x801F95BC, 16-aligned
       # behind levplat.c's last referenced word (0x801F7D88); its end is
       # the 16-aligned start of cameo.c's less four bytes, which stay
-      # in main_bss_r9. notes/code_8011C7F0_DATA.md.
+      # in main_bss_r9. notes/data/game.md.
       - { start: 0xF6680, type: .bss, vram: 0x801F7D90, name: src/game/game }
       - { start: 0xF6680, type: bss,  vram: 0x801F95BC, name: main_bss_r9 }
       # src/game/cameo.c's .bss, vram 0x801F95C0..0x801F968C, 16-aligned
       # behind game.c's last object (an ObjB ending 0x801F95BC); the
-      # four bytes above it are main_bss_r10. notes/code_8012ACC0_DATA.md.
+      # four bytes above it are main_bss_r10. notes/data/cameo.md.
       - { start: 0xF6680, type: .bss, vram: 0x801F95C0, name: src/game/cameo }
       - { start: 0xF6680, type: bss,  vram: 0x801F968C, name: main_bss_r10 }
       # src/game/lzss.c's .bss, vram 0x801F9690..0x801FA692: the 4 KB
@@ -3291,7 +3291,7 @@ segments:
       - { start: 0xF6680, type: bss,  vram: 0x801FA692, name: main_bss_r11 }
       # src/game/levelcode.c's .bss, vram 0x801FA6A0..0x801FA93C, 16-aligned;
       # the four unreferenced bytes above it up to audioinit.c's are
-      # main_bss_r12. notes/code_8012C5E0_DATA.md.
+      # main_bss_r12. notes/data/levelcode.md.
       - { start: 0xF6680, type: .bss, vram: 0x801FA6A0, name: src/game/levelcode }
       - { start: 0xF6680, type: bss,  vram: 0x801FA93C, name: main_bss_r12 }
       # src/game/audioinit.c's .bss, vram 0x801FA940..0x801FA988: the
@@ -3303,14 +3303,14 @@ segments:
       # initials, the command queue and the eight checksums, one list on the
       # .lcomm ladder (COMM_IN_ORDER). It starts 8 mod 16; the 0x20 bytes
       # below it that nothing references are main_bss_r13, as are the
-      # eight above it (main_bss_r14). notes/code_80132940_DATA.md.
+      # eight above it (main_bss_r14). notes/data/savegame.md.
       - { start: 0xF6680, type: .bss, vram: 0x801FA9A8, name: src/game/savegame }
       - { start: 0xF6680, type: bss,  vram: 0x801FA9D8, name: main_bss_r14 }
       # src/game/input.c's .bss, vram 0x801FA9E0..0x801FB298 (0x8B8): the
       # first GAME object to define its own uninitialised globals, fourteen of
       # them, among them the controller state Pad190 D_801FAA90[5] that
       # twenty objects use. Extent and evidence:
-      # notes/code_80133E60_GLOBALS.md. The eight unreferenced bytes on each
+      # notes/data/input.md. The eight unreferenced bytes on each
       # side (0x801FA9D8 and 0x801FB298) are NOT claimed; they stay in the
       # fillers, at the tail of main_bss and the head of main_bss_r18.
       # The object's block is one list in declaration order on the 2/4/8

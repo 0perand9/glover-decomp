@@ -6,7 +6,7 @@ src/game/player.c, moved here verbatim by the player refactor (step 2,
 ends in `[Mn]` is the short form of note n below; a function's header ends
 in "Matching notes: ..., <function>" when its section is here. Names are
 as of the move (renamed locals and symbols included); notes written
-before it (notes/playerStateUpdate/) use the old ones.
+before it (notes/history/func_8016A058/) use the old ones.
 
 ## The object (seams, rodata run, optimisation level)
 
@@ -504,10 +504,10 @@ FREE-STANDING EXCEPTION of that function, notes/reconcile/EXCEPTIONS.md.)
       are byte-identical and the ROM cannot choose among them.
 
 History, measurements and the exclusion scripts behind the statements
-above: notes/playerStateUpdate/HANDOFF.md, LINKING.md and reports/.  This file
+above: notes/history/func_8016A058/ (HANDOFF.md, LINKING.md; the reports/,
+objcheck.sh and bzscan.py of the workspace are in git history).  This file
 is the source of truth; that workspace is no longer in step with it.
-notes/playerStateUpdate/objcheck.sh compares this file's object with the ROM;
-addrscan.py and bzscan.py are the searches the object bases rest on.
+addrscan.py there is the search the object bases rest on.
 ```
 
 ## Notes at the sites
@@ -984,7 +984,7 @@ Every one adds its own loads and stores; none can be free.
 The parameter is s16: the compare narrows it (sll/sra 16) and the store
 writes the register as it came.  unk1C is a member: the ROM forms its
 address once and reads and writes 0($a1); as a global of its own both
-references are absolute (notes/nearmiss had this at 4/16 for want of the
+references are absolute (notes/history/nearmiss had this at 4/16 for want of the
 object, which playerInit gives).
 Non-static __inline: func_80173F6C has a copy with 0x14 substituted.
 ```
@@ -1172,6 +1172,6 @@ ahead of the stores is 26/34 (the constant 1 and the size swap $v0/$v1).
 The positions go to PLANE_SIDE as addresses: the ROM hoists &unk34 of each
 actor out of the loop, reads x through it and y and z as values loaded
 ahead of the loop from their absolute addresses (0x8017729C..0x801772C4),
-the pointer-operand row of the table in notes/playerStateUpdate/HANDOFF.md.
+the pointer-operand row of the table in notes/history/func_8016A058/HANDOFF.md.
 playerStateUpdate's case 34 is the same test with two pointer locals.
 ```

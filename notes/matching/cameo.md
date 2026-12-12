@@ -30,7 +30,7 @@ the same object.
 
 ## The data
 
-.data, vram 0x801E76B0 (notes/code_8012ACC0_DATA.md), one word between two
+.data, vram 0x801E76B0 (notes/data/cameo.md), one word between two
 runs of linker debris ("AEXW4eve" below, "@@Z?_Clocpt" above), so the whole
 of an object's .data; this object is the only one with text between game.c
 and lzss.c. Its code does not use it: game.c and landload.c do (the

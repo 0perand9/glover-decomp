@@ -12,7 +12,7 @@ rodata run 13: 0x80101F70-0x80101F94, the 0x24-byte rcsid pair and nothing
 else (the two `#ident` lines); the twelve bytes behind it, "ic_string<ch", are
 linker debris and stay in glover.yaml's main_rdata1b_r13. Its .data is
 gAudioHeapUsed and its .bss gAudioConfig, both defined here
-(notes/code_801E7760_DATA.md has both neighbours' evidence). gAudioHeapUsed
+(notes/data/sfxdata.md has both neighbours' evidence). gAudioHeapUsed
 (vram 0x801E7750) is referenced by audioInit alone; behind it are twelve bytes
 of linker debris up to the next object. gAudioConfig is the object's whole
 .bss, 0x801FA940..0x801FA988. Both became `static` in step 2 (byte-identical,

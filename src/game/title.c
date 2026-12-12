@@ -40,7 +40,7 @@
 #include "text.h"
 #include "wind.h"
 
-/* The object's .bss, 0x801F69D0..0x801F6C8C (notes/code_80112830_DATA.md),
+/* The object's .bss, 0x801F69D0..0x801F6C8C (notes/data/frontend.md),
  * ahead of include/title.h, which declares the global (the header's .bss
  * rule). */
 static ScreenSpr D_801F69D0[6];
@@ -192,7 +192,7 @@ s32 titleStartSway(MenuInput *input, State *state) {
 
 /* THIS OBJECT'S .data, vram 0x801E65C0..0x801E662D (ROM 0xE75C0..0xE762D),
  * in the ROM's order: 16-aligned; it ends with the u8 sDemoIndex, and "amb"
- * debris follows from 0x801E662D. notes/code_80112830_DATA.md. gSfxVolume,
+ * debris follows from 0x801E662D. notes/data/frontend.md. gSfxVolume,
  * gMusicVolume, gBannerSwayOff and gBannerSpin are declared in include/title.h (other
  * files use them). */
 s32 gSfxVolume = 110;

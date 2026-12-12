@@ -71,7 +71,7 @@ slots (0x8018998C, 0x801899AC) feeding the single cross-jumped store at
 0x801899BC. Written as four `n->uv[i] = t + ...` assignments under nested
 ifs it is 82 instructions against the ROM's 84, with three loads; with an
 explicit `f32 *u` it gets a second induction variable
-(notes/nearmiss/README_code_80188F90.md has both).
+(notes/history/nearmiss/README_code_80188F90.md has both).
 
 ## ribbonQueue
 

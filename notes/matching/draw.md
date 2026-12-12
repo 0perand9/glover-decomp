@@ -6,7 +6,7 @@ comment that stood in the code, verbatim, headed by the line it stood above.
 ## above `s32 gActColCount = 0;`
 
 THIS OBJECT'S .data, vram 0x801EC810..0x801EC8F4 (ROM 0xED810..0xED8F4),
-in the ROM's order (notes/code_801425D0_DATA.md): 16-aligned behind
+in the ROM's order (notes/data/draw.md): 16-aligned behind
 "aits..llocator" debris, "00V?$ostream" debris above it. The ones other
 files use are declared in include/draw.h. Pieces nothing references
 are marked UNKNOWN; each is the smallest declaration that keeps the next

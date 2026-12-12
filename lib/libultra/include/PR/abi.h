@@ -202,7 +202,7 @@ typedef s16 ADPCM_STATE[ADPCMFSIZE];
  * difference between them is the operand's signedness.
  *
  * That is worth knowing for alFxPull, whose single remaining bad word at
- * 0x801CA7E0 is this very instruction (235/236, see notes/LIBAUDIO.md): the
+ * 0x801CA7E0 is this very instruction (235/236, see notes/history/LIBAUDIO.md): the
  * diagnosis recorded there assumed a 16-bit field and blamed the s16/u16
  * choice alone. Untested prediction, recorded rather than acted on: the pair
  * (24-bit field, unsigned 16-bit `output`) may be what the ROM wants. The

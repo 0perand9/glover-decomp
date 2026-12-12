@@ -1,7 +1,7 @@
 /* libc/xprintf.c -- the printf engine, vram 0x801D21E0-0x801D2C0C (ROM
  * 0xD31E0-0xD3C0C). Two functions, both written now: _Printf landed 2026-10-30
  * at 348/348 straight off the libreultra reference text — which retires the
- * notes/nearmiss/ diagnosis ("two andi words = an SN-local combine.c
+ * notes/history/nearmiss/ diagnosis ("two andi words = an SN-local combine.c
  * difference"): the ROM's lbu+andi pair came out of the faithful text's own
  * ATOI/PUT/PAD macro shapes; the ROM-derived reconstruction was the artefact.
  *

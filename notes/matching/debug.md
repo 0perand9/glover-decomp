@@ -178,7 +178,7 @@ darken (t / (k*(1 - t/255) + 1)), channel 2 brightens
 (t + k*(1 - t/255)*t); each result is clamped to 255.0f and written back.
 
 WHAT CLOSED IT (103/127 -> 127/127). The 24-word residual of the old
-candidate (notes/nearmiss/func_80181DC8_103of127.c) was FP register numbers
+candidate (notes/history/nearmiss/func_80181DC8_103of127.c) was FP register numbers
 only: the ROM keeps the `1/255 -> product -> 1.0f-product` chain in $f6 in
 all three channels, and channel 2's input float in $f2 where 1 and 3 use
 $f4. Two source facts produce exactly that, and both are VALUES-LIVING-
@@ -225,7 +225,7 @@ locals are QImode pseudos (channels 2/3 re-extend them, `andi ..,0xFF` at
 0x80181E78/F14, while channel 1 folds the zero-extend into its lbu); the
 literals are plain decimals because the ROM pool is assembler-pooled from
 li.s/li.d (4-mod-8 doubles, undeduplicated repeats: see
-notes/nearmiss/README_func_80181DC8.md); the `+ 1.0` and the 0.086/0.04/
+notes/history/nearmiss/README_func_80181DC8.md); the `+ 1.0` and the 0.086/0.04/
 0.06 are doubles, so each channel computes in double and converts back
 (cvt.s.d at 0x80181E20/EBC/F64); the three 2147483648.0f pool entries are
 gcc's own float->unsigned guard for the `r = t` style u8 stores

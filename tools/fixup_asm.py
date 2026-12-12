@@ -247,7 +247,7 @@ END = re.compile(r'^\s*\.end\s+(\S+)')
 # integer-then-FP, at every site there is.
 #
 # Every mul.s/mul.d in the game's .text (0x8010C920..0x801BB6A0, 2550 of
-# them) by what directly follows it (notes/code_8012C5E0/scan_fmul_imul.py):
+# them) by what directly follows it (notes/fixup_asm/scan_fmul_imul.py):
 #
 #     followed by      back-to-back   with a nop
 #     mul.s / mul.d          0            67
@@ -329,8 +329,8 @@ def _slot_filled(lines, j):
 #                                         j / nop
 #
 # THE ROM (the game's .text, 0x8010C920..0x801BB6A0;
-# notes/code_80165340/scan_mul_likely_slot.py,
-# notes/code_80112830/scan_mul_jump_slot.py, notes/staged/scan_pad_targets.py).
+# notes/fixup_asm/scan_mul_likely_slot.py,
+# notes/fixup_asm/scan_mul_jump_slot.py, notes/fixup_asm/scan_pad_targets.py).
 # Of the 500 FP likely branches, 11 have a nop in the slot, and all 11 have a
 # multiply directly in front (pass 0b's count).  By what stands behind the
 # slot:
@@ -445,9 +445,9 @@ def bump(offset):
 # between).
 #
 # THE ROM (the game's .text, 0x8010C920..0x801BB6A0;
-# notes/code_80112830/scan_mul_jump_slot.py,
-# notes/code_80155B90/scan_mul_behind_hoist.py,
-# notes/staged/scan_pad_targets.py).  Every branch or jump with an FP multiply
+# notes/fixup_asm/scan_mul_jump_slot.py,
+# notes/fixup_asm/scan_mul_behind_hoist.py,
+# notes/fixup_asm/scan_pad_targets.py).  Every branch or jump with an FP multiply
 # directly in front of it and a nop in its slot, by what stands behind the
 # slot:
 #
@@ -753,7 +753,7 @@ def hilo_pass(lines):
 #     Every instruction is the same; only the 26-bit target of the jumps
 #     into the block differs, which no unlinked comparison can see.
 #
-#     THE ROM (notes/code_8014A5C0/scan_hilo_label.py, the game's .text
+#     THE ROM (notes/fixup_asm/scan_hilo_label.py, the game's .text
 #     0x8010C920..0x801BB6A0), AND HOW LITTLE OF IT THERE IS.  14 HI/LO
 #     writers stand behind a hazard nop with the mfhi/mflo inside the window
 #     on the fall-through path (div 7, divu 2, mult 5; eleven with one nop,
@@ -963,7 +963,7 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # so the function is one word short and two out of place without this
     # (377 for 378, LCS 376) and byte-exact with it.
     #
-    # THE MEASUREMENT (notes/code_80165340/scan_mul_likely_slot.py, over the
+    # THE MEASUREMENT (notes/fixup_asm/scan_mul_likely_slot.py, over the
     # game's .text 0x8010C920..0x801BB6A0).  Of 1033 likely branches, 533
     # integer and 500 FP:
     #     an FP multiply IN the delay slot                       0
@@ -1143,7 +1143,7 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
         # CORRECT. The evidence that it is correct is the ROM itself at
         # 0x8011AF50, plus pass 1's own ROM-wide count -- 2025 FP compares
         # followed by a nop, none back-to-back. It starts being exercised the
-        # moment notes/nearmiss/func_8011AB30_730of1027.c lands.
+        # moment notes/history/nearmiss/func_8011AB30_730of1027.c lands.
         j = i + 1
         gap = 0
         while j < len(lines):
@@ -1479,7 +1479,7 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
             # (gas/config/tc-mips.c as read: binutils 2.46, the version the
             # project's shell provides.)
             #
-            # THE MEASUREMENT (notes/code_80197360/probe_pool_switch.py), words
+            # THE MEASUREMENT (notes/fixup_asm/probe_pool_switch.py), words
             # added by the switch, under this object's assembler invocation
             # (as -march=vr4300 -mabi=32 -no-pad-sections -O1), with 0, 1 and
             # 2 plain instructions between the instruction named and the
@@ -1498,7 +1498,7 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
             # is mfhi and mflo and nothing else.  (Measured by .text size:
             # objdump -d hides a run of zero words unless given -z.)
             #
-            # THE ROM (notes/code_80197360/scan_pool_after_hilo.py).  Of the
+            # THE ROM (notes/fixup_asm/scan_pool_after_hilo.py).  Of the
             # 3760 pooled FP-literal loads in the game's .text
             # (0x8010C920..0x801BB6A0), those within two instructions of an
             # mfhi/mflo:

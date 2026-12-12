@@ -191,7 +191,8 @@ A corollary that has earned its keep: a spelling contradicted by already-matchin
 code is wrong regardless of its score.
 
 Where the test cannot settle a case, the candidate is held as a pragma with a
-`_NEEDS_RULING.c` body in `notes/nearmiss/` and the project owner decides. The
+`_NEEDS_RULING.c` body in `notes/nearmiss/` and the project owner decides
+(the matching era's near-misses are archived in `notes/history/nearmiss/`). The
 standing decisions so far:
 
 - **A read of an unassigned local is recovered source when the ROM itself
@@ -374,7 +375,7 @@ that seemed to need a `simplify_shift_const` behaviour this compiler lacks.
 **That was wrong and is retracted** (2026-12-07): the source expression had been
 misread. The pole is `(lp->fc * SCALE) >> 15`, not `lp->fc >> 1`, and with it
 the whole object is byte-exact under this compiler.
-`notes/REJECTED-fixup_asm-sdk-narrow-shift.patch` is kept as the record of a
+`notes/history/patches/REJECTED-fixup_asm-sdk-narrow-shift.patch` is kept as the record of a
 rule that was rightly refused.
 
 ### Running a 1997 Windows compiler under Wine
@@ -539,7 +540,7 @@ promotion of a region is only accepted if `make verify` still passes.
 | `symcheck.py` | behind `make symcheck`: compares two linked ELFs' symbol tables, so a layout change that moves a `.bss` variable (not in the ROM, invisible to `verify`) fails |
 | `link_fill.py` | `--check`, after every link: every piece of `src/linker_debris.s` and `src/bss_unowned.s` landed at the address in its name |
 | `layout_check.py` | behind `make layout-check`: the object order of `linker_scripts/rom.ld` against glover.yaml's (splat's script) |
-| `notes/code_80147000/intra_object_calls.py`, `notes/allc-8018_o3check.py` | list an object's calls into itself (callee size, defined before or after its caller), and compare an object at `-O2` with its `inline` keywords against `-O3` without them |
+| `tools/intra_object_calls.py`, `tools/o3check.py` | list an object's calls into itself (callee size, defined before or after its caller), and compare an object at `-O2` with its `inline` keywords against `-O3` without them |
 
 `check_candidates.py` exists because the preservation rule was once satisfied in
 letter and defeated in substance: four candidates were "preserved" as a filename,

@@ -89,7 +89,7 @@ partition rather than crossing it.
 `tools/find_boundaries.py` proposes 20 starts in this region. Twelve of my
 fourteen carry fill; two of those twelve are boundaries **the tool does not
 report**, and the reason is a bug worth fixing (see
-`notes/BOUNDARY_CANDIDATES.md`):
+`notes/history/BOUNDARY_CANDIDATES.md`):
 
 * **`0x8018B310`.** The fill is one word, `0x5C8B0200`. Its primary opcode is
   0x17 (BGTZL), which the tool's `is_code()` accepts — but BGTZL requires
@@ -140,7 +140,7 @@ This also explains four of `find_boundaries`' 20 proposals —
 microcode data blobs and are almost certainly false positives: they come in two
 pairs 0x20 apart carrying identical "debris", which is what a data table looks
 like, not what two object seams look like. The stricter instruction validator
-described in `notes/BOUNDARY_CANDIDATES.md` drops all four.
+described in `notes/history/BOUNDARY_CANDIDATES.md` drops all four.
 
 ## `0x80197360` is a PAD, not a SLOT
 

@@ -185,7 +185,7 @@ void spScissor(s32 xmin, s32 xmax, s32 ymin, s32 ymax) {
  *    registers, later folds every use of them out of the _SHIFTL terms, and
  *    nothing at -O2 deletes the now-dead sets; s_clamp keeps $fp and is read
  *    by every `sll $v1,$fp,8` (cms field). The earlier note's NEGATIVE probe
- *    (notes/nearmiss/probe_drawbitmap_dead_zeroes.c) was a 3-arm toy: in a
+ *    (notes/history/nearmiss/probe_drawbitmap_dead_zeroes.c) was a 3-arm toy: in a
  *    function that small cse1 propagates the zeros before allocation and the
  *    sets die. The conclusion "they are not plain locals" does not survive
  *    the full function.

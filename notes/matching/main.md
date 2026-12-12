@@ -12,7 +12,7 @@ everything in this file that emits rodata.
 ## .data
 
 THIS OBJECT'S .data, vram 0x801EC7A0..0x801EC7FC (ROM 0xED7A0..0xED7FC),
-in the ROM's order (notes/code_80139D70_DATA.md): flush on the 16-byte
+in the ROM's order (notes/data/main.md): flush on the 16-byte
 boundary behind input.c's block, and "aits..llocator" debris above
 it. gViewFarSq, which only game.c and water.c use, is here BY
 POSITION ONLY: it could as well be input.c's last variable or the

@@ -22,8 +22,8 @@ and screenSprLink are __inline and the upper two functions contain open-coded
 copies of them, and expand_inline_function replays the callee's saved RTL
 without ever reaching memory_address -> break_out_memory_refs -> force_reg,
 so an inlined member reference keeps the constant address AND
-MEM_IN_STRUCT_P at the same time. See notes/nearmiss/probe_member_vs_scalar4.py
-and notes/nearmiss/README_split_code_8014A5C0.md section 5.
+MEM_IN_STRUCT_P at the same time. See notes/history/nearmiss/probe_member_vs_scalar4.py
+and notes/history/nearmiss/README_split_code_8014A5C0.md section 5.
 ```
 
 ## The camera eye and target (backdropPlaceAll)
@@ -62,7 +62,7 @@ like two different declarations of gScreenSprs -- `la` + `0(reg)` here, bare
 %hi/%lo there -- because expand_inline_function does not go through
 expand_expr's force_reg of a COMPONENT_REF's constant address, so the
 inlined MEM keeps both the symbolic address and MEM_IN_STRUCT_P. It is one
-declaration. See notes/nearmiss/README_split_code_8014A5C0.md section 5 and
+declaration. See notes/history/nearmiss/README_split_code_8014A5C0.md section 5 and
 probe_member_vs_scalar4.py.
 ```
 
@@ -336,7 +336,7 @@ deduplicated because the period assembler pooled each reference
 separately. The 2147483648.0f in the pool is gcc's float-to-unsigned bias
 for the u8 colour store, not a constant the author wrote.
 
-The decisive late fixes (notes/nearmiss/func_8014D66C_933of1085.c has the
+The decisive late fixes (notes/history/nearmiss/func_8014D66C_933of1085.c has the
 earlier history): strlen as the compiler builtin (1068 -> 1079), the
 second-pass x expression's grouping (-> 1080) and the conditional spelling
 of the lives clamp (-> 1085). Each is explained at its statement.
