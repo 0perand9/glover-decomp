@@ -204,7 +204,7 @@ void tipsUpdate(void) {
                 p->spr.scaleY = 48.0f - bob;
                 p->spr.a = (sineWave(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;
                 p->spr.pic = gTipSprites[1];
-                p->unk2C = 0x8C;
+                p->shadowAlpha = 0x8C;
                 p->unk2D = 0x8C;
             }
             if ((vec3Dist(&gPlayerActor.pos, &p->pos) < 20.0f && gPads[gPadPort].pressed[PAD_B] != 0)
@@ -637,7 +637,7 @@ void ventUpdate(VentNode *n) {
             }
             bulletLink(b);
             n->sfxPos = b->act.pos;
-            b->unk163 = 0xF;
+            b->castKind = 0xF;
             b->effect = 0xF;
         }
     } else if (n->sfx.handle != 0 && gGameState[0].level != LEVEL_CARNIVAL_1) {
@@ -699,8 +699,8 @@ __inline void quakeStart(s16 frames, s16 ampEnd, s16 ampStart, s16 cycles, s32 f
         }
         gQuake.rate = gQuake.timer / (f32)(cycles * 6.283185308);
         gQuake.phase = gQuake.rate * 9.424777962 / 2.0 - gModeFrames;
-        gQuake.unk06 = ampStart;
-        gQuake.unk04 = ampEnd;
+        gQuake.ampStart = ampStart;
+        gQuake.ampEnd = ampEnd;
         gQuake.flags = flags;
     }
 }
@@ -735,7 +735,7 @@ void quakeStartAt(Vec3f *pos, s16 frames, f32 near, f32 far, s16 cycles, s32 fla
         lo = MIN(MAX(lo, 50.0f), 800.0f);
         hi = MIN(MAX(hi, 25.0f), 400.0f);
     }
-    if (gQuake.timer != 0 && !(gQuake.unk04 < d)) {
+    if (gQuake.timer != 0 && !(gQuake.ampEnd < d)) {
         return;
     }
     quakeStart(frames, lo, hi, cycles, flags);
@@ -755,7 +755,7 @@ void quakeUpdate(void) {
     if (gQuake.timer > 0) {
         gQuake.timer--;
         t = (sineWave(gQuake.rate, gQuake.phase, gModeFrames) + 1.0) / 2.0;
-        amp = t * gQuake.unk04 + (1.0f - t) * gQuake.unk06;
+        amp = t * gQuake.ampEnd + (1.0f - t) * gQuake.ampStart;
         if (gQuake.flags & 2) {
             vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(sQuakeTiltPeriod, gModeFrames, 0) * (sQuakeTiltScale * MIN(amp, 500.0f)) / 200.0f, AXIS_Z);
             if (gQuake.flags & 8) {
@@ -879,39 +879,39 @@ __inline void blurClear(BlurTrail *n) {
     s32 i;
 
     for (i = 0; i < 15; i++) {
-        n->unk008[i].unk18 = 0;
-        n->unk008[i].unk19 = 0;
+        n->segs[i].alphaA = 0;
+        n->segs[i].alphaB = 0;
     }
     for (i = 0; i < 30; i++) {
-        n->unk1B0[0][i] = gBlurVtxTemplate;
-        n->unk1B0[1][i] = gBlurVtxTemplate;
+        n->vtx[0][i] = gBlurVtxTemplate;
+        n->vtx[1][i] = gBlurVtxTemplate;
     }
 }
 
 /* Starts a trail at its first cross-section. */
 void blurStart(BlurTrail *n, Vec3f *a, Vec3f *b, u8 alphaA, u8 alphaB, u8 fadeA, u8 fadeB) {
-    n->unk575 = 0;
-    n->unk576 = 0;
-    n->unk571 = alphaA;
-    n->unk572 = alphaB;
-    n->unk573 = fadeA;
-    n->unk574 = fadeB;
-    n->unk008[n->unk575].unk00 = *a;
-    n->unk008[n->unk575].unk0C = *b;
-    n->unk008[n->unk575].unk18 = alphaA;
-    n->unk008[n->unk575].unk19 = alphaB;
-    n->unk575++;
+    n->head = 0;
+    n->tail = 0;
+    n->alphaA = alphaA;
+    n->alphaB = alphaB;
+    n->fadeA = fadeA;
+    n->fadeB = fadeB;
+    n->segs[n->head].endA = *a;
+    n->segs[n->head].endB = *b;
+    n->segs[n->head].alphaA = alphaA;
+    n->segs[n->head].alphaB = alphaB;
+    n->head++;
 }
 
 /* Appends a cross-section at the ring's write index. */
 void blurAddSeg(BlurTrail *n, Vec3f *a, Vec3f *b) {
-    n->unk008[n->unk575].unk00 = *a;
-    n->unk008[n->unk575].unk0C = *b;
-    n->unk008[n->unk575].unk18 = n->unk571;
-    n->unk008[n->unk575].unk19 = n->unk572;
-    n->unk575++;
-    if (n->unk575 == 15) {
-        n->unk575 = 0;
+    n->segs[n->head].endA = *a;
+    n->segs[n->head].endB = *b;
+    n->segs[n->head].alphaA = n->alphaA;
+    n->segs[n->head].alphaB = n->alphaB;
+    n->head++;
+    if (n->head == 15) {
+        n->head = 0;
     }
 }
 
@@ -921,19 +921,19 @@ static void blurFade(BlurTrail *n) {
     s32 i;
 
     for (i = 0; i < 15; i++) {
-        if (n->unk008[i].unk18 < 2) {
-            n->unk008[i].unk18 = 0;
-        } else if (n->unk573 < n->unk008[i].unk18) {
-            n->unk008[i].unk18 -= n->unk573;
+        if (n->segs[i].alphaA < 2) {
+            n->segs[i].alphaA = 0;
+        } else if (n->fadeA < n->segs[i].alphaA) {
+            n->segs[i].alphaA -= n->fadeA;
         } else {
-            n->unk008[i].unk18 = 1;
+            n->segs[i].alphaA = 1;
         }
-        if (n->unk008[i].unk19 < 2) {
-            n->unk008[i].unk19 = 0;
-        } else if (n->unk574 < n->unk008[i].unk19) {
-            n->unk008[i].unk19 -= n->unk574;
+        if (n->segs[i].alphaB < 2) {
+            n->segs[i].alphaB = 0;
+        } else if (n->fadeB < n->segs[i].alphaB) {
+            n->segs[i].alphaB -= n->fadeB;
         } else {
-            n->unk008[i].unk19 = 1;
+            n->segs[i].alphaB = 1;
         }
     }
 }
@@ -942,21 +942,21 @@ static void blurFade(BlurTrail *n) {
  * also advances the ring's tail), two vertices otherwise. The three
  * collection loops below are this one body written three times. */
 #define SEG() \
-    if (n->unk008[i].unk18 == 0 && n->unk008[i].unk19 == 0) { \
-        n->unk576++; \
-        if (n->unk576 == 15) { \
-            n->unk576 = 0; \
+    if (n->segs[i].alphaA == 0 && n->segs[i].alphaB == 0) { \
+        n->tail++; \
+        if (n->tail == 15) { \
+            n->tail = 0; \
         } \
     } else { \
-        n->unk1B0[n->unk570][nv].v.ob[0] = n->unk008[i].unk00.x; \
-        n->unk1B0[n->unk570][nv].v.ob[1] = n->unk008[i].unk00.y; \
-        n->unk1B0[n->unk570][nv].v.ob[2] = n->unk008[i].unk00.z; \
-        n->unk1B0[n->unk570][nv].v.cn[3] = n->unk008[i].unk18; \
+        n->vtx[n->vtxBuf][nv].v.ob[0] = n->segs[i].endA.x; \
+        n->vtx[n->vtxBuf][nv].v.ob[1] = n->segs[i].endA.y; \
+        n->vtx[n->vtxBuf][nv].v.ob[2] = n->segs[i].endA.z; \
+        n->vtx[n->vtxBuf][nv].v.cn[3] = n->segs[i].alphaA; \
         nv++; \
-        n->unk1B0[n->unk570][nv].v.ob[0] = n->unk008[i].unk0C.x; \
-        n->unk1B0[n->unk570][nv].v.ob[1] = n->unk008[i].unk0C.y; \
-        n->unk1B0[n->unk570][nv].v.ob[2] = n->unk008[i].unk0C.z; \
-        n->unk1B0[n->unk570][nv].v.cn[3] = n->unk008[i].unk19; \
+        n->vtx[n->vtxBuf][nv].v.ob[0] = n->segs[i].endB.x; \
+        n->vtx[n->vtxBuf][nv].v.ob[1] = n->segs[i].endB.y; \
+        n->vtx[n->vtxBuf][nv].v.ob[2] = n->segs[i].endB.z; \
+        n->vtx[n->vtxBuf][nv].v.cn[3] = n->segs[i].alphaB; \
         nv++; \
     }
 
@@ -976,28 +976,28 @@ static void blurDraw(BlurTrail *n) {
     s32 k;
     s32 count;
 
-    if (n->unk575 < n->unk576) {
-        for (i = n->unk576; i < 15; i++) {
+    if (n->head < n->tail) {
+        for (i = n->tail; i < 15; i++) {
             SEG();
         }
-        for (i = 0; i < n->unk575; i++) {
+        for (i = 0; i < n->head; i++) {
             SEG();
         }
     } else {
-        for (i = n->unk576; i < n->unk575; i++) {
+        for (i = n->tail; i < n->head; i++) {
             SEG();
         }
     }
     i = 0;
     if (nv < 4) {
-        if (n->unk577 != 0xFF) {
-            n->unk577++;
+        if (n->idleFrames != 0xFF) {
+            n->idleFrames++;
         }
         return;
     }
     for (;;) {
         if (nv > 30) {
-            gSPVertex(gDisplayListHead++, &n->unk1B0[n->unk570][i], 30, 0);
+            gSPVertex(gDisplayListHead++, &n->vtx[n->vtxBuf][i], 30, 0);
             for (k = 0; k < 27; k += 2) {
                 gSP2Triangles(gDisplayListHead++, k, k + 2, k + 1, 0, k + 1, k + 2, k + 3, 0);
             }
@@ -1005,7 +1005,7 @@ static void blurDraw(BlurTrail *n) {
             nv -= 28;
         } else {
             if (nv != 0) {
-                gSPVertex(gDisplayListHead++, &n->unk1B0[n->unk570][i], nv, 0);
+                gSPVertex(gDisplayListHead++, &n->vtx[n->vtxBuf][i], nv, 0);
                 i += nv;
                 count = ((nv - 4) / 2 + 1) * 2;
                 for (k = 0; k < count; k += 2) {
@@ -1015,7 +1015,7 @@ static void blurDraw(BlurTrail *n) {
             break;
         }
     }
-    n->unk570 = 1 - n->unk570;
+    n->vtxBuf = 1 - n->vtxBuf;
 }
 
 void blurListInit(void) {
@@ -1030,7 +1030,7 @@ void blurAdd(BlurTrail *n) {
     BlurTrail *h = gBlurList.sentinel.prev;
 
     blurClear(n);
-    n->unk577 = 0;
+    n->idleFrames = 0;
     n->next = h;
     n->prev = h->prev;
     h->prev->next = n;
@@ -1060,7 +1060,7 @@ void blursDraw(void) {
     }
 }
 
-/* Fades every trail, and unlinks one whose unk577 has run past 10 (0xFF
+/* Fades every trail, and unlinks one whose idleFrames has run past 10 (0xFF
  * marks one still being fed); the unlink is blurRemove in line
  * (notes/matching/worldobj.md). */
 void blursUpdate(void) {
@@ -1070,7 +1070,7 @@ void blursUpdate(void) {
     for (p = gBlurList.sentinel.prev; p != &gBlurList.sentinel; p = next) {
         next = p->prev;
         blurFade(p);
-        if (p->unk577 != 0xFF && p->unk577 > 10) {
+        if (p->idleFrames != 0xFF && p->idleFrames > 10) {
             blurRemove(p);
         }
     }

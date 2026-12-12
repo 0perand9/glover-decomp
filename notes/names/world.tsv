@@ -513,3 +513,23 @@ static	D_801F2110	sQuakeShakeDiv	src/game/worldobj.c	quakeUpdate: the camera eye
 static	D_801F2114	sQuakeAmpDiv	src/game/worldobj.c	quakeUpdate: the random jitter is (randInt(amp) - amp / 2) / it
 static	D_801F2118	sQuakeTiltPeriod	src/game/worldobj.c	quakeUpdate: the sineWave period of the view's roll (gViewUp about AXIS_Z)
 static	D_801F211C	sQuakeTiltScale	src/game/worldobj.c	quakeUpdate: the roll is the sine times it times min(amp, 500) / 200
+member	unk00	next	Plat	the platform list's forward link: platLink makes the new one the sentinel's unk04 and points it at the sentinel, platUnlink splices both; every walk from gPlatList.sentinel follows it
+member	unk04	prev	Plat	the platform list's backward link (platLink, platUnlink)
+member	unk00	endA	BlurSeg	one end of the cross-section: blurStart/blurAddSeg store their `a`, blurDraw emits it as the first vertex
+member	unk0C	endB	BlurSeg	the other end: blurStart/blurAddSeg's `b`, the second vertex
+member	unk18	alphaA	BlurSeg	endA's alpha: set from the trail's alphaA, faded by fadeA (blurFade), the first vertex's cn[3]
+member	unk19	alphaB	BlurSeg	endB's alpha, faded by fadeB
+member	unk008	segs	BlurTrail	BlurSeg[15]: the ring of cross-sections blurStart/blurAddSeg write at head and blurDraw collects from tail
+member	unk1B0	vtx	BlurTrail	Vtx[2][30]: the two vertex buffers blurDraw fills and draws from, alternately (vtxBuf); blurClear fills both from gBlurVtxTemplate
+member	unk570	vtxBuf	BlurTrail	which of vtx[] blurDraw fills this frame; flipped (1 - it) after each draw
+member	unk571	alphaA	BlurTrail	blurStart's alphaA: what blurAddSeg gives each new cross-section's alphaA
+member	unk572	alphaB	BlurTrail	blurStart's alphaB, likewise
+member	unk573	fadeA	BlurTrail	blurStart's fadeA: blurFade takes it off every alphaA a frame
+member	unk574	fadeB	BlurTrail	blurStart's fadeB, for alphaB
+member	unk575	head	BlurTrail	the ring's write index: blurStart resets it, blurAddSeg writes there and advances it (wrapping at 15)
+member	unk576	tail	BlurTrail	the ring's oldest index: blurDraw advances it past each faded-out cross-section
+member	unk577	idleFrames	BlurTrail	frames blurDraw found fewer than four vertices to draw (capped below 0xFF); blursUpdate unlinks a trail past 10, 0xFF keeps one alive (landload.c sets it for a platform's trail); blurAdd zeroes it
+member	unk577	idleFrames	Blur	BlurTrail.idleFrames as the loader's view of the record has it: landload.c stores 0xFF (kept alive)
+member	unk04	ampEnd	Quake	quakeStart's ampEnd; quakeUpdate's amplitude swings between it and ampStart on the sine (quakeStartAt also compares it with the distance before replacing a running shake)
+member	unk06	ampStart	Quake	quakeStart's ampStart, the other end of the swing
+member	unk2C	shadowAlpha	Tip	the opacity shadowsDraw draws the hint-giver's shadow at (0x8C from tipsUpdate)

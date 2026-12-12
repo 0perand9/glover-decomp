@@ -294,3 +294,9 @@ static	D_801F01F8	sEvilGloveAppearFrame	src/game/nmetype.c	nmeUpdateEvilGlove on
 static	D_801F01CC	sRobotBallInGoal	src/game/nmetype.c	nmeUpdateRobot: set when the ball comes within 50 of platform 3, cleared at mode frame 0; while set the platforms and the robot are held, the ball is drawn into platform 3 and the level exits (EXIT_NEXT_LEVEL)
 static	D_801F0220	sEvilRobotPalTex	src/game/nmetype.c	nmeUpdateEvilRobot: the index into gPalAnimTex of the palette animation it speeds up (palSpeed 8) at frame 1 and at one health
 var	D_801F0228	gHubChickTimes	-	s16[3]: nmeUpdateHubChicken loads sHubChickTimer from [x], x the tune it plays (sound 0x6B + x)
+member	unk94	mass	BulletKind	bulletNew copies it into the bullet's beh->mass
+member	unkA8	maxSpeed	BulletKind	bulletNew copies it into beh->maxSpeed; bulletFindTarget takes the tongue's (kind 29) times gTongueOutFrames as its range
+member	unkAC	damping	BulletKind	bulletNew copies it into the bullet's damping and beh->damping
+member	unk15E	effectTime	Bullet	bulletFire copies gPlayer.castTime into a player's bullet; bulletHit hands it to powerUpStart(b->effect, it)
+member	unk163	castKind	Bullet	bulletFire: the power-up kind the player cast (gPlayerStats[24]); the bullet is tinted gBulletPalette[it + 1] (unless 15) and its trail particle gets it (pclSpawnShort)
+member	unk19C	id	NmeAi	the number puzzles find an enemy by (puzzle.c: ACTION_NME_STEP / NME_APPEAR match it with the action's target, the conditions with their subject): nmePlace stores its fifth argument, the level script's operand to nmeCreate (landload.c); platform.c passes it back on a restart

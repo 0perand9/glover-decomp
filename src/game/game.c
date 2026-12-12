@@ -643,8 +643,8 @@ static void freeLevel2(s32 all) {
         bulletNext = bullet->prev;
         bulletFree(bullet);
     }
-    for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = platNext) {
-        platNext = plat->unk00;
+    for (plat = gPlatList.sentinel.next; plat != &gPlatList.sentinel; plat = platNext) {
+        platNext = plat->next;
         platDestroy(plat, 0);
     }
     for (spr = gSprs.sentinel.next; spr != &gSprs.sentinel; spr = sprNext) {
@@ -3137,7 +3137,7 @@ void pauseMenuUpdate(void) {
         sPauseAlpha = 0;
         sPauseCheckpointCount = 0;
         D_801E7660 = 0.5f;
-        for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+        for (p = gPlatList.sentinel.next; p != &gPlatList.sentinel; p = p->next) {
             if (p->rest != NULL && (p->rest->armed == 0 || (gCheatsOn & CHEAT_BIT(CHEAT_CHECKPOINTS)))) {
                 if (gPlayer.restPlat == p) {
                     sPauseCheckpoint = sPauseCheckpointCount;
@@ -3167,7 +3167,7 @@ void pauseMenuUpdate(void) {
                 sPauseRepeat = 5;
                 p = &gPlatList.sentinel;
                 for (i = 0; i < sPauseCheckpoint + 1; i++) {
-                    for (p = p->unk00; p != &gPlatList.sentinel; p = p->unk00) {
+                    for (p = p->next; p != &gPlatList.sentinel; p = p->next) {
                         if (p->rest != NULL && (p->rest->armed == 0 || (gCheatsOn & CHEAT_BIT(CHEAT_CHECKPOINTS)))) {
                             break;
                         }
@@ -3181,7 +3181,7 @@ void pauseMenuUpdate(void) {
                 sPauseRepeat = 5;
                 p = &gPlatList.sentinel;
                 for (i = 0; i < sPauseCheckpoint + 1; i++) {
-                    for (p = p->unk00; p != &gPlatList.sentinel; p = p->unk00) {
+                    for (p = p->next; p != &gPlatList.sentinel; p = p->next) {
                         if (p->rest != NULL && (p->rest->armed == 0 || (gCheatsOn & CHEAT_BIT(CHEAT_CHECKPOINTS)))) {
                             break;
                         }
@@ -4351,7 +4351,7 @@ static void introUpdate(void) {
     if (nmeAnimPassed(831.0f, a) != 0 || nmeAnimPassed(841.0f, a) != 0 || nmeAnimPassed(851.0f, a) != 0) {
         sIntroFireballs[sIntroFireballCount] = bulletNew(0);
         sIntroFireballs[sIntroFireballCount]->effect = -1;
-        sIntroFireballs[sIntroFireballCount]->unk163 = -1;
+        sIntroFireballs[sIntroFireballCount]->castKind = -1;
         sIntroFireballs[sIntroFireballCount]->act.pos = gCamColSphs[0].unk00;
         VSUB(&sIntroFireballs[sIntroFireballCount]->act.vel, &gCamColSphs[0].unk00, &gCamColSphs[1].unk00);
         VADD(&sIntroFireballs[sIntroFireballCount]->act.pos, &sIntroFireballs[sIntroFireballCount]->act.pos, &sIntroFireballs[sIntroFireballCount]->act.vel);
@@ -4439,7 +4439,7 @@ void sfxApplyVolume(void) {
     for (buzzer = gBuzzerList.sentinel.prev; buzzer != &gBuzzerList.sentinel; buzzer = buzzer->prev) {
         RESCALE_SFX(buzzer->sfx);
     }
-    for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
+    for (plat = gPlatList.sentinel.next; plat != &gPlatList.sentinel; plat = plat->next) {
         RESCALE_SFX(plat->sfx);
         if (plat->spin != NULL) {
             RESCALE_SFX(plat->spin->sfx);

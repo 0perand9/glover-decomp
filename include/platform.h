@@ -38,8 +38,8 @@ struct Blur;            /* +0x58  the motion-blur trail, "Blur" to its allocator
                          * (worldobj.c); Trail in platform.c. sw at 0x801883F8 */
 
 struct Plat {
-    /* 0x000 */ struct Plat *unk00;  /* the links: see above. lw at 0x80179ECC, sw at 0x80179EF0 */
-    /* 0x004 */ struct Plat *unk04;  /* sw at 0x80179EFC; lw at 0x80179F28 (platUnlink) */
+    /* 0x000 */ struct Plat *next;  /* the links: see above. lw at 0x80179ECC, sw at 0x80179EF0 */
+    /* 0x004 */ struct Plat *prev;  /* sw at 0x80179EFC; lw at 0x80179F28 (platUnlink) */
     /* 0x008 */ Vec3f halfExt;         /* 80179810, 8012C5E0, 8019A990; read a float at a time (lwc1
                                       * at 0x80179A14); no whole copy found. 80182090 and
                                       * 80180A80 had an f32 at +0xC, its y */

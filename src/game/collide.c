@@ -748,7 +748,7 @@ void actorCollideWorld(Actor *actor) {
             }
         }
     }
-    for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
+    for (plat = gPlatList.sentinel.next; plat != &gPlatList.sentinel; plat = plat->next) {
         if (plat->flags & (PLAT_FLAG_INTANGIBLE | PLAT_FLAG_NO_MODEL)) {
             continue;
         }
@@ -1588,7 +1588,7 @@ f32 findFloor(Vec3f *pos, Poly **floor, Plat **floorPlat, Ctx *cache) {
         }
     }
 
-    for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
+    for (plat = gPlatList.sentinel.next; plat != &gPlatList.sentinel; plat = plat->next) {
         if (plat->flags & (PLAT_FLAG_INTANGIBLE | PLAT_FLAG_NO_MODEL)) {
             continue;
         }

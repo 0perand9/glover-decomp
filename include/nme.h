@@ -92,8 +92,8 @@ struct NmeType {
 /* Creation and placement (the level loader, platform.c's reset). */
 void nmeClearTypeCounts(void);
 void nmeFreeModel(Nme *o, s32 type);
-void nmeCreate(s32 type, f32 x, f32 y, f32 z, s32 arg4, f32 heading);
-void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 heading, s32 type);
+void nmeCreate(s32 type, f32 x, f32 y, f32 z, s32 id, f32 heading);
+void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 id, f32 heading, s32 type);
 /* The instruction handlers nmeExecInstruction (nmeai.c) calls. nmeMoveTo
  * and nmeMoveToXZ make one frame of moving towards `pos` and return whether
  * the enemy has arrived within `dist`. */

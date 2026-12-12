@@ -853,7 +853,7 @@ static void fearBossUpdate(void) {
             sFearChargeSfx = sfxPlayAt(0x3E, &a->pos, 0x82, 0x80);
         }
         best = 10000.0f;
-        for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+        for (p = gPlatList.sentinel.next; p != &gPlatList.sentinel; p = p->next) {
             if (p->id >= 1 && p->id <= 8) {
                 d = vecXZDist(&gPlayerActor.pos, &p->act.pos);
                 if (d < best) {
@@ -901,7 +901,7 @@ static void fearBossUpdate(void) {
         if (gNmes[0].ai.instr.op == NME_OP_FOLLOW_PLAYER && gNmes[0].ai.attackTime == 0) {
             gNmes[0].ai.instr.op = NME_OP_MOVE_TO_XZ;
             best = 10000.0f;
-            for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+            for (p = gPlatList.sentinel.next; p != &gPlatList.sentinel; p = p->next) {
                 if (p->id >= 1 && p->id <= 8) {
                     d = vecXZDist(&gPlayerActor.pos, &p->act.pos);
                     if (d < best) {
@@ -1137,7 +1137,7 @@ static void piratesBonusUpdate(void) {
     void *floorObj;
 
     if (gModeFrames == 0) {
-        for (o = gPlatList.sentinel.unk00; o != &gPlatList.sentinel; o = o->unk00) {
+        for (o = gPlatList.sentinel.next; o != &gPlatList.sentinel; o = o->next) {
             actorAllocParts(&o->act, ACTOR_PART_SHADOW);
             o->act.shadow->groundDist = findFloor(&o->act.pos, &o->act.shadow->ground, &floorObj, NULL);
         }

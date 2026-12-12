@@ -62,7 +62,7 @@
 /* The registry water.c owns; bulletWaterUpdate walks it. */
 
 /* One colour of the palette at gBulletPalette, 8-byte stride, as
- * screen.c has it: a player's bullet is tinted by entry unk163 + 1. */
+ * screen.c has it: a player's bullet is tinted by entry castKind + 1. */
 
 /* The particle textures (src/game/particle.c), as far as this table needs
  * them: records of 0x10 bytes, whose head is a WidgetSub. */
@@ -289,7 +289,7 @@ static s32 sEffectTime = 600;
 s32 D_801F19B8 = 0;
 s32 D_801F19BC = 0;
 /* The palette, two colours an entry; a player's bullet is tinted by entry
- * unk163 + 1. Seventeen by extent. The fourth byte of each colour is 0xFF in
+ * castKind + 1. Seventeen by extent. The fourth byte of each colour is 0xFF in
  * every entry: an alpha, which the shared Rgb (include/bullet.h) carries as
  * padding. */
 Rgb gBulletPalette[17] = {
@@ -453,9 +453,9 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 flash) {
         b->act.owner = src;
         if (src == &gPlayerActor) {
             b->effect = gPlayerStats[PSTAT_CAST];
-            b->unk163 = gPlayerStats[24];
+            b->castKind = gPlayerStats[24];
             gPlayerStats[PSTAT_CAST] = POWERUP_NONE;
-            b->unk15E = gPlayer.unk556;
+            b->effectTime = gPlayer.castTime;
         } else {
             b->effect = 0xF;
         }
@@ -506,10 +506,10 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 flash) {
         }
         bulletSetup(b, src, i);
         bulletFindTarget(b, &src->pos);
-        if (src == &gPlayerActor && b->unk163 != 0xF) {
-            b->sub[0].r = gBulletPalette[b->unk163 + 1].r;
-            b->sub[0].g = gBulletPalette[b->unk163 + 1].g;
-            b->sub[0].b = gBulletPalette[b->unk163 + 1].b;
+        if (src == &gPlayerActor && b->castKind != 0xF) {
+            b->sub[0].r = gBulletPalette[b->castKind + 1].r;
+            b->sub[0].g = gBulletPalette[b->castKind + 1].g;
+            b->sub[0].b = gBulletPalette[b->castKind + 1].b;
         }
         if (flash != 0 && i == first) {
             bulletFlash(&b->act.pos);
@@ -814,16 +814,16 @@ Bullet *bulletNew(s16 kind) {
     b->age = 0;
     b->kind = kind;
     b->act.timer = k->life;
-    b->act.beh->mass = k->unk94;
+    b->act.beh->mass = k->mass;
     b->act.kind = ACTOR_KIND_PROJECTILE;
     b->act.flags = k->flags;
     b->homing = k->homing;
-    b->act.beh->maxSpeed = k->unkA8;
+    b->act.beh->maxSpeed = k->maxSpeed;
     if (b->act.col != NULL) {
         b->act.col->spheres[0].unk18 = b->act.col->spheres[0].unk1C = b->act.radius = k->radius;
     }
-    b->act.damping = k->unkAC;
-    b->act.beh->damping = k->unkAC;
+    b->act.damping = k->damping;
+    b->act.beh->damping = k->damping;
     b->act.beh->bounce = 1.0f;
     b->act.stats->enemyIndex = -1;
     b->act.liveState = 1;
@@ -1651,7 +1651,7 @@ void bulletUpdateAll(void) {
             d.z = 0.0f;
             d.y = 0.0f;
             vec3RotateY(&d, &d, randInt(7));
-            pclSpawnShort(PCL_FARDUS, &b->act.prevPos, &d, b->unk163);
+            pclSpawnShort(PCL_FARDUS, &b->act.prevPos, &d, b->castKind);
         }
         if (b->target == NULL) {
             continue;
@@ -1793,7 +1793,7 @@ static void bulletHit(Bullet *b, Actor *t) {
         break;
     default:
         if (t != &gBall || gBallInactive == 0) {
-            powerUpStart(b->effect, b->unk15E);
+            powerUpStart(b->effect, b->effectTime);
         }
         break;
     }

@@ -171,7 +171,7 @@ struct NmeAi {
     /* 0x198 [0x27C] */ s32    flags;       /* flag bits. CHOICE of sign: s32 in 80191120, 8019A990
                                               * and 80182090, u32 in 80165340; only masked.
                                               * lw at 0x8019B428, 0x80191820 */
-    /* 0x19C [0x280] */ s16    unk19C;       /* 80191120: sh at 0x801918EC */
+    /* 0x19C [0x280] */ s16    id;       /* 80191120: sh at 0x801918EC */
     /* 0x19E [0x282] */ s16    bobPeriod;       /* bobbing: the period (lh, then to float, into
                                               * sineWave: 0x8019C290), and */
     /* 0x1A0 [0x284] */ f32    bobAmp;       /* the amplitude. lwc1 at 0x8019C2B8 */

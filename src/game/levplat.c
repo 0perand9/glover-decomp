@@ -488,7 +488,7 @@ void atBonus(void) {
     if (gModeFrames == 0) {
         sAtBonusFallFrames = 0;
         stopDrawing("atbonus");
-        n = gPlatList.sentinel.unk00;
+        n = gPlatList.sentinel.next;
         if (n != &gPlatList.sentinel) {
             do {
                 if (n->id == 1 || n->id == 2) {
@@ -523,7 +523,7 @@ void atBonus(void) {
                         n->maxSpeed = 3.0f;
                     }
                 }
-                n = n->unk00;
+                n = n->next;
             } while (n != &gPlatList.sentinel);
         }
         startDrawing("atbonus");
@@ -533,7 +533,7 @@ void atBonus(void) {
         under->path->wait < -99) {
         under->path->wait = 0x19;
     }
-    n = gPlatList.sentinel.unk00;
+    n = gPlatList.sentinel.next;
     if (n != &gPlatList.sentinel) {
         do {
             if (n->id == 1) {
@@ -553,7 +553,7 @@ void atBonus(void) {
                 }
                 n->act.damping = sAtBonusRaftDamping;
             }
-            n = n->unk00;
+            n = n->next;
         } while (n != &gPlatList.sentinel);
     }
 }

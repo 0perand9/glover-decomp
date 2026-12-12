@@ -398,7 +398,7 @@ void platShadowsCreate(void) {
     Plat *platform;
     Footprint *shadow;
 
-    for (platform = gPlatList.sentinel.unk00; platform != &gPlatList.sentinel; platform = platform->unk00) {
+    for (platform = gPlatList.sentinel.next; platform != &gPlatList.sentinel; platform = platform->next) {
         if (platform->rest != NULL) {
             pos = platform->act.pos;
             pos.y -= findFloor(&pos, &poly, &floorPlat, NULL) - 1.5;
@@ -578,7 +578,7 @@ void shadowsDraw(void) {
         if (gModeFrames > 0) {
             up.x = up.z = 0.0f;
             up.y = 1.0f;
-            for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
+            for (plat = gPlatList.sentinel.next; plat != &gPlatList.sentinel; plat = plat->next) {
                 if (plat->act.pos.y > water->unk08->pos.y) {
                     shadowDraw(&plat->act.pos, &plat->act.shadow->ground->n, 30.0f, plat->act.pos.y - water->unk08->pos.y, 200,
                                   (Vtx *)&plat->act.shadow->quad, &gUpAxisAngle.xyz);
@@ -613,7 +613,7 @@ void shadowsDraw(void) {
         }
     }
     for (tip = gTipList.sentinel.prev; tip != &gTipList.sentinel; tip = tip->prev) {
-        shadowDraw(&tip->pos, &tip->plane->n, 10.0f, tip->height, tip->unk2C, (Vtx *)&gShadQuad, &gUpAxisAngle.xyz);
+        shadowDraw(&tip->pos, &tip->plane->n, 10.0f, tip->height, tip->shadowAlpha, (Vtx *)&gShadQuad, &gUpAxisAngle.xyz);
     }
 }
 

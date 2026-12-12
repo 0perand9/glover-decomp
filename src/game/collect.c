@@ -506,7 +506,7 @@ static void collectsUpdate(void) {
                     powerUpStart(n->kind, n->time);
                 } else {
                     playerSetState(PLAYER_STATE_CAST);
-                    gPlayer.unk556 = n->time;
+                    gPlayer.castTime = n->time;
                 }
             }
         }

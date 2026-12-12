@@ -201,3 +201,4 @@ member	unk1F8	potionActor	Player	the actor of the potion Glover carries: powerUp
 member	unk2DC	fastActor	Player	the actor powerUpStart loads POWERUP_FAST's model into: the second circling helper of playerCompanionsUpdate
 member	unk3C0	bladesActor	Player	POWERUP_BLADES's actor (powerUpLoadModel kind 0, scale 0.15/0.05/0.15, owner the player): spun by bladeSpin over its owner; the evil glove carries one on level 0x26, cameo.c re-owns it
 member	unk50C	bladeSpin	Player	state 0x21 (the blades): the rotor's spin, wound up by A toward gGravity and decaying by 0.95, the lift and the sound's level and pitch; bladesActor turns by it, input.c scales the stick by it / gGravity
+member	unk556	castTime	Player	the time of the power-up being cast: a pickup sets its time on going into PLAYER_STATE_CAST, the ball-kind cast -1; bulletFire copies it into the bullet (Bullet.effectTime), which powerUpStart gets

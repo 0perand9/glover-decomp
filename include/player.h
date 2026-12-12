@@ -166,7 +166,7 @@ struct Player {
     /* 0x548 */ Vec3f  footprintPos;     /* playerMakeFootprint copies a particle's position here, three
                                     * words off &unk548 (0x80176E04..20) */
     /* 0x554 */ s16    footprintFrames;     /* playerMakeFootprint: sh at 0x80176E6C */
-    /* 0x556 */ s16    unk556;
+    /* 0x556 */ s16    castTime;
     /* 0x558 */ Footprint  *footprint;     /* playerMakeFootprint: sw at 0x80176E00; lw at 0x80176EE8,
                                     * 0x8017A030. 80179810 compares it with the nodes of the
                                     * list at 0x8029F170 as it walks them */

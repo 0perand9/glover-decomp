@@ -310,7 +310,7 @@ __inline void nmeFreeModel(Nme *o, s32 type) {
  * actor from the type's model, its index, empty programs, then nmePlace. The
  * s32 parameters and the one-statement `enemyIndex = gNmeCount++` are the
  * ROM's (notes/matching/nme.md). */
-void nmeCreate(s32 type, f32 x, f32 y, f32 z, s32 arg4, f32 heading) {
+void nmeCreate(s32 type, f32 x, f32 y, f32 z, s32 id, f32 heading) {
     Nme *o = &gNmes[gNmeCount];
 
     memZero(o, 0xE4);
@@ -324,14 +324,14 @@ void nmeCreate(s32 type, f32 x, f32 y, f32 z, s32 arg4, f32 heading) {
     o->ai.numNormal = 0;
     o->ai.numConditional = 0;
     o->ai.numAttack = 0;
-    nmePlace(o, x, y, z, arg4, heading, type);
+    nmePlace(o, x, y, z, id, heading, type);
 }
 
 /* Puts an enemy (back) at a position as `type`: the type's scale and
  * behaviour record, its home and first target, the heading (-1.0f for none),
  * and the program restarted. `p` is a second pointer to the record, which the
  * ROM's registers require (notes/matching/nme.md). */
-void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 heading, s32 type) {
+void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 id, f32 heading, s32 type) {
     Nme *p = o;
     void *plat;
     s32 i;
@@ -359,7 +359,7 @@ void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 heading, s32 type) {
     p->actor.pos.y = o->ai.home.y = y;
     p->actor.pos.z = o->ai.home.z = z;
     o->ai.target = p->actor.pos;
-    o->ai.unk19C = arg4;
+    o->ai.id = id;
     o->ai.heading = heading;
     if (heading == -1.0f && o->actor.liveState == 0) {
         p->actor.rot.y = p->actor.targetRot.y = 0.0f;

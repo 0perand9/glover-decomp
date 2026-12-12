@@ -119,7 +119,7 @@ void platsUpdate(void) {
     s32 n;
 
     n = 0;
-    for (o = gPlatList.sentinel.unk00; n < gPlatList.count; o = next) {
+    for (o = gPlatList.sentinel.next; n < gPlatList.count; o = next) {
         n++;
         if (o->flags & PLAT_FLAG_DESTROY) {
             if (o->dest != NULL) {
@@ -177,13 +177,13 @@ void platsUpdate(void) {
                 pclRingScaled(&o->act.pos, 5, 8.0f, 2.0f);
             }
             platDestroy(o, 1);
-            next = gPlatList.sentinel.unk00;
+            next = gPlatList.sentinel.next;
             n = 0;
         } else {
-            next = o->unk00;
+            next = o->next;
         }
     }
-    for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+    for (p = gPlatList.sentinel.next; p != &gPlatList.sentinel; p = p->next) {
         platUpdate(p);
         if (p->crumb != NULL && p->crumb->timer != 0 && (p->crumb->weight == 0.0f || p->crumb->timer <= p->crumb->fallAt)) {
             p->act.pos.x = p->crumb->home.x + (f32)(randInt(0x19) - 0xD) / 10.0;
@@ -199,26 +199,26 @@ void platsUpdate(void) {
 /* The chain stores `next` first, the ROM's order. */
 void platListInit(void) {
     gPlatList.count = 0;
-    gPlatList.sentinel.unk00 = gPlatList.sentinel.unk04 = &gPlatList.sentinel;
+    gPlatList.sentinel.next = gPlatList.sentinel.prev = &gPlatList.sentinel;
 }
 
 /* Inserts at the head. */
 void platAdd(Plat *n) {
-    if (n->unk00 == NULL) {
+    if (n->next == NULL) {
         gPlatList.count++;
-        n->unk00 = &gPlatList.sentinel;
-        n->unk04 = gPlatList.sentinel.unk04;
-        gPlatList.sentinel.unk04->unk00 = n;
-        gPlatList.sentinel.unk04 = n;
+        n->next = &gPlatList.sentinel;
+        n->prev = gPlatList.sentinel.prev;
+        gPlatList.sentinel.prev->next = n;
+        gPlatList.sentinel.prev = n;
     }
 }
 
 /* Unlinks. Non-static __inline: platDestroy has the body in line. */
 __inline void platUnlink(Plat *n) {
-    if (n->unk00 != NULL) {
-        n->unk04->unk00 = n->unk00;
-        n->unk00->unk04 = n->unk04;
-        n->unk00 = NULL;
+    if (n->next != NULL) {
+        n->prev->next = n->next;
+        n->next->prev = n->prev;
+        n->next = NULL;
         gPlatList.count--;
     }
 }
@@ -301,15 +301,15 @@ void platDestroy(Plat *o, s32 children) {
     }
     actorFree(&o->act);
     if (children != 0) {
-        child = gPlatList.sentinel.unk00;
+        child = gPlatList.sentinel.next;
         while (n < gPlatList.count) {
             n++;
             if (child->parent == o) {
                 platDestroy(child, 1);
-                child = gPlatList.sentinel.unk00;
+                child = gPlatList.sentinel.next;
                 n = 0;
             } else {
-                child = child->unk00;
+                child = child->next;
             }
         }
     }
@@ -1433,7 +1433,7 @@ void platUpdatePlanes(Plat *o) {
 __inline Plat *platFind(s32 id) {
     Plat *p;
 
-    for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+    for (p = gPlatList.sentinel.next; p != &gPlatList.sentinel; p = p->next) {
         if (p->id == id) {
             return p;
         }
@@ -1446,7 +1446,7 @@ __inline Plat *platFind(s32 id) {
 Plat *platFindNext(Plat *n, s32 id) {
     Plat *p;
 
-    for (p = n->unk00; p != &gPlatList.sentinel; p = p->unk00) {
+    for (p = n->next; p != &gPlatList.sentinel; p = p->next) {
         if (p->id == id) {
             return p;
         }
@@ -1615,7 +1615,7 @@ void platRestSequence(void) {
         gPlayerActor.owner = NULL;
         if (gGameState[0].level != LEVEL_PREHIST_BOSS && gGameState[0].level != LEVEL_FEAR_BOSS && gGameState[0].level != LEVEL_SPACE_BOSS_1 && gGameState[0].level != LEVEL_SPACE_BOSS_2 && gGameState[0].level != LEVEL_ATLANTIS_BOSS && gGameState[0].level != LEVEL_PIRATES_BOSS && gGameState[0].level != LEVEL_CARNIVAL_BOSS) {
             for (i = 0; i < gNmeCount; i++) {
-                nmePlace(&gNmes[i], gNmes[i].ai.home.x, gNmes[i].ai.home.y, gNmes[i].ai.home.z, gNmes[i].ai.unk19C, gNmes[i].ai.heading, gNmes[i].actor.kind);
+                nmePlace(&gNmes[i], gNmes[i].ai.home.x, gNmes[i].ai.home.y, gNmes[i].ai.home.z, gNmes[i].ai.id, gNmes[i].ai.heading, gNmes[i].actor.kind);
             }
         }
         gPlayerStats[PSTAT_CAST] = gPlayerStats[24] = POWERUP_NONE;

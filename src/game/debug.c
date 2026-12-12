@@ -135,7 +135,7 @@ static void debugControls(void) {
     if (*(u32 *)&gPads[4].pressed[PAD_CLEFT] & 0xFFFF0000) {
         count = 0;
         found = 0;
-        for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+        for (p = gPlatList.sentinel.next; p != &gPlatList.sentinel; p = p->next) {
             /* A branch, not `count += ...`: notes/matching/debug.md. */
             if (!(p->flags & PLAT_FLAG_NO_MODEL)) {
                 count++;
@@ -152,23 +152,23 @@ static void debugControls(void) {
         oldPos = gPlayerActor.pos;
         if (gPads[4].pressed[PAD_CRIGHT]) {
             if (found) {
-                for (p = gPlatList.sentinel.unk00; p != sDebugWarpPlat; p = p->unk00) {
+                for (p = gPlatList.sentinel.next; p != sDebugWarpPlat; p = p->next) {
                     ;
                 }
             }
             while (p == &gPlatList.sentinel || (p->flags & PLAT_FLAG_NO_MODEL) ||
                    (p == sDebugWarpPlat && count >= 2)) {
-                p = p->unk00;
+                p = p->next;
             }
         } else if (gPads[4].pressed[PAD_CLEFT]) {
             if (found) {
-                for (p = gPlatList.sentinel.unk00; p != sDebugWarpPlat; p = p->unk04) {
+                for (p = gPlatList.sentinel.next; p != sDebugWarpPlat; p = p->prev) {
                     ;
                 }
             }
             while (p == &gPlatList.sentinel || (p->flags & PLAT_FLAG_NO_MODEL) ||
                    (p == sDebugWarpPlat && count >= 2)) {
-                p = p->unk04;
+                p = p->prev;
             }
         }
         sDebugWarpPlat = p;

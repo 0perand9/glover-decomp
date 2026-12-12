@@ -568,7 +568,7 @@ void landLoad(s32 level) {
         }
     }
 
-    for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
+    for (plat = gPlatList.sentinel.next; plat != &gPlatList.sentinel; plat = plat->next) {
         if (plat->flags & PLAT_FLAG_STATIC) {
             plat->flags &= ~PLAT_FLAG_STATIC;
         } else if (plat->path == 0 && plat->spin == 0 && plat->orbit == 0 &&
@@ -890,7 +890,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         tip->pos.z = z;
         tip->unkB0 = randInt(100);
         tip->spr.flags |= SPR_FLAG_LATE;
-        tip->unk2C = 0xFF;
+        tip->shadowAlpha = 0xFF;
         if (gSaveSlots[gSaveSlotIndex].unk11 != DIFFICULTY_EASY || tip->hint != 0x1F) {
             tipAdd(tip);
             tip->spr.pic = gTipSprites[0];
@@ -2279,7 +2279,7 @@ static s32 landOpPlatSpin(s16 op, u8 **pp, Plat *plat) {
             plat->blur->unk578 = floats[0];
             blurAdd(plat->blur);
             blurStart(plat->blur, &root, &tip, 0xFF, 0, 0x14, 0x14);
-            plat->blur->unk577 = 0xFF;
+            plat->blur->idleFrames = 0xFF;
         }
         return 1;
     }

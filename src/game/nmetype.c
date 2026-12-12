@@ -2849,7 +2849,7 @@ void nmeUpdateEvilGlove(Nme *o) {
             if (nmeAnimPassed(89.0f, o)) {
                 e = bulletFire(&o->actor, 2, 1);
                 e->act.flags &= ~ACTOR_FLAG_HIT_WORLD;
-                e->effect = e->unk163 = 2;
+                e->effect = e->castKind = 2;
                 switch (gGameState[0].level) {
                 case LEVEL_PIRATES_BOSS:
                     e->act.flags &= ~ACTOR_FLAG_HIT_ACTORS;

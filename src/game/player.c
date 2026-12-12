@@ -3387,19 +3387,19 @@ static void playerStateUpdate(void) {
                     (gBallState.holder == NULL ||
                      gBallState.holder->actor.kind == NME_BUGLE ||
                      gBallState.holder->actor.kind == NME_CHUCK)) {
-                    /* 0x801709B0..D0: lh / sw [23] / lh again / sh unk556 /
+                    /* 0x801709B0..D0: lh / sw [23] / lh again / sh castTime /
                      * sw [24].  The table is read twice; one chained
                      * assignment reads it once and is shorter (measured). */
                     gPlayerStats[PSTAT_CAST] = gBallKindPowerUp[gBallState.kind];
                     gPlayerStats[24] = gBallKindPowerUp[gBallState.kind];
-                    gPlayer.unk556 = -1;
+                    gPlayer.castTime = -1;
                     playerSetState(PLAYER_STATE_CAST);
                     break;
                 }
             } else {
                 /* An if / else-if chain on the level, the subtraction written
                  * out in every arm. [M28] */
-                for (plat = D_802904D4.unk00; plat != &D_802904D4; plat = plat->unk00) {
+                for (plat = D_802904D4.next; plat != &D_802904D4; plat = plat->next) {
                     if (gSavedBallLevel == LEVEL_CAVE && plat->exitKind == EXIT_TO_CAVE) {
                         VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                         break;

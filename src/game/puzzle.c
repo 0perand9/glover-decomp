@@ -405,14 +405,14 @@ static void actionDo(Action *a) {
         break;
     case ACTION_NME_STEP:
         for (i = 0; i < gNmeCount; i++) {
-            if (gNmes[i].ai.unk19C == a->target) {
+            if (gNmes[i].ai.id == a->target) {
                 nmeSetStep(&gNmes[i], a->value, 1);
             }
         }
         break;
     case ACTION_NME_APPEAR:
         for (i = 0; i < gNmeCount; i++) {
-            if (gNmes[i].ai.unk19C == a->target && gNmes[i].actor.liveState == 0) {
+            if (gNmes[i].ai.id == a->target && gNmes[i].actor.liveState == 0) {
                 gNmes[i].actor.liveState = 1;
                 nmeLoadType(&gNmes[i], gNmes[i].actor.kind);
                 gNmes[i].actor.pos = a->args.vec;
@@ -774,14 +774,14 @@ static s32 conditionTest(Condition *c) {
     case COND_NMES_DEAD:
         if (c->value != 0) {
             for (i = 0; i < gNmeCount; i++) {
-                if (gNmes[i].ai.unk19C == c->subject && gNmes[i].actor.liveState != 0) {
+                if (gNmes[i].ai.id == c->subject && gNmes[i].actor.liveState != 0) {
                     return 0;
                 }
             }
             return 1;
         }
         for (i = 0; i < gNmeCount; i++) {
-            if (gNmes[i].ai.unk19C == c->subject && gNmes[i].actor.liveState != 0) {
+            if (gNmes[i].ai.id == c->subject && gNmes[i].actor.liveState != 0) {
                 return 1;
             }
         }

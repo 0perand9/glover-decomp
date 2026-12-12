@@ -313,7 +313,7 @@ void meshAnimateAll(void) {
             meshWaveUv(a->model->root);
         }
     }
-    for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
+    for (plat = gPlatList.sentinel.next; plat != &gPlatList.sentinel; plat = plat->next) {
         if ((plat->flags & PLAT_FLAG_CARRIES) && plat->pull == 0.0f) {
             if (gModeFrames < 12 || plat->act.model->root->unk00 < gModeFrames) {
                 meshScrollUv(&plat->act, -plat->carry.z, -plat->carry.x);
