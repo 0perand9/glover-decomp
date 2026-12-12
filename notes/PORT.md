@@ -1,5 +1,9 @@
 # A native PC source port: what would have to change (2026-12-11)
 
+**Parked** (owner, 2026-12-11). The (a) items below that were applied stay
+in the matching tree as readability fixes; the (b) work and the
+architecture are not being pursued.
+
 Inventory only. Nothing in `src/`, `include/`, `lib/` or the build changed;
 every experiment below ran in a scratch copy (`/tmp/opencode/port/tree`) and
 was reverted. The matching build stays the authority: `make verify`

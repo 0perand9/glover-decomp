@@ -248,7 +248,10 @@ authority. Two rules govern what may land:
        SDK's gbi.h, so this is the plausible spelling, not a project header.
        It supersedes "gbi.h is minimal on purpose". Raw opcodes become `G_`
        constants where no macro fits.
-     - *The PC port*: libultraship (MIT) for the renderer, window, input and
+     - *The PC port is parked* (owner, 2026-12-11: no separate build that
+       does not work the way the owner wants). What was decided before it
+       was parked, kept for if it is taken up again:
+       libultraship (MIT) for the renderer, window, input and
        audio output, plus our own layer for the scheduler, loaders and audio
        pipeline; no recompiled ROM. Assets are read from the user's ROM at
        startup and parsed into native records. The port always reproduces
