@@ -7,10 +7,11 @@
  */
 
 #include "types.h"
+#include "PR/os_thread.h"
 #include "maths.h"
 
 void debugPrint(s32 arg0);
-void debugCrash(s32 arg0);
+void debugCrash(char *arg0);
 void gfxLoadModelIdentity(void);
 void gfxSetupView(void);
 void gfxSetupViewOrigin(void);
@@ -54,9 +55,9 @@ extern u8 D_801EC7EC;
 extern s32 gDemoMode;
 extern u8 gFrameIndex;
 
-extern u8 gControllerThread[];
+extern OSThread gControllerThread;
 
-extern u8 gGraphicsThread[];
+extern OSThread gGraphicsThread;
 extern u8 gUpdatedSinceDraw;
 extern u8 *gGfxFrame;
 

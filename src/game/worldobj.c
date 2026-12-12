@@ -108,7 +108,9 @@ BlurList gBlurList;
 VentList gVentList;
 Weather gWeather;
 
-#define MIN(a, b) ((a) < (b) ? (a) : (b))
+/* MIN is PR/gbi.h's; MAX is not: the ROM's tests are the other way round
+ * (buzzerUpdate, quakeStartAt). */
+#undef MAX
 #define MAX(a, b) ((a) < (b) ? (b) : (a))
 #define LEN(v) sqrtf((v).x * (v).x + (v).y * (v).y + (v).z * (v).z)
 

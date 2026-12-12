@@ -167,7 +167,7 @@ void nmeAddNormal(void *stream) {
     NMEInitInstruction(stream, &slot->normal[slot->numNormal]);
     if (++slot->numNormal >= 0x1F) {
         debugPrint(sprintf(gDebugBuf, "Error: too many instructions\n"));
-        debugCrash((s32)"NMEADDNORMAL");
+        debugCrash("NMEADDNORMAL");
     }
 }
 
@@ -178,7 +178,7 @@ void nmeAddConditional(void *stream) {
     NMEInitInstruction(stream, &slot->conditional[slot->numConditional]);
     if (++slot->numConditional >= 0xB) {
         debugPrint(sprintf(gDebugBuf, "Error: too many instructions\n"));
-        debugCrash((s32)"NMEADDCONDITIONAL");
+        debugCrash("NMEADDCONDITIONAL");
     }
 }
 
@@ -188,7 +188,7 @@ void nmeAddAttack(void *stream) {
     NMEInitInstruction(stream, &slot->attack[slot->numAttack]);
     if (++slot->numAttack >= 0x1F) {
         debugPrint(sprintf(gDebugBuf, "Error: too many instructions\n"));
-        debugCrash((s32)"NMEADDATTACK");
+        debugCrash("NMEADDATTACK");
     }
 }
 
@@ -668,7 +668,7 @@ static s32 nmeConditionsMet(Nme *o, Instr *in) {
         }
         break;
     default:
-        debugCrash((s32)"NMECONDITIONSMET");
+        debugCrash("NMECONDITIONSMET");
     case NME_COND_NEVER:
         break;
     }

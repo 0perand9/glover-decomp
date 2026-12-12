@@ -2182,6 +2182,7 @@ static void caveUpdate(void);
 static void outroUpdate(void);
 static void introUpdate(void);
 static s32  bonusLevelOpen(void);
+void sfxApplyVolume(void);
 
 /* The game's per-frame step while a level is being played (GAME_MODE_LEVEL
  * and GAME_MODE_CUTSCENE).

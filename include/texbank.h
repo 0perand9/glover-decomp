@@ -81,7 +81,7 @@ struct Unk8028F7DC {
 }; /* 0xC */
 
 void texBankLoad(s32 bank);
-void texFind(void **out, s32 key, s32 verbose);
+void texFind(Texture **out, s32 key, s32 verbose);
 void texAnimatePalettes(void);
 
 /* texbank.c's .bss, with an unreferenced word between the two tables. */

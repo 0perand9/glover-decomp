@@ -88,10 +88,6 @@ static u16 sp_attr = 0;           /* 0x801F46E4 */
     _g->w1 = (u32)(lo);            \
 }
 
-/* GPACK_RGBA5551 as gbi.h defines it, inlined so the fill-colour arithmetic
- * (sll/andi chains in the b == NULL path) is spelled exactly once. */
-#define GPACK_RGBA5551(r, g, b, a) ((((r) << 8) & 0xF800) | (((g) << 3) & 0x7C0) | (((b) >> 2) & 0x3E) | ((a) & 0x1))
-
 /* spSetAttribute / spSetZ / spMove are the accessors the library exports for
  * the three Sprite fields a caller changes most often. spSetAttribute is
  * named from the far end rather than from its body: spScale at 0x801CC050,

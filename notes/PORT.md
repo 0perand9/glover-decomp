@@ -766,7 +766,9 @@ feat/port-fixes, ranks 5 and 7 in feat/port-gbi, rank 8 in feat/port-script, eac
 after them; the counts in the sections above are the inventory's, from
 before. One new candidate came out of rank 3: with the framebuffer K0
 conversion spelled through the macro, `gFramebuffers[]` has no integer
-arithmetic left and portscan lists it as a pointer candidate. Not measured.
+arithmetic left and portscan lists it as a pointer candidate. Measured and
+applied 2026-12-12 (feat/warnings): `u16 *gFramebuffers[]`, with
+`gFramebuffer0/1` as `u16[]` and GfxTask's framebuffer `u16 *`, byte-identical.
 
 Deliberately not (a):
 * the relocation views (`Obj`, `S1`);

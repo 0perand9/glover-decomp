@@ -81,7 +81,7 @@ static void jallocReset(void);
 static void jallocCheck(void);
 
 /* Zero n bytes. */
-void memZero(u8 *ptr, s32 n) {
+void memZero(void *ptr, s32 n) {
     u8 *p = ptr;
     s32 i;
 
@@ -200,7 +200,7 @@ fail:
     }
     debugPrint(sprintf(gDebugBuf, "Jalloc size: %d\nStatic: %d\nDynamic: %d\n", j->size, j->staticBytes,
                           j->dynamicBytes));
-    debugCrash((s32)"JALLOC");
+    debugCrash("JALLOC");
     jallocDump();
     while (1) {
     }
@@ -284,7 +284,7 @@ fail:
     } else {
         debugPrint(sprintf(gDebugBuf, "Cannot malloc %d - out of memory\n", size));
     }
-    debugCrash((s32)"JALLOC");
+    debugCrash("JALLOC");
     jallocDump();
     while (1) {
     }
@@ -503,7 +503,7 @@ s32 DMAGetSize(u8 *start, u8 *end) {
 /* Load the ROM file [start, end) to dst. A compressed file is read whole
  * into a temporary block and unpacked from there, skipping the 8-byte header;
  * anything else is read straight in. */
-void DMAMemory(u8 *dst, u8 *start, u8 *end) {
+void DMAMemory(void *dst, u8 *start, u8 *end) {
     s32 size = end - start;
     u32 out;
     u32 *p;

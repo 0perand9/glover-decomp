@@ -65,5 +65,7 @@ s32 osContInit(OSMesgQueue *mq, u8 *bitpattern, OSContStatus *data); /* io/contr
 s32 osEepromProbe(OSMesgQueue *mq); /* io/conteepprobe.c */
 s32 osEepromLongRead(OSMesgQueue *mq, u8 address, u8 *buffer, s32 length); /* io/conteeplongread.c */
 s32 osEepromLongWrite(OSMesgQueue *mq, u8 address, u8 *buffer, s32 length); /* io/conteeplongwrite.c */
+s32 osContStartReadData(OSMesgQueue *mq); /* io/contreaddata.c */
+void osContGetReadData(OSContPad *data); /* io/contreaddata.c */
 
 #endif /* _OS_CONT_H_ */

@@ -203,25 +203,25 @@ void nmeUpdateSwish(Nme *o) {
 
     switch (o->actor.anim->seg) {
     case 9:
-        if (nmeAnimPassed(52.0f, o)) {
+        if (nmeAnimPassed(52.0f, &o->actor)) {
             sfxPlayAt(0x46, &o->actor.pos, 0x64, 0x80);
-        } else if (nmeAnimPassed(59.0f, o)) {
+        } else if (nmeAnimPassed(59.0f, &o->actor)) {
             sfxPlayAt(0x47, &o->actor.pos, 0x64, 0x80);
         }
         break;
     case 15:
-        if (nmeAnimPassed(11.0f, o)) {
+        if (nmeAnimPassed(11.0f, &o->actor)) {
             sfxPlayAt(0x46, &o->actor.pos, 0x64, 0x80);
-        } else if (nmeAnimPassed(24.0f, o)) {
+        } else if (nmeAnimPassed(24.0f, &o->actor)) {
             sfxPlayAt(0x47, &o->actor.pos, 0x64, 0x80);
         }
         break;
     case 0:
         o->actor.flags |= 0x200;
         o->actor.col->spheres[1].flags &= ~HIT_IGNORE_WORLD;
-        if (nmeAnimPassed(144.0f, o)) {
+        if (nmeAnimPassed(144.0f, &o->actor)) {
             sfxPlayAt(0x48, &o->actor.pos, 0x64, 0x80);
-        } else if (nmeAnimPassed(156.0f, o)) {
+        } else if (nmeAnimPassed(156.0f, &o->actor)) {
             sfxPlayAt(0x48, &o->actor.pos, 0x64, 0x80);
         }
         break;
@@ -927,26 +927,26 @@ void nmeUpdateRaptor(Nme *o) {
 
     switch (o->actor.anim->seg) {
     case 15:
-        if (nmeAnimPassed(1.0f, o)) {
+        if (nmeAnimPassed(1.0f, &o->actor)) {
             sfxPlayAt(0x2E, &o->actor.pos, 0xA, 0x80);
-        } else if (nmeAnimPassed(14.0f, o)) {
+        } else if (nmeAnimPassed(14.0f, &o->actor)) {
             sfxPlayAt(0x2F, &o->actor.pos, 0xA, 0x80);
         }
         break;
     case 9:
-        if (nmeAnimPassed(28.0f, o) || nmeAnimPassed(36.0f, o)) {
+        if (nmeAnimPassed(28.0f, &o->actor) || nmeAnimPassed(36.0f, &o->actor)) {
             sfxPlayAt(0x2E, &o->actor.pos, 0xA, 0x80);
-        } else if (nmeAnimPassed(32.0f, o) || nmeAnimPassed(40.0f, o)) {
+        } else if (nmeAnimPassed(32.0f, &o->actor) || nmeAnimPassed(40.0f, &o->actor)) {
             sfxPlayAt(0x2F, &o->actor.pos, 0xA, 0x80);
         }
         break;
     case 5:
-        if (nmeAnimPassed(84.0f, o)) {
+        if (nmeAnimPassed(84.0f, &o->actor)) {
             sfxPlayAt(0x2C, &o->actor.pos, 0xFF, 0x80);
         }
         break;
     case 0xC:
-        if (nmeAnimPassed(56.0f, o)) {
+        if (nmeAnimPassed(56.0f, &o->actor)) {
             sfxPlayAt(0x2D, &o->actor.pos, 0x64, 0x80);
         }
         break;
@@ -1098,14 +1098,14 @@ void nmeUpdateFrog(Nme *o) {
     }
     if (o->actor.col->onGround != 0) {
         if (o->actor.anim->seg != 7) {
-            if (nmeAnimPassed(35.0f, o) != 0) {
+            if (nmeAnimPassed(35.0f, &o->actor) != 0) {
                 sfxPlayAt(0xDA, &o->actor.pos, 0x32, 0x80);
             }
             o->actor.vel.x = o->actor.vel.x * 0.6;
             o->actor.vel.z = o->actor.vel.z * 0.6;
         }
         if (o->ai.cooldown == 0) {
-            if (boxContainsXZ(&o->ai.bounds.pos, &o->actor.pos) == 0) {
+            if (boxContainsXZ(&o->ai.bounds, &o->actor.pos) == 0) {
                 centre.x = o->ai.bounds.pos.x + o->ai.bounds.size.x / 2.0f;
                 centre.z = o->ai.bounds.pos.z + o->ai.bounds.size.z / 2.0f;
                 vecXZSub(&dir, &centre, &o->actor.pos);
@@ -1178,13 +1178,13 @@ void nmeUpdateTracey(Nme *o) {
         if (o->sfx[0].handle == 0) {
             sfxSlotStart(&o->sfx[0], 0x26, 0x64, &o->actor.pos, 0x80);
         }
-        if (nmeAnimPassed(15.0f, o)) {
+        if (nmeAnimPassed(15.0f, &o->actor)) {
             sfxPlayAt(0x28, &o->actor.pos, 0x32, 0x80);
-        } else if (nmeAnimPassed(47.0f, o)) {
+        } else if (nmeAnimPassed(47.0f, &o->actor)) {
             sfxPlayAt(0x28, &o->actor.pos, 0x32, 0x80);
-        } else if (nmeAnimPassed(31.0f, o)) {
+        } else if (nmeAnimPassed(31.0f, &o->actor)) {
             sfxPlayAt(0x29, &o->actor.pos, 0x32, 0x80);
-        } else if (nmeAnimPassed(63.0f, o)) {
+        } else if (nmeAnimPassed(63.0f, &o->actor)) {
             sfxPlayAt(0x29, &o->actor.pos, 0x32, 0x80);
         }
     } else {
@@ -1196,16 +1196,16 @@ void nmeUpdateTracey(Nme *o) {
         }
     }
     if (o->actor.anim->seg == 9) {
-        if (nmeAnimPassed(122.0f, o)) {
+        if (nmeAnimPassed(122.0f, &o->actor)) {
             sfxPlayAt(0x28, &o->actor.pos, 0x64, 0x80);
-        } else if (nmeAnimPassed(128.0f, o)) {
+        } else if (nmeAnimPassed(128.0f, &o->actor)) {
             sfxPlayAt(0x29, &o->actor.pos, 0x64, 0x80);
         }
     }
     if (o->actor.anim->seg == 10) {
-        if (nmeAnimPassed(94.0f, o)) {
+        if (nmeAnimPassed(94.0f, &o->actor)) {
             sfxPlayAt(0x27, &o->actor.pos, 0x64, 0x80);
-        } else if (nmeAnimPassed(105.0f, o)) {
+        } else if (nmeAnimPassed(105.0f, &o->actor)) {
             sfxPlayAt(0x27, &o->actor.pos, 0x64, 0x80);
         }
         if (gModeFrames & 1) {
@@ -1320,26 +1320,26 @@ void nmeUpdateFumble(Nme *o) {
 
     switch (o->actor.anim->seg) {
     case 15:
-        if (nmeAnimPassed(69.0f, o)) {
+        if (nmeAnimPassed(69.0f, &o->actor)) {
             sfxPlayAt(0x38, &o->actor.pos, 0x64, 0x80);
-        } else if (nmeAnimPassed(84.0f, o)) {
+        } else if (nmeAnimPassed(84.0f, &o->actor)) {
             sfxPlayAt(0x38, &o->actor.pos, 0x64, 0x80);
         }
         break;
     case 9:
-        if (nmeAnimPassed(119.0f, o)) {
+        if (nmeAnimPassed(119.0f, &o->actor)) {
             sfxPlayAt(0x38, &o->actor.pos, 0x64, 0x80);
-        } else if (nmeAnimPassed(123.0f, o)) {
+        } else if (nmeAnimPassed(123.0f, &o->actor)) {
             sfxPlayAt(0x38, &o->actor.pos, 0x64, 0x80);
         }
         break;
     case 10:
-        if (nmeAnimPassed(87.0f, o)) {
+        if (nmeAnimPassed(87.0f, &o->actor)) {
             sfxPlayAt(0x7F, &o->actor.pos, 0x64, 0x80);
         }
         break;
     case 4:
-        if (nmeAnimPassed(136.0f, o)) {
+        if (nmeAnimPassed(136.0f, &o->actor)) {
             sfxPlayAt(0x80, &o->actor.pos, 0x64, 0x80);
         }
         break;
@@ -1412,9 +1412,9 @@ void nmeUpdateJoff(Nme *o) {
     }
 
     if (o->actor.anim->seg == 0xF) {
-        if (nmeAnimPassed(33.0f, o) != 0) {
+        if (nmeAnimPassed(33.0f, &o->actor) != 0) {
             sfxPlayAt(0xE, &o->actor.pos, 0x64, 0x80);
-        } else if (nmeAnimPassed(43.0f, o) != 0) {
+        } else if (nmeAnimPassed(43.0f, &o->actor) != 0) {
             sfxPlayAt(0xF, &o->actor.pos, 0x64, 0x80);
         }
     }
@@ -1588,11 +1588,11 @@ void nmeUpdateCancer(Nme *o) {
 
     if (o->ai.unk188 == 0) {
         o->actor.anim->speed = gNmes[0].actor.anim->speed;
-        if (nmeAnimPassed(14.0f, o) || nmeAnimPassed(31.0f, o) ||
-            nmeAnimPassed(41.0f, o) || nmeAnimPassed(48.0f, o) ||
-            nmeAnimPassed(58.0f, o) || nmeAnimPassed(68.0f, o) ||
-            nmeAnimPassed(80.0f, o) || nmeAnimPassed(90.0f, o) ||
-            nmeAnimPassed(100.0f, o)) {
+        if (nmeAnimPassed(14.0f, &o->actor) || nmeAnimPassed(31.0f, &o->actor) ||
+            nmeAnimPassed(41.0f, &o->actor) || nmeAnimPassed(48.0f, &o->actor) ||
+            nmeAnimPassed(58.0f, &o->actor) || nmeAnimPassed(68.0f, &o->actor) ||
+            nmeAnimPassed(80.0f, &o->actor) || nmeAnimPassed(90.0f, &o->actor) ||
+            nmeAnimPassed(100.0f, &o->actor)) {
             sfxPlayAt(0x10, &o->actor.pos, 0x64, 0x80);
         }
         o->actor.pos = gNmes[0].actor.col->spheres[1].unk00;
@@ -1603,8 +1603,8 @@ void nmeUpdateCancer(Nme *o) {
     }
 
     if (o->actor.anim->seg == 15) {
-        if (nmeAnimPassed(283.0f, o) || nmeAnimPassed(298.0f, o) ||
-            nmeAnimPassed(311.0f, o) || nmeAnimPassed(326.0f, o)) {
+        if (nmeAnimPassed(283.0f, &o->actor) || nmeAnimPassed(298.0f, &o->actor) ||
+            nmeAnimPassed(311.0f, &o->actor) || nmeAnimPassed(326.0f, &o->actor)) {
             sfxPlayAt(0x10, &o->actor.pos, 0x64, 0x80);
         }
     }
@@ -1744,7 +1744,7 @@ void nmeUpdateKirk(Nme *o) {
     }
 
     if (o->actor.anim->seg == 15) {
-        if (nmeAnimPassed(179.0f, o) != 0) {
+        if (nmeAnimPassed(179.0f, &o->actor) != 0) {
             sfxPlayAt(0x11, &o->actor.pos, 0x64, 0x80);
         }
     }
@@ -2107,7 +2107,7 @@ void nmeUpdateRobot(Nme *o) {
         if (o->actor.anim->seg == 15) {
             nmeMoveToXZ(o, &v, 0.0f, 1);
         }
-        if (nmeAnimPassed(43.0f, o)) {
+        if (nmeAnimPassed(43.0f, &o->actor)) {
             sfxPlayAt(0x77, &o->actor.pos, 0xFF, 0);
         }
         if (o->actor.anim->ended == 0xB) {
@@ -2190,7 +2190,7 @@ void nmeUpdateSpank(Nme *o) {
     o->actor.flags &= ~ACTOR_FLAG_NO_SPEED_CAP;
     o->actor.flags &= ~(ACTOR_FLAG_KILLS_PLAYER | ACTOR_FLAG_BURSTS_BALL);
     if (o->actor.anim->seg == 8) {
-        if (nmeAnimPassed(172.0f, o)) {
+        if (nmeAnimPassed(172.0f, &o->actor)) {
             sfxPlayAt(0x52, &o->actor.pos, 0x96, 0x80);
         }
     }
@@ -2200,7 +2200,7 @@ void nmeUpdateSpank(Nme *o) {
         actorAccelForward(&o->actor, 2.0f, 20.0f);
     } else if (o->actor.anim->seg == 5) {
         o->actor.pos.y = (gNmeTypes[40].scale - o->actor.scale.y) * 35.0f / 0.04;
-        if (nmeAnimPassed(67.0f, o) || nmeAnimPassed(79.0f, o)) {
+        if (nmeAnimPassed(67.0f, &o->actor) || nmeAnimPassed(79.0f, &o->actor)) {
             sfxPlayAt(0x50, &o->actor.pos, 0x32, 0x80);
         }
         o->actor.vel.y = 0.0f;
@@ -2234,7 +2234,7 @@ void nmeUpdateSpank(Nme *o) {
             if (o->actor.vel.y < 0.0f) {
                 o->actor.flags |= ACTOR_FLAG_HIT_WORLD;
             }
-            if (nmeAnimPassed(116.0f, o)) {
+            if (nmeAnimPassed(116.0f, &o->actor)) {
                 sfxPlayAt(0x52, &o->actor.pos, 0xFF, 0x80);
                 quakeStartAt(&o->actor.pos, 0xA, 2000.0f, 1000.0f, 1, 2);
                 pclRing5(&o->actor.pos, -25.0f);
@@ -2328,7 +2328,7 @@ void nmeUpdateSpank(Nme *o) {
                 vec3AccScaled(&o->actor.pos, &v, D_801F01D0 / d);
             }
         } else if (o->actor.anim->seg == 9) {
-            if (nmeAnimPassed(32.0f, o)) {
+            if (nmeAnimPassed(32.0f, &o->actor)) {
                 sfxPlayAt(0x52, &o->actor.pos, 0x32, 0x80);
             }
             o->actor.flags |= ACTOR_FLAG_NO_SPEED_CAP;
@@ -2523,8 +2523,8 @@ static void nmeStartHelperAttacks(void) {
 
 /* Whether the animation frame crossed x this step: x <= frame < x + speed.
  * Non-static __inline: nmeUpdateEvilGlove open-codes it three times. */
-__inline s32 nmeAnimPassed(f32 x, Nme *o) {
-    ActAnim *s = o->actor.anim;
+__inline s32 nmeAnimPassed(f32 x, Actor *a) {
+    ActAnim *s = a->anim;
 
     if ((x <= s->frame) && (s->frame < (x + s->speed))) {
         return 1;
@@ -2708,7 +2708,7 @@ void nmeUpdateEvilGlove(Nme *o) {
             sfxPlayAt(0xB0, &o->actor.pos, 0x64, 0x80);
             sEvilGloveDyingSfx = 1;
         }
-        if (nmeAnimPassed(218.0f, o)) {
+        if (nmeAnimPassed(218.0f, &o->actor)) {
             sfxPlayAt(0xA5, &o->actor.pos, 0x64, 0x8C);
         }
         if (o->actor.anim->ended == 7) {
@@ -2836,10 +2836,10 @@ void nmeUpdateEvilGlove(Nme *o) {
         case LEVEL_CARNIVAL_BOSS:
         case LEVEL_PIRATES_BOSS:
         case LEVEL_SPACE_BOSS_1:
-            if (nmeAnimPassed(86.0f, o)) {
+            if (nmeAnimPassed(86.0f, &o->actor)) {
                 sfxPlayAt(0xAF, &o->actor.pos, 0x64, 0x80);
             }
-            if (nmeAnimPassed(89.0f, o)) {
+            if (nmeAnimPassed(89.0f, &o->actor)) {
                 e = bulletFire(&o->actor, 2, 1);
                 e->act.flags &= ~ACTOR_FLAG_HIT_WORLD;
                 e->effect = e->unk163 = 2;
@@ -3298,14 +3298,14 @@ void nmeUpdateEvilRobot(Nme *o) {
         }
         break;
     case 11:
-        if (nmeAnimPassed(178.0f, o)) {
+        if (nmeAnimPassed(178.0f, &o->actor)) {
             sfxPlayAt(0x78, &o->actor.pos, 0x8C, 0x32);
         }
-        if (nmeAnimPassed(210.0f, o)) {
+        if (nmeAnimPassed(210.0f, &o->actor)) {
             sfxPlayAt(0x78, &o->actor.pos, 0x8C, 0x32);
             o->ai.unk188 = D_801F021C + 1;
         }
-        if (nmeAnimPassed(198.0f, o) && sEvilRobotLastShot + 5 < gModeFrames) {
+        if (nmeAnimPassed(198.0f, &o->actor) && sEvilRobotLastShot + 5 < gModeFrames) {
             sEvilRobotLastShot = gModeFrames;
             o->ai.shotMode = 2;
             bulletFire(&o->actor, BULLET_SPIDERBOMB, 0);
@@ -3313,7 +3313,7 @@ void nmeUpdateEvilRobot(Nme *o) {
         }
         break;
     case 12:
-        if (nmeAnimPassed(156.0f, o) && sEvilRobotLastShot + 5 < gModeFrames) {
+        if (nmeAnimPassed(156.0f, &o->actor) && sEvilRobotLastShot + 5 < gModeFrames) {
             sEvilRobotLastShot = gModeFrames;
             o->ai.shotMode = 1;
             bulletFire(&o->actor, BULLET_BOLT, 0);
@@ -3328,7 +3328,7 @@ void nmeUpdateEvilRobot(Nme *o) {
         }
         break;
     case 10:
-        if (nmeAnimPassed(65.0f, o) && sEvilRobotLastShot + 5 < gModeFrames) {
+        if (nmeAnimPassed(65.0f, &o->actor) && sEvilRobotLastShot + 5 < gModeFrames) {
             sEvilRobotLastShot = gModeFrames;
             if (sEvilRobotPartHealth[0] != 0 && sEvilRobotPartHealth[1] != 0) {
                 o->ai.shotMode = 2;
@@ -3346,7 +3346,7 @@ void nmeUpdateEvilRobot(Nme *o) {
         }
         break;
     case 0:
-        if (nmeAnimPassed(93.0f, o) && sEvilRobotLastShot + 5 < gModeFrames) {
+        if (nmeAnimPassed(93.0f, &o->actor) && sEvilRobotLastShot + 5 < gModeFrames) {
             sEvilRobotLastShot = gModeFrames;
             if (sEvilRobotPartHealth[0] != 0) {
                 o->ai.shotMode = 1;
@@ -3357,7 +3357,7 @@ void nmeUpdateEvilRobot(Nme *o) {
         }
         break;
     case 1:
-        if (nmeAnimPassed(121.0f, o) && sEvilRobotLastShot + 5 < gModeFrames) {
+        if (nmeAnimPassed(121.0f, &o->actor) && sEvilRobotLastShot + 5 < gModeFrames) {
             sEvilRobotLastShot = gModeFrames;
             if (sEvilRobotPartHealth[1] != 0) {
                 o->ai.shotMode = 1;

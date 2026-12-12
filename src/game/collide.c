@@ -127,6 +127,8 @@ typedef struct Ctx {
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 extern f32 sqrtf(f32);
+extern f32 sinf(f32);
+extern f32 cosf(f32);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */

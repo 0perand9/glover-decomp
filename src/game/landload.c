@@ -210,7 +210,7 @@ typedef struct Buzzer {
     /* 0x4E */ u8    pad4E[2];
     /* 0x50 */ f32   unk50;
     /* 0x54 */ f32   unk54;
-    /* 0x58 */ u8    unk58[0x1C];
+    /* 0x58 */ SfxSlot unk58;
     /* 0x74 */ Vec3f unk74;
 } Buzzer;
 
@@ -235,7 +235,7 @@ typedef struct Vent {
     /* 0x2C */ Vec3f unk2C;
     /* 0x38 */ Vec3f unk38;
     /* 0x44 */ Plat *unk44;
-    /* 0x48 */ u8    unk48[0x1C];
+    /* 0x48 */ SfxSlot unk48;
     /* 0x64 */ Vec3f unk64;
 } Vent;
 
@@ -441,7 +441,7 @@ void landLoad(s32 level) {
                 } else {
                     gLandVent->unk64 = gLandVent->unk38;
                 }
-                sfxSlotStart(gLandVent->unk48, 0x24, 0x64, &gLandVent->unk64, 0x64);
+                sfxSlotStart(&gLandVent->unk48, 0x24, 0x64, &gLandVent->unk64, 0x64);
                 break;
             case 1:
             case 2:
@@ -654,7 +654,7 @@ void platAddPathPoint(Plat *plat, f32 x, f32 y, f32 z, s32 wait) {
             plat->path->stops[plat->path->numPoints]->pos.z = z;
             plat->path->numPoints = plat->path->numPoints + 1;
             if (plat->path->numPoints == 1) {
-                platPlace(plat, plat->path->stops[0], 0);
+                platPlace(plat, &plat->path->stops[0]->pos, 0);
                 plat->path->wait = wait;
                 if (plat->path->wait == 0) {
                     plat->path->wait = plat->path->wait + 1;
@@ -1081,7 +1081,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         bd = jalloc(sizeof(Backdrop), 1, "Backdrop");
         backdropLink(bd);
         landReadS32(&key, pp);
-        texFind((void **)&bd->tex, key, 1);
+        texFind(&bd->tex, key, 1);
         bd->tex->height--;
         landReadS16s(shorts, pp, 3);
         bd->offsetX = shorts[0];
@@ -1466,7 +1466,9 @@ static s32 landOpPlatMvSpn(s16 op, u8 **pp, Plat *plat) {
 }
 
 /* The smaller of two ints, in the one spelling the ROM has at both uses
- * (notes/matching/landload.md). */
+ * (notes/matching/landload.md). PR/gbi.h's MIN tests the other way round,
+ * which the ROM does not show here. */
+#undef MIN
 #define MIN(a, b) ((a) > (b) ? (b) : (a))
 
 /* Three script opcodes that each make a row of platforms, one "Plat_Plane"
@@ -1724,7 +1726,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
             gLandBuzzer->unk74.x *= 0.5;
             gLandBuzzer->unk74.y *= 0.5;
             gLandBuzzer->unk74.z *= 0.5;
-            sfxSlotStart(gLandBuzzer->unk58, 0x3C, 0x64, &gLandBuzzer->unk74, 0x80);
+            sfxSlotStart(&gLandBuzzer->unk58, 0x3C, 0x64, &gLandBuzzer->unk74, 0x80);
             gLandBuzzer->unk30 = 1;
         }
         gLandBuzzer->unk31 = 1;
@@ -1741,7 +1743,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
                 gLandBuzzer->unk31 = 1;
             } else {
                 gLandBuzzer->unk31 = 0;
-                sfxSlotStop(gLandBuzzer->unk58);
+                sfxSlotStop(&gLandBuzzer->unk58);
             }
             gLandBuzzer->unk4C = gLandBuzzer->unk34[0];
         }
@@ -1914,7 +1916,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
                 plat->rest->camPos.y = 195.0f;
             }
             plat->rest->camPos.z = 169.0f;
-            vec3RotateY(&plat->rest->camPos.x, &plat->rest->camPos.x, plat->rest->facing);
+            vec3RotateY(&plat->rest->camPos, &plat->rest->camPos, plat->rest->facing);
             plat->rest->camPos.x += plat->act.pos.x;
             plat->rest->camPos.y += plat->act.pos.y;
             plat->rest->camPos.z += plat->act.pos.z;

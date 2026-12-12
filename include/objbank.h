@@ -112,14 +112,7 @@ struct S1 {
     s32 unk14;
     s32 unk18;
     s32 unk1C;
-    s32 *unk20;
-};
-
-/* S3: one definition for 2 files (8014F400, 80150110). The text is src/game/objbank.c's. */
-struct S3 {
-    s8  pad00[0x1C];
-    s32 unk1C;
-    s32 unk20;
+    Texture **unk20;
 };
 
 /* Unk80151EC0: one definition for 2 files (8014F400, 80150110). The text is src/game/objbank.c's. */
@@ -173,8 +166,9 @@ void objBankLoad(s32 bank);
 void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose);
 u8 *loadLandscape(s32 count);
 u8 *loadRecord(s32 count);
-void stopDrawing(s32 requester);
-void startDrawing(s32 requester);
+void texLoad(Texture *tex);
+void stopDrawing(char *requester);
+void startDrawing(char *requester);
 
 extern u8 D_801EC879;
 extern s32 gOftcCount;

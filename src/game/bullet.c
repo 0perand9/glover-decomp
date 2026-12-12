@@ -70,6 +70,9 @@ extern Unk801F1B24 gPclTex[];
 /* The particle kinds' sprite descriptions (src/game/particle.c). */
 extern WidgetDesc gPclSprites[];
 
+extern f32 sinf(f32);
+extern f32 cosf(f32);
+
 /* The kinds' per-frame and on-hit routines, defined below. */
 static void bulletBoltEnd(Actor *b);
 static void bulletGball25End(Actor *b);
@@ -931,7 +934,7 @@ static void bulletSnowballEnd(Actor *b) {
         playerRelease(1);
         blk = &D_80290300;
         gCamera.follow = &blk->unk00C;
-        gCamera.lead = blk->unk030;
+        gCamera.lead = &blk->unk030;
         blk->flags = blk->flags & ~0x4000;
         playerDamage(2, 1);
     }

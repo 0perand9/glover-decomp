@@ -126,7 +126,7 @@ static float sViewFovStep = 1.0f;
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void guTranslate(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u8 D_802B0D40[];
-extern s32 gIdleThread;
+extern OSThread gIdleThread;
 extern s32 osPiRawReadIo(u32 devAddr, u32 *data);
 extern u8 gDepthBuffer[];
 
@@ -137,7 +137,7 @@ typedef struct {
     /* 0x00 */ s32   next;
     /* 0x04 */ s32   state;
     /* 0x08 */ s32   flags;
-    /* 0x0C */ s32   framebuffer;
+    /* 0x0C */ u16  *framebuffer;
     /* 0x10 */ s32   type;
     /* 0x14 */ s32   taskFlags;
     /* 0x18 */ void *ucodeBoot;
@@ -174,8 +174,6 @@ extern LevelBest gBestTimes[];
 extern void memcpy(u8 *dst, u8 *src, s32 len);
 extern s32 gFrameStartCount;
 extern s32  osGetCount(void);
-extern void osContStartReadData(s32 *arg0);
-extern void osContGetReadData(s32 *arg0);
 
 extern f32  sqrtf(f32);
 extern TextEntry *gCheatText;
@@ -210,7 +208,7 @@ extern Gfx   gGfxFifo[];
 extern void osCreatePiManager(s32 arg0, void *arg1, void *arg2, s32 arg3);
 extern u8 gPiMgrMesgQ;
 extern u8 gPiMgrMesgBuf;
-extern u8 gMainThread;
+extern OSThread gMainThread;
 extern OSMesg D_802586EC;
 extern OSMesgQueue D_80201C40;
 extern OSMesg D_80258EF8;
@@ -235,10 +233,10 @@ extern u8    D_802004F7;
 extern u8    D_801F6030;
 extern u8    gGfxYieldBuf;
 extern GfxFrame gGfxFrames[];
-extern u32 gFramebuffers[];
+extern u16 *gFramebuffers[];
 extern void *D_8025D0BC;
-extern u8    gFramebuffer0;
-extern u8    gFramebuffer1;
+extern u16   gFramebuffer0[];
+extern u16   gFramebuffer1[];
 extern u8  rspbootTextStart;
 extern u8  rspbootTextEnd;
 extern u8  gspF3DEX_fifoDataStart;
@@ -259,8 +257,8 @@ static void gfxClearFramebuffer(void);
 static void gfxClearZBuffer(void);
 static void gfxSendTasks(void);
 static void gameLoop(void *arg0);
-static void controllerThread(s32 arg0);
-static void graphicsThread(s32 arg0);
+static void controllerThread(void *arg0);
+static void graphicsThread(void *arg0);
 static void measureRetrace(void);
 static void mainproc(void *arg0);
 void func_8013F2E4(void);
@@ -270,7 +268,7 @@ static void levelUpdate(void);
 void debugPrint(s32 arg0) {
 }
 
-void debugCrash(s32 arg0) {
+void debugCrash(char *arg0) {
     debugPrint(sprintf(&gDebugBuf, "\n\nCRASHED %s!!!!!!!!!!!!!!!\n", arg0));
 }
 
@@ -290,7 +288,7 @@ void boot(void) {
 
 static void idleproc(void *arg0) {
     osCreatePiManager(0x96, &gPiMgrMesgQ, &gPiMgrMesgBuf, 0xC);
-    osCreateThread(&gMainThread, 3, mainproc, (void *)arg0, &gMainThread, sMainThreadPri);
+    osCreateThread(&gMainThread, 3, mainproc, arg0, &gMainThread, sMainThreadPri);
     osStartThread(&gMainThread);
     osSetThreadPri(0, 0);
     for (;;) {
@@ -911,7 +909,7 @@ void gfxCloseTask(s32 sprite, s32 flags) {
     if (gGfxTasks[sGfxTaskCount]->dataSize >= GFX_DL_MAX) {
         debugPrint(sprintf(gDebugBuf, "Overran the graphics list......."));
         return;
-        debugCrash((s32)"GFX LIST");
+        debugCrash("GFX LIST");
     }
 
     gfxTaskSetMicrocode(sGfxTaskCount, sprite);
@@ -948,13 +946,13 @@ static void gameLoop(void *arg) {
     gPadPort = padInit();
     gPadPort = padInit();
     saveQueueClear();
-    osCreateThread(gControllerThread, 6, controllerThread, arg, gControllerThread, sControllerThreadPri);
-    osStartThread(gControllerThread);
+    osCreateThread(&gControllerThread, 6, controllerThread, arg, &gControllerThread, sControllerThreadPri);
+    osStartThread(&gControllerThread);
     saveProbe();
     osCreateMesgQueue(&gGameMesgQ, gGameMesgBuf, 8);
     schedAddClient(gSched, gGameClient, &gGameMesgQ);
-    osCreateThread(gGraphicsThread, 4, graphicsThread, arg, gGraphicsThread, sGraphicsThreadPri);
-    osStartThread(gGraphicsThread);
+    osCreateThread(&gGraphicsThread, 4, graphicsThread, arg, &gGraphicsThread, sGraphicsThreadPri);
+    osStartThread(&gGraphicsThread);
     gScreenTick = 0;
     gCheatsOn = 0;
 
@@ -985,7 +983,7 @@ static void gameLoop(void *arg) {
     gGameState[0].mode = GAME_MODE_MENU;
 
     while (1) {
-        osRecvMesg(&gGameMesgQ, &msg, OS_MESG_BLOCK);
+        osRecvMesg(&gGameMesgQ, (OSMesg *)&msg, OS_MESG_BLOCK);
         textQueueReap();
 
         if (msg->code == SCHED_FRAME_MSG) {
@@ -1059,7 +1057,7 @@ static void gameLoop(void *arg) {
     }
 }
 
-static void controllerThread(s32 arg0) {
+static void controllerThread(void *arg0) {
     OSMesgQueue mq;
     OSMesg mesgBuf[8];
     u8 client[8];
@@ -1071,14 +1069,14 @@ static void controllerThread(s32 arg0) {
 
     while (1) {
         if (sControllerBusy == 0) {
-            osRecvMesg(&mq, &msg, OS_MESG_BLOCK);
+            osRecvMesg(&mq, (OSMesg *)&msg, OS_MESG_BLOCK);
             if (*msg == SCHED_FRAME_MSG) {
                 gFrameStartCount = osGetCount();
                 profNewFrame();
                 profStart(PROF_CONTROL, "CONTROL");
                 osContStartReadData(&gSiMesgQ);
                 osRecvMesg(&gSiMesgQ, NULL, OS_MESG_BLOCK);
-                osContGetReadData(&gContPads);
+                osContGetReadData(gContPads);
                 if (gDemoMode == 2) {
                     padReadDemo(gPadPort);
                 } else {
@@ -1128,14 +1126,14 @@ static void controllerThread(s32 arg0) {
     }
 }
 
-static void graphicsThread(s32 arg0) {
+static void graphicsThread(void *arg0) {
     s32 dlLen = 0;
     s16 *msg = NULL;
     f32 moved;
     f32 jumpDistSq;
 
     while (1) {
-        osRecvMesg(&gGfxMesgQ, &msg, OS_MESG_BLOCK);
+        osRecvMesg(&gGfxMesgQ, (OSMesg *)&msg, OS_MESG_BLOCK);
         switch (*msg) {
         case SCHED_FRAME_MSG:
             if (gGfxTasksPending == 0) {
@@ -1348,8 +1346,8 @@ static void mainproc(void *arg0) {
 
     gGfxFrame = (u8 *)&gGfxFrames[gFrameIndex];
     gGfxTasks = &gGfxTaskPtrs[gFrameIndex * GFX_TASKS];
-    gFramebuffers[0] = (u32)&gFramebuffer0;
-    gFramebuffers[1] = (u32)&gFramebuffer1;
+    gFramebuffers[0] = gFramebuffer0;
+    gFramebuffers[1] = gFramebuffer1;
     createMesgQueues();
     measureRetrace();
     crcInit();

@@ -168,7 +168,7 @@ D_80299244 = gWindList + 0x34;
 D_802997BC = gNmes + 0x0D4; /* screen.c: &gNmes[0] + 0xD4 */
 D_80299960 = gNmes + 0x278; /* game.c: gNmes[0] + 0x278 */
 D_8029999C = gNmes + 0x2B4; /* draw.c: gNmes[0] + 0x2B4 */
-D_802999E8 = gNmes + 0x300; /* levplat.c: &gNmes[1] */
+D_802999E8 = gNmes + 0x300; /* &gNmes[1]; levplat.c spells it so since 2026-12-12 */
 D_80299A40 = gNmes + 0x358; /* levplat.c: gNmes[1] + 0x58 */
 
 /* Names for records and members of gActBeh, the actor behaviours

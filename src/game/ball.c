@@ -200,19 +200,19 @@ void ballInit(void) {
         axisAngleToQuat(&gBallHitMarks[i].spin, &q);
     }
     sprintf(name, "newball2.bmp");
-    texFind((void **)&gBallTextures[BALL_KIND_NORMAL], crcString(name), 1);
+    texFind(&gBallTextures[BALL_KIND_NORMAL], crcString(name), 1);
     sprintf(name, "bowling.bmp");
-    texFind((void **)&gBallTextures[BALL_KIND_BOWLING], crcString(name), 1);
+    texFind(&gBallTextures[BALL_KIND_BOWLING], crcString(name), 1);
     sprintf(name, "power.bmp");
-    texFind((void **)&gBallTextures[BALL_KIND_POWER], crcString(name), 1);
+    texFind(&gBallTextures[BALL_KIND_POWER], crcString(name), 1);
     sprintf(name, "beach.bmp");
-    texFind((void **)&gBallTextures[BALL_KIND_BEACH], crcString(name), 1);
+    texFind(&gBallTextures[BALL_KIND_BEACH], crcString(name), 1);
     sprintf(name, "bearing.bmp");
-    texFind((void **)&gBallTextures[BALL_KIND_BEARING], crcString(name), 1);
+    texFind(&gBallTextures[BALL_KIND_BEARING], crcString(name), 1);
     sprintf(name, "snow2.bmp");
-    texFind((void **)&gBallTextures[BALL_KIND_SNOW], crcString(name), 1);
+    texFind(&gBallTextures[BALL_KIND_SNOW], crcString(name), 1);
     sprintf(name, "cball.bmp");
-    texFind((void **)&gBallTextures[BALL_KIND_CBALL], crcString(name), 1);
+    texFind(&gBallTextures[BALL_KIND_CBALL], crcString(name), 1);
     gBall.beh = gActBeh;
     gBall.damping = gBall.beh->damping;
     gBall.kind = ACTOR_KIND_BALL;
@@ -754,11 +754,11 @@ void func_801B13CC(void) {
     D_80290300.unk0A4->alphaStep = 30;
     gBall.shadow->alphaTo = 0xFF;
     gBall.shadow->alphaStep = 30;
-    playerScaleSize(D_80290300.unk0B0 + 0x74, 13.0f);
+    playerScaleSize(&D_80290300.unk0B0->spheres[0].unk1C, 13.0f);
     gPlayer.unk23 = 7;
-    if (gCamera.follow == (u8 *)&gBall.pos) {
+    if (gCamera.follow == &gBall.pos) {
         gCamera.follow = &D_80290300.unk00C;
-        gCamera.lead = D_80290300.unk030;
+        gCamera.lead = &D_80290300.unk030;
     }
     D_80290300.unk048 = D_8028FBCC;
     if (gBallState.unk160 > 0) {
@@ -989,7 +989,7 @@ void ballCarry(void) {
     switch (gPlayerActor.anim->seg) {
     case 0x10:
         gBall.spin.w *= 0.8;
-        if (gPlayerActor.anim->speed > 0.0f && nmeAnimPassed(1285.0f, (Nme *)&gPlayerActor)) {
+        if (gPlayerActor.anim->speed > 0.0f && nmeAnimPassed(1285.0f, &gPlayerActor)) {
             gBallHoldOffset = 0.0f;
             playerScaleSize(&gBallHoldTarget, (sBallHoldHeight - 3.0f) + (gBall.col->spheres[0].unk18 - gPlayerSizeScale * 9.0 / 0.05) * 0.9);
         } else if (gPlayerActor.anim->speed < 0.0f && gPlayerActor.anim->frame <= 1286.0f &&

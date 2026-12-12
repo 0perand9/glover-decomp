@@ -140,7 +140,7 @@ static void dlRelocate(u8 *dl, s32 base, Obj *node) {
     u8 *p;
     s32 t;
     s32 *pp;
-    S3 *q;
+    Texture *q;
 
     p = dl;
     for (;;) {
@@ -161,7 +161,7 @@ static void dlRelocate(u8 *dl, s32 base, Obj *node) {
                 t = *pp;
                 texFind(&q, t, 1);
                 if (q != 0) {
-                    *pp = q->unk1C;
+                    *pp = q->pixels;
                 }
                 p = p + 0x38;
                 if (node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'a' && node->name[3] == 'l' && node->name[4] == 'l' && node->name[5] == 0) {
@@ -180,7 +180,7 @@ static void dlRelocate(u8 *dl, s32 base, Obj *node) {
                 t = *pp;
                 texFind(&q, t, 1);
                 if (q != 0) {
-                    *pp = q->unk20;
+                    *pp = q->palette;
                 }
                 p = p + 0x30;
                 if (node->name[0] == 'g' && node->name[1] == 'b' && node->name[2] == 'a' && node->name[3] == 'l' && node->name[4] == 'l' && node->name[5] == 0) {
@@ -230,9 +230,9 @@ static void mdlRelocate(Obj *node, s32 base) {
                 node->unk14->unk1C = objReloc(node->unk14->unk1C, base);
             }
             if (node->unk14->unk20 != 0) {
-                node->unk14->unk20 = (s32 *) objReloc((s32) node->unk14->unk20, base);
+                node->unk14->unk20 = (Texture **) objReloc((s32) node->unk14->unk20, base);
                 for (i = 0; i < node->unk14->unk00; i++) {
-                    texFind(&node->unk14->unk20[i], node->unk14->unk20[i], 1);
+                    texFind(&node->unk14->unk20[i], (s32) node->unk14->unk20[i], 1);
                 }
             }
         }
@@ -244,7 +244,7 @@ static void mdlRelocate(Obj *node, s32 base) {
     if (sp != 0) {
         node->unk2C = (MdlSpr *) objReloc((s32) node->unk2C, base);
         for (i = 0; i < node->unk28; i++) {
-            texFind(&node->unk2C[i], node->unk2C[i].unk00, 1);
+            texFind(&node->unk2C[i].unk00, (s32) node->unk2C[i].unk00, 1);
         }
     }
     sp = node->unk18;
@@ -577,8 +577,7 @@ void objBankLoad(s32 bank) {
         sprintf(D_802846F8, "TITLE_BANK");
         break;
     default:
-        debugPrint(sprintf(gDebugBuf, "ERROR: no object bank specified....
-"));
+        debugPrint(sprintf(gDebugBuf, "ERROR: no object bank specified....\n"));
         for (;;) {
         }
         break;
@@ -587,11 +586,9 @@ void objBankLoad(s32 bank) {
     sp10 = jalloc(DMAGetSize(sp14, sp18), 0, "ObjBank");
     DMAMemory(sp10, sp14, sp18);
     if (sp10 != 0) {
-        debugPrint(sprintf(gDebugBuf, "Loaded object bank %s (size %d)
-", D_802846F8, sp1C));
+        debugPrint(sprintf(gDebugBuf, "Loaded object bank %s (size %d)\n", D_802846F8, sp1C));
     } else {
-        debugPrint(sprintf(gDebugBuf, "Unable to load object bank %s
-", D_802846F8));
+        debugPrint(sprintf(gDebugBuf, "Unable to load object bank %s\n", D_802846F8));
         return;
     }
     for (;;) {
@@ -600,8 +597,7 @@ void objBankLoad(s32 bank) {
         }
     }
     if (i >= OBJ_BANK_SLOTS) {
-        debugPrint(sprintf(gDebugBuf, "ERROR:too many object banks
-"));
+        debugPrint(sprintf(gDebugBuf, "ERROR:too many object banks\n"));
         return;
     }
     gObjBanks[i].data = (void *)sp10;
@@ -1239,7 +1235,7 @@ void texLoad(Texture *tex) {
 
 /* Ask the graphics thread to stop drawing and wait until it has; `requester`
  * names the caller in the message. */
-void stopDrawing(s32 requester) {
+void stopDrawing(char *requester) {
     if (gDrawRequest == 1) {
         debugPrint(sprintf(gDebugBuf, "Stop Drawing Requested from '%s'\n", requester));
     }
@@ -1253,7 +1249,7 @@ void stopDrawing(s32 requester) {
 }
 
 /* Ask the graphics thread to draw again and wait until it does. */
-void startDrawing(s32 requester) {
+void startDrawing(char *requester) {
     if (gDrawRequest == 0) {
         debugPrint(sprintf(gDebugBuf, "Start Drawing Requested from '%s'\n", requester));
     }

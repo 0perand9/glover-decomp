@@ -452,7 +452,7 @@ static void carnivalBossUpdate(void) {
         vec3RotateY(&dir, &dir, p->spin->turn.y);
         vecXZSub(&push, &dir, &gBall.pos);
         VEC_SCALE_XZ(&push, VEC_LEN_XZ(&gBall.pos) / 300.0f);
-        velAddPush(&gBall.vel, &push);
+        velAddPush(&gBall.vel.x, &push.x);
     }
     if (gCameos.head.next->frame == 0) {
         sBossCamFollow = gPlayerActor.pos;
@@ -541,7 +541,7 @@ static void carnivalBossUpdate(void) {
                 objFind(&gBossWeapon.model, crcString("boxingg.ndo"), 0, 0);
                 animReset(&gBossWeapon);
                 gBossWeapon.col->sphereCount = 2;
-                mdlFindNode(gBossWeapon.model->root, crcString("bglvh"))->hit = &gBossWeapon.col->spheres[1].unk00;
+                mdlFindNode(gBossWeapon.model->root, crcString("bglvh"))->hit = &gBossWeapon.col->spheres[1];
                 gBossWeapon.col->spheres[1].flags = HIT_IGNORE_WORLD | HIT_ABSOLUTE;
                 gBossWeapon.col->spheres[1].unk1C = gBossWeapon.col->spheres[1].unk18 = 20.0f;
                 gBossWeapon.pos = gBall.col->plats[2]->act.pos;
@@ -758,7 +758,7 @@ static void fearBossUpdate(void) {
     f32 best;
     Vec3f at;
     Vec3f point;
-    void *handsTex;
+    Texture *handsTex;
 
     if (gModeFrames == 0) {
         sFearDeathTimer = 0;
@@ -1382,7 +1382,7 @@ static void spaceBoss2Update(void) {
         sSpaceAngles[0] = sSpaceAngles[1] = sSpaceAngles[2] = 0.0f;
         sSpaceAngles[0] = sSpacePitchStart;
         sSpaceAngles[1] = 6.2831855f;
-        memZero((u8 *)&sSpaceSight, sizeof(Spr));
+        memZero(&sSpaceSight, sizeof(Spr));
         sSpaceSightTarget = 0;
         for (i = 1; i < 6; i++) {
             if (i != 3) {

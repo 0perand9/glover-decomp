@@ -46,6 +46,7 @@ extern Level     gLevels[];
 extern LevelBest gBestTimes[];
 extern u8  gFramebuffer0[];
 extern u8  gFramebuffer1[];
+extern f32 sinf(f32);
 /* THIS OBJECT'S DATA, defined here (notes/data/namescr.md).
  *
  * .data, vram 0x801E66C0..0x801E6730, in the ROM's order: 16-aligned behind

@@ -2956,7 +2956,7 @@ static void playerStateUpdate(void) {
             /* inside the speed test: ROM 0x8016EBA0 `bc1f` goes to the tail,
              * not to the unk000 test at 0x8016ECDC */
             if (gPlayerActor.col->planes[0] != NULL) {
-                vec3AddScaled(&vec, &gPlayerActor.pos, gPlayerActor.col->planes[0],
+                vec3AddScaled(&vec, &gPlayerActor.pos, &gPlayerActor.col->planes[0]->n,
                               (f32)(-gPlayerActor.radius * 0.88));
                 vec.x = vec.x + (f32)(randInt(7) - 3);
                 vec.z = vec.z + (f32)(randInt(7) - 3);
@@ -4851,10 +4851,10 @@ void playerInit(s32 reset) {
     sPlayerBlur = NULL;
     sRideBlur = NULL;
     sprintf(name, "white.bmp");
-    texFind((void **)&gGloveTex[0], crcString(name), 1);
+    texFind(&gGloveTex[0], crcString(name), 1);
     sprintf(name, "whitered.bmp");
-    texFind((void **)&gGloveTex[1], crcString(name), 1);
-    memZero((u8 *)gPlayerActor.beh, sizeof(ActBeh));
+    texFind(&gGloveTex[1], crcString(name), 1);
+    memZero(gPlayerActor.beh, sizeof(ActBeh));
     gPlayerActor.damping = 0.6f;
     gPlayerActor.beh->unk2C = 1.0f;
     gPlayerActor.beh->spinDamping = 0.8f;
@@ -4886,11 +4886,11 @@ void playerInit(s32 reset) {
         gPlayer.thought[1] = NULL;
         gPlayerActor.stats->state = PLAYER_STATE_IDLE;
         gPlayerActor.stats->prevState = PLAYER_STATE_IDLE;
-        memZero((u8 *)&gPlayer, sizeof(Player));
+        memZero(&gPlayer, sizeof(Player));
         gPlayer.unk16 = 0;
-        memZero((u8 *)&gPlayer.unk030, sizeof(Actor));
+        memZero(&gPlayer.unk030, sizeof(Actor));
         actorAllocParts(&gPlayer.unk030, ACTOR_PART_BEH);
-        memZero((u8 *)&gPlayer.probe, sizeof(Actor));
+        memZero(&gPlayer.probe, sizeof(Actor));
         actorAllocParts(&gPlayer.probe, ACTOR_PART_BEH | ACTOR_PART_COL);
         gPlayer.probe.col->spheres[0].unk1C = gPlayer.probe.col->spheres[0].unk18 = 10.0f;
         gPlayer.probe.radius = 10.0f;
@@ -5331,7 +5331,7 @@ static void playerThoughtBubble(void *widget) {
             gPlayer.thought[i]->offsetX = -0xE;
             gPlayer.thought[i]->offsetY = -0x15;
         } else {
-            texFind((void **)&gPlayer.thought[i]->pic, crcString("thought.bmp"), 1);
+            texFind(&gPlayer.thought[i]->pic, crcString("thought.bmp"), 1);
             gPlayer.thought[i]->offsetX = -gPlayer.thought[i]->pic->width / 2;
             gPlayer.thought[i]->offsetY = -gPlayer.thought[i]->pic->height / 2;
         }

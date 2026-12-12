@@ -95,7 +95,6 @@ typedef struct Prim Prim;
 typedef struct Backdrop Backdrop;
 typedef struct ListC ListC;
 typedef struct S1 S1;
-typedef struct S3 S3;
 typedef struct Song Song;
 typedef struct Unk80152220 Unk80152220;
 typedef struct CreditLine CreditLine;

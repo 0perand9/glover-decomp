@@ -57,7 +57,6 @@ extern Gfx *gDisplayListHead;
 
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern void texLoad(Texture *arg0);
 static void ribbonDraw(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f32 scale, f32 width);
 
 f32 sqrtf(f32 x);
