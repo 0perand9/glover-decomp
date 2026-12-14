@@ -29,10 +29,11 @@ LINKER_DEBRIS   := src/linker_debris.s
 UNOWNED_BSS     := src/bss_unowned.s
 BASEROM_SHA1 := 270be17b3c8da9b88a7b99c2a545b0bce16837f4
 
-# Toolchain: MIPS binutils, under the prefix Nix (mips-unknown-linux-gnu-) or
-# Debian/Ubuntu's binutils-mips-linux-gnu (mips-linux-gnu-) installs. Set
+# Toolchain: MIPS binutils, under whichever prefix the distribution installs
+# them: Nix mips-unknown-linux-gnu-, Debian/Ubuntu and Arch (AUR)
+# mips-linux-gnu-, openSUSE mips-suse-linux-, Fedora mips64-linux-gnu-. Set
 # CROSS= to use another.
-CROSS   ?= $(firstword $(foreach p,mips-unknown-linux-gnu- mips-linux-gnu-,$(if $(shell command -v $(p)as 2>/dev/null),$(p))) mips-linux-gnu-)
+CROSS   ?= $(firstword $(foreach p,mips-unknown-linux-gnu- mips-linux-gnu- mips-suse-linux- mips64-linux-gnu-,$(if $(shell command -v $(p)as 2>/dev/null),$(p))) mips-linux-gnu-)
 AS      := $(CROSS)as
 LD      := $(CROSS)ld
 OBJCOPY := $(CROSS)objcopy
@@ -254,7 +255,11 @@ IPL3_O    := build/ipl3.o
 # objects whose commons happen to be declared smallest-alignment-first. See
 # notes/history/IO_REST_NOTES.md for io/leodiskinit.c, the one carved object where the
 # two orders disagree.
-LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(SYM_SCRIPTS),-T $(f)) \
+#
+# -m elf32btsmip names the output format (32-bit big-endian MIPS, o32). It is
+# the default of every mips-*-linux-gnu ld, so it changes nothing there; a
+# mips64 ld (Fedora's) defaults to the 64-bit ABI and refuses o32 objects.
+LDFLAGS := -m elf32btsmip -T $(LDSCRIPT) $(foreach f,$(SYM_SCRIPTS),-T $(f)) \
            -G 0 --sort-common=ascending \
            --no-check-sections --accept-unknown-input-arch \
            -Map $(MAP)

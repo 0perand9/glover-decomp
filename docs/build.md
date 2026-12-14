@@ -15,7 +15,9 @@ You need:
   directory. It is never committed.
 - **Linux x86-64** with make, Python 3, a C preprocessor, MIPS binutils and
   armips: from Nix ([`../shell.nix`](../shell.nix)) or the distribution's
-  packages (the README lists them for Debian and Ubuntu).
+  packages (the README lists them for Debian/Ubuntu, Fedora, openSUSE and
+  Arch). Windows builds in WSL2; macOS, or anything else, in the container
+  of [`../Dockerfile`](../Dockerfile).
 - **The period compilers and their runner**, which are not in the
   repository: `make setup` fetches SN Systems GCC 2.7.2 build 0001 into
   `tools/sn272/`, IDO 7.1 into `tools/ido/` and wibo into `tools/bin/`, each

@@ -12,7 +12,7 @@ FLAGS=${*:--O2}
 CC1=${CC1:-tools/sn272/cc1-sn0001}
 # Python and MIPS binutils as the Makefile finds them.
 PY=${PYTHON:-$(for p in .venv/bin/python ../.venv/bin/python python3; do command -v "$p" && break; done)}
-CROSS=${CROSS:-$(for p in mips-unknown-linux-gnu- mips-linux-gnu-; do command -v "${p}as" >/dev/null && { echo "$p"; break; }; done)}
+CROSS=${CROSS:-$(for p in mips-unknown-linux-gnu- mips-linux-gnu- mips-suse-linux- mips64-linux-gnu-; do command -v "${p}as" >/dev/null && { echo "$p"; break; }; done)}
 # Assembler optimisation level. Most TUs assemble at -O1, but not all -- the
 # Makefile sets it per TU and src/sprite.c needs -O2. It matters here because
 # gas -O2 splits a macro (e.g. the lui+sw of a store to a global) so the second

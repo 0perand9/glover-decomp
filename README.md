@@ -81,40 +81,67 @@ their owners and are not in this repository.
 
 ## Building
 
-Linux x86-64. Put `baserom.z64`, your dump of Glover (USA), sha1
-`270be17b3c8da9b88a7b99c2a545b0bce16837f4`, in the top directory, then set up
-one of the two ways below.
-
-**Debian / Ubuntu** (tested on Ubuntu 24.04):
+Put `baserom.z64`, your dump of Glover (USA), sha1
+`270be17b3c8da9b88a7b99c2a545b0bce16837f4`, in the top directory. Then
+install the tools for your system (below), and:
 
 ```sh
-sudo apt install make python3 python3-venv cpp binutils-mips-linux-gnu git cmake g++
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-make setup
-```
-
-Other distributions need the same things: make, Python 3, a C preprocessor,
-MIPS binutils (`mips-linux-gnu-` or `mips-unknown-linux-gnu-`; set `CROSS=`
-for another prefix), and either armips or git, cmake and a C++ compiler to
-build it.
-
-**Nix:**
-
-```sh
-nix-shell       # MIPS binutils, make, Python 3, armips, patchelf
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-make setup
-```
-
-Then, either way:
-
-```sh
+make setup      # once: fetches the period compilers (see below)
 make            # first run: extracts the assets and the IPL3 from baserom.z64
 make verify     # "OK  build matches baserom byte-for-byte"
 ```
 
 A clean build takes about 10 seconds. `make split` is not needed to build.
+
+The build runs on Linux x86-64; Windows and macOS use WSL2 or a container.
+Each setup below was tested from scratch to a byte-identical ROM, except
+where it says otherwise.
+
+### Linux
+
+| distribution | install | tested on |
+|---|---|---|
+| Debian, Ubuntu | `sudo apt install make python3 python3-venv cpp binutils-mips-linux-gnu git cmake g++` | Ubuntu 24.04 |
+| Fedora | `sudo dnf install make python3 cpp binutils-mips64-linux-gnu git cmake gcc-c++` | Fedora 43 |
+| openSUSE | `sudo zypper install make python3 cpp cross-mips-binutils git cmake gcc-c++` | Tumbleweed |
+| Arch | `sudo pacman -S --needed base-devel git cmake python`, then `mips-linux-gnu-binutils` from the AUR (`yay -S mips-linux-gnu-binutils`, or `makepkg -si` in its AUR checkout) | Arch, 2026-12 |
+| Nix, NixOS | `nix-shell` (`shell.nix`: MIPS binutils, make, Python 3, armips, patchelf) | NixOS |
+
+Anything else needs the same things: make, Python 3 with venv, a C
+preprocessor, GNU binutils for MIPS (the Makefile finds the
+`mips-linux-gnu-`, `mips-unknown-linux-gnu-`, `mips-suse-linux-` and
+`mips64-linux-gnu-` prefixes; set `CROSS=` for another), and either armips or
+git, cmake and a C++ compiler to build it. Or use the container below.
+
+### Windows
+
+Use WSL2 with Ubuntu. In PowerShell: `wsl --install -d Ubuntu`, then, in the
+Ubuntu shell, follow Debian/Ubuntu above. Clone into the Linux file system
+(`~/glover`), not under `/mnt/c/`, which is many times slower and loses file
+permissions. (Not tested here; WSL's Ubuntu is the same Ubuntu.) Without
+WSL, use the container below with Docker Desktop.
+
+### macOS, or any system with Docker
+
+`Dockerfile` is a build environment with everything installed, for any host
+that runs Linux x86-64 containers. The checkout is mounted into it, so the
+output lands in `build/` as usual:
+
+```sh
+docker build --platform linux/amd64 -t glover-build .
+docker run --rm -it --platform linux/amd64 -v "$PWD:/glover" glover-build make setup
+docker run --rm -it --platform linux/amd64 -v "$PWD:/glover" glover-build make
+docker run --rm -it --platform linux/amd64 -v "$PWD:/glover" glover-build make verify
+```
+
+The Python packages are in the image, so skip the `.venv` steps. On Linux,
+add `--user "$(id -u):$(id -g)"` so the files it writes are yours. Tested
+with Docker on Linux; on Apple Silicon, Docker runs the x86-64 image under
+emulation, which should work but is untested and slower.
+
+### What `make setup` fetches
 
 `make setup` (`tools/setup_toolchain.py`) fetches what is not in the
 repository, each from its public release and checked against a pinned hash:
@@ -124,13 +151,15 @@ repository, each from its public release and checked against a pinned hash:
 | SN Systems GCC 2.7.2 build 0001, as published by decomp.me | `tools/sn272/n64_sn272_0001/` | the game and the SDK libraries (see *Compiler*) |
 | IDO 7.1, statically recompiled (decompals/ido-static-recomp) | `tools/ido/` | the three IDO-built audio objects at `0x801BF800` |
 | wibo (decompals/wibo) | `tools/bin/wibo` | running the Windows compiler; Wine also works |
-| armips v0.11.0, built from source, only if none is installed | `tools/bin/armips` | the RSP microcode |
+| armips, built from a pinned source commit, only if none is installed | `tools/bin/armips` | the RSP microcode |
 
 It leaves what is already there alone, so it is safe to re-run. On NixOS it
 also points the IDO binaries at the Nix loader (`tools/patch_ido.sh`). The
 Python packages are only needed for `make verify`'s layout check, `make
 split` and the development tools; the Makefile uses `.venv/` in the checkout,
 or one beside it, or else `python3`.
+
+### What the build is made of
 
 Like the original, the game is linked against libraries. Each is its own
 component under `lib/`, with its own build file and archive

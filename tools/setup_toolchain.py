@@ -13,7 +13,7 @@ release it is published in and checked against a pinned SHA-256:
                                runs cc1n64.exe (Wine works too; see
                                tools/sn272/cc1-sn0001)
   tools/bin/armips             only when no armips is on PATH: built from the
-                               v0.11.0 source (needs git, cmake, a C++ compiler)
+                               pinned source (needs git, cmake, a C++ compiler)
 
 Anything already present and correct is left alone, so this is safe to
 re-run. An existing tools/ido/ is kept whatever its hash (a local build or a
@@ -54,7 +54,10 @@ BIN_DIR = os.path.join(ROOT, "tools", "bin")
 WIBO = os.path.join(BIN_DIR, "wibo")
 
 ARMIPS_GIT = "https://github.com/Kingcom/armips.git"
-ARMIPS_TAG = "v0.11.0"
+# The master of 2026-08-01. The release, v0.11.0 (2019), no longer builds with
+# CMake 4 or current GCC; this commit does, and assembles the microcode to the
+# same bytes (make verify).
+ARMIPS_COMMIT = "62adab4ef30da765f5cf22a451eb08a59c54dc8b"
 ARMIPS = os.path.join(BIN_DIR, "armips")
 
 
@@ -142,19 +145,19 @@ def setup_armips():
     missing = [t for t in ("git", "cmake", "c++") if not shutil.which(t)]
     if missing:
         print(f"MISSING armips: install it, or install {', '.join(missing)} and re-run "
-              f"to build {ARMIPS_TAG} from source")
+              "to build it from source")
         return False
-    print(f"build {rel(ARMIPS)} (armips {ARMIPS_TAG} from source)")
+    print(f"build {rel(ARMIPS)} (armips {ARMIPS_COMMIT[:10]} from source)")
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, "armips")
         build = os.path.join(src, "build")
-        # v0.11.0 uses std::numeric_limits without <limits>, which GCC 13 and
-        # later no longer include by way of other headers.
+        git = ["git", "-C", src]
         steps = [
-            ["git", "clone", "--quiet", "--depth", "1", "--branch", ARMIPS_TAG,
-             "--recurse-submodules", "--shallow-submodules", ARMIPS_GIT, src],
-            ["cmake", "-S", src, "-B", build, "-DCMAKE_BUILD_TYPE=Release",
-             "-DCMAKE_CXX_FLAGS=-include limits"],
+            ["git", "init", "--quiet", src],
+            git + ["fetch", "--quiet", "--depth", "1", ARMIPS_GIT, ARMIPS_COMMIT],
+            git + ["checkout", "--quiet", "FETCH_HEAD"],
+            git + ["submodule", "--quiet", "update", "--init", "--depth", "1", "--recursive"],
+            ["cmake", "-S", src, "-B", build, "-DCMAKE_BUILD_TYPE=Release"],
             ["cmake", "--build", build, "--parallel", str(os.cpu_count() or 1)],
         ]
         for cmd in steps:
@@ -175,7 +178,8 @@ def main():
 
     if sys.platform != "linux" or platform.machine() not in ("x86_64", "AMD64"):
         sys.exit(f"setup: Linux x86-64 only (this is {sys.platform} {platform.machine()}); "
-                 "the wibo and IDO releases are built for it")
+                 "the wibo and IDO releases are built for it. On Windows use WSL2, "
+                 "elsewhere the container in Dockerfile (README.md, \"Building\")")
 
     setup_sn(args.force)
     setup_ido(args.force)
