@@ -1,0 +1,104 @@
+name: build
+
+# Two jobs. `objects` needs no ROM: it compiles every C object with the period
+# compilers and checks each against notes/reconcile/objcheck.baseline, the
+# digest of a verified build, so any change that moves a byte of any function
+# fails here. `rom` links the ROM and runs `make verify`, but only when the
+# repository has a BASEROM_URL secret (a URL your dump of the game can be
+# fetched from, checked against its sha1). The ROM is never committed,
+# printed or uploaded; pull requests from forks get no secrets, so for them
+# `rom` reports that it was skipped.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  objects:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install MIPS binutils, and cmake for armips
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends binutils-mips-linux-gnu cmake g++
+
+      - name: Cache the toolchain
+        uses: actions/cache@v6
+        with:
+          path: |
+            tools/sn272/n64_sn272_0001
+            tools/ido
+            tools/bin
+          key: toolchain-${{ runner.os }}-${{ hashFiles('tools/setup_toolchain.py') }}
+
+      - name: Fetch the toolchain
+        run: make setup
+
+      - name: Compile every C object and compare with the baseline
+        run: make -j"$(nproc)" objcheck
+
+      - name: Preserved near-miss candidates carry a body
+        run: python3 tools/check_candidates.py
+
+  rom:
+    runs-on: ubuntu-24.04
+    env:
+      BASEROM_URL: ${{ secrets.BASEROM_URL }}
+    steps:
+      - name: Is there a ROM to build against?
+        id: rom
+        run: |
+          if [ -n "$BASEROM_URL" ]; then
+            echo "have=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "have=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No BASEROM_URL secret (or a pull request from a fork): the ROM build and make verify are skipped."
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.rom.outputs.have == 'true'
+
+      - name: Install MIPS binutils, and cmake for armips
+        if: steps.rom.outputs.have == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends binutils-mips-linux-gnu cmake g++
+
+      - name: Cache the toolchain
+        if: steps.rom.outputs.have == 'true'
+        uses: actions/cache@v6
+        with:
+          path: |
+            tools/sn272/n64_sn272_0001
+            tools/ido
+            tools/bin
+          key: toolchain-${{ runner.os }}-${{ hashFiles('tools/setup_toolchain.py') }}
+
+      - name: Fetch the toolchain and the Python packages
+        if: steps.rom.outputs.have == 'true'
+        run: |
+          make setup
+          python3 -m venv .venv
+          .venv/bin/pip install -q -r requirements.txt
+
+      - name: Fetch the ROM
+        if: steps.rom.outputs.have == 'true'
+        run: |
+          curl -fsSL --retry 3 -o baserom.z64 "$BASEROM_URL"
+          echo "270be17b3c8da9b88a7b99c2a545b0bce16837f4  baserom.z64" | sha1sum -c --quiet
+
+      - name: Build
+        if: steps.rom.outputs.have == 'true'
+        run: make -j"$(nproc)"
+
+      - name: make verify
+        if: steps.rom.outputs.have == 'true'
+        run: |
+          make verify | tee verify.log
+          { echo '```'; sed -n '/decompilation progress/,$p' verify.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

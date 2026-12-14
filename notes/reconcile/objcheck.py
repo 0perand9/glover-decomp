@@ -11,7 +11,9 @@ proves it per object, and names the function that changed.
     python notes/reconcile/objcheck.py save      (only from a tree `make verify` has passed)
 
 The baseline, notes/reconcile/objcheck.baseline, is a digest of every C object
-of a verified build. What is compared is each section AS THE LINKER WILL WRITE
+of a verified build. `save` also writes notes/reconcile/objcheck.linked, the
+addresses that build's link gave the names only a link defines, so `check`
+works without a linked build/glover.elf (CI, which has no ROM to link with). What is compared is each section AS THE LINKER WILL WRITE
 IT: every relocation is applied here, with the address the symbol has in the
 ROM (taken from its name, D_8029030C, or from linker_scripts/), so the digest
 is of the bytes that reach the ROM. `check` fails on any difference in those
@@ -49,6 +51,9 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BASELINE = os.path.join(ROOT, "notes", "reconcile", "objcheck.baseline")
+# The addresses the baseline's link gave the names only a link defines
+# (linked_symbols), for a check with no linked ELF to read them from.
+LINKED = os.path.join(ROOT, "notes", "reconcile", "objcheck.linked")
 SKIP = {".symtab", ".strtab", ".shstrtab",
         # IDO's debug section (the three IDO audio objects). It differs from
         # build to build, in size too, and the link discards it.
@@ -109,20 +114,19 @@ def address(name):
                     _ADDR[n] = v
         # Last: the RSP microcode's SDK names (rspbootTextEnd, aspMainDataStart,
         # ...), which build/lib/ucode/*.o define rather than a linker_scripts line
-        # (Makefile). Their address is the one the link gave them, so this
-        # needs a linked build/glover.elf. Only those names: anything else
-        # still unknown is reported as before.
-        rsp = set()
-        for o in glob.glob(os.path.join(ROOT, "build", "lib", "ucode", "*.o")):
-            rsp |= set(elf_symbols(o))
-        # ... and the names the assembly objects define (src/**/*.s: sqrtf in
-        # src/libultra/gu/sqrtf.s), which no linker_scripts line gives either
-        for d in ("src", "lib"):
-            for o in glob.glob(os.path.join(ROOT, "build", d, "**", "*.s.o"), recursive=True):
-                rsp |= set(elf_symbols(o))
-        for n, v in elf_symbols(os.path.join(ROOT, "build", "glover.elf")).items():
-            if n in rsp:
-                _ADDR.setdefault(n, v)
+        # (Makefile), and the names the assembly objects define. Their address
+        # is the one the link gave them: from build/glover.elf when there is
+        # one, else as `save` recorded them from a verified link (CI has no ROM,
+        # so no link). Only those names: anything else still unknown is
+        # reported as before.
+        linked = linked_symbols()
+        if not linked:
+            try:
+                linked = {n: int(v, 16) for n, v in json.load(open(LINKED)).items()}
+            except OSError:
+                linked = {}
+        for n, v in linked.items():
+            _ADDR.setdefault(n, v)
         # Aliases written by name in the linker scripts (`func_801C4030 =
         # sqrtf;`, `gX = gY + 0x34;`): resolved once their right side is known.
         alias = []
@@ -137,6 +141,21 @@ def address(name):
                     _ADDR[a] = _ADDR[b] + off
                     _ADDR.setdefault(canonical(a), _ADDR[a])
     return _ADDR.get(name)
+
+
+def linked_symbols():
+    """name -> address in build/glover.elf, for the names the microcode objects
+    (build/lib/ucode/*.o) and the assembly objects (src/**/*.s: sqrtf in
+    lib/libultra/src/gu/sqrtf.s) define, which no linker_scripts line gives.
+    Empty when there is no linked ELF."""
+    names = set()
+    for o in glob.glob(os.path.join(ROOT, "build", "lib", "ucode", "*.o")):
+        names |= set(elf_symbols(o))
+    for d in ("src", "lib"):
+        for o in glob.glob(os.path.join(ROOT, "build", d, "**", "*.s.o"), recursive=True):
+            names |= set(elf_symbols(o))
+    return {n: v for n, v in elf_symbols(os.path.join(ROOT, "build", "glover.elf")).items()
+            if n in names and not n.startswith(".L")}
 
 
 def elf_symbols(path):
@@ -297,9 +316,15 @@ def slim(dg):
 
 
 def save():
+    linked = linked_symbols()
+    if not linked:
+        raise SystemExit("objcheck: save needs the linked build/glover.elf of a verified build")
     data = {o: slim(digest(os.path.join(ROOT, o))) for o in objects()}
     with open(BASELINE, "w") as f:
         json.dump(data, f, indent=0, sort_keys=True)
+        f.write("\n")
+    with open(LINKED, "w") as f:
+        json.dump({n: "%08X" % v for n, v in linked.items()}, f, indent=0, sort_keys=True)
         f.write("\n")
     print("objcheck: baseline of %d objects written to %s" % (len(data), os.path.relpath(BASELINE, ROOT)))
 

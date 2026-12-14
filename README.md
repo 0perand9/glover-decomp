@@ -211,6 +211,25 @@ set `DEMOTEST_CORE` to a `mupen64plus_next_libretro.so` (RetroArch's, for
 example), and record the references with the same core you test with. This
 has only been run with the nixpkgs core.
 
+### Continuous integration
+
+`.github/workflows/build.yml` runs on every push and pull request:
+
+- **`objects`**, with no ROM: `make setup`, then `make objcheck`, which
+  compiles every C object with the period compilers and checks each against
+  `notes/reconcile/objcheck.baseline`, the digest of a verified build. Any
+  change that moves a byte of any function fails here, by object and
+  function. It also runs `tools/check_candidates.py`.
+- **`rom`**: the full build and `make verify`, only when the repository has
+  a `BASEROM_URL` secret, a URL the workflow can download your dump from (it
+  checks the sha1 before using it). Without one, and always for pull
+  requests from forks, which get no secrets, it reports that it skipped. The
+  ROM is never committed, printed or uploaded.
+
+After a change that is meant to move bytes (and that `make verify` has
+accepted), run `python notes/reconcile/objcheck.py save` and commit the two files it
+writes (`objcheck.baseline` and `objcheck.linked`) with the change.
+
 ## The contract
 
 Two rules govern every change, and the second is the one people
