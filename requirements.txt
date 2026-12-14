@@ -1,0 +1,9 @@
+# Python packages for the development tools: splat (`make split`, and the
+# layout check `make verify` runs), the disassembly helpers and the
+# pycparser-based header tools. The build itself needs only the standard
+# library.
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+splat64[mips]==0.50.0
+spimdisasm==1.42.4
+rabbitizer==1.16.2
+pycparser==3.0

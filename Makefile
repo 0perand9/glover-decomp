@@ -29,8 +29,10 @@ LINKER_DEBRIS   := src/linker_debris.s
 UNOWNED_BSS     := src/bss_unowned.s
 BASEROM_SHA1 := 270be17b3c8da9b88a7b99c2a545b0bce16837f4
 
-# Toolchain. Override CROSS= if you have your own mips binutils on PATH.
-CROSS   ?= mips-unknown-linux-gnu-
+# Toolchain: MIPS binutils, under the prefix Nix (mips-unknown-linux-gnu-) or
+# Debian/Ubuntu's binutils-mips-linux-gnu (mips-linux-gnu-) installs. Set
+# CROSS= to use another.
+CROSS   ?= $(firstword $(foreach p,mips-unknown-linux-gnu- mips-linux-gnu-,$(if $(shell command -v $(p)as 2>/dev/null),$(p))) mips-linux-gnu-)
 AS      := $(CROSS)as
 LD      := $(CROSS)ld
 OBJCOPY := $(CROSS)objcopy
@@ -38,22 +40,17 @@ OBJDUMP := $(CROSS)objdump
 NM      := $(CROSS)nm
 AR      := $(CROSS)ar
 
-# The build needs only the standard library (the nix shell's python3 will
-# do); the development tools want the venv beside the checkout (splat etc.).
-PYTHON  ?= $(if $(wildcard ../.venv/bin/python),../.venv/bin/python,python3)
+# The build needs only the standard library; the development tools want a
+# venv with requirements.txt (splat etc.): .venv in the checkout, or one
+# beside it.
+PYTHON  ?= $(firstword $(wildcard .venv/bin/python ../.venv/bin/python) python3)
 
-# Period compiler. GCC 2.7.2.3 (1997) is what actually built this game; modern
-# GCC does not come close. Only cc1 is needed -- it emits .s and binutils takes
-# it from there.
-# Default compiler: stock GCC 2.7.2.3, built from source (tools/gcc272/README.md).
-#
-# The real compiler is SN Systems 2.7.2 build 0001 -- Glover is a UK title and SN
-# was the UK vendor toolchain. It reproduces every function stock 2.7.2 does plus
-# ones stock cannot (see the per-file override below). It is NOT the default only
-# because it is a Windows binary and its -O2 path cannot create its temp file
-# under Wine: it exits 0 having emitted just a .file directive and no code. That
-# is a limitation of running it here, not evidence the game used two compilers.
-# Note SN build 0006 is not equivalent to 0001 and matches strictly worse.
+# Period compiler: SN Systems 2.7.2 build 0001, a Windows binary that the
+# wrapper runs under wibo or Wine (README.md, "Compiler"; `make setup` fetches
+# it). Glover is a UK title and SN was the UK vendor toolchain; it is the only
+# compiler measured to match (stock GCC 2.7.2.3 and KMC's build miss
+# functions it gets, and SN build 0006 matches strictly worse). Only cc1 is
+# needed -- it emits .s and binutils takes it from there.
 CC1      := tools/sn272/cc1-sn0001
 # Default optimisation level. Glover was NOT built with a single global -O
 # level, so this is only a default -- see the per-file overrides below.
@@ -270,10 +267,16 @@ C_FILES   := $(shell find -L src lib -name '*.c' 2>/dev/null)
 # ':' so a member statement is not taken for a file.
 O_FILES   := $(shell grep -oE 'build/[^ ():]+\.o' $(LDSCRIPT) | awk '!seen[$$0]++')
 
-.PHONY: all split verify progress clean distclean check-tools objcheck symcheck layout-check \
+.PHONY: all setup split verify progress clean distclean check-tools objcheck symcheck layout-check \
         assets-extract assets-pack assets-verify assets-views
 
 all: $(TARGET)
+
+# The period compilers and the tools that run them, fetched from their public
+# releases and checked by hash (tools/setup_toolchain.py). Not part of `all`:
+# it touches the network, and only once.
+setup:
+	python3 tools/setup_toolchain.py
 
 # --- split -------------------------------------------------------------------
 # Also extracts the asset files if there is no dump yet (see "the asset region").
@@ -959,8 +962,10 @@ assets-verify: $(ASSET_MANIFEST)
 	$(ASSETS_TOOL) verify $(ASSET_DUMP) $(BASEROM)
 
 check-tools:
-	@command -v $(AS) >/dev/null || { echo "missing $(AS) - run: nix-shell"; exit 1; }
-	@command -v $(LD) >/dev/null || { echo "missing $(LD) - run: nix-shell"; exit 1; }
+	@command -v $(AS) >/dev/null || { echo "missing $(AS): MIPS binutils (README.md, \"Building\")"; exit 1; }
+	@command -v $(LD) >/dev/null || { echo "missing $(LD): MIPS binutils (README.md, \"Building\")"; exit 1; }
+	@test -f tools/sn272/n64_sn272_0001/cc1n64.exe || { echo "missing the SN compiler - run: make setup"; exit 1; }
+	@test -x tools/ido/cc || { echo "missing IDO 7.1 - run: make setup"; exit 1; }
 	@echo "toolchain OK: $$($(AS) --version | head -1)"
 
 clean:

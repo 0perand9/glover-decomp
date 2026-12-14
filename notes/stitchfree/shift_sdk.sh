@@ -10,7 +10,7 @@
 set -e
 S=${1:?scratch dir}; C=src/libultra/os/initialize.c
 export SHIFT_EXTENTS='801F43D0 801F5680 802AD3A0 802B0D10'
-PY=${PYTHON:-python3}
+PY=${PYTHON:-$(for p in .venv/bin/python ../.venv/bin/python python3; do command -v "$p" && break; done)}
 git diff --quiet -- $C || { echo "$C has uncommitted changes"; exit 1; }
 mkdir -p $S/b0 $S/b1
 cp build/glover.elf build/glover.z64 build/glover.map $S/b0/

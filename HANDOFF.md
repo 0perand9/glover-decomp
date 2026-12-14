@@ -859,31 +859,33 @@ checkout and cannot disturb the others. The brief must contain:
 
    ```
    ln -sfn "$PRIMARY/baserom.z64" baserom.z64
-   ln -sfn "$PRIMARY/tools/sn272"  tools/sn272
+   ln -sfn "$PRIMARY/tools/sn272/n64_sn272_0001" tools/sn272/n64_sn272_0001
    ln -sfn "$PRIMARY/tools/ido"    tools/ido      # the three IDO audio objects
-   ls -l baserom.z64 tools/sn272 tools/ido   # ALL must resolve -- see below
+   ln -sfn "$PRIMARY/tools/bin"    tools/bin      # wibo (else the wrapper uses Wine)
+   ls -lL baserom.z64 tools/sn272/n64_sn272_0001/cc1n64.exe tools/ido/cc tools/bin/wibo   # ALL must resolve -- see below
    nix-shell "$PRIMARY/shell.nix" --run \
-       'make PYTHON=/path/to/venv/bin/python verify'
+       "make PYTHON=$VENV/bin/python verify"
    # only for agents that read the disassembly (asm/, rename.py, diff_func):
    nix-shell "$PRIMARY/shell.nix" --run \
-       'make PYTHON=/path/to/venv/bin/python split'
+       "make PYTHON=$VENV/bin/python split"
    ```
 
    The first `make` extracts the worktree's own `assets_dump/` and
    `boot_dump/`. **Tell the agent to verify the symlinks.** `make split`
-   succeeds without `tools/sn272`, so a missing toolchain link does not
+   succeeds without the SN compiler, so a missing toolchain link does not
    surface until the first `try_match`, by which point the agent is debugging
    the wrong thing. This has happened.
 
-   with `PRIMARY=/path/to/glover`. `shell.nix` is tracked —
+   with `PRIMARY` set to the primary checkout and `VENV` to the venv it
+   builds with (its `.venv/`, or the one beside it). `shell.nix` is tracked —
    leave it alone. **Every agent generates its own split.** Symlinking the
    shared `asm/` means the first agent to re-split destroys it under all the
    others; generating locally also caught a reproducibility bug that a shared
    stale tree had been hiding.
 
-2. **The absolute `PYTHON`.** The Makefile default is the venv beside the
-   checkout (`../.venv/bin/python`), which resolves to the wrong place inside
-   a worktree. Pass it explicitly.
+2. **The absolute `PYTHON`.** The Makefile default is a venv in the checkout
+   (`.venv/`) or beside it (`../.venv/bin/python`), and inside a worktree
+   neither is the shared one. Pass it explicitly.
 
 3. **`git add` prohibitions.** Commits contain only the tracked kinds of
    file under "Repo layout" below. Never `assets_dump/`, `boot_dump/`,
@@ -921,8 +923,8 @@ because the regenerated `asm/` came from a yaml newer than its worktree held.
 So:
 
 - **Each agent makes its own split inside its own worktree** and verifies from
-  that. Say so in the dispatch. `PYTHON=../.venv/bin/python` in the Makefile
-  is relative to the PRIMARY checkout and must be overridden in a worktree.
+  that. Say so in the dispatch. The Makefile's default `PYTHON` (`.venv/` or `../.venv/`)
+  is relative to the checkout and must be overridden in a worktree.
 - **An agent that edits `glover.yaml` must keep its splits local**, because its
   re-splits break the others the same way.
 - The driver should batch merges rather than re-splitting once per branch, and

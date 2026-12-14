@@ -6,8 +6,8 @@
 # assets_dump/. Copies the new ELF to /tmp/opencode/refactor/elf/last.elf.
 set -u
 REF=$1
-PY=${PYTHON:-python3}
 cd "$(dirname "$0")/../.."
+PY=${PYTHON:-$(for p in .venv/bin/python ../.venv/bin/python python3; do command -v "$p" && break; done)}
 run() { nix-shell shell.nix --run "$*"; }
 fail=0
 if [ "${2:-}" = split ]; then

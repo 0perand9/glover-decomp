@@ -11,7 +11,7 @@ Target shape (ROM, func_8014E9F4 @ 0x8014EAE0):
   L: sb  $v0,0x8D($s1)
 5 insns.  The simple-scan outcome is 6 (bnez / sb in slot / j / li7 / li21 / sb).
 """
-import os, re, subprocess, tempfile
+import os, re, subprocess, tempfile, sys
 
 # repo root: two levels up from notes/history/nearmiss/
 import os.path
@@ -42,7 +42,7 @@ def build(src, flags="-O2 -G0"):
                        capture_output=True, text=True)
     if r.returncode != 0 or not os.path.exists(s):
         return "CC1 FAIL " + (r.stderr or "").strip()[:140]
-    subprocess.call(["python3", W+"/tools/fixup_asm.py", s, y])
+    subprocess.call([sys.executable, W+"/tools/fixup_asm.py", s, y])
     return [l.strip() for l in open(y) if l.strip() and not l.lstrip().startswith((".", "#"))]
 
 CASES = {}

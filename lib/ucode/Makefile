@@ -20,7 +20,8 @@ clean:
 	@$(MAKE) --no-print-directory -C ../.. clean-ucode
 else
 
-ARMIPS     ?= armips
+# armips from PATH, or the one `make setup` builds when there is none.
+ARMIPS     ?= $(firstword $(wildcard tools/bin/armips) armips)
 UCODE_DIR  := build/lib/ucode
 UCODE      := rspboot gspF3DEX_fifo gspSprite2D aspMain
 UCODE_OBJS := $(UCODE:%=$(UCODE_DIR)/%.o)

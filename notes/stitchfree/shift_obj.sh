@@ -10,7 +10,7 @@
 # restored and build/ holds the shifted link afterwards, so `make verify`.
 set -e
 S=${1:?scratch dir}; C=${2:?file}; DA=$3; BA=$4; export SHIFT_EXTENTS=${5:?extents}
-PY=${PYTHON:-python3}
+PY=${PYTHON:-$(for p in .venv/bin/python ../.venv/bin/python python3; do command -v "$p" && break; done)}
 git diff --quiet -- $C || { echo "$C has uncommitted changes"; exit 1; }
 mkdir -p $S/b0 $S/b1
 cp build/glover.elf build/glover.z64 build/glover.map $S/b0/

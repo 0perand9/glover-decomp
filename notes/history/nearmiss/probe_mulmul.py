@@ -6,7 +6,7 @@
 import struct, sys
 import rabbitizer
 
-ROM = open('.claude/worktrees/agent-acdfdb6d413ad4d34/baserom.z64','rb').read()
+ROM = open('baserom.z64','rb').read()
 
 def region(lo, hi, label):
     off = lo - 0x80100000 + 0x1000

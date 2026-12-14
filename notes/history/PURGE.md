@@ -137,10 +137,11 @@ IPL3, and then purging both the current and the old paths.
 
 ## Personal data and paths (report only)
 
-- **Author e-mails** in commit metadata: `63605125+0perand9@users.noreply.github.com` (2,969
-  commits), `removed@example.invalid` (26, author name "agent"), `agent@local`
+- **Author e-mails** in commit metadata: the owner's personal address (2,969
+  commits), an agent's personal address (26, author name "agent"), `agent@local`
   (8), `noreply@anthropic.com` (26, plus one as committer). If any should not be public, add
-  `--mailmap` to the same filter-repo run.
+  `--mailmap` to the same filter-repo run. (Done before publication: every
+  commit now carries the owner's GitHub no-reply address.)
 - **Home paths**: the owner's home-directory path appears in 132 diff lines
   (the venv, the primary checkout, the SDK reference checkouts) and in
   current files (HANDOFF.md's dispatch brief, `notes/reconcile/proto.py`'s

@@ -40,7 +40,7 @@ import os, subprocess, tempfile, re, sys
 
 W = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CC1 = W + "/tools/sn272/cc1-sn0001"
-PY = "python3"
+PY = sys.executable
 
 PRELUDE = '''#include "common.h"
 typedef struct ObjB { struct ObjB *next; struct ObjB *prev; u8 pad08[0x1C]; u8 pad24[0x50]; } ObjB;

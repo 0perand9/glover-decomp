@@ -10,6 +10,9 @@ FLAGS=${*:--O2}
 # near-misses (e.g. float literals losing 3 mantissa bits), which in turn
 # invited bogus "fixes" like passing a float as a u32 bit pattern.
 CC1=${CC1:-tools/sn272/cc1-sn0001}
+# Python and MIPS binutils as the Makefile finds them.
+PY=${PYTHON:-$(for p in .venv/bin/python ../.venv/bin/python python3; do command -v "$p" && break; done)}
+CROSS=${CROSS:-$(for p in mips-unknown-linux-gnu- mips-linux-gnu-; do command -v "${p}as" >/dev/null && { echo "$p"; break; }; done)}
 # Assembler optimisation level. Most TUs assemble at -O1, but not all -- the
 # Makefile sets it per TU and src/sprite.c needs -O2. It matters here because
 # gas -O2 splits a macro (e.g. the lui+sw of a store to a global) so the second
@@ -42,16 +45,16 @@ fi
 T=$(mktemp -d)
 cpp -nostdinc $INCS -I"$(dirname "$CFILE")" "$CFILE" -o "$T/x.i" || exit 1
 $CC1 "$T/x.i" -o "$T/x.s" $FLAGS -quiet || exit 1
-${PYTHON:-python3} tools/fixup_asm.py $FIXUP_FLAGS "$T/x.s" "$T/y.s"
-mips-unknown-linux-gnu-as -EB $AS_ARCH -mabi=32 -no-pad-sections "$AS_OPT" -o "$T/y.o" "$T/y.s" || exit 1
-mips-unknown-linux-gnu-objcopy -O binary --only-section=.text "$T/y.o" "$T/y.bin" || exit 1
+"$PY" tools/fixup_asm.py $FIXUP_FLAGS "$T/x.s" "$T/y.s"
+"${CROSS}as" -EB $AS_ARCH -mabi=32 -no-pad-sections "$AS_OPT" -o "$T/y.o" "$T/y.s" || exit 1
+"${CROSS}objcopy" -O binary --only-section=.text "$T/y.o" "$T/y.bin" || exit 1
 # Record which .text offsets carry a relocation. Those words still hold a
 # placeholder (0 address) until link time, so only their opcode and registers
 # are meaningful for comparison.
-mips-unknown-linux-gnu-objdump -r "$T/y.o" 2>/dev/null \
+"${CROSS}objdump" -r "$T/y.o" 2>/dev/null \
   | awk '/^RELOCATION RECORDS FOR \[.text\]/{f=1;next} /^RELOCATION/{f=0} f&&/^[0-9a-f]+/{print $1}' \
   > "$T/relocs.txt" || true
-MIPS_BIN="$T/y.bin" SYMNAME="$SYM" ${PYTHON:-python3} - <<'PY'
+MIPS_BIN="$T/y.bin" SYMNAME="$SYM" "$PY" - <<'PY'
 import os,struct
 import rabbitizer
 rom=open('baserom.z64','rb').read()
@@ -198,7 +201,7 @@ PY
 # disassembly never uses: sqrtf() becomes an inline sqrt.s plus a NaN-path
 # "jal sqrtf", and a 64-bit divide becomes "__udivdi3". Both needed an alias
 # in linker_scripts/hardcoded_syms.txt before the real build would link.
-UNDEF=$(mips-unknown-linux-gnu-nm -u "$T/y.o" 2>/dev/null | awk '{print $NF}' | sort -u)
+UNDEF=$("${CROSS}nm" -u "$T/y.o" 2>/dev/null | awk '{print $NF}' | sort -u)
 if [ -n "$UNDEF" ]; then
     KNOWN="$T/known.txt"
     {

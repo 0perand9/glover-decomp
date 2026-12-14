@@ -90,7 +90,7 @@ prototypes other files call and the globals other files use.
 ### The build in one paragraph
 
 The C compiles with SN Systems' 1997 build of GCC 2.7.2 (`cc1n64.exe`, run
-under Wine), each file at its own measured optimisation level. Three audio
+under wibo or Wine), each file at its own measured optimisation level. Three audio
 files compile with IDO 7.1. The RSP microcode assembles with armips. Everything
 links with GNU ld through `linker_scripts/rom.ld`, together with the asset
 region, which is packed from files extracted once from your own ROM. The

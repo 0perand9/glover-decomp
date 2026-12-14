@@ -2,9 +2,9 @@
 
 How to build the ROM from a clean checkout, which tools do what, how the
 layout is kept, and how the build proves itself. The authoritative
-instructions are the project README's "Building", "Compiler" and
-"Workflow" sections ([`../README.md`](../README.md)). This page summarises
-them and explains why things are as they are.
+instructions are the project README's "Building" and "Compiler" sections
+([`../README.md`](../README.md)). This page summarises them and explains why
+things are as they are.
 
 ## From a clean checkout
 
@@ -13,24 +13,26 @@ You need:
 - **Your own dump** of Glover (USA), `baserom.z64`, sha1
   `270be17b3c8da9b88a7b99c2a545b0bce16837f4` (8,388,608 bytes), in the top
   directory. It is never committed.
-- **Nix** for the shell ([`../shell.nix`](../shell.nix): MIPS binutils, make,
-  Python 3, a host C compiler, armips) and **Wine**.
-- **The two period compilers**, which are not in the repository:
-  SN Systems GCC 2.7.2 build 0001 as `tools/sn272/` (the wrapper
-  `cc1-sn0001` runs `cc1n64.exe` under Wine) and IDO 7.1 as `tools/ido/`.
-- For `make verify`'s layout check and for `make split`: **splat**,
-  importable by the Makefile's Python (it uses `../.venv/bin/python` when that
-  exists, otherwise `python3`).
+- **Linux x86-64** with make, Python 3, a C preprocessor, MIPS binutils and
+  armips: from Nix ([`../shell.nix`](../shell.nix)) or the distribution's
+  packages (the README lists them for Debian and Ubuntu).
+- **The period compilers and their runner**, which are not in the
+  repository: `make setup` fetches SN Systems GCC 2.7.2 build 0001 into
+  `tools/sn272/`, IDO 7.1 into `tools/ido/` and wibo into `tools/bin/`, each
+  checked against a pinned hash, and builds armips if there is none.
+- For `make verify`'s layout check and for `make split`: **splat**, from
+  [`../requirements.txt`](../requirements.txt) in a venv (the Makefile uses
+  `.venv/` in the checkout, or one beside it, otherwise `python3`).
 
 Then:
 
 ```sh
-nix-shell
+make setup      # once
 make            # first run: extracts the assets and the IPL3 from baserom.z64
 make verify     # "OK  build matches baserom byte-for-byte", plus the layout check
 ```
 
-A clean build takes about 25 seconds. The output is `build/glover.z64`.
+A clean build takes about 10 seconds. The output is `build/glover.z64`.
 
 ## What is extracted from your ROM, and why
 
@@ -90,7 +92,7 @@ aid for the decompilation tools only, and the build does not read it.
 
 | tool | builds | why this one |
 |---|---|---|
-| **SN Systems GCC 2.7.2.SN32.3.7 build 0001** (`cc1n64.exe`, 19 Feb 1997), under Wine | every game C file and the SDK libraries | measured: it is the only compiler that matches (24 of 24 test functions; stock GCC 2.7.2 and KMC's build get 23, build 0006 is worse). Glover came from a UK studio, and SN was the European toolchain |
+| **SN Systems GCC 2.7.2.SN32.3.7 build 0001** (`cc1n64.exe`, 19 Feb 1997), under wibo or Wine | every game C file and the SDK libraries | measured: it is the only compiler that matches (24 of 24 test functions; stock GCC 2.7.2 and KMC's build get 23, build 0006 is worse). Glover came from a UK studio, and SN was the European toolchain |
 | **IDO 7.1** (`-O2 -mips2 -G 0`) | `lib/audiodrv/src/sequencer.c`, `audiomgr.c`, `synth.c` | those three objects were compiled with SGI's compiler in the original ([`../notes/IDO_AUDIO.md`](../notes/IDO_AUDIO.md)) |
 | **armips** | `lib/ucode/src/*.s`: rspboot, F3DEX 1.21 fifo, Sprite2D, aspMain | RSP microcode is assembly in the original ([`../notes/MICROCODE.md`](../notes/MICROCODE.md)) |
 | **GNU as / ld** (MIPS binutils) | assembling cc1's output and the `.s` files; the link | |
@@ -113,10 +115,10 @@ each per-file line says what was measured. Editing the Makefile does not
 rebuild existing objects, so **run a clean build before trusting a green
 result**.
 
-**Wine trap:** `cc1n64.exe` takes its temp directory only from `TMPDIR`,
-which Wine does not pass through, and at any `-O` above 0 it then fails
-silently, writing no code. The `cc1-sn0001` wrapper sets `TMPDIR` in the
-Wine registry.
+**Temp-directory trap:** `cc1n64.exe` takes its temp directory only from
+`TMPDIR`. The `cc1-sn0001` wrapper sets it for wibo, which passes it through,
+and in the Wine registry for Wine, which does not. Under Wine a missing
+`TMPDIR` fails silently at any `-O` above 0, writing no code.
 
 ## The layout: rom.ld
 

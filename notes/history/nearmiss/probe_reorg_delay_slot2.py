@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Second reorg micro-test: confirm exactly what blocks fill_simple's backward
 scan, so the negative result on func_8014E9F4's 0x8014EAE0 slot is principled."""
-import os, re, subprocess, tempfile
+import os, re, subprocess, tempfile, sys
 
 # repo root: two levels up from notes/history/nearmiss/
 import os.path
@@ -33,7 +33,7 @@ def build(src, flags="-O2 -G0"):
                        capture_output=True, text=True)
     if r.returncode != 0 or not os.path.exists(s):
         return "CC1 FAIL " + (r.stderr or "").strip()[:140]
-    subprocess.call(["python3", W+"/tools/fixup_asm.py", s, y])
+    subprocess.call([sys.executable, W+"/tools/fixup_asm.py", s, y])
     return [l.strip() for l in open(y) if l.strip() and not l.lstrip().startswith((".", "#"))]
 
 CASES = {}

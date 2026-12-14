@@ -74,26 +74,56 @@ is ever to be committed.
 
 ## Building
 
-You need:
+Linux x86-64. Put `baserom.z64`, your dump of Glover (USA), sha1
+`270be17b3c8da9b88a7b99c2a545b0bce16837f4`, in the top directory, then set up
+one of the two ways below.
 
-- `baserom.z64`, your dump of Glover (USA), sha1
-  `270be17b3c8da9b88a7b99c2a545b0bce16837f4`, in the top directory.
-- Nix (`shell.nix` provides mips binutils, make, python3 and armips) and Wine.
-- The two period compilers, which are not in the repository:
-  - SN Systems 2.7.2 build 0001 as `tools/sn272/` (`cc1-sn0001` runs
-    `cc1n64.exe` under Wine; see *Compiler*);
-  - IDO 7.1 as `tools/ido/` (`cc` and its passes, for the three audio objects
-    at `0x801BF800`).
-
-Then:
+**Debian / Ubuntu** (tested on Ubuntu 24.04):
 
 ```sh
-nix-shell
+sudo apt install make python3 python3-venv cpp binutils-mips-linux-gnu git cmake g++
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+make setup
+```
+
+Other distributions need the same things: make, Python 3, a C preprocessor,
+MIPS binutils (`mips-linux-gnu-` or `mips-unknown-linux-gnu-`; set `CROSS=`
+for another prefix), and either armips or git, cmake and a C++ compiler to
+build it.
+
+**Nix:**
+
+```sh
+nix-shell       # MIPS binutils, make, Python 3, armips, patchelf
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+make setup
+```
+
+Then, either way:
+
+```sh
 make            # first run: extracts the assets and the IPL3 from baserom.z64
 make verify     # "OK  build matches baserom byte-for-byte"
 ```
 
-A clean build takes about 25 seconds. `make split` is not needed to build.
+A clean build takes about 10 seconds. `make split` is not needed to build.
+
+`make setup` (`tools/setup_toolchain.py`) fetches what is not in the
+repository, each from its public release and checked against a pinned hash:
+
+| tool | to | for |
+|---|---|---|
+| SN Systems GCC 2.7.2 build 0001, as published by decomp.me | `tools/sn272/n64_sn272_0001/` | the game and the SDK libraries (see *Compiler*) |
+| IDO 7.1, statically recompiled (decompals/ido-static-recomp) | `tools/ido/` | the three IDO-built audio objects at `0x801BF800` |
+| wibo (decompals/wibo) | `tools/bin/wibo` | running the Windows compiler; Wine also works |
+| armips v0.11.0, built from source, only if none is installed | `tools/bin/armips` | the RSP microcode |
+
+It leaves what is already there alone, so it is safe to re-run. On NixOS it
+also points the IDO binaries at the Nix loader (`tools/patch_ido.sh`). The
+Python packages are only needed for `make verify`'s layout check, `make
+split` and the development tools; the Makefile uses `.venv/` in the checkout,
+or one beside it, or else `python3`.
 
 Like the original, the game is linked against libraries. Each is its own
 component under `lib/`, with its own build file and archive
@@ -168,6 +198,11 @@ make demotest-quick   # 3 scenarios, about 35 seconds
 A failure names the first VI and the first symbol whose value differs
 (`gGravity`, then `gPlayerActor+0x5C`, ...). The design, and the evidence
 that it is deterministic and catches real changes, are in `notes/DEMOTEST.md`.
+
+The emulator core comes from nixpkgs (`libretro.mupen64plus`). Without Nix,
+set `DEMOTEST_CORE` to a `mupen64plus_next_libretro.so` (RetroArch's, for
+example), and record the references with the same core you test with. This
+has only been run with the nixpkgs core.
 
 ## The contract
 
@@ -406,8 +441,8 @@ it.
 
 ## Compiler
 
-**SN Systems 2.7.2.SN32.3.7 Build 0001** (compiled 19 Feb 1997), run under
-Wine. Established empirically, not guessed:
+**SN Systems 2.7.2.SN32.3.7 Build 0001** (compiled 19 Feb 1997), a Windows
+binary run under wibo or Wine. Established empirically, not guessed:
 
 | Compiler | Result |
 |---|---|
@@ -423,11 +458,11 @@ European console developers used, so this fits the history. **Build 0006 is
 not equivalent to 0001** and matches strictly worse. (IDO 7.1 is in the build
 only for the three audio objects, which the ROM shows were compiled by it.)
 
-The alternatives are kept under `tools/` for comparison: `gcc272/` (stock,
-built from source; its README has the four fixes needed to build a 1997
-compiler with a modern one), `gcc272kmc/`, `gcc281pm/` and `sn64gcc/`.
-`tools/try_match.sh` honours a `CC1` environment variable, so any of them can
-be swapped in for a single test.
+The alternatives were measured from local copies under `tools/` that are not
+in the repository: `gcc272/` (stock, built from source, which took four fixes
+to build a 1997 compiler with a modern one), `gcc272kmc/`, `gcc281pm/` and
+`sn64gcc/`. `tools/try_match.sh` honours a `CC1` environment variable, so any
+of them can be swapped in for a single test.
 
 The SDK objects need no different compiler. An earlier claim that they were
 built by a slightly different 2.7.2 was retracted on 2026-12-07: the source
@@ -437,17 +472,25 @@ byte-exact under this compiler. The assembler rule proposed for it is kept as
 `notes/history/patches/REJECTED-fixup_asm-sdk-narrow-shift.patch`, the record
 of a rule rightly refused.
 
-### Running a 1997 Windows compiler under Wine
+### Running a 1997 Windows compiler
 
-`cc1n64.exe` resolves its temp directory from `TMPDIR` only. Wine does not
-pass `TMPDIR` through to Windows processes; it sets `TEMP`/`TMP`, which this
-build ignores. The compiler then falls back to `\` and builds a path like
-`\/ctaNNNNN`, which Wine cannot resolve (it handles `\name` but not `\/name`).
+`tools/sn272/cc1-sn0001` runs `cc1n64.exe` under
+[wibo](https://github.com/decompals/wibo), a minimal Win32 loader
+(`tools/bin/wibo` from `make setup`, or one on `PATH`), and under Wine when
+there is no wibo or `SN_RUNNER=wine`. Both give the same bytes; wibo starts
+much faster, which more than halves a clean build.
 
-The consequence is nasty: **every `-O` level above `-O0` fails silently.** The
-compiler exits 0 having written only a `.file` directive and no code, which
-then shifts the whole ROM. `tools/sn272/cc1-sn0001` fixes this by setting
-`TMPDIR` in the Windows *registry* once per prefix.
+Either way, `cc1n64.exe` resolves its temp directory from `TMPDIR` only. Left
+without it, the compiler falls back to `\` and builds a path like
+`\/ctaNNNNN`, which neither host can open. wibo passes `TMPDIR` through, and
+the wrapper sets it. Wine does not: it sets `TEMP`/`TMP` instead, which this
+build ignores, so the wrapper sets `TMPDIR` in the Windows *registry* once per
+prefix.
+
+Under Wine the consequence of getting this wrong is nasty: **every `-O` level
+above `-O0` fails silently.** The compiler exits 0 having written only a
+`.file` directive and no code, which then shifts the whole ROM. (Under wibo
+the same fault is an error, exit 33.)
 
 ### Optimisation levels are per file
 

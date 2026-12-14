@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# SN Systems 2.7.2.SN32.3.7 Build 0001 (Feb 1997) -- the compiler Glover was
+# built with. A Windows binary (tools/sn272/n64_sn272_0001/, fetched by
+# `make setup`), run under wibo (tools/bin/wibo, or one on PATH) or, when
+# there is no wibo or SN_RUNNER=wine, under Wine. Both give the same bytes.
+#
+# The compiler resolves its temp path from TMPDIR only; without it, it falls
+# back to "\" and builds "\/ctaNNNNN", which no host can open. Under wibo that
+# fails loudly (exit 33); under Wine it fails *silently*: exit 0 with only a
+# .file directive emitted. wibo passes TMPDIR through, so it is set here.
+# Wine strips TMPDIR from the environment it hands to Windows processes (it
+# sets TEMP/TMP instead, which this build ignores), so for Wine it goes into
+# the Windows registry, once per prefix, cached by the marker file.
+set -u
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+EXE="$DIR/n64_sn272_0001/cc1n64.exe"
+if [ ! -f "$EXE" ]; then
+    echo "cc1-sn0001: $EXE is missing; run: make setup" >&2
+    exit 1
+fi
+
+WIBO="$DIR/../bin/wibo"
+[ -x "$WIBO" ] || WIBO="$(command -v wibo || true)"
+RUNNER="${SN_RUNNER:-$([ -n "$WIBO" ] && echo wibo || echo wine)}"
+
+case "$RUNNER" in
+wibo)
+    [ -n "$WIBO" ] || { echo "cc1-sn0001: no wibo; run: make setup" >&2; exit 1; }
+    TMPDIR="${TMPDIR:-/tmp}" exec "$WIBO" "$EXE" "$@"
+    ;;
+wine)
+    PFX="${WINEPREFIX:-$HOME/.wine}"
+    if [ ! -f "$PFX/.sn64_tmpdir_configured" ]; then
+        mkdir -p "$PFX/drive_c/tmp"
+        wine reg add 'HKCU\Environment' /v TMPDIR /d 'C:\tmp' /f >/dev/null 2>&1
+        touch "$PFX/.sn64_tmpdir_configured"
+    fi
+    # Wine chatters on stderr about setupapi; drop that but keep real diagnostics.
+    exec 3>&2
+    exec 2> >(grep -viE 'setupapi|do_file_copyW' >&3)
+    exec wine "$EXE" "$@"
+    ;;
+*)
+    echo "cc1-sn0001: SN_RUNNER must be wibo or wine, not '$RUNNER'" >&2
+    exit 1
+    ;;
+esac

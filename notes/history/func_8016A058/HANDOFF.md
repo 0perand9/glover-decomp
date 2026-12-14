@@ -743,7 +743,7 @@ pool and the C emits it; 'pool' rows are real.  Use ./w pool.)
 An edit followed immediately by `./w diag` in the same shell command races the
 watcher and can measure the PREVIOUS state. Always do:
 
-    ${PYTHON:-python3} notes/func_8016A058/wire.py && ./w diag secNN
+    ../.venv/bin/python notes/func_8016A058/wire.py && ./w diag secNN
 
 Several "this edit made it worse" results in the old log were this race.
 wire.py's DECL regex now knows `s8`/`u16` locals (it silently dropped them

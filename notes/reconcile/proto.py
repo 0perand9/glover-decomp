@@ -51,7 +51,7 @@ import headers as H  # noqa: E402
 # keeps its own declarations; a shared one it disagrees with fails to compile
 # there, the tool undoes the change, and it waits until the file is free.
 FROZEN = set()
-PYTHON = os.environ.get("PYTHON", "python3")
+PYTHON = os.environ.get("PYTHON", sys.executable)
 LOG = os.path.join(ROOT, "build", "proto_failures.log")
 
 

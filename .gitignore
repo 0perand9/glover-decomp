@@ -25,8 +25,11 @@ boot_dump/
 baserom.z64
 *.z64
 
-# Vendored period toolchains (~62MB of binaries).
-tools/sn272
+# The period toolchains (~62MB of binaries), fetched by `make setup` or
+# supplied by hand; only the SN compiler's wrapper is tracked.
+tools/sn272/*
+!tools/sn272/cc1-sn0001
+tools/bin/
 tools/ido
 tools/ido53
 tools/gcc272

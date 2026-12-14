@@ -2,7 +2,7 @@
 """Third battery: full flag sweep on the plain member spelling, plus the
 remaining source shapes.  Prints the whole D_8028D9C0 neighbourhood so the
 4-word vs 3-word head load is unambiguous."""
-import os, subprocess, tempfile, re
+import os, subprocess, tempfile, re, sys
 
 # repo root: two levels up from notes/history/nearmiss/
 import os.path
@@ -18,7 +18,7 @@ def build(src, flags="-O2 -G0"):
                        capture_output=True, text=True)
     if r.returncode != 0 or not os.path.exists(s):
         return "CC1 FAIL " + (r.stderr or "").strip()[:160]
-    subprocess.call(["python3", W+"/tools/fixup_asm.py", s, y])
+    subprocess.call([sys.executable, W+"/tools/fixup_asm.py", s, y])
     return [l.rstrip() for l in open(y) if l.strip() and not l.lstrip().startswith((".", "#"))]
 
 def classify(out):

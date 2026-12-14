@@ -163,7 +163,7 @@ void spScissor(s32 xmin, s32 xmax, s32 ymin, s32 ymax) {
  * WHAT THIS IS
  * ---------------------------------------------------------------------------
  * The SDK sprite library's drawbitmap, transcribed STATEMENT FOR STATEMENT
- * from the genealogical source, ../libreultra/src/sp/
+ * from the genealogical source, n64decomp/libreultra's src/sp/
  * sprite.c lines 91-348, with the ORIGINAL variable set and the ORIGINAL gbi
  * macro calls. The only edits are: the rmonPrintf/emPrintf blocks under
  * #ifdef rmDEBUG / DEBUG_SCISSOR (compiled out in the shipped library, so
@@ -636,7 +636,7 @@ void spInit(Gfx **glistp) {
  * The front of this function (everything up to the `if (b != NULL)` block) is
  * D's text verbatim plus the third pointer `ogl`. The bitmap block is NOT D's
  * restructured text any more: it is the libreultra source
- * (../libreultra/src/sp/sprite.c lines 541-649)
+ * (n64decomp/libreultra's src/sp/sprite.c lines 541-649)
  * transcribed statement for statement, with the original VARIABLE SET:
  * x, y, x2, y2 (texel-space row/column positions) as their own s32 locals
  * alongside tx, ty, tx2, ty2 (screen positions), the float `x = 0.0F;

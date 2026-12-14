@@ -13,7 +13,7 @@ set -e
 S=${1:?scratch dir}
 F=${2:-texbanks/00_TITLE_TEX_BANK.bin}
 N=${3:-65536}
-PY=${PYTHON:-python3}
+PY=${PYTHON:-$(for p in .venv/bin/python ../.venv/bin/python python3; do command -v "$p" && break; done)}
 D=${ASSET_DUMP:-assets_dump}
 mkdir -p $S/b0 $S/b1
 rm -rf $S/dump

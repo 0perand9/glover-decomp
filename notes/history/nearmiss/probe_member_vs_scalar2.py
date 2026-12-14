@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Second battery: pin down *why* a member declaration cannot give the ROM's
 four-word head load, and probe the remaining exotic spellings."""
-import os, subprocess, tempfile, re
+import os, subprocess, tempfile, re, sys
 
 # repo root: two levels up from notes/history/nearmiss/
 import os.path
@@ -17,7 +17,7 @@ def build(src, flags="-O2 -G0"):
                        capture_output=True, text=True)
     if r.returncode != 0 or not os.path.exists(s):
         return "CC1 FAIL " + r.stderr.strip()[:160]
-    subprocess.call(["python3", W+"/tools/fixup_asm.py", s, y])
+    subprocess.call([sys.executable, W+"/tools/fixup_asm.py", s, y])
     return [l.rstrip() for l in open(y) if l.strip() and not l.lstrip().startswith((".", "#"))]
 
 def show(name, src, flags="-O2 -G0", sym="D_8028D9C0"):

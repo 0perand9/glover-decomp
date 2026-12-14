@@ -1762,8 +1762,8 @@ splat rejects. Group each entry with its preceding comment block and sort.
 
 ## Method: derive from the ROM, do not transcribe the references
 
-The reference decompilations under `../ultralib` and
-`../libreultra` are a **fact-checking oracle**, not a
+The reference decompilations (`decompals/ultralib` and
+`n64decomp/libreultra`) are a **fact-checking oracle**, not a
 source to copy: use them to confirm a field offset, a symbol name, or whether a
 reading of the control flow is right. Those files carry explicit SGI
 proprietary notices, and none of their banners, comment prose or bodies should

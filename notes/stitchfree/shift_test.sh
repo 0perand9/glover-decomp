@@ -8,7 +8,7 @@
 # The shifted ROM does not match and is never meant to; nothing is committed.
 set -e
 S=${1:?scratch dir}
-PY=${PYTHON:-python3}
+PY=${PYTHON:-$(for p in .venv/bin/python ../.venv/bin/python python3; do command -v "$p" && break; done)}
 # Another object: SHIFT_C=src/x.c SHIFT_DATA_ANCHOR='first .data definition line'
 # [SHIFT_BSS_ANCHOR='first .bss definition line'] and the SHIFT_* extents
 # shiftcheck.py reads. The script leaves the SHIFTED link in build/: run
