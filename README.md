@@ -72,6 +72,13 @@ derived from the copyrighted game image. You supply your own dump. Nothing
 here redistributes the game, and nothing under `assets_dump/` or `boot_dump/`
 is ever to be committed.
 
+## License
+
+This project's own work is dedicated to the public domain under
+[CC0 1.0](LICENSE). That covers what was written here; it grants nothing in
+*Glover*, its assets, the N64 SDK or the period compilers, which belong to
+their owners and are not in this repository.
+
 ## Building
 
 Linux x86-64. Put `baserom.z64`, your dump of Glover (USA), sha1
