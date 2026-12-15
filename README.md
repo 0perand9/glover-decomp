@@ -1,33 +1,9 @@
 # Glover (USA) — matching decompilation
 
 > **This project is entirely AI-generated.** All the code, tools,
-> documentation and commits in this repository were written by AI models,
-> working under the project owner's direction and rulings. None of it was
-> written by hand.
->
-> | model | through | when | tokens |
-> |---|---|---|---|
-> | Claude Opus 5 (1M context) | Claude Code (also on the web) | 2026-09 | at least 3.97 billion, up to 9.89 billion |
-> | Claude Fable 5 | Claude Code | 2026-09 | at least 192 million, up to 900 million |
-> | Claude Opus 4.8 | Claude Code | 2026-09 – 2026-11 | at least 37 million, up to 437 million |
-> | Claude Opus 5.5 | Claude Code, OpenCode | 2026-10 – 2026-12 | 3.27 billion in OpenCode |
-> | Claude Fable 5.2 | OpenCode | 2026-11 – 2026-12 | 3.19 billion |
-> | Strata (as Claude Code recorded it) | Claude Code | 2026-11-01 | 16.5 million |
->
-> The models come from the commits' co-author lines and the Claude Code and
-> OpenCode session records; most of the work from 2026-11 on was done by
-> Opus 5.5 and Fable 5.2 in OpenCode. The token counts are lower bounds:
->
-> - **OpenCode** (2026-11-26 to 2026-12-14) recorded every message: 6.46
->   billion tokens. About 98% of them are cache reads, the conversation
->   re-read on each request; what the models wrote, reasoning included, was
->   about 23 million (Opus 5.5 9.8 million, Fable 5.2 13.0 million).
-> - **Claude Code** kept only daily totals per model for all projects
->   together, up to 2026-09-14, and the totals of the last session (the
->   Strata one). "At least" counts the days this was the only project in
->   use; "up to" adds the days it shared with others. Nothing was recorded
->   for 2026-09-15 to 09-16 or 2026-10-29 to 11-01, the days of the
->   October Opus 4.8 and Opus 5.5 work.
+> documentation and commits in this repository were written by Claude
+> (Anthropic), working under the project owner's direction and rulings.
+> None of it was written by hand.
 
 A byte-exact decompilation of *Glover* (N64, USA rev 0).
 
