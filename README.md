@@ -5,16 +5,20 @@
 > working under the project owner's direction and rulings. None of it was
 > written by hand.
 >
-> | model | through | when |
-> |---|---|---|
-> | Claude Opus 5 (1M context) | Claude Code on the web | 2026-09 |
-> | Claude Opus 4.8 | Claude Code | 2026-10 – 2026-11 |
-> | Claude Opus 5.5 | Claude Code, OpenCode | 2026-10 – 2026-12 |
-> | Claude Fable 5.2 | OpenCode | 2026-11 – 2026-12 |
+> | model | through | when | tokens |
+> |---|---|---|---|
+> | Claude Opus 5 (1M context) | Claude Code on the web | 2026-09 | not recorded |
+> | Claude Opus 4.8 | Claude Code | 2026-10 – 2026-11 | not recorded |
+> | Claude Opus 5.5 | Claude Code, OpenCode | 2026-10 – 2026-12 | 3.27 billion (OpenCode only) |
+> | Claude Fable 5.2 | OpenCode | 2026-11 – 2026-12 | 3.19 billion |
 >
 > Taken from the commits' co-author lines and the Claude Code and OpenCode
 > session records. Most of the work from 2026-11 on was done by Opus 5.5
-> and Fable 5.2 in OpenCode.
+> and Fable 5.2 in OpenCode. The token counts are OpenCode's records
+> (2026-11-26 to 2026-12-14, 6.46 billion in all); the Claude Code sessions
+> kept none. About 98% of them are cache reads, the conversation re-read on
+> each request; what the models wrote, reasoning included, was about 23
+> million tokens (Opus 5.5 9.8 million, Fable 5.2 13.0 million).
 
 A byte-exact decompilation of *Glover* (N64, USA rev 0).
 
