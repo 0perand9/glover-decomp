@@ -1,5 +1,21 @@
 # Glover (USA) — matching decompilation
 
+> **This project is entirely AI-generated.** All the code, tools,
+> documentation and commits in this repository were written by AI models,
+> working under the project owner's direction and rulings. None of it was
+> written by hand.
+>
+> | model | through | when |
+> |---|---|---|
+> | Claude Opus 5 (1M context) | Claude Code on the web | 2026-09 |
+> | Claude Opus 4.8 | Claude Code | 2026-10 – 2026-11 |
+> | Claude Opus 5.5 | Claude Code, OpenCode | 2026-10 – 2026-12 |
+> | Claude Fable 5.2 | OpenCode | 2026-11 – 2026-12 |
+>
+> Taken from the commits' co-author lines and the Claude Code and OpenCode
+> session records. Most of the work from 2026-11 on was done by Opus 5.5
+> and Fable 5.2 in OpenCode.
+
 A byte-exact decompilation of *Glover* (N64, USA rev 0).
 
 ```
