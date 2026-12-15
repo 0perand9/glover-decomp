@@ -1,0 +1,21 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Glover",
+  "system": "N64",
+  "type": "decomp",
+  "original": {
+    "region": "USA",
+    "revision": "Rev 0",
+    "sha1": "270be17b3c8da9b88a7b99c2a545b0bce16837f4"
+  },
+  "project": "Glover (USA) — matching decompilation",
+  "status": "complete",
+  "targets": ["N64"],
+  "toolchain": ["Splat", "asm-processor"],
+  "approach": "Matching, readable decompilation: C written as plausible original source, built with the original compiler, SN Systems GCC 2.7.2 build 0001 (IDO 7.1 for three audio files), rebuilds the USA ROM byte for byte.",
+  "started": "2026-09-11",
+  "maintainers": [{ "name": "0perand9", "link": "https://github.com/0perand9" }],
+  "help": ["Naming functions and data"],
+  "tags": ["matching", "readable"],
+  "notes": "Rebuilds the USA ROM byte for byte: everything that was C in the original is C, the rest is original assembly and linker output. Written to be read: 870 of the 876 game functions have real names, the 53 game source files are named after what they do (player.c, camera.c, nme.c, ...), and code that only exists to steer the compiler into a match is not allowed. docs/ explains how the game works. Still to name: 372 globals and 179 struct members. Assets are extracted from your own ROM and repacked on every build, so they can be edited. Entirely AI-generated: written by Claude (Anthropic) under the owner's direction."
+}
